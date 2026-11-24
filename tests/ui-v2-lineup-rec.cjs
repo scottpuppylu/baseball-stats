@@ -209,8 +209,15 @@ function countModelCalls(names) {
       const snap = () => page.evaluate(() => {
         const grid = document.getElementById('setupLineupGrid'), r = grid.getBoundingClientRect();
         return {list: setupLineupList.slice(), inert: grid.inert, busy: grid.getAttribute('aria-busy'), status: grid.querySelector('[role="status"]')?.textContent || '',
-          rect: [r.x, r.y, r.width, r.height].map(v => Math.round(v)), focusInGrid: grid.contains(document.activeElement)};
+          // 頁面座標（加捲動量）：Playwright 點按鈕前會先捲動，視窗座標會跟著變，但名單本身沒動。
+          rect: [r.x + scrollX, r.y + scrollY, r.width, r.height].map(v => Math.round(v)), focusInGrid: grid.contains(document.activeElement)};
       });
+      // 開頁後名單上方還在排版，名單會自己移幾十 px（de70788 一樣）；等位置連續 0.5 秒不變才量「之前」。
+      for (let last = null, i = 0; i < 20; i++) {
+        const y = (await snap()).rect[1];
+        if (y === last) break;
+        last = y; await page.waitForTimeout(500);
+      }
       const before = await snap();
       assert.deepEqual(requests, [], 'flag off: the scorebook does not load lineup-recommender.js before 載入最佳推薦');
       await page.locator(`button[onclick="loadLineupIntoGameSetup('recommended')"]`).click();
