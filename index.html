@@ -11305,10 +11305,11 @@ function renderCustomChart(agg) {
             grid.inert = true;
             grid.setAttribute('aria-busy', 'true');
             if (getComputedStyle(grid).position === 'static') grid.style.position = 'relative';
-            note = document.createElement('p');
+            // 名單很長（手機約 1450px）：遮罩蓋整份名單，文字黏在畫面可見處，不放在名單正中間（會落在畫面外）。
+            note = document.createElement('div');
             note.setAttribute('role', 'status');
-            note.textContent = '載入推薦打線…';
-            note.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:14px;background:rgba(15,23,42,.6);border-radius:12px;z-index:2';
+            note.innerHTML = '<span style="position:sticky;top:40vh;display:block;width:max-content;margin:0 auto;padding:6px 14px;border-radius:999px;background:#0f172a">載入推薦打線…</span>';
+            note.style.cssText = 'position:absolute;inset:0;padding-top:24px;font-size:14px;background:rgba(15,23,42,.6);border-radius:12px;z-index:2';
             grid.append(note);
           }
           const run = () => {
