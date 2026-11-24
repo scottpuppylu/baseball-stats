@@ -105,7 +105,8 @@ async function save(p,bats) {
       assert.equal(await p.locator('[name="weightKg"]').inputValue(),'74.5');
       await p.locator('[data-health-retry]').click();await p.waitForFunction(()=>!PlayerHealthStore.status().pending);
       await save(p,'S');
-      await p.evaluate(n=>{setDhRule(false);switchMainTab('tabScorebook');loadLineupIntoGameSetup('recommended');const i=setupLineupList.indexOf(n);if(i>=0)[setupLineupList[0],setupLineupList[i]]=[setupLineupList[i],setupLineupList[0]];else setupLineupList[0]=n;renderSetupLineupGrid();},name);
+      // WO-05B8 (option B): 載入最佳推薦 first loads the model, so it returns a promise; edit the lineup after it lands.
+      await p.evaluate(async n=>{setDhRule(false);switchMainTab('tabScorebook');await loadLineupIntoGameSetup('recommended');const i=setupLineupList.indexOf(n);if(i>=0)[setupLineupList[0],setupLineupList[i]]=[setupLineupList[i],setupLineupList[0]];else setupLineupList[0]=n;renderSetupLineupGrid();},name);
       await p.locator('#setup_game_opponent').fill('隔離健康資料QA');await p.locator('button[onclick="startNewGameFromSetup()"]').click();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'live card has no page overflow');
       await p.locator('#liveCurrentBatterCard').screenshot({path:path.join(output,`${engine}-${width}-health-live-side.png`)});

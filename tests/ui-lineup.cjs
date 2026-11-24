@@ -36,6 +36,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       const kept=await page.evaluate(async()=>{toggleAttendancePlayer('陳泓銘');await loadLogsFromGitHub();return presentPlayersSet.has('陳泓銘');});
       assert.equal(kept,false);
       // With more players present than slots, the player fielding P must come from the pitcher ranking.
+      // WO-05B8 (option B): the model loads the first time 打線 opens; open it and wait before asking for the recommendation.
+      await page.evaluate(()=>switchMainTab('tabLineup'));
+      await page.waitForFunction(()=>typeof window.analyzeLineupOrder==='function'&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
       const pitching=await page.evaluate(()=>{
         const r=calculateRecommendedLineup(getFullAgg().players);
         const ranks=defenseRankings.P||DEFAULT_DEFENSE_RANKINGS.P||[];

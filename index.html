@@ -11291,13 +11291,31 @@ function renderCustomChart(agg) {
       }
       window.uiV2LineupRec = {load: loadRecommender, get loaded() { return rec.loaded; }};
       // 舊版三個要模型棒次的入口：未載入時先載入再呼叫原函式。
+      // 開賽設定「載入最佳推薦」載入期間名單鎖住（inert、不跳動）；期間再按載入，以最後一次為準。
+      let setupTurn = 0;
       for (const name of ['loadLineupIntoGameSetup', 'applyRecommendedToCustom', 'resetCustomLineupToDefault']) {
         const original = window[name];
         if (typeof original !== 'function') continue;
         window[name] = function (...args) {
-          const needsModel = name !== 'loadLineupIntoGameSetup' || args[0] === 'recommended';
-          if (rec.loaded || !needsModel) return original.apply(this, args);
-          return loadRecommender().then(() => original.apply(this, args), () => original.apply(this, args));
+          const setup = name === 'loadLineupIntoGameSetup', turn = setup ? ++setupTurn : 0;
+          if (rec.loaded || (setup && args[0] !== 'recommended')) return original.apply(this, args);
+          const grid = setup && document.getElementById('setupLineupGrid');
+          let note = null;
+          if (grid) {
+            grid.inert = true;
+            grid.setAttribute('aria-busy', 'true');
+            if (getComputedStyle(grid).position === 'static') grid.style.position = 'relative';
+            note = document.createElement('p');
+            note.setAttribute('role', 'status');
+            note.textContent = '載入推薦打線…';
+            note.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:14px;background:rgba(15,23,42,.6);border-radius:12px;z-index:2';
+            grid.append(note);
+          }
+          const run = () => {
+            if (grid) { note.remove(); grid.inert = false; grid.removeAttribute('aria-busy'); grid.style.removeProperty('position'); if (!grid.getAttribute('style')) grid.removeAttribute('style'); }
+            if (!setup || turn === setupTurn) original.apply(this, args);
+          };
+          return loadRecommender().then(run, run);
         };
       }
       if (!on) {

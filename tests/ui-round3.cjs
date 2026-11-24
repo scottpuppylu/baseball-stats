@@ -134,9 +134,14 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     checks.push('12-safe-names');
 
     // ---------- 13 & 15. Hooks registry, dead code ----------
+    // WO-05B8 (PO-30a, option B): lineup-recommender.js loads the first time 打線 opens, so its hooks register then (last in line).
+    const startupHooks = await page.evaluate(() => siteHooks.list());
+    assert.ok(!startupHooks.after.switchMainTab.includes('lineup-recommender') && !startupHooks.after.renderLineupAnalysis, 'recommender is not loaded at startup');
+    await page.evaluate(() => switchMainTab('tabLineup'));
+    await page.waitForFunction(() => typeof window.analyzeLineupOrder === 'function' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
     const hooks = await page.evaluate(() => siteHooks.list());
     assert.deepEqual(hooks.after.renderPlayerProfile, ['player-health', 'team-insights', 'team-records']);
-    assert.deepEqual(hooks.after.switchMainTab, ['player-health', 'game-analysis', 'lineup-recommender', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app', 'ui-app-chip', 'ui-app-lens', 'ui-delight', 'ui-delight-search']); // lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, back button, chart card; ui-delight: home effects, search closes on page change
+    assert.deepEqual(hooks.after.switchMainTab, ['player-health', 'game-analysis', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app', 'ui-app-chip', 'ui-app-lens', 'ui-delight', 'ui-delight-search', 'lineup-recommender']); // lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, back button, chart card; ui-delight: home effects, search closes on page change
     assert.deepEqual(hooks.after.renderLineupAnalysis, ['lineup-recommender']);
     assert.deepEqual(hooks.replaced, {calculateRecommendedLineup: 'lineup-recommender', evaluateCustomLineup: 'lineup-recommender', renderLineupAnalysis: 'lineup-recommender', renderDiagnostics: 'player-diagnostics', switchScorebookSubTab: 'game-analysis'});
     const source = fs.readFileSync(path.join(root, 'index.html'), 'utf8');

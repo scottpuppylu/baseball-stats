@@ -198,6 +198,55 @@ function countModelCalls(names) {
       await context.close();
     }
 
+    // ---------- B8（總監裁定 B）：舊版開賽設定「載入最佳推薦」在模型載入變慢時，名單不被晚到的結果蓋掉 ----------
+    {
+      const {context, page, requests} = await open('?ui=v1');
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      await context.route(RECOMMENDER, async route => { await gate; await route.continue(); });
+      await page.evaluate(() => switchMainTab('tabScorebook'));
+      await page.waitForFunction(() => document.querySelectorAll('#setupLineupGrid select.lineup-player-select').length >= 10 && document.getElementById('setupLineupGrid').getClientRects().length);
+      const snap = () => page.evaluate(() => {
+        const grid = document.getElementById('setupLineupGrid'), r = grid.getBoundingClientRect();
+        return {list: setupLineupList.slice(), inert: grid.inert, busy: grid.getAttribute('aria-busy'), status: grid.querySelector('[role="status"]')?.textContent || '',
+          rect: [r.x, r.y, r.width, r.height].map(v => Math.round(v)), focusInGrid: grid.contains(document.activeElement)};
+      });
+      const before = await snap();
+      assert.deepEqual(requests, [], 'flag off: the scorebook does not load lineup-recommender.js before 載入最佳推薦');
+      await page.locator(`button[onclick="loadLineupIntoGameSetup('recommended')"]`).click();
+      await page.waitForFunction(() => document.getElementById('setupLineupGrid').inert);
+      const loading = await snap();
+      assert.equal(requests.length, 1, '載入最佳推薦 loads the model');
+      assert.ok(loading.inert && loading.busy === 'true' && /載入推薦打線/.test(loading.status), `the lineup is locked and says it is loading: ${JSON.stringify(loading)}`);
+      assert.deepEqual(loading.rect, before.rect, 'the loading state does not move the lineup (no layout shift)');
+      assert.deepEqual(loading.list, before.list, 'nothing changes while the model loads');
+      // 載入期間嘗試改名單：實際點第一棒的選單、按方向鍵。名單鎖住，什麼都不會變。
+      const box = await page.locator('#setupLineupGrid select.lineup-player-select').first().boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      const tried = await snap();
+      assert.ok(!tried.focusInGrid, 'the locked lineup cannot take focus');
+      assert.deepEqual(tried.list, before.list, 'trying to edit during the load changes nothing');
+      // 載入期間改按「載入自訂配置」：以使用者最後一次的選擇為準，晚到的推薦不套用。
+      await page.keyboard.press('Escape');
+      await page.locator(`button[onclick="loadLineupIntoGameSetup('custom')"]`).click();
+      const chosen = (await snap()).list;
+      release();
+      await page.waitForFunction(() => window.uiV2LineupRec?.loaded && !document.getElementById('setupLineupGrid').inert);
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const after = await snap();
+      assert.deepEqual(after.list, chosen, 'the late recommendation does not overwrite the lineup the user chose while it loaded');
+      assert.ok(!after.busy && !after.status, 'the lock and the loading note are gone');
+      assert.deepEqual(after.rect, before.rect, 'the lineup is back in the same place');
+      // 模型已載入後再按「載入最佳推薦」：和 de70788 一樣同步帶入模型的棒次。
+      await page.locator(`button[onclick="loadLineupIntoGameSetup('recommended')"]`).click();
+      const rec = await page.evaluate(() => ({list: setupLineupList.slice(), model: calculateRecommendedLineup(getAggregatedStats(getFilteredLogs()).players).items.map(r => r.player.name)}));
+      assert.deepEqual(rec.list.slice(0, rec.model.length), rec.model, 'once loaded, 載入最佳推薦 brings in the model order');
+      passed.push(`B8 開賽設定慢載入：鎖住名單、位置不動、載入中改名單無效；期間改選自訂配置時晚到的推薦不覆蓋（${chosen.length} 棒）；載入後推薦照舊`);
+      await context.close();
+    }
+
     // ---------- AC-6：四種尺寸版面 ----------
     {
       const notes = [];
