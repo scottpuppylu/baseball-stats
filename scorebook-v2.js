@@ -1677,3 +1677,121 @@
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (shown) render(); }, 120); });
   showFor();
 })();
+
+// WO-05 B7／B8（PO-30a）：新版打線頁的「更多 → 建議打線 → 計算」。B8 從 index.html 旗標 script 搬來（頁面 HTML 預算），
+// 行為不變；算法的按需載入器在 index.html（window.uiV2LineupRec，旗標關時也用同一個）。
+(function () {
+  'use strict';
+  const rec = window.uiV2LineupRec;
+  if (!rec) return;
+  // WO-05 B7（PO-30a）：新版打線頁按「更多 → 建議打線 → 計算」才載入算法；建議打線區塊在計算前藏起來。
+  function lineupV2() {
+    const panel = document.getElementById('panelLineup');
+    const table = document.getElementById('recommendedLineupBody');
+    const section = table && table.closest('section');
+    if (!panel || !section) return;
+    const hc = () => { try { return localStorage.getItem('rebas_ui_v2_hc') === '1'; } catch (error) { return false; } };
+    const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
+    const state = {layer: null, back: null};
+    section.classList.add('hidden');
+    section.dataset.v2Rec = 'waiting';
+    // WO-05 B8：標題括號那段包成一塊整段換行；舊程式會換掉標題，所以每次重包。
+    const recTitle = document.getElementById('recLineupTitle');
+    if (recTitle) {
+      if (recTitle.parentElement) recTitle.parentElement.classList.add('v2lu-rec-head');
+      const wrapNote = () => {
+        if (recTitle.querySelector('.v2lu-title-note')) return;
+        const match = /^(.*?)\s*(\(.*\))\s*$/.exec(recTitle.textContent);
+        if (!match) return;
+        const note = document.createElement('span');
+        note.className = 'v2lu-title-note';
+        note.textContent = match[2];
+        const main = document.createElement('span');
+        main.className = 'v2lu-title-main';
+        main.textContent = match[1];
+        recTitle.replaceChildren(main, document.createTextNode(' '), note);
+      };
+      wrapNote();
+      new MutationObserver(wrapNote).observe(recTitle, {childList: true});
+    }
+    const bar = document.createElement('div');
+    bar.className = 'v2lu-bar';
+    bar.innerHTML = '<button type="button" class="v2lu-more" data-lu="more" aria-haspopup="dialog"><span aria-hidden="true">⋯</span>更多</button>';
+    panel.prepend(bar);
+    bar.addEventListener('click', event => { if (event.target.closest('[data-lu="more"]')) openSheet('menu'); });
+
+    const head = title => `<div class="v2s-head"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-lu="close" aria-label="關閉">×</button></div>`;
+    const SHEETS = {
+      menu: () => head('打線・更多') + '<div class="v2r-menu"><button type="button" class="v2s-item" data-lu="rec"><span>建議打線</span><small>依目前出席與 DH 設定排出棒次和守位</small></button></div>',
+      rec: () => head('建議打線')
+        + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在打線頁。資料或出席有變動會自動重算；也可以再算一次。' : '打線頁不會自動算。按「計算」才載入算法，依目前的出席名單和 DH 設定排出棒次與守位，結果顯示在打線頁。'}</p>`
+        + '<p class="v2lu-status" role="status" aria-live="polite"></p>'
+        + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="back">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
+    };
+    function openSheet(name) {
+      // 點擊光暈一起收掉（同覆盤 sheet）。
+      try { const ripple = document.getElementById('flRipple'); if (ripple) ripple.getAnimations({subtree: true}).forEach(a => a.cancel()); } catch (error) { /* ignore */ }
+      if (!state.layer) {
+        const layer = document.createElement('div');
+        layer.className = 'v2r-layer v2lu-layer';
+        layer.innerHTML = '<div class="v2r-scrim" data-lu="close"></div><div class="v2r-sheet" role="dialog" aria-modal="true"></div>';
+        layer.addEventListener('click', onSheetClick);
+        layer.addEventListener('keydown', event => { if (event.key === 'Escape') closeSheet(); });
+        document.body.append(layer);
+        state.layer = layer;
+        state.back = document.activeElement;
+        document.body.classList.add('v2r-sheet-on');
+      }
+      const layer = state.layer, sheet = layer.querySelector('.v2r-sheet');
+      layer.classList.toggle('hc', hc());
+      layer.classList.toggle('v2r-rise', !reduced.matches);
+      layer.dataset.sheet = name;
+      sheet.innerHTML = SHEETS[name]();
+      sheet.setAttribute('aria-label', sheet.querySelector('.v2s-title').textContent);
+      const first = sheet.querySelector(name === 'rec' ? '[data-lu="calc"]' : '.v2s-item');
+      if (first) first.focus({preventScroll: true});
+    }
+    function closeSheet(focusTarget) {
+      if (!state.layer) return;
+      state.layer.remove();
+      state.layer = null;
+      if (!document.querySelector('.v2r-layer:not([hidden])')) document.body.classList.remove('v2r-sheet-on');
+      const back = focusTarget || state.back;
+      state.back = null;
+      if (back && document.body.contains(back)) back.focus({preventScroll: true});
+    }
+    function onSheetClick(event) {
+      const act = event.target.closest('[data-lu]')?.dataset.lu;
+      if (act === 'close') closeSheet();
+      else if (act === 'rec') openSheet('rec');
+      else if (act === 'back') openSheet('menu');
+      else if (act === 'calc') calculate(event.target.closest('[data-lu]'));
+    }
+    async function calculate(button) {
+      const status = state.layer.querySelector('.v2lu-status');
+      button.disabled = true;
+      button.textContent = '計算中…';
+      status.textContent = rec.loaded ? '' : '載入算法…';
+      // 先讓「計算中…」畫出來，再做同步的計算。
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      try {
+        const first = !rec.loaded;
+        await rec.load();
+        // 第一次載入時算法自己會重畫。
+        if (!first) renderLineupAnalysis(getFullAgg());
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = '計算';
+        status.textContent = '算法載入失敗，請連線後再試一次。';
+        return;
+      }
+      section.classList.remove('hidden');
+      section.dataset.v2Rec = 'shown';
+      const title = document.getElementById('recLineupTitle');
+      if (title && !title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
+      closeSheet(title);
+      section.scrollIntoView({block: 'start'});
+    }
+  }
+  lineupV2();
+})();
