@@ -826,7 +826,6 @@ body.v2r-sheet-on { overflow: hidden; }
 /* ===================== WO-05 B7 打線頁「更多 → 建議打線 → 計算」（.v2lu，PO-30a） =====================
    打線頁頂端只有一顆「更多」玻璃鍵；sheet 沿用覆盤的 .v2r-layer／.v2r-sheet（同一套鏡片玻璃、240 ms 升起＝1.75×）。
    建議打線的結果就是舊版同一個區塊（按「計算」後才顯示），外觀不另做。高對比（.hc）：純黑底、白字、2 px 白框。 */
-.v2lu-bar { display: flex; justify-content: flex-end; align-items: center; }
 .v2lu-more {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; min-width: 96px; padding: 0 18px; border: 0; border-radius: 999px;
@@ -842,14 +841,14 @@ body.v2r-sheet-on { overflow: hidden; }
 .v2lu-layer .v2lu-status { min-height: 1.4em; padding: 0 6px; font-size: 14px; color: var(--v2-run); }
 .v2lu-layer .v2s-item > small { flex-basis: 100%; }
 .v2lu-layer.hc .v2s-primary { color: #000; }
-/* WO-05 B8：「⋯ 更多」單獨一列的上下留白。上面原本是 space-y-6 的 24 px，下面是全站分段間距 52 px（ui-theme.css 的
-   #appWorkspace main > [id^="panel"] > … ~ … !important），合起來一顆 44 px 的鍵佔了 120 px。改成上約 10 px、下 12 px。
-   選擇器比全站那條多一個 id，所以只蓋過這一處；旗標關不載入本檔。 */
-#panelLineup > .v2lu-bar { margin-top: -14px; }
-html.ui-flight body[data-page] #appWorkspace main > #panelLineup > .v2lu-bar + :not([hidden]) { margin-top: 12px !important; }
-/* WO-05 B8：建議打線標題列。① 桌機「RECOMMENDED LINEUP」小標和大標題黏在一起（全站樣式把 h2 的 space-x 間距歸零），
-   改成小標在上、大標題在下各佔一行；② 手機大標題在「（無」後面斷行：主標和括號那段（由 lineupV2 包成 .v2lu-title-main／-note）各自成塊，要換行就在兩塊之間換。 */
-.v2lu-rec-head { flex-direction: column; align-items: flex-start !important; gap: 6px; }
+/* WO-05 B8（總監 AC-5 A）：「⋯ 更多」不自己佔一列。在段落 chips 那排時排在最右端，高度不撐大那排以外的東西；
+   在頁首標題列時靠右、垂直置中（lineupV2 的 placeMore 決定放哪裡）。 */
+.ui-section-bar > .v2lu-more { flex: 0 0 auto; margin-left: auto; min-width: 0; padding: 0 14px; font-size: 14px; }
+.ui-page-heading > .v2lu-more { flex: 0 0 auto; margin-left: auto; align-self: center; }
+/* WO-05 B8：英文小標＋大標題列。① 桌機小標和大標題黏在一起（全站樣式把 space-x 間距歸零），本頁每一列都改成
+   小標在上、大標題在下各佔一行，間距 8 px（lineupV2 標 .v2lu-rec-head）；② 手機建議打線大標題在「（無」後面斷行：
+   主標和括號那段（由 lineupV2 包成 .v2lu-title-main／-note）各自成塊，要換行就在兩塊之間換。 */
+.v2lu-rec-head { flex-direction: column; align-items: flex-start !important; gap: 8px; }
 .v2lu-rec-head > * { margin: 0 !important; }
 .v2lu-title-main, .v2lu-title-note { display: inline-block; }
 

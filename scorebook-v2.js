@@ -1696,9 +1696,14 @@
     section.classList.add('hidden');
     section.dataset.v2Rec = 'waiting';
     // WO-05 B8：標題括號那段包成一塊整段換行；舊程式會換掉標題，所以每次重包。
+    // WO-05 B8（總監 AC-5 B）：本頁每個「英文小標＋大標題」列（MATCH RULES、ROSTER FILTER、RECOMMENDED LINEUP、
+    // CUSTOM LINEUP ANALYZER）都改成小標在上、大標題在下，不只建議打線一個。
+    panel.querySelectorAll('span.rounded-full.font-mono').forEach(kicker => {
+      const title = kicker.nextElementSibling;
+      if (!kicker.previousElementSibling && title && /^H[23]$/.test(title.tagName)) kicker.parentElement.classList.add('v2lu-rec-head');
+    });
     const recTitle = document.getElementById('recLineupTitle');
     if (recTitle) {
-      if (recTitle.parentElement) recTitle.parentElement.classList.add('v2lu-rec-head');
       const wrapNote = () => {
         if (recTitle.querySelector('.v2lu-title-note')) return;
         const match = /^(.*?)\s*(\(.*\))\s*$/.exec(recTitle.textContent);
@@ -1714,11 +1719,71 @@
       wrapNote();
       new MutationObserver(wrapNote).observe(recTitle, {childList: true});
     }
-    const bar = document.createElement('div');
-    bar.className = 'v2lu-bar';
-    bar.innerHTML = '<button type="button" class="v2lu-more" data-lu="more" aria-haspopup="dialog"><span aria-hidden="true">⋯</span>更多</button>';
-    panel.prepend(bar);
-    bar.addEventListener('click', event => { if (event.target.closest('[data-lu="more"]')) openSheet('menu'); });
+    // WO-05 B8（總監 AC-5 A）：「⋯ 更多」不自己佔一列。手機、平板放在段落 chips 那排尾端；那排滿了或沒有那排（桌機）
+    // 就放在頁首標題列右側。chips 那排由 ui-comfort.js 重建，並用 querySelectorAll('button') 算分頁序號，
+    // 所以這裡用 span role="button"（不是 button），被清掉後由 observer 放回。
+    const more = document.createElement('span');
+    more.className = 'v2lu-more';
+    more.dataset.lu = 'more';
+    more.setAttribute('role', 'button');
+    more.setAttribute('tabindex', '0');
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.innerHTML = '<span aria-hidden="true">⋯</span>更多';
+    more.addEventListener('click', () => openSheet('menu'));
+    more.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openSheet('menu');
+    });
+    const sectionBar = document.querySelector('.ui-section-bar');
+    const heading = document.querySelector('.ui-page-heading');
+    // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
+    const tabWidths = window.matchMedia('(max-width: 1279.98px)');
+    let fallbackTimer = 0, fallbackDue = false;
+    function placeMore() {
+      if (document.body.dataset.page !== 'Lineup' || panel.classList.contains('hidden')) { more.remove(); return; }
+      const barShown = sectionBar && !sectionBar.hidden && sectionBar.getClientRects().length;
+      // 手機、平板剛切到打線頁時 chips 那排還沒建好：先不放（免得先出現在標題列再跳過去），建好時 observer 會再叫；
+      // 1 秒後那排還是沒有出現，才退到標題列。
+      if (!barShown && sectionBar && tabWidths.matches && !fallbackDue) {
+        more.remove();
+        clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(() => { fallbackDue = true; placeMore(); fallbackDue = false; }, 1000);
+        return;
+      }
+      clearTimeout(fallbackTimer);
+      if (barShown) {
+        if (sectionBar.lastElementChild !== more) sectionBar.append(more);
+        more.classList.remove('v2lu-more-head');
+        if (sectionBar.scrollWidth <= sectionBar.clientWidth + 1) return;
+      }
+      if (!heading) return;
+      more.classList.add('v2lu-more-head');
+      if (heading.lastElementChild !== more) heading.append(more);
+    }
+    let placeQueued = false;
+    const queuePlace = () => {
+      if (placeQueued) return;
+      placeQueued = true;
+      requestAnimationFrame(() => { placeQueued = false; placeMore(); });
+    };
+    const onlyMore = records => records.every(r => r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(node => node === more));
+    // chips 那排重建時當下就放（MutationObserver 在畫面更新前回呼），不等下一個畫格，避免跳動。
+    const watch = new MutationObserver(records => { if (!onlyMore(records)) placeMore(); });
+    if (sectionBar) watch.observe(sectionBar, {childList: true, attributes: true, attributeFilter: ['hidden']});
+    watch.observe(document.body, {attributes: true, attributeFilter: ['data-page']});
+    watch.observe(panel, {attributes: true, attributeFilter: ['class']});
+    window.addEventListener('resize', queuePlace, {passive: true});
+    // 字型載入完、chips 那排變寬或變窄（分頁模式切換）時重新判斷放得下放不下；只看寬度，避免放進放出改變高度又觸發。
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queuePlace);
+    if (sectionBar && window.ResizeObserver) {
+      let barWidth = -1;
+      new ResizeObserver(entries => {
+        const width = Math.round(entries[entries.length - 1].contentRect.width);
+        if (width !== barWidth) { barWidth = width; queuePlace(); }
+      }).observe(sectionBar);
+    }
+    placeMore();
 
     const head = title => `<div class="v2s-head"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-lu="close" aria-label="關閉">×</button></div>`;
     const SHEETS = {
