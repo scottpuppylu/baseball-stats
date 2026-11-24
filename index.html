@@ -11229,7 +11229,6 @@ function renderCustomChart(agg) {
   <script src="game-video.js"></script>
   <script src="game-analysis.js"></script>
   <script src="lineup-model.js?v=20261010-pa3"></script>
-  <script src="lineup-recommender.js?v=20261011-auditfixes"></script>
   <script src="player-diagnostics.js?v=20261010-diag3"></script>
   <script src="team-records.js?v=20261011-audit2"></script>
   <script src="ui-theme.js"></script>
@@ -11274,7 +11273,56 @@ function renderCustomChart(agg) {
         group.append(title, row);
         tools.before(group);
       }
-      if (!on) return;
+      // WO-05 B8（PO-30a，總監裁定 B）：lineup-recommender.js 不在開站載入（原本頁尾的靜態 <script> 已移除，其他 script 順序不變）。
+      // 旗標關：第一次打開打線頁才載入，載完照舊畫出建議打線；旗標開：只有按「更多 → 建議打線 → 計算」才載入。
+      // 用動態 <script>，網址不帶版本參數（和新版其他按需檔案相同；PWA 由 sw.js 依路徑從預先快取回應，離線也能算）。
+      const rec = {loaded: false, loading: null};
+      function loadRecommender() {
+        if (rec.loaded) return Promise.resolve();
+        if (!rec.loading) {
+          rec.loading = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'lineup-recommender.js';
+            script.dataset.onDemand = 'lineup-recommender';
+            script.onload = () => (typeof window.analyzeLineupOrder === 'function' ? resolve() : reject(new Error('lineup-recommender did not start')));
+            script.onerror = () => { script.remove(); reject(new Error('lineup-recommender not loaded')); };
+            document.body.append(script);
+          }).then(() => { rec.loaded = true; }, error => { rec.loading = null; throw error; });
+        }
+        return rec.loading;
+      }
+      // 舊版程式有三個入口會同步要模型的棒次（場記開賽設定「帶入推薦打線」、打線頁「帶入推薦」與「重設」），de70788 時模型開站就在。
+      // 還沒載入時先載入再呼叫原函式（結果和 de70788 相同；載入失敗就照原函式的簡易排法），載入後直接呼叫。舊程式本身不改。
+      for (const name of ['loadLineupIntoGameSetup', 'applyRecommendedToCustom', 'resetCustomLineupToDefault']) {
+        const original = window[name];
+        if (typeof original !== 'function') continue;
+        window[name] = function (...args) {
+          const needsModel = name !== 'loadLineupIntoGameSetup' || args[0] === 'recommended';
+          if (rec.loaded || !needsModel) return original.apply(this, args);
+          return loadRecommender().then(() => original.apply(this, args), () => original.apply(this, args));
+        };
+      }
+      if (!on) {
+        const panel = document.getElementById('panelLineup');
+        if (!panel) return;
+        // 載入中：打線頁內容先不顯示（保留版面、不跳動），中間一行「載入建議打線…」；模型畫完才一起出現。
+        const open = () => {
+          const note = document.createElement('p');
+          note.setAttribute('role', 'status');
+          note.textContent = '載入建議打線…';
+          note.style.cssText = 'position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;font-size:14px;opacity:.7;visibility:visible;pointer-events:none;z-index:5';
+          panel.style.visibility = 'hidden';
+          panel.append(note);
+          const done = () => { note.remove(); panel.style.removeProperty('visibility'); if (!panel.getAttribute('style')) panel.removeAttribute('style'); };
+          loadRecommender().then(done, done);
+        };
+        if (!panel.classList.contains('hidden')) open();
+        else {
+          const watch = new MutationObserver(() => { if (!panel.classList.contains('hidden')) { watch.disconnect(); open(); } });
+          watch.observe(panel, {attributes: true, attributeFilter: ['class']});
+        }
+        return;
+      }
       const css = document.createElement('link');
       css.rel = 'stylesheet';
       css.href = 'ui-v2.css';
@@ -11284,6 +11332,121 @@ function renderCustomChart(agg) {
         script.src = file;
         script.async = false;
         document.body.append(script);
+      }
+      lineupV2();
+
+      // WO-05 B7（PO-30a）：打線頁不直接顯示、也不計算建議打線。頁首「更多 → 建議打線 → 計算」才載入 lineup-recommender.js
+      // （旗標關時打開打線頁載入的同一個檔，算法不變）；載入後它照舊接手打線頁，結果畫面、帶入自訂分析和旗標關時相同。
+      // 建議打線區塊（舊版程式照舊填資料）在按「計算」前藏起來；算過之後這次開頁一直顯示，之後資料變動也跟著重算（和旗標關時相同）。
+      function lineupV2() {
+        const panel = document.getElementById('panelLineup');
+        const table = document.getElementById('recommendedLineupBody');
+        const section = table && table.closest('section');
+        if (!panel || !section) return;
+        const hc = () => { try { return localStorage.getItem('rebas_ui_v2_hc') === '1'; } catch (error) { return false; } };
+        const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
+        const state = {layer: null, back: null};
+        section.classList.add('hidden');
+        section.dataset.v2Rec = 'waiting';
+        // WO-05 B8：標題列改成小標在上、大標題在下（.v2lu-rec-head）；大標題括號那段包成一塊，手機上整段一起換行，
+        // 不會在「（無」後面斷開。舊版程式切 DH 時會整個換掉標題文字，所以用 MutationObserver 每次重包（只改新版畫面）。
+        const recTitle = document.getElementById('recLineupTitle');
+        if (recTitle) {
+          if (recTitle.parentElement) recTitle.parentElement.classList.add('v2lu-rec-head');
+          const wrapNote = () => {
+            if (recTitle.querySelector('.v2lu-title-note')) return;
+            const match = /^(.*?)\s*(\(.*\))\s*$/.exec(recTitle.textContent);
+            if (!match) return;
+            const note = document.createElement('span');
+            note.className = 'v2lu-title-note';
+            note.textContent = match[2];
+            const main = document.createElement('span');
+            main.className = 'v2lu-title-main';
+            main.textContent = match[1];
+            recTitle.replaceChildren(main, document.createTextNode(' '), note);
+          };
+          wrapNote();
+          new MutationObserver(wrapNote).observe(recTitle, {childList: true});
+        }
+        const bar = document.createElement('div');
+        bar.className = 'v2lu-bar';
+        bar.innerHTML = '<button type="button" class="v2lu-more" data-lu="more" aria-haspopup="dialog"><span aria-hidden="true">⋯</span>更多</button>';
+        panel.prepend(bar);
+        bar.addEventListener('click', event => { if (event.target.closest('[data-lu="more"]')) openSheet('menu'); });
+
+        const head = title => `<div class="v2s-head"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-lu="close" aria-label="關閉">×</button></div>`;
+        const SHEETS = {
+          menu: () => head('打線・更多') + '<div class="v2r-menu"><button type="button" class="v2s-item" data-lu="rec"><span>建議打線</span><small>依目前出席與 DH 設定排出棒次和守位</small></button></div>',
+          rec: () => head('建議打線')
+            + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在打線頁。資料或出席有變動會自動重算；也可以再算一次。' : '打線頁不會自動算。按「計算」才載入算法，依目前的出席名單和 DH 設定排出棒次與守位，結果顯示在打線頁。'}</p>`
+            + '<p class="v2lu-status" role="status" aria-live="polite"></p>'
+            + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="back">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
+        };
+        function openSheet(name) {
+          // 全站點擊光暈（ui-theme.js 的 #flRipple）固定在按下的位置；sheet 內容一換就會浮在別的按鍵上，所以一起收掉（同覆盤 sheet）。
+          try { const ripple = document.getElementById('flRipple'); if (ripple) ripple.getAnimations({subtree: true}).forEach(a => a.cancel()); } catch (error) { /* ignore */ }
+          if (!state.layer) {
+            const layer = document.createElement('div');
+            layer.className = 'v2r-layer v2lu-layer';
+            layer.innerHTML = '<div class="v2r-scrim" data-lu="close"></div><div class="v2r-sheet" role="dialog" aria-modal="true"></div>';
+            layer.addEventListener('click', onSheetClick);
+            layer.addEventListener('keydown', event => { if (event.key === 'Escape') closeSheet(); });
+            document.body.append(layer);
+            state.layer = layer;
+            state.back = document.activeElement;
+            document.body.classList.add('v2r-sheet-on');
+          }
+          const layer = state.layer, sheet = layer.querySelector('.v2r-sheet');
+          layer.classList.toggle('hc', hc());
+          layer.classList.toggle('v2r-rise', !reduced.matches);
+          layer.dataset.sheet = name;
+          sheet.innerHTML = SHEETS[name]();
+          sheet.setAttribute('aria-label', sheet.querySelector('.v2s-title').textContent);
+          const first = sheet.querySelector(name === 'rec' ? '[data-lu="calc"]' : '.v2s-item');
+          if (first) first.focus({preventScroll: true});
+        }
+        // 開著的 sheet 整個拿掉（不留在頁面上，免得和覆盤自己的 .v2r-layer 混在一起）。
+        function closeSheet(focusTarget) {
+          if (!state.layer) return;
+          state.layer.remove();
+          state.layer = null;
+          if (!document.querySelector('.v2r-layer:not([hidden])')) document.body.classList.remove('v2r-sheet-on');
+          const back = focusTarget || state.back;
+          state.back = null;
+          if (back && document.body.contains(back)) back.focus({preventScroll: true});
+        }
+        function onSheetClick(event) {
+          const act = event.target.closest('[data-lu]')?.dataset.lu;
+          if (act === 'close') closeSheet();
+          else if (act === 'rec') openSheet('rec');
+          else if (act === 'back') openSheet('menu');
+          else if (act === 'calc') calculate(event.target.closest('[data-lu]'));
+        }
+        async function calculate(button) {
+          const status = state.layer.querySelector('.v2lu-status');
+          button.disabled = true;
+          button.textContent = '計算中…';
+          status.textContent = rec.loaded ? '' : '載入算法…';
+          // 先讓「計算中…」畫出來，再做同步的計算。
+          await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+          try {
+            const first = !rec.loaded;
+            await loadRecommender();
+            // 第一次載入時 lineup-recommender.js 自己就用目前資料重畫打線頁（打線頁開著，直接用模型算）；之後按「重新計算」再畫一次。
+            if (!first) renderLineupAnalysis(getFullAgg());
+          } catch (error) {
+            button.disabled = false;
+            button.textContent = '計算';
+            status.textContent = '算法載入失敗，請連線後再試一次。';
+            return;
+          }
+          section.classList.remove('hidden');
+          section.dataset.v2Rec = 'shown';
+          const title = document.getElementById('recLineupTitle');
+          if (title && !title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
+          closeSheet(title);
+          section.scrollIntoView({block: 'start'});
+        }
       }
     })();
   </script>
