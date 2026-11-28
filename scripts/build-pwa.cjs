@@ -7,8 +7,8 @@ const extras = ['vendor/fonts/tk-sans-400.woff2', 'vendor/fonts/tk-sans-500.woff
 // Published with the site but not precached for offline use (about 1 MB of page scenes; offline shows the dark base).
 const SCENES = ['overview', 'analytics', 'pitching', 'records', 'leaderboard', 'compare', 'health', 'lineup', 'glossary', 'changelog'];
 const publicOnly = SCENES.flatMap(name => [`assets/bg-${name}.webp`, `assets/bg-${name}-portrait.webp`]);
-// WO-05: new scorebook/review UI. index.html loads these only when the rebas_ui_v2 flag is on (created by script, so the
-// tag scan above never sees them); listed here so they are published and precached, and the flag works offline too.
+// WO-05: the scorebook/review UI. index.html's closing script creates these tags (so the tag scan above never sees
+// them); listed here so they are published and precached, and the scorebook works offline.
 const lazy = ['ui-v2.css', 'scorebook-v2-haptics.js', 'scorebook-v2.js', 'review-v2/review-v2.js', 'review-v2/review-cache.js', 'review-v2/review-core.js', 'review-v2/review-detail.js', 'review-v2/review-edit.js', 'lineup-recommender.js'];
 function build(read) {
   let html = read('index.html').toString().replace(/\r\n/g, '\n');

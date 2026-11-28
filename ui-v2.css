@@ -1,8 +1,7 @@
-/* ui-v2.css — 新版場記與覆盤（WO-05）。只在旗標開（localStorage.rebas_ui_v2 = '1' 或 ?ui=v2）時載入；
-   旗標關時這個檔案不會出現在頁面上。
+/* ui-v2.css — 新版場記與覆盤（WO-05）。由 index.html 結尾的腳本載入；B8-3（PO-51）起網站只有這一版。
    - 覆盤頁：新版外殼（B5 起放內容），舊版面板只是藏起來，程式照跑。
    - 場記頁：有進行中的比賽時，新版場記是蓋在整頁上的固定圖層（.v2-live，掛在 body 下，不在 main 裡）；
-     沒有比賽時仍是舊版開賽設定（B4 才換）。
+     沒有比賽時是新版開賽設定（B4）。
    不用 has 選擇器（全站效能規則）；動畫時間已是 1.75×（sheet 240 ms、閃色 300＋120 ms）。 */
 
 /* ===================== 覆盤外殼 ===================== */
@@ -28,16 +27,12 @@ body.ui-v2[data-page="Games"] .v2-shell[data-v2-view="review"] { display: block;
 .v2-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .v2-title { margin: 0; font-family: var(--fl-mincho, serif); font-size: 22px; font-weight: 700; letter-spacing: .04em; color: var(--fl-ink, #eef2f7); }
 .v2-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-family: var(--fl-font, system-ui, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: .08em; vertical-align: middle; color: #1a1205; background: var(--fl-amber, #f6c26b); }
-.v2-back:focus-visible { outline: 2px solid var(--fl-accent, #7cc0ff); outline-offset: 2px; }
 .v2-body { margin-top: 18px; padding: 28px 16px; border-radius: 18px; border: 1px dashed rgba(255, 255, 255, .18); text-align: center; }
 .v2-body h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--fl-ink, #fff); }
 .v2-body p { margin: 0 auto; max-width: 34em; font-size: 14px; line-height: 1.7; color: var(--fl-ink-2, #c3cbd6); }
-/* 詞組不從中間斷（例如「回到／舊版」）：每段是一個 inline-block，只在段與段之間換行。 */
+/* 詞組不從中間斷（例如「第 3 局上」）：每段是一個 inline-block，只在段與段之間換行。 */
 .v2-nb { display: inline-block; }
 .v2-status { margin-top: 12px !important; font-variant-numeric: tabular-nums; }
-.v2-foot { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--fl-ink-3, #8a94a3); }
-.v2-foot p { margin: 0; flex: 1 1 220px; min-width: 0; }
-.v2-back { min-height: 44px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: var(--fl-ink, #fff); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 
 /* ===================== 新版場記（實況） ===================== */
 body.v2-live-on { overflow: hidden; }
@@ -399,7 +394,6 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 }
 .v2u-head { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-wrap: wrap; }
 .v2u-title { flex: 1 1 auto; min-width: 0; color: var(--v2-ink); font-family: var(--fl-mincho, serif); font-size: clamp(21px, 5.6vw, 26px); line-height: 1.25; font-weight: 900; margin: 0; white-space: nowrap; }
-.v2u-old { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--v2-panel-2); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1); color: var(--v2-ink-2); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .v2u-form { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .v2u-date { grid-column: 1; } .v2u-opp { grid-column: 2; }
 .v2u-tag { grid-column: 1; }
@@ -522,7 +516,7 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 .v2-live.hc .v2l-sheet { background: #000; }
 .v2-live.hc .v2l-recent, .v2-live.hc .v2l-field { box-shadow: inset 0 0 0 2px #fff; }
 .v2-setup-host.hc .v2l-setup { border: 3px solid #fff; }
-.v2-setup-host.hc :is(.v2u-f, .v2u-seg, .v2u-dh, .v2u-name, .v2u-pos, .v2u-old, .v2u-clear) { border: 2px solid #fff; }
+.v2-setup-host.hc :is(.v2u-f, .v2u-seg, .v2u-dh, .v2u-name, .v2u-pos, .v2u-clear) { border: 2px solid #fff; }
 
 /* ---- 減少動態：sheet 原地出現；倒數條改成文字（JS）；閃色不淡出（JS）；進出全螢幕只淡入淡出（JS） ---- */
 /* 新版場記裡只准三種 CSS 動畫（AC-FB-8）：sheet 升起、復原倒數、記分盤淡回。全站主題給元素的顏色／邊框過渡在這裡一律關掉。

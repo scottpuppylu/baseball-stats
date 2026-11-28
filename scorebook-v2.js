@@ -1,6 +1,5 @@
 // scorebook-v2.js — 新版場記（WO-05 B2＋B3）與覆盤外殼。
-// 只在旗標開時載入（localStorage.rebas_ui_v2 = '1' 或網址 ?ui=v2；判斷在 index.html 結尾）。旗標關時這個檔案不會載入，
-// 舊版場記與覆盤一行都不受影響。
+// 由 index.html 結尾的腳本載入；B8-3（PO-51）起網站只有這一版場記與覆盤（舊版畫面已移除，資料格式不變）。
 //
 // 資料規則（WO-05 §D）：
 // - 新舊版讀寫同一份 rebas_active_game／rebas_all_games／rebas_pending_sync。所有寫入都經現有函式
@@ -1102,7 +1101,7 @@
     els.setup.innerHTML = '<header class="v2u-head"><h2 class="v2u-title">開賽設定</h2>'
       + (navigator.onLine === false ? '<span class="v2l-cap v2c-off" role="status">' + CAPSULE_ICON.off + '<span>離線</span></span>' : '')
       + (update ? '<button type="button" class="v2l-cap v2c-new" data-act="su-update" data-v2-update><i class="v2l-newdot" aria-hidden="true"></i><span>有新版・更新</span></button>' : '')
-      + '<button type="button" class="v2u-old" data-act="old">舊版</button></header>'
+      + '</header>'
       + '<div class="v2u-form">'
       + `<label class="v2u-f v2u-date"><span>日期</span><input type="date" data-su="date" value="${esc(s.date)}"></label>`
       + `<label class="v2u-f v2u-opp"><span>對手</span><input type="text" data-su="opponent" value="${esc(s.opponent)}" placeholder="對手隊名" maxlength="40" autocomplete="off"></label>`
@@ -1264,7 +1263,7 @@
         + '<p class="v2s-group">比賽</p>' + item('end', '結束比賽', '結束並同步')
         + sw('hc', '戶外高對比', root.classList.contains('hc'), '', false)
         + sw('haptics', '觸覺回饋', !hapOff && haptics.enabled, hapNote, hapOff)
-        + item('old', '改回舊版場記', '資料是同一份') + item('clear', '清除此場', '刪掉這場比賽，不能復原', ' v2s-danger');
+        + item('clear', '清除此場', '刪掉這場比賽，不能復原', ' v2s-danger');
     },
     sit(g) {
       const b = g.currentBases || {};
@@ -1595,8 +1594,7 @@
       try { localStorage.setItem(HC_KEY, on ? '1' : '0'); } catch (error) { /* 只在本次有效 */ }
       drawSheet();
     },
-    haptics() { haptics.setEnabled(!haptics.enabled); drawSheet(); },
-    old() { closeSheet(); if (window.uiV2Flag) window.uiV2Flag.set(false); }
+    haptics() { haptics.setEnabled(!haptics.enabled); drawSheet(); }
   };
   // 會寫入資料的動作：防連點 400 ms 內的第二下不處理、不給回饋。
   const GUARDED = new Set(['off', 'def', 'pa-submit', 'snack-undo', 'undo-last', 'inning', 'inning-direct', 'pick-pitcher', 'pitcher-yes', 'sub-pick', 'dh-yes', 'outs', 'base', 'opp', 'pick-batter', 'rec-save', 'rec-del', 'end-yes', 'clear-yes', 'upload', 'retry', 'su-start']);
@@ -1616,15 +1614,13 @@
 
   // ---------- 外殼（覆盤頁；B5 起放內容） ----------
   // 2026/11/18（總監 REVISION 2 追加 3）：外殼不再有「實況／覆盤」切換，進出都走既有的「比賽」群組分頁（場記／覆盤／打線）。
-  // 場記頁：有進行中的比賽就是新版場記（全畫面）；沒有比賽時先用舊版開賽設定（B4 才換）。
+  // 場記頁：有進行中的比賽是新版場記（全畫面），沒有比賽時是新版開賽設定（B4）。
   const VIEWS = {review: {page: 'Games', tab: 'tabGames', label: '覆盤'}};
   const renderers = {};
   const shells = {};
   function shellMarkup(view) {
     return `<div class="v2-head"><h2 class="v2-title">${VIEWS[view].label}<span class="v2-badge">新版試用</span></h2></div>`
-      + '<div class="v2-body" data-v2-body></div>'
-      + '<div class="v2-foot"><p>新版還在建置中。<span class="v2-nb">資料和舊版是同一份，</span><span class="v2-nb">隨時可以切回舊版。</span></p>'
-      + '<button type="button" class="v2-back" data-v2-off>回到舊版</button></div>';
+      + '<div class="v2-body" data-v2-body></div>';
   }
   function mount(view) {
     if (shells[view]) return shells[view];
@@ -1645,9 +1641,6 @@
     const draw = renderers[view];
     if (draw) { try { draw(body); } catch (error) { console.error('[ui-v2]', view, error); } }
   }
-  main.addEventListener('click', event => {
-    if (event.target.closest('.v2-shell [data-v2-off]') && window.uiV2Flag) window.uiV2Flag.set(false);
-  });
 
   window.uiV2 = {
     VIEWS,
@@ -1666,7 +1659,7 @@
   // ui-comfort.js 換頁後才寫 body[data-page]（MutationObserver，非同步），所以跟著這個屬性走，不掛 switchMainTab。
   new MutationObserver(showFor).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   window.siteHooks.after('renderAll', 'ui-v2', showFor);
-  // 舊版開賽設定按「開始比賽」後會呼叫 renderLiveScorer，切換 #activeGameContainer；跟著它顯示新版場記。
+  // 「開始比賽」走 startNewGameFromSetup → renderLiveScorer，切換 #activeGameContainer；跟著它顯示新版場記。
   const liveBox = document.getElementById('activeGameContainer');
   if (liveBox) new MutationObserver(() => { if (!!live() !== shown) render(); }).observe(liveBox, {attributes: true, attributeFilter: ['class']});
   let resizeTimer = 0;

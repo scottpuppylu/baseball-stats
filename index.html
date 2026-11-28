@@ -11235,45 +11235,11 @@ function renderCustomChart(agg) {
   <script src="ui-app.js"></script>
   <script src="ui-delight.js"></script>
   <script>
-    // WO-05：新版場記與覆盤的旗標。B8-2 起預設開；localStorage.rebas_ui_v2 = '0'（設定頁關掉）或網址 ?ui=v1 這次先關。
-    // 旗標關時只在「工具與篩選」多一列試用開關，新版的檔案不載入、不執行。新舊版用同一份資料，切換不搬資料。
+    // WO-05 B8-3（PO-51）：只有新版場記與覆盤。舊網址 ?ui=v1／old／v2 和以前存的 rebas_ui_v2 設定一律進新版；舊設定順手清掉。
+    // 新舊版本來就用同一份資料，這裡不搬資料。
     (function () {
-      const KEY = 'rebas_ui_v2';
-      const param = new URLSearchParams(location.search).get('ui');
-      let stored = null;
-      try { stored = localStorage.getItem(KEY); } catch (error) { /* 私密模式：照預設（開） */ }
-      const on = param === 'v2' || (param !== 'v1' && stored !== '0');
-      window.uiV2Flag = {
-        on,
-        set(next) {
-          try { if (next) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '0'); } catch (error) { return; }
-          const url = new URL(location.href);
-          url.searchParams.delete('ui');
-          location.replace(url.href);
-        }
-      };
-      const tools = document.querySelector('#flTools .fl-tools-group[data-k="status"]');
-      if (tools) {
-        const group = document.createElement('div');
-        group.className = 'fl-tools-group';
-        group.dataset.k = 'trial';
-        const title = document.createElement('h3');
-        title.textContent = '試用';
-        const row = document.createElement('div');
-        row.className = 'fl-tools-actions';
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.id = 'uiV2Toggle';
-        toggle.setAttribute('role', 'switch');
-        toggle.setAttribute('aria-checked', String(on));
-        toggle.style.gridColumn = '1 / -1';
-        toggle.textContent = `試用新版場記與覆盤：${on ? '開' : '關'}`;
-        toggle.addEventListener('click', () => window.uiV2Flag.set(!on));
-        row.append(toggle);
-        group.append(title, row);
-        tools.before(group);
-      }
-      // WO-05 B8（PO-30a）：建議打線算法按需載入。旗標關：第一次開打線頁；旗標開：按「計算」。不帶版本參數，離線由 sw 預先快取。
+      try { localStorage.removeItem('rebas_ui_v2'); } catch (error) { /* 私密模式：沒有可清的 */ }
+      // WO-05 B8（PO-30a）：建議打線算法按需載入（按「計算」時）。不帶版本參數，離線由 sw 預先快取。
       const rec = {loaded: false, loading: null};
       function loadRecommender() {
         if (rec.loaded) return Promise.resolve();
@@ -11290,55 +11256,15 @@ function renderCustomChart(agg) {
         return rec.loading;
       }
       window.uiV2LineupRec = {load: loadRecommender, get loaded() { return rec.loaded; }};
-      // 舊版三個要模型棒次的入口：未載入時先載入再呼叫原函式。
-      // 開賽設定「載入最佳推薦」載入期間名單鎖住（inert、不跳動）；期間再按載入，以最後一次為準。
-      let setupTurn = 0;
-      for (const name of ['loadLineupIntoGameSetup', 'applyRecommendedToCustom', 'resetCustomLineupToDefault']) {
+      // 打線頁兩個要模型棒次的按鈕：未載入時先載入再呼叫原函式。
+      for (const name of ['applyRecommendedToCustom', 'resetCustomLineupToDefault']) {
         const original = window[name];
         if (typeof original !== 'function') continue;
         window[name] = function (...args) {
-          const setup = name === 'loadLineupIntoGameSetup', turn = setup ? ++setupTurn : 0;
-          if (rec.loaded || (setup && args[0] !== 'recommended')) return original.apply(this, args);
-          const grid = setup && document.getElementById('setupLineupGrid');
-          let note = null;
-          if (grid) {
-            grid.inert = true;
-            grid.setAttribute('aria-busy', 'true');
-            if (getComputedStyle(grid).position === 'static') grid.style.position = 'relative';
-            // 名單很長（手機約 1450px）：遮罩蓋整份名單，文字黏在畫面可見處，不放在名單正中間（會落在畫面外）。
-            note = document.createElement('div');
-            note.setAttribute('role', 'status');
-            note.innerHTML = '<span style="position:sticky;top:40vh;display:block;width:max-content;margin:0 auto;padding:6px 14px;border-radius:999px;background:#0f172a">載入推薦打線…</span>';
-            note.style.cssText = 'position:absolute;inset:0;padding-top:24px;font-size:14px;background:rgba(15,23,42,.6);border-radius:12px;z-index:2';
-            grid.append(note);
-          }
-          const run = () => {
-            if (grid) { note.remove(); grid.inert = false; grid.removeAttribute('aria-busy'); grid.style.removeProperty('position'); if (!grid.getAttribute('style')) grid.removeAttribute('style'); }
-            if (!setup || turn === setupTurn) original.apply(this, args);
-          };
+          if (rec.loaded) return original.apply(this, args);
+          const run = () => original.apply(this, args);
           return loadRecommender().then(run, run);
         };
-      }
-      if (!on) {
-        const panel = document.getElementById('panelLineup');
-        if (!panel) return;
-        // 載入中先藏內容（保留版面），畫完才出現。
-        const open = () => {
-          const note = document.createElement('p');
-          note.setAttribute('role', 'status');
-          note.textContent = '載入建議打線…';
-          note.style.cssText = 'position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;font-size:14px;opacity:.7;visibility:visible;pointer-events:none;z-index:5';
-          panel.style.visibility = 'hidden';
-          panel.append(note);
-          const done = () => { note.remove(); panel.style.removeProperty('visibility'); if (!panel.getAttribute('style')) panel.removeAttribute('style'); };
-          loadRecommender().then(done, done);
-        };
-        if (!panel.classList.contains('hidden')) open();
-        else {
-          const watch = new MutationObserver(() => { if (!panel.classList.contains('hidden')) { watch.disconnect(); open(); } });
-          watch.observe(panel, {attributes: true, attributeFilter: ['class']});
-        }
-        return;
       }
       const css = document.createElement('link');
       css.rel = 'stylesheet';
