@@ -32,7 +32,20 @@ const version = page => page.locator('meta[name="baseball-release"]').getAttribu
   // Another tab editing vetoes activation. No tab is forcibly reloaded.
   const other = await context.newPage();
   await other.goto(base + '/baseball-stats/?pwa'); await ready(other);
-  await other.evaluate(() => { switchMainTab('tabScorebook'); startNewGameFromSetup(); });
+  await other.evaluate(() => { switchMainTab('tabScorebook');
+    // B8-3：舊開賽表單已刪，進場記頁不再自動準備開賽名單；照舊版進場記頁時 initNewGameSetup 的做法準備，再直接呼叫保留的寫入函式開賽。
+    { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+      if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom');
+      while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+      if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+      if (setupLineupPositions.length !== n) {
+        if (!setupLineupPositions.length) suggestSetupPositions();
+        setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+        const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+        setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+      }
+      setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+    startNewGameFromSetup(); });
   const gameId = await other.evaluate(() => activeGame.id);
   await page.click('#uiUpdateBar [data-act="update"]');
   await page.waitForFunction(() => /場記進行中/.test(document.getElementById('uiUpdateBar')?.textContent || ''));
