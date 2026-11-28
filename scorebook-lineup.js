@@ -1,4 +1,4 @@
-// Scorebook lineup UI. Names remain in lineup[] for existing statistics consumers;
+// Scorebook lineup helpers. Names remain in lineup[] for existing statistics consumers;
 // position snapshots and changes are additive and never rewrite completed plays.
 let setupLineupPositions = [];
 let substituteTarget = null;
@@ -24,13 +24,6 @@ function suggestSetupPositions() {
   setupLineupPositions = setupLineupList.map(name => assigned[name]?.posKey || '');
 }
 
-function prepareSetupPositions() {
-  if (!setupLineupPositions.length) suggestSetupPositions();
-  setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
-  const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
-  setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
-}
-
 function swapLineupPosition(positions, index, position) {
   const other = position ? positions.indexOf(position) : -1;
   if (other >= 0 && other !== index) positions[other] = positions[index] || '';
@@ -39,17 +32,9 @@ function swapLineupPosition(positions, index, position) {
 
 function lineupPositionSelect(index, position, live, hasDh) {
   const short = {P:'投手', C:'捕手', '1B':'一壘', '2B':'二壘', '3B':'三壘', SS:'游擊', LF:'左外', SF:'自由', RC:'右中', RF:'右外', DH:'指打'};
-  return `<select class="lineup-position" aria-label="第 ${index + 1} 棒守位" onchange="${live ? 'changeLiveLineupPosition' : 'changeSetupLineupPosition'}(${index}, this.value)">
+  return `<select class="lineup-position" aria-label="第 ${index + 1} 棒守位" onchange="changeLiveLineupPosition(${index}, this.value)">
     <option value="">未指定</option>${POSITIONS.concat(hasDh ? [{key:'DH', label:'指定打擊 (DH)'}] : []).map(p =>
       `<option value="${p.key}" ${p.key === position ? 'selected' : ''}>${p.key} ${short[p.key]}</option>`).join('')}</select>`;
-}
-
-function changeSetupLineupPosition(index, position) {
-  if (!Number.isInteger(index) || index < 0 || index >= setupLineupList.length) return;
-  if (position && !POSITIONS.some(p => p.key === position) && !(isDhEnabled && position === 'DH')) return;
-  swapLineupPosition(setupLineupPositions, index, position);
-  // Render without re-suggesting deliberately unassigned positions.
-  renderSetupLineupGrid(false);
 }
 
 function lineupFieldMarkup(names, positions, externalPitcher = '') {
@@ -67,11 +52,6 @@ function lineupFieldMarkup(names, positions, externalPitcher = '') {
         <text y="-8" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">${heading}</text>
         <text y="12" text-anchor="middle" fill="#f8fafc" font-size="17" textLength="${Math.min(80, Math.max(24, displayName.length * 17))}" lengthAdjust="spacingAndGlyphs">${lineupText(displayName)}</text></g>`;
     }).join('')}</svg>${positions.includes('DH') ? `<p class="lineup-field-note">DH · 第 ${positions.indexOf('DH') + 1} 棒 ${lineupText(names[positions.indexOf('DH')])}（不列入場上守位）</p>` : ''}`;
-}
-
-function renderSetupField() {
-  const field = document.getElementById('setupLineupField');
-  if (field) field.innerHTML = lineupFieldMarkup(setupLineupList, setupLineupPositions);
 }
 
 function getGameLineupPositions() {
@@ -173,28 +153,3 @@ function renderLiveLineupCard() {
   const external = activeGame.pitcherName && !activeGame.lineup.includes(activeGame.pitcherName) ? activeGame.pitcherName : '';
   document.getElementById('liveLineupField').innerHTML = lineupFieldMarkup(activeGame.lineup, positions, external);
 }
-
-// WO-03 B10: while batting, the result buttons come first, then the field (where it went), then runs and 送出.
-// Phones read top to bottom in that order; tablets and desktops keep the field on the left (ui-theme.css).
-// Elements are moved, never re-created, so every id and inline handler stays as it was.
-(function arrangeLiveBattingPad() {
-  const run = () => {
-    const field = document.getElementById('interactiveFieldSvg')?.closest('#liveBattingSection > .grid > div');
-    const grid = field?.parentElement;
-    const pad = field?.nextElementSibling;
-    const runs = document.getElementById('runsScoredButtonGroup')?.closest('.grid');
-    const submit = document.querySelector('#liveBattingSection button[onclick="submitBattedBallPlay()"]')?.parentElement;
-    if (!grid || !pad || !runs || !submit || grid.classList.contains('fl-live-grid')) return;
-    const finish = document.createElement('div');
-    finish.className = 'fl-live-submit bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-4 shadow-xl';
-    runs.classList.remove('border-t', 'pt-3');
-    finish.append(runs, submit);
-    grid.classList.add('fl-live-grid');
-    field.classList.add('fl-live-field');
-    pad.classList.add('fl-live-pad');
-    grid.insertBefore(pad, field);
-    grid.append(finish);
-  };
-  if (typeof document === 'undefined') return; // unit tests load this file in Node
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, {once: true}); else run();
-})();

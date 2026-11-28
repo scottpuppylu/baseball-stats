@@ -179,7 +179,18 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       await page.evaluate(() => switchMainTab('tabScorebook'));
       await page.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup .v2u-start'));
       await page.evaluate(() => {
-        if (typeof renderSetupLineupGrid === 'function') renderSetupLineupGrid();
+        // B8-3：舊開賽表單（renderSetupLineupGrid）已刪；照舊版進場記頁的做法（initNewGameSetup → 自訂打線 → 補滿名單與守位）準備，當這支測試的前置資料。
+        { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+          if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom'); // 舊版進場記頁時 initNewGameSetup 做的事
+          while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+          if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+          if (setupLineupPositions.length !== n) {
+            if (!setupLineupPositions.length) suggestSetupPositions();
+            setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+            const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+            setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+          }
+          setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
         const s = window.uiV2.live.state.setup; s.dh = !!isDhEnabled; const n = s.dh ? 11 : 10;
         s.lineup = setupLineupList.slice(0, n); s.pos = setupLineupPositions.slice(0, n); s.touched = true; window.uiV2.live.render();
         const el = document.querySelector('.v2l-setup [data-su="opponent"]'); el.value = '質感測試'; el.dispatchEvent(new Event('input', {bubbles: true}));

@@ -193,7 +193,7 @@
   if (hcSaved()) { root.classList.add('hc'); setupHost.classList.add('hc'); document.body.classList.add('v2-hc'); } // 沒有儲存空間：預設關
 
   // ---------- 球場（和舊版同一套 400×400 座標；落點存成 0–1，toFixed(3)） ----------
-  // 守位判斷照抄 index.html detectPositionFromCoords（9453）。
+  // 守位判斷沿用舊版場記的落點分區（B8-3 起舊函式已移除，規則只留在這裡）。
   function zoneAt(x, y) {
     if (y > 340) return 'C';
     if (y > 230 && y <= 340 && x >= 160 && x <= 240) return 'P';
@@ -1137,7 +1137,7 @@
     const s = ui.setup, i = ui.pick;
     if (i < 0) return;
     setupTouch();
-    // 和舊版 updateSetupLineupSlot 一樣：選了已在別棒的人就兩棒對調（守位跟著棒次不動）。
+    // 和舊版開賽表單一樣：選了已在別棒的人就兩棒對調（守位跟著棒次不動）。
     const other = name ? s.lineup.indexOf(name) : -1;
     if (other >= 0 && other !== i) s.lineup[other] = s.lineup[i] || '';
     s.lineup[i] = name;
@@ -1450,7 +1450,7 @@
     if ((event.key === 'Enter' || event.key === ' ') && event.target === els.card && !ui.sheet) { event.preventDefault(); openLineup(null); }
   });
 
-  // 落點：getScreenCTM().inverse() 換算成 400 座標（放大後也準），存法和舊版 handleFieldClick 一樣。
+  // 落點：getScreenCTM().inverse() 換算成 400 座標（放大後也準），存法和舊版場記一樣（0–1，toFixed(3)）。
   function pickSpot(event, svg) {
     const ctm = svg.getScreenCTM();
     if (!ctm || !ui.pa) return;

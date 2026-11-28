@@ -73,7 +73,18 @@ const LONG_NAME = '司馬歐陽長名字測試員';
   };
   // 開賽設定填好：打線用目前打線頁那份（第一次）或上一場的打線（清除後再開）。
   const fill = page => page.evaluate(() => {
-    if (typeof renderSetupLineupGrid === 'function') renderSetupLineupGrid();
+    // B8-3：舊開賽表單（renderSetupLineupGrid）已刪；照舊版進場記頁的做法（initNewGameSetup → 自訂打線 → 補滿名單與守位）準備，當這支測試的前置資料。
+    { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+      if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom'); // 舊版進場記頁時 initNewGameSetup 做的事
+      while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+      if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+      if (setupLineupPositions.length !== n) {
+        if (!setupLineupPositions.length) suggestSetupPositions();
+        setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+        const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+        setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+      }
+      setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
     const s = window.uiV2.live.state.setup;
     s.dh = !!isDhEnabled; const n = s.dh ? 11 : 10;
     const prev = window.__artLineup;

@@ -1142,13 +1142,6 @@
           <div id="scoreSubPanelLive" class="space-y-6">
             <!-- 賽事開賽設定表單 (若無進行中比賽) -->
             <div id="newGameSetupCard" class="hidden bg-slate-950/90 border border-amber-700/50 rounded-2xl p-4 sm:p-6 space-y-4 shadow-xl">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div class="flex items-center space-x-2">
-                  <span class="w-3 h-3 rounded-full bg-amber-400 animate-pulse"></span>
-                  <h3 class="text-base font-bold text-white tracking-tight">建立並開始全新實況場記比賽</h3>
-                </div>
-                <span class="text-xs text-amber-400 font-mono">支援 10 棒無 DH 或 11 棒有 DH 慢壘規程</span>
-              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <div>
                   <label for="setup_game_date" class="block text-slate-400 mb-1 font-semibold">比賽日期 <span class="text-rose-400">*</span></label>
@@ -1170,440 +1163,10 @@
                   </select>
                 </div>
               </div>
-
-              <!-- 實況記分 DH 賽制切換開關 (無DH 10棒 / 有DH 11棒) -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/90 p-3 sm:p-3.5 rounded-xl border border-slate-800 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5 font-mono">
-                    <span>⚾</span> 比賽賽制 (DH 開關)：
-                  </span>
-                  <div class="inline-flex rounded-xl p-1 bg-slate-950 border border-slate-800">
-                    <button type="button" id="btnSetupDhOff" onclick="setDhRule(false)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">
-                      無 DH 制 (10 棒・全打全守)
-                    </button>
-                    <button type="button" id="btnSetupDhOn" onclick="setDhRule(true)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">
-                      有 DH 制 (11 棒・投手含入打線)
-                    </button>
-                  </div>
-                </div>
-                <span id="setupDhExplanation" class="text-slate-400 font-mono text-[11px]"></span>
-              </div>
-
-              <!-- 快捷載入打線與非隊員支援管理 -->
-              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span class="text-xs text-slate-300 font-medium">打線載入與陣容調整：</span>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="loadLineupIntoGameSetup('recommended')" class="bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-600/60 px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                    <span>⚡</span> 載入最佳推薦
-                  </button>
-                  <button type="button" onclick="loadLineupIntoGameSetup('custom')" class="bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-600/60 px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                    <span>⚡</span> 載入自訂配置
-                  </button>
-                  <button type="button" onclick="openGuestModal()" class="bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 border border-purple-600/60 px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm">
-                    <span>👤</span> + 非隊員/支援名單
-                  </button>
-                </div>
-              </div>
-
-              <!-- 先發 10 或 11 棒指派選單 -->
-              <div>
-                <label class="block text-xs font-bold text-slate-300 mb-2">確認今日先發打線 (依當前賽制自動適配 10 棒或 11 棒)：</label>
-                <p class="lineup-help">每棒一列，守位依配置帶入，可自行調整。選擇已有人使用的球員或守位會交換兩棒的球員或守位。</p>
-                <div id="setupLineupGrid" class="lineup-list"></div>
-                <div class="lineup-field-card"><h3>先發守位圖 <small>隨上方選擇即時更新</small></h3><div id="setupLineupField"></div></div>
-              </div>
-
-              <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-                <button type="button" onclick="startNewGameFromSetup()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-2 rounded-xl text-xs shadow-lg transition flex items-center gap-1.5">
-                  開始比賽
-                </button>
-              </div>
             </div>
 
             <!-- 實況進行中比賽主介面 (Active Match) -->
             <div id="activeGameContainer" class="space-y-6">
-              <!-- 實況對戰資訊頂部橫幅 -->
-              <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xl">
-                <div class="flex items-center space-x-3">
-                  <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></div>
-                  <div>
-                    <div class="flex items-center space-x-2">
-                      <span id="liveGameTeamsTitle" class="text-base sm:text-lg font-black text-white">淡江航太系壘 VS 對手</span>
-                      <span id="liveGameRuleBadge" class="text-[10px] font-mono px-2 py-0.5 rounded font-bold">11棒有DH</span>
-                    </div>
-                    <span id="liveGameMetaSubtitle" class="text-xs text-slate-400 font-mono">2026-10-02 | 例行賽</span>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button onclick="toggleActiveGameDh()" id="btnLiveToggleDh" class="bg-indigo-950/70 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/70 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1 shadow" title="即時切換此場比賽之 DH 制 (10棒/11棒)">
-                    <span>🔄</span> 切換 DH (10/11棒)
-                  </button>
-                  <button onclick="finishActiveGameAndSyncLogs()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow transition flex items-center gap-1">
-                    結束比賽並同步
-                  </button>
-                  <button onclick="discardActiveGame()" class="bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-700 text-xs px-2.5 py-1.5 rounded-xl transition">
-                    清除此場
-                  </button>
-                </div>
-              </div>
-
-              <!-- 實況比分板 (Inning Line Scoreboard) 與情勢指示器 -->
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <!-- 逐局記分板 -->
-                <div class="lg:col-span-8 bg-slate-950/80 p-4 rounded-2xl border border-slate-800 overflow-x-auto space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
-                      <span>📊</span> 逐局記分板 (LINE SCORE)
-                    </span>
-                    <span class="text-[10px] text-slate-500 font-mono">計時賽・局數不固定</span>
-                  </div>
-                  <table class="w-full text-center text-xs font-mono">
-                    <thead class="text-slate-400 border-b border-slate-800">
-                      <tr>
-                        <th class="p-2 text-left w-24">隊伍</th>
-                        <th class="p-2 w-8">1</th><th class="p-2 w-8">2</th><th class="p-2 w-8">3</th><th class="p-2 w-8">4</th><th class="p-2 w-8">5</th><th class="p-2 w-8">6</th><th class="p-2 w-8">7</th>
-                        <th class="p-2 w-10 text-amber-400 font-bold border-l border-slate-800">R</th>
-                        <th class="p-2 w-10 text-sky-400 font-bold">H</th>
-                      </tr>
-                    </thead>
-                    <tbody id="liveScoreboardBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
-                  </table>
-                </div>
-
-                <!-- 當前出局數 & 壘包圖形情勢儀表 -->
-                <div class="lg:col-span-4 bg-slate-950/80 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-3">
-                  <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <span id="liveInningTitleBadge" class="text-xs font-black text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/60 font-mono">
-                      第 1 局 上半
-                    </span>
-                    <!-- 出局數指示燈 (3 顆大燈) -->
-                    <div class="flex items-center space-x-1.5">
-                      <span class="text-[11px] font-mono font-bold text-slate-400 mr-1">OUT:</span>
-                      <span id="outLamp1" class="w-3.5 h-3.5 rounded-full border border-slate-700 bg-slate-800 transition"></span>
-                      <span id="outLamp2" class="w-3.5 h-3.5 rounded-full border border-slate-700 bg-slate-800 transition"></span>
-                      <span id="outLamp3" class="w-3.5 h-3.5 rounded-full border border-slate-700 bg-slate-800 transition"></span>
-                    </div>
-                  </div>
-
-                  <!-- 鑽石壘包動態圖形 -->
-                  <div class="flex items-center justify-around py-1">
-                    <div class="relative w-28 h-24 flex items-center justify-center">
-                      <!-- 二壘 (頂) -->
-                      <button onclick="toggleBaseRunner('second')" id="baseDiamond2" class="absolute top-0 w-6 h-6 rotate-45 border-2 border-slate-600 bg-slate-800 hover:border-amber-400 transition cursor-pointer shadow" title="點擊切換二壘跑者"></button>
-                      <!-- 三壘 (左) -->
-                      <button onclick="toggleBaseRunner('third')" id="baseDiamond3" class="absolute left-2 top-8 w-6 h-6 rotate-45 border-2 border-slate-600 bg-slate-800 hover:border-amber-400 transition cursor-pointer shadow" title="點擊切換三壘跑者"></button>
-                      <!-- 一壘 (右) -->
-                      <button onclick="toggleBaseRunner('first')" id="baseDiamond1" class="absolute right-2 top-8 w-6 h-6 rotate-45 border-2 border-slate-600 bg-slate-800 hover:border-amber-400 transition cursor-pointer shadow" title="點擊切換一壘跑者"></button>
-                      <!-- 本壘板 (底) -->
-                      <div class="absolute bottom-0 w-4 h-4 bg-slate-600 rotate-45"></div>
-                    </div>
-                    <div class="text-xs space-y-1 text-slate-300 font-mono">
-                      <div>當局得分：<span id="currentInningRunsDisplay" class="font-bold text-emerald-400 text-sm">0</span> 分</div>
-                      <div>當局安打：<span id="currentInningHitsDisplay" class="font-bold text-sky-400 text-sm">0</span> 支</div>
-                      <div>累計總分：<span id="totalTeamRunsDisplay" class="font-black text-amber-400 text-base">0</span> 分</div>
-                    </div>
-                  </div>
-
-                  <!-- 對手得分手動快速加減 -->
-                  <div class="flex items-center justify-between bg-slate-900/90 p-2 rounded-xl border border-slate-800 text-xs">
-                    <span class="text-slate-400">對手總得分：<b id="opponentScoreVal" class="text-rose-400 font-mono text-sm font-black">0</b></span>
-                    <div class="flex space-x-1">
-                      <button onclick="adjustOpponentScore(-1)" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold font-mono">-</button>
-                      <button onclick="adjustOpponentScore(1)" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold font-mono">+</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <details id="liveLineupCard" class="lineup-card" aria-label="今日打序">
-                <summary class="lineup-card-heading"><h3>今日打序</h3><strong id="liveLineupStatus" aria-live="polite"></strong><span class="lineup-disclosure-label" aria-hidden="true"></span></summary>
-                <p class="lineup-help">上下捲動查看全打線，直接在該棒次換人或改守位；代打沿用原守位，已記錄打席保留原打者。</p>
-                <div id="liveLineupRows" class="lineup-list"></div>
-              </details>
-
-              <!-- 我方進攻區段 (當輪到我方打擊時顯示) -->
-              <div id="liveBattingSection" class="space-y-6">
-                <!-- 當前打者卡片 (Batter Plate Status) -->
-                <div id="liveCurrentBatterCard" class="bg-slate-950 p-3.5 sm:p-4 rounded-2xl border border-amber-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
-
-                <!-- 數字圖像化球場與打擊動作盤 (Visual Softball Field & Action Pad) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  <!-- 左側：慢速壘球 10 守位互動式球場 (SVG 400x380) -->
-                  <div class="lg:col-span-6 bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 shadow-xl">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        慢速壘球 10 守位圖像化落點 (點擊球場標定)
-                      </span>
-                      <span id="selectedLocationDisplay" class="text-[11px] font-mono text-amber-300 font-bold">📍 點擊球場標定落點</span>
-                    </div>
-
-                    <!-- SVG 壘球場 -->
-                    <div class="relative w-full max-w-[380px] mx-auto aspect-square select-none">
-                      <svg id="interactiveFieldSvg" viewBox="0 0 400 400" class="w-full h-full rounded-xl cursor-crosshair border border-slate-800/80 bg-[#0d1712]">
-                        <rect width="400" height="400" fill="#0d1712" />
-                        <!-- 外野草皮扇形與全壘打牆：界外線夾角 90 度，一路延伸到牆 -->
-                        <path d="M 4.1 174.1 A 215 215 0 0 1 395.9 174.1 L 200 370 Z" fill="#14291c" stroke="#22c55e" stroke-width="2.5" />
-                        <!-- 兩側界內白線 (Foul Lines) -->
-                        <line x1="200" y1="370" x2="4.1" y2="174.1" stroke="#f8fafc" stroke-width="2" stroke-dasharray="4,2" />
-                        <line x1="200" y1="370" x2="395.9" y2="174.1" stroke="#f8fafc" stroke-width="2" stroke-dasharray="4,2" />
-                        <!-- 內野紅土區 (Infield Dirt Fan) -->
-                        <path d="M 93.9 263.9 A 107.8 107.8 0 0 1 306.1 263.9 L 200 370 Z" fill="#2d1d17" stroke="#9a3412" stroke-width="1.5" />
-                        <circle cx="200" cy="287.5" r="40" fill="#38241c" opacity="0.6" />
-                        <!-- 內野壘線：四個壘包圍成正方形，一、三壘在界外線上（界外線夾角 90 度） -->
-                        <polygon points="200,370 282.5,287.5 200,205 117.5,287.5" fill="none" stroke="#e2e8f0" stroke-width="2" />
-                        <!-- 投手板 -->
-                        <rect x="194" y="285.5" width="12" height="4" fill="#ffffff" rx="1" />
-                        <!-- 本壘板 (5邊形) -->
-                        <polygon points="196,368 204,368 205,372 200,377 195,372" fill="#ffffff" />
-                        <!-- 一壘、二壘、三壘壘包 -->
-                        <polygon points="282.5,282.5 287.5,287.5 282.5,292.5 277.5,287.5" fill="#ffffff" />
-                        <polygon points="200,200 205,205 200,210 195,205" fill="#ffffff" />
-                        <polygon points="117.5,282.5 122.5,287.5 117.5,292.5 112.5,287.5" fill="#ffffff" />
-                        <!-- 10 個守備位置文字與圖示 (完全位於全壘打牆內綠色草皮甜蜜區) -->
-                        <g id="svgPosLabels" class="text-[10px] font-mono font-bold select-none pointer-events-none fill-slate-300">
-                          <text x="200" y="392" text-anchor="middle" fill="#94a3b8">C 捕手</text>
-                          <text x="200" y="306" text-anchor="middle" fill="#f59e0b">P 投手</text>
-                          <text x="298" y="291" text-anchor="start" fill="#cbd5e1">1B</text>
-                          <text x="245" y="212" text-anchor="start" fill="#cbd5e1">2B</text>
-                          <text x="102" y="291" text-anchor="end" fill="#cbd5e1">3B</text>
-                          <text x="155" y="212" text-anchor="end" fill="#cbd5e1">SS</text>
-                          <text x="85" y="165" text-anchor="middle" fill="#38bdf8">LF 左外</text>
-                          <text x="155" y="115" text-anchor="middle" fill="#34d399">SF 自由</text>
-                          <text x="245" y="115" text-anchor="middle" fill="#34d399">RC 右中</text>
-                          <text x="315" y="165" text-anchor="middle" fill="#38bdf8">RF 右外</text>
-                        </g>
-                        <!-- 動態定位準心 (Target Crosshair & Ripple) -->
-                        <g id="fieldTargetMarker" class="transition-all duration-150" transform="translate(200, 287.5)">
-                          <circle cx="0" cy="0" r="14" fill="none" stroke="#f59e0b" stroke-width="2" class="animate-ping" opacity="0.75" />
-                          <circle cx="0" cy="0" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
-                          <line x1="-12" y1="0" x2="12" y2="0" stroke="#f59e0b" stroke-width="1.5" />
-                          <line x1="0" y1="-12" x2="0" y2="12" stroke="#f59e0b" stroke-width="1.5" />
-                        </g>
-                      </svg>
-                    </div>
-
-                    <!-- 10 個守備位置快捷點選按鈕 (手機上極速點選) -->
-                    <div>
-                      <span class="text-[10px] text-slate-400 block mb-1">或直接點選守備位置：</span>
-                      <div class="grid grid-cols-5 gap-1.5 text-xs font-mono" id="fieldPosButtonsContainer"></div>
-                    </div>
-                  </div>
-
-                  <!-- 右側：打擊動作盤 (Action Pad) -->
-                  <div class="lg:col-span-6 bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-4 shadow-xl">
-                    <!-- 最直覺快捷鍵：揮空K、界外K、保送與跑壘者出局 (無需選落點) -->
-                    <div>
-                      <span class="text-xs font-bold text-slate-300 block mb-1.5">一鍵直覺記錄 (無需選落點)：</span>
-                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <button onclick="recordQuickStrikeout('K')" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-700/80 text-rose-300 p-2.5 rounded-xl font-black text-xs sm:text-sm transition flex flex-col items-center justify-center gap-1 shadow-lg" title="揮棒落空或站著不動吞三振 (+1 出局)">
-                          <span class="text-base sm:text-lg">🔴</span>
-                          <span>揮空三振 (K)</span>
-                        </button>
-                        <button onclick="recordQuickStrikeout('界外K')" class="bg-rose-900/70 hover:bg-rose-800 border border-amber-500/70 text-amber-200 p-2.5 rounded-xl font-black text-xs sm:text-sm transition flex flex-col items-center justify-center gap-1 shadow-lg" title="慢速壘球專屬規程：兩好球後擊出界外球即判出局 (+1 出局)">
-                          <span class="text-base sm:text-lg">🛑</span>
-                          <span>界外三振 (界外K)</span>
-                        </button>
-                        <button onclick="recordQuickWalk()" class="bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/80 text-emerald-300 p-2.5 rounded-xl font-black text-xs sm:text-sm transition flex flex-col items-center justify-center gap-1 shadow-lg">
-                          <span class="text-base sm:text-lg">🟢</span>
-                          <span>四壞保送 (BB)</span>
-                        </button>
-                        <button onclick="recordRunnerOut()" class="bg-purple-950/60 hover:bg-purple-900 border border-purple-700/80 text-purple-300 p-2.5 rounded-xl font-black text-xs sm:text-sm transition flex flex-col items-center justify-center gap-1 shadow-lg" title="壘上跑者遭刺殺、觸殺或牽制出局 (+1 出局，打者打席繼續)">
-                          <span class="text-base sm:text-lg">🟣</span>
-                          <span>跑壘者出局 (+1 Out)</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- 擊球型態 (Trajectory) -->
-                    <div class="border-t border-slate-800 pt-3">
-                      <span class="text-xs font-bold text-slate-300 block mb-1.5">擊球型態 (Batted Ball)：</span>
-                      <div class="grid grid-cols-3 gap-1.5 text-xs" id="trajectoryButtonGroup">
-                        <button onclick="selectTrajectory('grounder')" id="traj_grounder" class="py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 font-medium transition">滾地球</button>
-                        <button onclick="selectTrajectory('line')" id="traj_line" class="py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 font-medium transition">平飛球</button>
-                        <button onclick="selectTrajectory('fly')" id="traj_fly" class="py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 font-medium transition">高飛球</button>
-                      </div>
-                    </div>
-
-                    <!-- 打擊結果 (Outcome / Result) -->
-                    <div class="border-t border-slate-800 pt-3 space-y-2">
-                      <span class="text-xs font-bold text-slate-300 block">打擊結果 (Outcome)：</span>
-                      <!-- 安打類 -->
-                      <div class="grid grid-cols-4 gap-1.5 text-xs font-bold font-mono">
-                        <button onclick="selectOutcome('1H')" id="res_1H" class="py-2 rounded-lg border border-emerald-600/70 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/60 transition">1H 一安</button>
-                        <button onclick="selectOutcome('2H')" id="res_2H" class="py-2 rounded-lg border border-sky-600/70 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 transition">2H 二安</button>
-                        <button onclick="selectOutcome('3H')" id="res_3H" class="py-2 rounded-lg border border-purple-600/70 bg-purple-950/40 text-purple-300 hover:bg-purple-900/60 transition">3H 三安</button>
-                        <button onclick="selectOutcome('HR')" id="res_HR" class="py-2 rounded-lg border border-amber-500/80 bg-amber-950/40 text-amber-300 hover:bg-amber-900/60 transition">HR 全壘打</button>
-                      </div>
-                      <!-- 出局類（界外K用上方「一鍵直覺記錄」，不需落點） -->
-                      <div class="grid grid-cols-4 gap-1.5 text-xs font-medium font-mono">
-                        <button onclick="selectOutcome('GO')" id="res_GO" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">GO 滾地刺</button>
-                        <button onclick="selectOutcome('FO')" id="res_FO" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">FO 飛球殺</button>
-                        <button onclick="selectOutcome('LO')" id="res_LO" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">LO 平飛殺</button>
-                        <button onclick="selectOutcome('SF')" id="res_SF" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">SF 高飛犧</button>
-                      </div>
-                      <!-- 其他上壘與雙殺 -->
-                      <div class="grid grid-cols-3 gap-1.5 text-xs font-medium font-mono">
-                        <button onclick="selectOutcome('E')" id="res_E" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-amber-300 hover:bg-slate-800 transition">E 守備失誤</button>
-                        <button onclick="selectOutcome('FC')" id="res_FC" class="py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">FC 野手選擇</button>
-                        <button onclick="selectOutcome('DP')" id="res_DP" class="py-1.5 rounded-lg border border-rose-900/70 bg-rose-950/40 text-rose-300 hover:bg-rose-900/60 transition">DP 雙殺打</button>
-                      </div>
-                    </div>
-
-                    <!-- 回壘得分 (Runs Scored)；本隊不記打點 -->
-                    <div class="grid grid-cols-1 gap-3 border-t border-slate-800 pt-3 text-xs">
-                      <div>
-                        <label class="block text-slate-400 mb-1 font-semibold">本回合得分 (R)：</label>
-                        <div class="flex items-center space-x-1" id="runsScoredButtonGroup">
-                          <button onclick="selectRunsScored(0)" id="runs_0" class="flex-1 py-1 rounded bg-emerald-600 text-white font-bold font-mono">0</button>
-                          <button onclick="selectRunsScored(1)" id="runs_1" class="flex-1 py-1 rounded bg-slate-900 text-slate-300 font-mono">1</button>
-                          <button onclick="selectRunsScored(2)" id="runs_2" class="flex-1 py-1 rounded bg-slate-900 text-slate-300 font-mono">2</button>
-                          <button onclick="selectRunsScored(3)" id="runs_3" class="flex-1 py-1 rounded bg-slate-900 text-slate-300 font-mono">3</button>
-                          <button onclick="selectRunsScored(4)" id="runs_4" class="flex-1 py-1 rounded bg-slate-900 text-slate-300 font-mono">4</button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 登打送出大按鈕 -->
-                    <div class="pt-2">
-                      <button onclick="submitBattedBallPlay()" class="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-sm shadow-xl transition flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        <span>送出這個打席</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 當局打席實況紀錄表 (Current Inning Play-by-Play Table) -->
-                <div class="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                      <span>📋</span> 本半局打席進攻實況歷程
-                    </span>
-                    <span class="text-[10px] text-slate-500 font-mono">本地即時秒級暫存</span>
-                  </div>
-                  <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
-                    <table class="w-full text-left text-xs whitespace-nowrap">
-                      <thead class="bg-slate-950 text-slate-400 uppercase select-none font-mono">
-                        <tr>
-                          <th class="p-2.5 text-center w-12">打序</th>
-                          <th class="p-2.5 text-center w-12">棒次</th>
-                          <th class="p-2.5">選手</th>
-                          <th class="p-2.5 text-center">結果</th>
-                          <th class="p-2.5 text-center">擊球型態</th>
-                          <th class="p-2.5 text-center">落點守位</th>
-                          <th class="p-2.5 text-center">出局數</th>
-                          <th class="p-2.5">實況描述</th>
-                          <th class="p-2.5 text-center">操作</th>
-                        </tr>
-                      </thead>
-                      <tbody id="currentInningPlaysTableBody" class="divide-y divide-slate-800 bg-slate-900/40 font-mono"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 我方防守區段 (當對方進攻時顯示：專注投手保送、出局與失分等慢壘投手核心紀錄) -->
-              <div id="liveDefenseSection" class="hidden space-y-6">
-                <!-- 投手登板資訊卡 -->
-                <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div class="flex items-center space-x-3.5">
-                    <div id="defensePitcherAvatar" class="shrink-0"></div>
-                    <div>
-                      <div class="flex items-center space-x-2">
-                        <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40">我方防守中</span>
-                        <h4 id="defensePitcherNameTitle" class="text-base sm:text-lg font-black text-white">投手登板：--</h4>
-                      </div>
-                      <p class="text-xs text-slate-400 font-mono mt-0.5">慢壘防守以投手為核心：免記對方打者，聚焦出局數、保送與失分控制</p>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <label class="text-xs text-slate-400 font-medium shrink-0">登板投手（換投時才改）：</label>
-                    <select id="defensePitcherSelect" onchange="changeDefensePitcher(this.value)" class="bg-slate-900 border border-slate-700 text-sky-300 text-xs rounded-lg px-2.5 py-1.5 font-bold font-mono focus:outline-none focus:border-sky-500"></select>
-                    <button type="button" onclick="openPitcherChangeModal()" class="bg-sky-950/70 hover:bg-sky-900 border border-sky-600/70 text-sky-200 text-xs px-2.5 py-1.5 rounded-lg transition font-mono flex items-center gap-1 shadow" title="換投：支援自場下板凳隊員或非隊員直接登板">
-                      <span>🔄</span> 場下換投
-                    </button>
-                  </div>
-                </div>
-
-                <div class="fl-def-row grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  <section id="liveDefenseFieldCard" class="lg:col-span-6 lineup-field-card" aria-label="查看目前球場守位">
-                    <h3>查看目前球場守位</h3>
-                    <p class="lineup-help">我方目前守備配置，僅供檢視。換人或守位調整請展開上方今日打序。</p>
-                    <div id="liveLineupField"></div>
-                  </section>
-
-                <!-- 慢壘投手與防守專屬快捷動作盤（場記以實用為先：大按鈕、分組、整列寬） -->
-                <div class="fl-def-pad">
-                  <div class="fl-def-head">
-                    <h3>投手與守備快捷登打</h3>
-                    <span>點一下即記錄出局、上壘或失分</span>
-                  </div>
-                  <p class="fl-def-label">出局</p>
-                  <div class="fl-def-grid fl-def-outs">
-                    <button onclick="recordDefenseEvent('GO')" class="fl-def-btn" data-tone="out"><b>滾地刺殺</b><small>+1 出局</small></button>
-                    <button onclick="recordDefenseEvent('FO')" class="fl-def-btn" data-tone="out"><b>接殺出局</b><small>+1 出局</small></button>
-                    <button onclick="recordDefenseEvent('K')" class="fl-def-btn" data-tone="k"><b>揮空三振</b><small>+1 出局</small></button>
-                    <button onclick="recordDefenseEvent('界外K')" class="fl-def-btn" data-tone="k" title="慢壘規程：兩好球後擊出界外球出局 (+1 出局)"><b>界外三振</b><small>+1 出局</small></button>
-                    <button onclick="recordDefenseEvent('DP')" class="fl-def-btn" data-tone="dp"><b>雙殺</b><small>+2 出局</small></button>
-                    <button onclick="recordDefenseEvent('RUNNER_OUT')" class="fl-def-btn" data-tone="dp" title="守備觸殺、牽制或刺殺對方跑壘者出局 (+1 出局)"><b>跑者出局</b><small>+1 出局</small></button>
-                  </div>
-                  <p class="fl-def-label">上壘・失分</p>
-                  <div class="fl-def-grid fl-def-onbase">
-                    <button onclick="recordDefenseEvent('BB')" class="fl-def-btn" data-tone="bb"><b>四壞保送</b><small>BB</small></button>
-                    <button onclick="recordDefenseEvent('HIT')" class="fl-def-btn" data-tone="hit"><b>被擊出安打</b><small>Hit</small></button>
-                    <button onclick="recordDefenseEvent('RUN', 1)" class="fl-def-btn" data-tone="run"><b>對方得分</b><small>+1 分</small></button>
-                    <button onclick="recordDefenseEvent('RUN', 2)" class="fl-def-btn" data-tone="run"><b>對方得分</b><small>+2 分</small></button>
-                  </div>
-                </div>
-                </div>
-
-                <!-- 本局防守事件歷程表 -->
-                <div class="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <span>🛡️</span> 本半局我方守備與投手投球事件紀錄
-                    </span>
-                    <span class="text-[10px] text-slate-500 font-mono">依出局數與失分即時統計</span>
-                  </div>
-                  <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
-                    <table class="w-full text-left text-xs whitespace-nowrap font-mono">
-                      <thead class="bg-slate-950 text-slate-400 uppercase">
-                        <tr>
-                          <th class="p-2.5 text-center w-12">序號</th>
-                          <th class="p-2.5">登板投手</th>
-                          <th class="p-2.5 text-center">事件類別</th>
-                          <th class="p-2.5 text-center">增加出局</th>
-                          <th class="p-2.5 text-center">失分</th>
-                          <th class="p-2.5 text-center">當局出局數</th>
-                          <th class="p-2.5">實況描述</th>
-                          <th class="p-2.5 text-center">操作</th>
-                        </tr>
-                      </thead>
-                      <tbody id="currentInningDefenseTableBody" class="divide-y divide-slate-800 bg-slate-900/40"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 每局結束即時上傳與換局專區 (防刷新核心保護) -->
-              <div class="bg-gradient-to-r from-amber-950/40 via-slate-900 to-amber-950/40 border border-amber-500/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-                <div>
-                  <div class="flex items-center space-x-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-xs font-bold text-amber-300">防呆與 GitHub 雲端每局同步</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">每局記完請點擊右方按鈕，即時推播本局紀錄至 GitHub 雲端資料庫（<code>data/games.json</code>），換頁刷新免擔憂！</p>
-                </div>
-                <div class="flex items-center space-x-2 shrink-0">
-                  <button onclick="switchInningNext()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow">
-                    <span>🔄</span> 換局 (推進下一局)
-                  </button>
-                  <button onclick="syncCurrentInningToCloud()" id="btnInningCloudSync" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-xl text-xs font-black shadow-lg shadow-amber-600/30 transition flex items-center gap-1.5">
-                    <span>☁️</span> 上傳本局戰況至 GitHub
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -3082,7 +2645,6 @@
       localStorage.setItem('rebas_guest_players', JSON.stringify(guestPlayers));
       syncJerseyMaps();
       renderGuestModalUI();
-      renderSetupLineupGrid();
       commitGuestsToGitHub(guestPlayers, `delete: remove guest player ${name}`).then(success => {
         showSyncResult(success, `已自雲端名單移除非隊員：${name}`, '移除支援選手的雲端同步失敗；本機名單已更新，請稍後重試。');
       });
@@ -3114,7 +2676,6 @@
       if (jerseyInput) jerseyInput.value = '';
       if (tagInput) tagInput.value = '';
       renderGuestModalUI();
-      renderSetupLineupGrid();
       showToast(`已在本機登記支援選手：#${jersey} ${name}，正在同步雲端。`);
     };
 
@@ -3890,7 +3451,6 @@
       updateDhRuleButtons();
       const agg = getAggregatedStats(getFilteredLogs());
       renderLineupAnalysis(agg);
-      renderSetupLineupGrid();
       showToast(isDhEnabled ? '已切換為【有 DH 制 (11 棒打線，投手兼打)】' : '已切換為【無 DH 制 (10 棒全打全守)】');
     };
 
@@ -8649,21 +8209,6 @@ function renderCustomChart(agg) {
       switchScorebookSubTab(currentScorebookSubTab);
     }
 
-    // 初始化開賽表單打線
-    function initNewGameSetup() {
-      const today = getTaipeiDateString();
-      const dateEl = document.getElementById('setup_game_date');
-      if (dateEl && !dateEl.value) dateEl.value = today;
-
-      updateDhRuleButtons();
-      const targetSize = isDhEnabled ? 11 : 10;
-      if (setupLineupList.length !== targetSize) {
-        loadLineupIntoGameSetup('custom');
-      } else {
-        renderSetupLineupGrid();
-      }
-    }
-
     window.loadLineupIntoGameSetup = function(sourceType) {
       const agg = getAggregatedStats(getFilteredLogs());
       const targetSize = isDhEnabled ? 11 : 10;
@@ -8687,62 +8232,6 @@ function renderCustomChart(agg) {
       }
 
       if (sourceType !== 'recommended') suggestSetupPositions();
-      renderSetupLineupGrid();
-    };
-
-    window.renderSetupLineupGrid = renderSetupLineupGrid;
-    function renderSetupLineupGrid(fillMissing = true) {
-      const container = document.getElementById('setupLineupGrid');
-      if (!container) return;
-
-      const { teamNames, guestNames } = getAllAvailablePlayerNames();
-      const allNames = [...teamNames, ...guestNames];
-      const targetSize = isDhEnabled ? 11 : 10;
-
-      while (setupLineupList.length < targetSize) {
-        const unused = allNames.find(n => !setupLineupList.includes(n)) || allNames[0] || '選手';
-        setupLineupList.push(unused);
-      }
-      if (setupLineupList.length > targetSize) {
-        setupLineupList = setupLineupList.slice(0, targetSize);
-      }
-
-      if (fillMissing && setupLineupPositions.length !== targetSize) prepareSetupPositions();
-      setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
-      container.innerHTML = setupLineupList.map((name, i) => `
-        <div class="lineup-row setup-lineup-row" data-slot="${i + 1}">
-          <div class="lineup-order"><strong>${i + 1}</strong><span>棒</span></div>
-          ${renderAvatarElement(name, 'lineup-avatar')}
-          <label class="lineup-player"><span>球員${guestNames.includes(name) ? ' · 支援' : ''}</span>
-            <select class="lineup-player-select" aria-label="第 ${i + 1} 棒球員" onchange="updateSetupLineupSlot(${i}, this.value)">
-              <optgroup label="航太系壘隊員">${teamNames.map(n => `<option value="${lineupText(n)}" ${n === name ? 'selected' : ''}>#${lineupText(NAME_TO_JERSEY[n] ?? '')} ${lineupText(n)}</option>`).join('')}</optgroup>
-              ${guestNames.length ? `<optgroup label="非隊員／支援選手">${guestNames.map(n => `<option value="${lineupText(n)}" ${n === name ? 'selected' : ''}>#${lineupText(NAME_TO_JERSEY[n] ?? '0')} ${lineupText(n)}（支援）</option>`).join('')}</optgroup>` : ''}
-              <option value="__ADD_GUEST__">+ 新增支援選手…</option>
-            </select>
-          </label>
-          ${lineupPositionSelect(i, setupLineupPositions[i], false, isDhEnabled)}
-        </div>`).join('');
-      renderSetupField();
-    }
-
-    window.updateSetupLineupSlot = async function(index, name) {
-      if (name === '__ADD_GUEST__') {
-        const guest = await askNewGuest('友軍支援', `新增支援選手（第 ${index + 1} 棒）`);
-        if (!guest) {
-          renderSetupLineupGrid();
-          return;
-        }
-        const previousIndex = setupLineupList.indexOf(guest.name);
-        if (previousIndex >= 0 && previousIndex !== index) setupLineupList[previousIndex] = setupLineupList[index];
-        setupLineupList[index] = guest.name;
-        renderSetupLineupGrid();
-        showToast(`已新增支援選手：#${guest.jersey} ${guest.name} 並指派至第 ${index + 1} 棒！`);
-        return;
-      }
-      const previousIndex = setupLineupList.indexOf(name);
-      if (previousIndex >= 0 && previousIndex !== index) setupLineupList[previousIndex] = setupLineupList[index];
-      setupLineupList[index] = name;
-      renderSetupLineupGrid();
     };
 
     // 開賽預設登板投手：投手排名中最前面、而且在先發打線裡的人；都不在打線時留空，由記錄員選擇。
@@ -8819,7 +8308,6 @@ function renderCustomChart(agg) {
       if (!activeGame || activeGame.status !== 'in_progress') {
         if (setupCard) setupCard.classList.remove('hidden');
         if (activeContainer) activeContainer.classList.add('hidden');
-        initNewGameSetup();
         return;
       }
 
@@ -8857,7 +8345,6 @@ function renderCustomChart(agg) {
         if (battingSec) battingSec.classList.remove('hidden');
         if (defenseSec) defenseSec.classList.add('hidden');
         updateLiveBatterCard();
-        setupInteractiveField();
         renderCurrentInningPlaysTable();
       } else {
         if (battingSec) battingSec.classList.add('hidden');
@@ -9416,59 +8903,6 @@ function renderCustomChart(agg) {
       localStorage.setItem('rebas_active_game', JSON.stringify(activeGame));
       updateLiveScoreboard();
     };
-
-    function setupInteractiveField() {
-      const svg = document.getElementById('interactiveFieldSvg');
-      const container = document.getElementById('fieldPosButtonsContainer');
-      if (!svg || !container) return;
-
-      const positions = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RC', 'RF'];
-      container.innerHTML = positions.map(pos => `
-        <button onclick="selectFieldPosition('${pos}')" id="fieldBtn_${pos}" class="py-1 rounded border border-slate-800 bg-slate-900/90 text-slate-300 hover:border-amber-500/60 hover:text-amber-300 transition text-[11px] font-mono">
-          ${pos}
-        </button>
-      `).join('');
-
-      svg.onclick = handleFieldClick;
-      updateFieldTargetDisplay();
-    }
-
-    function handleFieldClick(e) {
-      const svg = document.getElementById('interactiveFieldSvg');
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      const clickY = e.clientY - rect.top;
-
-      const normX = Math.max(0, Math.min(1, clickX / rect.width));
-      const normY = Math.max(0, Math.min(1, clickY / rect.height));
-
-      currentPlayInput.x = parseFloat(normX.toFixed(3));
-      currentPlayInput.y = parseFloat(normY.toFixed(3));
-
-      currentPlayInput.location = detectPositionFromCoords(normX, normY);
-      updateFieldTargetDisplay();
-    }
-
-    function detectPositionFromCoords(normX, normY) {
-      const x = normX * 400;
-      const y = normY * 400;
-
-      if (y > 340) return 'C';
-      if (y > 230 && y <= 340 && x >= 160 && x <= 240) return 'P';
-      if (y > 230 && y <= 340 && x > 240) return '1B';
-      if (y > 230 && y <= 340 && x < 160) return '3B';
-      if (y >= 180 && y <= 230 && x >= 200) return '2B';
-      if (y >= 180 && y <= 230 && x < 200) return 'SS';
-
-      if (y < 180) {
-        if (x < 120) return 'LF';
-        if (x >= 120 && x < 200) return 'SF';
-        if (x >= 200 && x < 280) return 'RC';
-        return 'RF';
-      }
-      return 'SS';
-    }
 
     window.selectFieldPosition = function(posKey) {
       currentPlayInput.location = posKey;
