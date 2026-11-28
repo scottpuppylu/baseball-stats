@@ -91,7 +91,6 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
 [id$="Modal"] > div { max-height: calc(100dvh - 32px); }
 [id$="Modal"] .overflow-y-auto { min-height: 0; overscroll-behavior: contain; }
 #defenseModal h3 { font-size: 16px; }
-#interactiveFieldSvg { touch-action: manipulation; }
 #globalToastContainer { z-index: 100; max-height: 36dvh; overflow-y: auto; scrollbar-width: thin; pointer-events: auto; }
 #globalToastContainer > div { flex-shrink: 0; }
 @media (min-width: 1280px) {
@@ -110,8 +109,6 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
 }
 @media (min-width: 768px) and (max-width: 1279px) {
   #appWorkspace { padding: 24px; }
-  #liveBattingSection > .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
-  #liveBattingSection > .grid > div { grid-column: span 6; padding: 12px; }
 }
 /* Include wide touch tablets, even when their viewport reaches desktop widths. */
 @media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (pointer: coarse) {
@@ -256,14 +253,6 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   [id$="Modal"] button { min-height: 44px; }
   #defenseModal > div > div:first-child > div { flex-wrap: wrap; gap: 5px; }
   #defenseModal h3 { font-size: 14px; }
-  #liveBattingSection > .grid { gap: 14px; }
-  #liveBattingSection > .grid > div { padding: 12px; }
-  #liveBattingSection > .grid > div:first-child > div:first-child { flex-wrap: wrap; gap: 6px; }
-  #fieldPosButtonsContainer { gap: 5px; }
-  #fieldPosButtonsContainer button { min-height: 40px; }
-  #runsScoredButtonGroup { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
-  #runsScoredButtonGroup > button { width: auto; margin-left: 0; padding: 4px; }
-  #selectedLocationDisplay { font-size: 12px; }
   .ui-touch-detail { bottom: calc(86px + env(safe-area-inset-bottom)); }
   #globalToastContainer { bottom: calc(86px + env(safe-area-inset-bottom)) !important; left: 12px; right: 12px; max-width: none; }
 
@@ -296,10 +285,8 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* Small controls get a finger-sized hit area without changing their look. */
   main button[onclick^="removePlayerTag"] { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; margin: -8px -6px -8px 0; }
   main summary { padding: 12px 2px; }
-  /* Live scoring: runs-scored buttons in a full row of 44px buttons; opponent score and line score readable. */
-  #runsScoredButtonGroup > button { min-height: 44px; font-size: 16px; }
+  /* Live scoring: the opponent score buttons are finger-sized. */
   main button[onclick^="adjustOpponentScore"] { width: 44px; height: 44px; font-size: 18px; }
-  #liveScoreboardBody td:first-child { white-space: nowrap; }
 
   /* ---- Phone density pass: more on each screen (2026/10/10) ---- */
   /* Header: brand row + one tool row (the date toggle joins the tools). */
@@ -496,10 +483,6 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .lineup-row select { width: 100%; min-width: 0; min-height: 44px; border-radius: 8px; padding: 8px; border: 1px solid #64748b; background: #020617; color: #f1f5f9; font-size: 16px; }
 .lineup-row select:focus-visible, .lineup-row button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
 .lineup-help { margin: 8px 0 12px; color: #cbd5e1; font-size: 13px; line-height: 1.6; }
-.lineup-field-card { margin-top: 16px; padding: 14px; border: 1px solid #334155; border-radius: 14px; background: #020617; }
-.lineup-field-card h3, .lineup-field-card summary { color: #a7f3d0; font-size: 15px; font-weight: 700; }
-.lineup-field-card summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
-.lineup-field-card h3 small { display: block; margin-top: 4px; color: #94a3b8; font-size: 12px; font-weight: 400; }
 .lineup-field { display: block; width: 100%; max-width: 520px; margin: 12px auto 0; border-radius: 12px; background: #0d1712; }
 .lineup-field-note { color: #fde68a; text-align: center; font-size: 13px; margin-top: 10px; }
 .lineup-card { padding: 16px; border: 1px solid #b45309; border-radius: 18px; background: #020617; }
@@ -512,12 +495,10 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .lineup-disclosure-label { color: #cbd5e1; font-size: 13px; white-space: nowrap; }
 .lineup-disclosure-label::after { content: '＋ 展開'; }
 .lineup-card[open] .lineup-disclosure-label::after { content: '− 收起'; }
-#liveDefenseFieldCard { margin-top: 0; }
 .live-lineup-row { grid-template-columns: 48px 44px minmax(0, 1fr) minmax(125px, 180px) 100px; }
 .lineup-substitute { min-height: 44px; padding: 8px; border: 1px solid #a78bfa; border-radius: 8px; background: #2e1065; color: #ede9fe; font-size: 13px; font-weight: 700; }
 .lineup-row.lineup-current { border: 3px solid #fbbf24; padding: 10px; background: #30230c; box-shadow: 0 0 0 2px #fbbf2426; }
 .lineup-current .lineup-player small { color: #fde68a; }
-#liveLineupRows { max-height: 440px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: 3px; }
 @media (max-width: 639px) {
   .lineup-card { padding: 10px; }
   .lineup-row, .live-lineup-row { grid-template-columns: 36px 36px minmax(0, 1fr); gap: 8px; padding: 10px; }
@@ -527,8 +508,6 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
   .lineup-row > .lineup-position { grid-column: 2 / -1; }
   .live-lineup-row > .lineup-substitute { grid-column: 3; justify-self: end; width: 100px; grid-row: 2; z-index: 1; }
   .live-lineup-row > .lineup-position { grid-column: 1 / -1; grid-row: 2; width: calc(100% - 108px); padding-right: 2px; padding-left: 5px; }
-  .lineup-field-card { padding: 8px; }
-  #liveLineupRows { max-height: 360px; }
 }
 .health-player-avatar { width: 96px; height: 96px; flex-shrink: 0; }
 .health-roster-card { display: flex; align-items: center; gap: 12px; min-width: 0; }

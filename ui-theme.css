@@ -1127,7 +1127,6 @@ html.ui-flight .fl-def-row > .fl-def-pad { order: -1; }
 @media (min-width: 768px) {
   html.ui-flight .fl-def-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
   html.ui-flight .fl-def-row > .fl-def-pad { order: 2; display: flex; flex-direction: column; }
-  html.ui-flight .fl-def-row > #liveDefenseFieldCard { order: 1; margin: 0; }
   html.ui-flight .fl-def-pad .fl-def-grid { flex: 1 1 auto; grid-auto-rows: 1fr; }
   html.ui-flight .fl-def-pad .fl-def-outs { flex-grow: 3; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   html.ui-flight .fl-def-pad .fl-def-onbase { flex-grow: 2; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -2017,19 +2016,6 @@ html.ui-flight :is(.fl-lineup-rules.is-open .fl-fold-toggle, .fl-fold-toggle[ari
   html.ui-flight #panelGames > section[data-ga-part] > .ga-hero .ga-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   html.ui-flight #panelGames > section[data-ga-part] > .ga-hero + .ga-sub + .ga-sub { grid-column: 2; grid-row: 2; }
 }
-
-/* Scorebook, batting: result buttons → field → runs and 送出 on phones; tablets and up keep the field on the left. */
-html.ui-flight #liveBattingSection > .fl-live-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-html.ui-flight #liveBattingSection > .fl-live-grid > * { grid-column: auto; margin-top: 0; }
-@media (min-width: 768px) {
-  html.ui-flight #liveBattingSection > .fl-live-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "field pad" "field submit"; align-items: start; }
-  html.ui-flight #liveBattingSection > .fl-live-grid > .fl-live-field { grid-area: field; }
-  html.ui-flight #liveBattingSection > .fl-live-grid > .fl-live-pad { grid-area: pad; }
-  html.ui-flight #liveBattingSection > .fl-live-grid > .fl-live-submit { grid-area: submit; }
-  html.ui-flight #liveBattingSection > .fl-live-grid > .fl-live-field > div:first-child { flex-wrap: wrap; gap: 6px; }
-}
-/* Runs 0–4 are one row of equal buttons; the chosen one (bg-emerald-600, 44 px since B3) no longer stands taller. */
-html.ui-flight #runsScoredButtonGroup > button { min-height: 44px; }
 
 /* ---------- WO-03 B11: team group + home + reference — block order ----------
    ids and the static markup order are locked (ui-integrity), so blocks move with CSS order/grid only. */
