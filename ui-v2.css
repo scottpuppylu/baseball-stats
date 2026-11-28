@@ -26,7 +26,6 @@ body.ui-v2[data-page="Games"] .v2-shell[data-v2-view="review"] { display: block;
 @media (min-width: 768px) { .v2-shell { padding: 24px 28px 28px; } }
 .v2-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .v2-title { margin: 0; font-family: var(--fl-mincho, serif); font-size: 22px; font-weight: 700; letter-spacing: .04em; color: var(--fl-ink, #eef2f7); }
-.v2-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-family: var(--fl-font, system-ui, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: .08em; vertical-align: middle; color: #1a1205; background: var(--fl-amber, #f6c26b); }
 .v2-body { margin-top: 18px; padding: 28px 16px; border-radius: 18px; border: 1px dashed rgba(255, 255, 255, .18); text-align: center; }
 .v2-body h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--fl-ink, #fff); }
 .v2-body p { margin: 0 auto; max-width: 34em; font-size: 14px; line-height: 1.7; color: var(--fl-ink-2, #c3cbd6); }

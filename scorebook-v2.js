@@ -1619,7 +1619,7 @@
   const renderers = {};
   const shells = {};
   function shellMarkup(view) {
-    return `<div class="v2-head"><h2 class="v2-title">${VIEWS[view].label}<span class="v2-badge">新版試用</span></h2></div>`
+    return `<div class="v2-head"><h2 class="v2-title">${VIEWS[view].label}</h2></div>`
       + '<div class="v2-body" data-v2-body></div>';
   }
   function mount(view) {
