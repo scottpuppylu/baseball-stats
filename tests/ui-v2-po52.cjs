@@ -249,6 +249,8 @@ const LONG_NAME = '司馬歐陽長名字測試員';
       await p2.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
       await p2.evaluate(() => switchMainTab('tabScorebook'));
       await p2.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup .v2u-start'));
+      // 設定頁進場動畫跑完才量點擊座標（WSL 2× 時動畫還在跑，量到的位置比最後高約 10 px，點不到標題字）。
+      await p2.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)));
       const fields = await p2.evaluate(() => [...document.querySelectorAll('.v2l-setup .v2u-f')].map(f => { const r = f.getBoundingClientRect(), cap = f.querySelector('span').getBoundingClientRect(); return [f.querySelector('input').dataset.su, f.tagName, Math.round(f.querySelector('input').getBoundingClientRect().height), Math.round(r.width), Math.round(r.height), cap.left + cap.width / 2, cap.top + cap.height / 2]; }));
       assert.equal(fields.length, 3, 'setup: 3 text fields');
       for (const [k, tag, ih, fw, fh, cx, cy] of fields) {
