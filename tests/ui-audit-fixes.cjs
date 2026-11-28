@@ -82,6 +82,8 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
     for(const field of ['lineup','profile','compare'])assert.match(empty[field],/此日期範圍內沒有打擊紀錄/);
     for(const field of ['model','compareLog','sampleNote','statcast'])assert.equal(empty[field],'');
     assert.equal(empty.customModel,false);assert.deepEqual(empty.spray,[0,0,0]);
+    // B8-3（總監裁決）：:64 的 applyRecommendedToCustom() 只開始按需載入推薦打線程式；先等它載完再讀模型摘要（只等載入，斷言不變）。
+    await page.evaluate(()=>window.uiV2LineupRec.load());
     const restored=await page.evaluate(()=>{
       document.getElementById('filterStartDate').value='';document.getElementById('filterEndDate').value='';renderAll();
       ['tabProfile','tabCompare','tabLineup'].forEach(tab=>switchMainTab(tab));
