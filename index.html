@@ -8066,27 +8066,12 @@ function renderCustomChart(agg) {
     // 數位圖像化場記系統與打球落點噴流分析引擎
     // ==========================================
 
-    const POS_CANONICAL_COORDS = window.POS_CANONICAL_COORDS = {
-      'C':  { x: 0.50, y: 0.94, px: 200, py: 375, label: '捕手 (C)' },
-      'P':  { x: 0.50, y: 0.719, px: 200, py: 287.5, label: '投手 (P)' },
-      '1B': { x: 0.71, y: 0.70, px: 285, py: 280, label: '一壘 (1B)' },
-      '2B': { x: 0.60, y: 0.55, px: 240, py: 220, label: '二壘 (2B)' },
-      '3B': { x: 0.29, y: 0.70, px: 115, py: 280, label: '三壘 (3B)' },
-      'SS': { x: 0.40, y: 0.55, px: 160, py: 220, label: '游擊 (SS)' },
-      'LF': { x: 0.21, y: 0.41, px: 85,  py: 165, label: '左外野 (LF)' },
-      'SF': { x: 0.39, y: 0.29, px: 155, py: 115, label: '自由/左中 (SF)' },
-      'RC': { x: 0.61, y: 0.29, px: 245, py: 115, label: '右中外野 (RC)' },
-      'RF': { x: 0.79, y: 0.41, px: 315, py: 165, label: '右外野 (RF)' }
-    };
-
         // 判斷該半局是否為我方進攻 (先攻則上半我方打，後攻/先守則下半我方打)
     function isInningOurBat(ourRole, topBottom) {
       return (ourRole === '先攻') ? (topBottom === 'top') : (topBottom === 'bottom');
     }
 
     let currentScorebookSubTab = 'live'; // 'live', 'review', 'spray'
-    let currentFieldTargetPos = 'P';
-    let currentFieldCoords = { x: 0.50, y: 0.719 };
     // 打擊結果不預設：記錄員必須親手點選，避免忘了選結果時被記成一壘安打。
     let currentPlayInput = window.currentPlayInput = {
       result: null,
@@ -8097,16 +8082,11 @@ function renderCustomChart(agg) {
       runsScored: 0
     };
     let currentSelectedTraj = null; // 'grounder', 'line', 'fly' or 'none' (walks and strikeouts); picked for every plate appearance
-    let currentSelectedOutcome = null;
-    let currentSelectedRuns = 0;
 
     let setupLineupList = window.setupLineupList = [];
     let selectedReviewGameId = '';
     let selectedSprayPlayer = 'all';
     let currentSprayFilter = 'all'; // 'all', 'hits', 'extra', 'outs'
-
-    // 示範歷史比賽定義為空，絕不預置或強制塞入任何模擬比賽到用戶資料庫中
-    const baselineSampleGames = [];
 
     async function loadGamesFromGitHub() {
       return loadDatabaseSource(GAMES_FILE_PATH, 'rebas_all_games', (content, source) => {
@@ -8233,12 +8213,6 @@ function renderCustomChart(agg) {
 
       if (sourceType !== 'recommended') suggestSetupPositions();
     };
-
-    // 開賽預設登板投手：投手排名中最前面、而且在先發打線裡的人；都不在打線時留空，由記錄員選擇。
-    function pickStartingPitcher(lineup) {
-      const ranks = defenseRankings['P'] || DEFAULT_DEFENSE_RANKINGS['P'] || [];
-      return ranks.find(name => (lineup || []).includes(name)) || null;
-    }
 
     window.startNewGameFromSetup = function() {
       const date = document.getElementById('setup_game_date').value || getTaipeiDateString();
