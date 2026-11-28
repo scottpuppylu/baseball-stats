@@ -22,7 +22,7 @@ async function state(page) { return page.evaluate(() => JSON.parse(localStorage.
 (async () => {
   browser = await chromium.connectOverCDP(process.env.UI_CDP_URL || 'http://127.0.0.1:7293');
   for (const [width,height,role,dh] of [[390,844,'先攻',false],[768,1024,'後攻',true],[1440,900,'先攻',true]]) {
-    const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});
+    const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     contexts.push(context);
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => route.abort());
     await context.addInitScript(games => localStorage.setItem('rebas_all_games', JSON.stringify(games)), JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','data','games.json'),'utf8')));

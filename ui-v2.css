@@ -403,10 +403,10 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 .v2u-form { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .v2u-date { grid-column: 1; } .v2u-opp { grid-column: 2; }
 .v2u-tag { grid-column: 1; }
-.v2u-f { min-height: 56px; display: flex; flex-direction: column; justify-content: center; padding: 4px 12px; border-radius: 16px; border: 1px solid transparent; background: var(--v2-panel-2); min-width: 0; }
+.v2u-f { min-height: 56px; display: flex; flex-direction: column; justify-content: center; padding: 1px 12px; border-radius: 16px; border: 1px solid transparent; background: var(--v2-panel-2); min-width: 0; }
 .v2u-f > span { font-size: 12px; font-weight: 700; color: var(--v2-ink-3); line-height: 1.2; letter-spacing: .04em; }
 /* :not(#v2-x)：比全站主題的 html.ui-flight input:not(...) 規則權重高，輸入框不要再套一層框和底色。 */
-.v2-setup-host .v2u-f input:not(#v2-x) { width: 100%; min-width: 0; min-height: 28px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; color: var(--v2-ink); font: inherit; font-size: 16px; font-weight: 700; -webkit-user-select: text; user-select: text; color-scheme: dark; }
+.v2-setup-host .v2u-f input:not(#v2-x) { width: 100%; min-width: 0; min-height: 36px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; color: var(--v2-ink); font: inherit; font-size: 16px; font-weight: 700; -webkit-user-select: text; user-select: text; color-scheme: dark; }
 .v2u-f input:focus { outline: none; }
 .v2u-f:focus-within { border-color: var(--v2-on); box-shadow: 0 0 0 2px color-mix(in srgb, var(--v2-on) 55%, transparent); }
 .v2u-f input::placeholder { color: var(--v2-ink-3); font-weight: 500; }
@@ -843,7 +843,8 @@ body.v2r-sheet-on { overflow: hidden; }
 .v2lu-layer.hc .v2s-primary { color: #000; }
 /* WO-05 B8（總監 AC-5 A）：「⋯ 更多」不自己佔一列。在段落 chips 那排時排在最右端，高度不撐大那排以外的東西；
    在頁首標題列時靠右、垂直置中（lineupV2 的 placeMore 決定放哪裡）。 */
-.ui-section-bar > .v2lu-more { flex: 0 0 auto; margin-left: auto; min-width: 0; padding: 0 14px; font-size: 14px; }
+/* B8-2（總監：採 A）：真 <button>，是 chips 那排的下一個兄弟；用 sticky＋負 margin 疊到那排右端（數值由 placeMore 量好寫進 --v2lu-*）。 */
+#appWorkspace > .v2lu-more.v2lu-more-bar { display: flex; width: max-content; position: sticky; top: var(--v2lu-top, 0px); z-index: 46; margin: var(--v2lu-up, 0px) var(--v2lu-right, 0px) var(--v2lu-down, 0px) auto !important; min-width: 0; padding: 0 14px; font-size: 14px; }
 .ui-page-heading > .v2lu-more { flex: 0 0 auto; margin-left: auto; align-self: center; }
 /* WO-05 B8：英文小標＋大標題列。① 桌機小標和大標題黏在一起（全站樣式把 space-x 間距歸零），本頁每一列都改成
    小標在上、大標題在下各佔一行，間距 8 px（lineupV2 標 .v2lu-rec-head）；② 手機建議打線大標題在「（無」後面斷行：
@@ -923,7 +924,7 @@ body.v2r-sheet-on { overflow: hidden; }
 .v2-live:not(.hc) .v2l-board:not(.v2-flash) .v2l-mini rect.on { stroke: rgba(255, 255, 255, .7); filter: drop-shadow(0 0 4px rgba(243, 199, 102, .5)); }
 
 /* R5 打者卡：背號藍、Serif Flight 600；標籤小字 500；本場成績改膠囊（語意色 12% 底＋35% 內框）。D2：不加頭像。 */
-.v2-live:not(.hc) .v2l-card-no { font-family: var(--fl-font, system-ui, sans-serif); font-weight: 600; color: var(--v2-on); }
+.v2-live:not(.hc) .v2l-card-no { font-family: var(--fl-font, system-ui, sans-serif); font-weight: 600; color: #b3d8ff; }
 .v2-live:not(.hc) :is(.v2l-card-k, .v2l-stat-k, .v2l-stat-more, .v2l-stat-none, .v2l-card-next) { font-weight: 500; letter-spacing: .06em; color: var(--v2-ink-2); }
 .v2-live:not(.hc) :is(.v2l-stat, .v2l-tag) { border-radius: 999px; background: rgba(var(--tone-rgb, 232, 235, 240), .12); box-shadow: inset 0 0 0 1px rgba(var(--tone-rgb, 232, 235, 240), .35); }
 
@@ -1029,3 +1030,97 @@ body.v2r-sheet-on { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .v2-live:not(.hc) :is([data-v2-fb], .v2l-card):not(.v2-down) { transition: transform 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)), filter 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)) !important; }
 }
+
+/* ===================== WO-05 B8-2（PO-50 方向 B 改良版）：行星場景＋資訊面板鏡頭玻璃 =====================
+   總監裁定：行星地平線放在球場後面；鏡頭玻璃只給資訊面板（記分板、打者卡、本半局、球場外框）。
+   結果鍵、打序鍵、sheet 維持原本實底材質與語意色。高對比（.hc）全部回到純黑實底（這段只寫 :not(.hc)）。
+   尺寸、邊框寬、圓角、格線都不動（鍵位 0 px）；旗標關不載入本檔。 */
+.v2-live:not(.hc) {
+  /* 玻璃：底色 .56 + 上緣亮邊（AC-3 第 1 輪：.26 在行星最亮處後面時打者卡姓名只剩 2.9:1，提高到 .56）；字的對比以實際像素量（AC-3，取文字框內最亮的背景點）。blur 值由效能量測決定；Safari 的 -webkit-backdrop-filter 吃不到變數，半徑寫死。 */
+  --v2-lens: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, .01) 54%, rgba(255, 255, 255, .035)), rgba(14, 17, 23, .56);
+  --v2-lens-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 40px -18px rgba(0, 0, 0, .85);
+  /* 頂列沒有面板：最上面一條（頂列高度）先壓暗，行星最亮處跑到頂列後面時字仍 ≥4.5:1（AC-3 第 1 輪）。 */
+  --v2-scene-veil: linear-gradient(180deg, rgba(10, 11, 14, .74) 0, rgba(10, 11, 14, .74) 68px, rgba(10, 11, 14, 0) 120px), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, 0) 40%, rgba(10, 11, 14, .25) 62%, rgba(10, 11, 14, .6) 80%);
+  /* 直式：圖寬 = 螢幕寬，地平線（圖高 58% ≈ 108vw）放在 52vh，也就是球場一帶。 */
+  background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-orbit-portrait.webp") center calc(52vh - 108vw) / 100% auto no-repeat, var(--v2-bg);
+}
+/* 橫式、桌機：球場在左欄下半，橫圖地平線（圖高 70%）用 cover 剛好落在那一帶。 */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  .v2-live:not(.hc) { background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-orbit.webp") center / cover no-repeat, var(--v2-bg); }
+}
+.v2-live.v2l-setupmode:not(.hc) { background: transparent; }
+.v2-live:not(.hc) :is(.v2l-board:not(.v2-flash), .v2l-card, .v2l-recent) {
+  --v2-sh: var(--v2-lens-edge);
+  background: var(--v2-lens); box-shadow: var(--v2-sh);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35); backdrop-filter: blur(22px) saturate(1.35);
+}
+/* 球場外框：幾乎透明，扇形球場浮在行星上（球場本身的彩色 PO-49 不動）。 */
+.v2-live:not(.hc) .v2l-main > .v2l-field { --v2-sh: var(--v2-lens-edge); background: rgba(14, 17, 23, .08); box-shadow: var(--v2-sh); }
+/* 比分、局數：維持 Serif Flight 700（PO-22 襯線數字、和外層統計數字同一套），改成白→強調藍漸層（我方比分原本是白→淡藍，統一成同一種）。 */
+.v2-live:not(.hc) .v2l-board:not(.v2-flash) :is(.v2l-inn b, .v2l-score b, [data-v2-us]) {
+  background: linear-gradient(180deg, #fff 20%, #7cc0ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+/* 頁首：標題字型＋左側藍色細條（同網站 .ui-page-heading）；高度不變（min-height 48）。 */
+.v2-live:not(.hc) .v2l-vs { font-family: var(--fl-mincho, inherit); font-size: 17px; font-weight: 600; letter-spacing: .06em; color: var(--v2-ink); }
+.v2-live:not(.hc) .v2l-vs::before { content: ""; display: inline-block; width: 2px; height: 18px; margin-right: 10px; vertical-align: -3px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, rgba(124, 192, 255, 0)); }
+.v2-live:not(.hc) .v2l-vs-sep { color: var(--v2-ink-2); }
+
+/* 開賽設定（選球員）：同一張場景放在網站頁面底下。高對比由 JS 在 body 標 .v2-hc（不靠父層選擇器）。 */
+html.ui-flight body[data-page="Scorebook"]:not(.v2-hc) {
+  background: linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit-portrait.webp") center 40% / cover no-repeat fixed, #0a0b0e;
+}
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  html.ui-flight body[data-page="Scorebook"]:not(.v2-hc) { background: linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit.webp") center 70% / cover no-repeat fixed, #0a0b0e; }
+}
+html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000; }
+
+/* ===================== WO-05 B8-2（PO-52）主畫面本半局可直接改 =====================
+   手機（<768）：橫向膠囊一排（高 60＝膠囊 48＋上下 6），左邊一行「本半局」標籤；球場吃剩下的高度（≥272，測試量）。
+   平板以上：直排可點列（每列 48），放在打者卡旁邊；本半局不撐高那一列（height 0＋min-height 100%），球場不縮小。 */
+.v2l-recent { padding: 6px; gap: 6px; }
+.v2l-recent li { min-height: 0; padding: 0; }
+.v2l-recent li.v2l-empty { min-height: 48px; padding: 0 8px; }
+.v2l-rec {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px 0 6px; border: 1px solid var(--v2-key-edge); border-radius: 12px; background: var(--v2-key);
+  color: var(--v2-ink); font-size: 15px; text-align: left; cursor: pointer;
+}
+.v2l-rec-go { flex: 0 0 auto; margin-left: auto; color: var(--v2-on); font-size: 18px; font-weight: 800; line-height: 1; }
+.v2l-recent::before {
+  content: "本半局"; flex: 0 0 auto; display: flex; align-items: center; white-space: nowrap;
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--v2-on);
+}
+@media (max-width: 767px) {
+  .v2l-recent {
+    flex-direction: row; align-items: center; height: 60px; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x;
+  }
+  .v2l-recent::-webkit-scrollbar { display: none; }
+  /* 標籤固定在左邊，膠囊從它底下滑過去。 */
+  .v2l-recent::before { position: sticky; left: -6px; z-index: 1; align-self: stretch; margin: -6px 0 -6px -6px; padding: 0 8px 0 12px; border-radius: 18px 0 0 18px; background: var(--v2-key); }
+  .v2l-recent li { flex: 0 0 auto; display: flex; }
+  .v2l-rec { flex: 0 0 auto; border-radius: 999px; padding: 0 12px 0 5px; white-space: nowrap; }
+  .v2l-rec .v2l-who { flex: 0 0 auto; max-width: 7em; }
+  .v2l-recent li.v2l-empty { padding: 0 4px; white-space: nowrap; }
+}
+@media (min-width: 768px) {
+  .v2l-recent { flex-direction: column; gap: 4px; height: 0; min-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+  .v2l-recent::before { min-height: 20px; padding: 0 6px; content: "本半局" attr(data-n); }
+  .v2l-recent li { flex: 0 0 auto; display: flex; }
+  /* 上下留白改用透明框線：捲動內容只在內距框裡露出，下一筆不會在底邊露出一條（框線不顯示內容）。 */
+  .v2l-recent:not(#v2-x) { padding: 0 6px; border: 6px solid transparent; border-left-width: 0; border-right-width: 0; }
+}
+/* 橫式、桌機：打者卡和本半局並排在左欄上方，球場吃下面整個左欄寬（不比現況小）。 */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  .v2l-main { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  /* 左欄只有一半寬：打者卡多分一點，姓名不被截成「劉…」。 */
+  .v2l-card { grid-column: 1; grid-row: 1; align-self: start; }
+  .v2l-recent { grid-column: 2; grid-row: 1; }
+  .v2l-field { grid-column: 1 / 3; grid-row: 2; }
+}
+.v2-live:not(.hc) .v2l-recent li:not(:last-child) { box-shadow: none; }
+@media (max-width: 767px) { .v2-live:not(.hc) .v2l-recent::before { background: linear-gradient(90deg, rgba(18, 21, 28, .96) 78%, rgba(18, 21, 28, 0)); padding-right: 16px; } }
+@media (min-width: 768px) { .v2-live:not(.hc) .v2l-recent::before { background: transparent; } }
+.v2-live:not(.hc) .v2l-rec { --fl-tint: var(--tone-rgb, 255, 255, 255); --v2-sh: var(--v2-cap-sh); position: relative; background: var(--v2-cap-face); border-color: transparent; box-shadow: var(--v2-sh); }
+.v2-live.hc .v2l-rec { border: 2px solid #fff; background: #000; }
+.v2-live.hc .v2l-recent::before { background: #000; color: #fff; }

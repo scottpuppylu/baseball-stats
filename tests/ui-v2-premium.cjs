@@ -37,7 +37,9 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
     const css = fs.readFileSync(path.join(root, 'ui-v2.css'), 'utf8');
     const at = css.indexOf('/* ===================== WO-09');
     assert.ok(at > 0, 'WO-09 block present in ui-v2.css');
-    const block = css.slice(at).replace(/\/\*[\s\S]*?\*\//g, '');
+    // B8-2 的鏡頭玻璃段（總監裁定 PO-50 方向 B，資訊面板用 backdrop-filter）另在 ui-v2-art 檢查；WO-09 段到 B8-2 段為止。
+    const end = css.indexOf('/* ===================== WO-05 B8-2', at);
+    const block = css.slice(at, end > at ? end : undefined).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(block, /backdrop-filter|:has\(|will-change/, 'WO-09 block: no backdrop-filter, :has(), will-change');
     let n = 0;
     for (const m of block.matchAll(/([^{}]+)\{/g)) {
@@ -201,7 +203,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         const cs = (el, p) => getComputedStyle(el, p);
         const key = live.querySelector('.v2l-pad [data-act="off"][data-code="GO"]');
         const before = cs(key, '::before');
-        const mat = ['.v2l-board', '.v2l-card', '.v2l-recent', '.v2l-field'].map(s => { const e = live.querySelector(s); return [s, cs(e).backgroundImage.includes('rgba(28, 32, 40, 0.7)'), cs(e).borderTopLeftRadius, {bg: cs(e).backgroundImage.slice(0, 160), cls: e.className, flash: e.dataset.flash || ''}]; });
+        const mat = ['.v2l-board', '.v2l-card', '.v2l-recent', '.v2l-field'].map(s => { const e = live.querySelector(s); return [s, cs(e).backgroundColor === (s === '.v2l-field' ? 'rgba(14, 17, 23, 0.08)' : 'rgba(14, 17, 23, 0.56)'), cs(e).borderTopLeftRadius, {bg: cs(e).backgroundImage.slice(0, 160), cls: e.className, flash: e.dataset.flash || ''}]; });
         const fams = cs(key.querySelector('b')).fontFamily;
         return {
           bg: cs(live).backgroundImage,
@@ -222,7 +224,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
             return [[200, 365], [278, 287.5], [200, 210], [122, 287.5], [200, 287.5], [241, 246], [159, 246], [241, 329], [159, 329]].every(([x, y]) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return dirt.isPointInFill(p); }); })()
         };
       });
-      assert.match(look.bg, /bg-overview/, `${name}: R1 background is the Overview scene`);
+      assert.match(look.bg, /bg-orbit/, `${name}: R1 background is the planet scene (B8-2 PO-50 direction B)`);
       for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '22px'], `${name}: R2 ${s} translucent material, radius 22 — actual ${JSON.stringify([glass, radius, seen])}`);
       assert.deepEqual(look.us, [true, '700'], `${name}: R4 score in Serif Flight 700`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);

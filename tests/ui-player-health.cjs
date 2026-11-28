@@ -21,7 +21,7 @@ async function save(p,bats) {
   for(const [engine,width] of [['chrome',320],['chrome',390],['chrome',768],['chrome',1440],['webkit',390]]) {
     const browser=await(engine==='webkit'?webkit.launch():chromium.launch({channel:'chrome',headless:true}));
     try {
-      const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024});
+      const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024});await c.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
       let external=0;await c.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{external++;return r.abort();});
       const p=await c.newPage(),errors=[];
       // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
@@ -124,7 +124,7 @@ async function save(p,bats) {
       assert.equal(review.side,'R');
       if(engine==='chrome' && width===1440) {
         // An independent device loaded before A saves must preserve A's profile when saving another player.
-        const other=await browser.newContext({viewport:{width:1440,height:900}});
+        const other=await browser.newContext({viewport:{width:1440,height:900}});await other.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
         await other.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>r.abort());
         const b=await other.newPage();await b.goto(url);await ready(b);await open(b);
         const names=await b.locator('[data-health-player] option').evaluateAll(o=>o.map(x=>x.value));

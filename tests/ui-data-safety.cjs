@@ -28,7 +28,7 @@ const cloud = (page, file) => page.evaluate(async file => {
   const errors = [];
   let externalGitHub = 0;
   const device = async (width = 1440) => {
-    const context = await browser.newContext({viewport: {width, height: 900}});
+    const context = await browser.newContext({viewport: {width, height: 900}});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     await context.addInitScript(() => { window.confirm = () => true; window.alert = () => {}; });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);

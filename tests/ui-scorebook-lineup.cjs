@@ -43,7 +43,7 @@ async function newGame(page, dh, role = '先攻') {
   for (const [engine,width,height] of [['chrome',320,740],['chrome',390,844],['chrome',768,1024],['chrome',1440,1000],['webkit',390,844]]) {
     const browser = await (engine === 'webkit' ? webkit.launch() : chromium.launch({channel:'chrome',headless:true}));
     try {
-      const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});
+      const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => route.abort());
       const page = await context.newPage(), errors = [];
       // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.

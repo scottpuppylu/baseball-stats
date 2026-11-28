@@ -18,7 +18,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
   const report={};
   try {
     for(const [width,height] of [[390,844],[360,740]]) {
-      const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
+      const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
       await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
       const page=await context.newPage();
@@ -234,7 +234,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await context.close();
     }
     // Desktop keeps its layout: no phone controls, fields keep their size.
-    const desk=await browser.newPage({viewport:{width:1440,height:900}});
+    const desk=await browser.newPage({viewport:{width:1440,height:900}});await desk.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     await desk.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await desk.goto(url);
     await desk.waitForFunction(()=>window.PlayerDiagnostics&&allLogs.length>0);

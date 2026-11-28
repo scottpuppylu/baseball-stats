@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const base=process.env.UI_PREVIEW_URL;
 const output=process.env.UI_QA_OUTPUT||os.tmpdir();
 (async()=>{
- const b=await chromium.launch({channel:'chrome'});const c=await b.newContext();
+ const b=await chromium.launch({channel:'chrome'});const c=await b.newContext();await c.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
  try{
   let p=await c.newPage();await p.request.get(base+'/__preview/legacy?enabled=1');
   await p.goto(base+'/baseball-stats/?pwa');

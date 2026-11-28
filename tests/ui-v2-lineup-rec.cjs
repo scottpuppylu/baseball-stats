@@ -288,6 +288,37 @@ function countModelCalls(names) {
         // 進頁的淡入動畫跑完再量、再截圖。
         await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)));
         await check('lineup', ['.v2lu-more']);
+        // B8-2（總監：「更多」採 A）：真 <button>、在 tablist 外；在 chips 那排時是那排的下一個兄弟，那排右邊讓出「按鍵寬＋8 px」，
+        // （讓出的空間＝按鍵右緣到那排右緣；按鍵右緣對齊 r5 位置，在那排原右緣往內一個右內距。）chips 捲到哪裡都不被蓋住；Tab 走完 chips 才到它；頁面捲動、那排停靠時按鍵和那排上下置中對齊、不分開。
+        const where = async () => page.evaluate(() => {
+          const more = document.querySelector('.v2lu-more'), bar = document.querySelector('.ui-section-bar');
+          const m = more.getBoundingClientRect();
+          const base = {tag: more.tagName, inTablist: !!more.closest('[role="tablist"], .ui-section-bar'), place: more.parentElement.matches('.ui-page-heading') ? 'heading' : (more.previousElementSibling === bar ? 'bar' : 'other')};
+          if (base.place !== 'bar') return base;
+          const b = bar.getBoundingClientRect();
+          return {...base, reserve: Math.round((m.right - b.right) * 100) / 100, need: Math.round((m.width + 8) * 100) / 100,
+            gap: Math.round((m.left - b.right) * 100) / 100, dy: Math.round(Math.abs((m.top + m.height / 2) - (b.top + b.height / 2)) * 100) / 100, docked: bar.classList.contains('is-docked'), scrollable: bar.scrollWidth > bar.clientWidth + 1};
+        });
+        const w0 = await where();
+        assert.ok(w0.tag === 'BUTTON' && !w0.inTablist && w0.place !== 'other', `${name}: 更多 is a real button outside the tablist (${JSON.stringify(w0)})`);
+        if (w0.place === 'bar') {
+          assert.ok(Math.abs(w0.reserve - w0.need) <= 0.5 && w0.gap >= 7.5 && !w0.scrollable, `${name}: the chip row leaves button width + 8 px; chips never under 更多 (${JSON.stringify(w0)})`);
+          assert.ok(w0.dy <= 1, `${name}: 更多 sits centred on the chip row (${w0.dy})`);
+          const tab = await page.evaluate(() => { const chips = [...document.querySelectorAll('.ui-section-bar button')]; chips[chips.length - 1].focus(); return chips.length; });
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement?.matches('.v2lu-more')), true, `${name}: Tab reaches 更多 right after the ${tab} chips`);
+          await page.evaluate(() => document.activeElement.blur());
+          await page.screenshot({path: path.join(output, `${name}-more-before-scroll.png`)});
+          await page.mouse.wheel(0, 900);
+          await page.waitForFunction(() => document.querySelector('.ui-section-bar').classList.contains('is-docked'), null, {timeout: 5000});
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const w1 = await where();
+          assert.ok(w1.place === 'bar' && w1.docked && w1.dy <= 1 && w1.gap >= 7.5, `${name}: docked after scrolling, 更多 stays aligned with the chip row (${JSON.stringify(w1)})`);
+          await page.screenshot({path: path.join(output, `${name}-more-after-scroll.png`)});
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        }
+        notes.push(`${name} 更多在${w0.place === 'bar' ? ' chips 右端' : '頁首'}`);
         await page.locator('.v2lu-more').click();
         // 升起動畫：與覆盤 sheet 同一個（1.75 倍速）；記下時間長度，等它停下再量。
         const rise = await page.evaluate(() => document.querySelector('.v2lu-layer').getAnimations({subtree: true}).map(a => Math.round(a.effect.getComputedTiming().duration)));

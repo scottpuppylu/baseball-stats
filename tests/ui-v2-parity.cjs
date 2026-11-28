@@ -275,7 +275,7 @@ const drivers = {
     await V2_OPS[step.op](page, step);
     return 'v2';
   }},
-  legacy: {query: '', run: (page, step) => LEGACY_OPS[step.op](page, step).then(() => 'legacy')}
+  legacy: {query: '?ui=v1', run: (page, step) => LEGACY_OPS[step.op](page, step).then(() => 'legacy')}
 };
 
 // ---------- 比對 ----------
@@ -339,6 +339,7 @@ const VIBRATE_MOCK = () => {
       let s = 20261118; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     });
     if (options.vibrate) await context.addInitScript(VIBRATE_MOCK);
+    if (options.init) await context.addInitScript(options.init);
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
     // 舊版的確認框（換投、DH）一律按「確定」，和使用者在新版按「確定換投」「改用 DH」一樣。
@@ -356,13 +357,28 @@ const VIBRATE_MOCK = () => {
     return run;
   };
   try {
-    // 0. 旗標本身：預設關；?ui=v2 開；外殼沒有「實況／覆盤」切換，從既有的比賽群組分頁進出；新版檔案不寫比賽資料、不連網、不用 :has()。
+    // 0. 旗標本身：B8-2 起預設開；?ui=v1 或設定頁關掉（localStorage '0'）時關；外殼沒有「實況／覆盤」切換，從既有的比賽群組分頁進出；新版檔案不寫比賽資料、不連網、不用 :has()。
     {
-      const off = await open('');
-      const state = await off.page.evaluate(() => ({flag: window.uiV2Flag && window.uiV2Flag.on, v2: !!window.uiV2, css: !!document.querySelector('link[href*="ui-v2.css"]'),
+      const flagState = page => page.evaluate(() => ({flag: window.uiV2Flag && window.uiV2Flag.on, v2: !!window.uiV2, css: !!document.querySelector('link[href*="ui-v2.css"]'),
         toggle: document.getElementById('uiV2Toggle')?.getAttribute('aria-checked'), bodyClass: document.body.classList.contains('ui-v2')}));
-      assert.deepEqual(state, {flag: false, v2: false, css: false, toggle: 'false', bodyClass: false}, 'flag off: no v2 code or style on the page');
+      const OFF = {flag: false, v2: false, css: false, toggle: 'false', bodyClass: false};
+      const off = await open('?ui=v1');
+      assert.deepEqual(await flagState(off.page), OFF, 'flag off (?ui=v1): no v2 code or style on the page');
       await off.context.close();
+      // AC-7：不帶參數＝預設開；設定頁（工具與篩選）的開關按 1 下切回舊版、重整後維持，再按 1 下回新版。
+      const dflt = await open('');
+      await dflt.page.waitForFunction(() => window.uiV2);
+      assert.deepEqual(await flagState(dflt.page), {flag: true, v2: true, css: true, toggle: 'true', bodyClass: true}, 'B8-2: the flag is on by default');
+      await Promise.all([dflt.page.waitForNavigation(), dflt.page.evaluate(() => document.getElementById('uiV2Toggle').click())]);
+      await dflt.page.waitForFunction(() => window.teamRecords && window.uiV2Flag);
+      assert.deepEqual(await flagState(dflt.page), OFF, 'settings toggle: one tap switches back to the old UI');
+      await dflt.page.reload();
+      await dflt.page.waitForFunction(() => window.teamRecords && window.uiV2Flag);
+      assert.deepEqual(await flagState(dflt.page), OFF, 'settings toggle: the old UI stays after a reload');
+      await Promise.all([dflt.page.waitForNavigation(), dflt.page.evaluate(() => document.getElementById('uiV2Toggle').click())]);
+      await dflt.page.waitForFunction(() => window.uiV2);
+      assert.equal(await dflt.page.evaluate(() => window.uiV2Flag.on && localStorage.getItem('rebas_ui_v2')), null, 'settings toggle: one more tap returns to the new UI (default, nothing stored)');
+      await dflt.context.close();
       const on = await open('?ui=v2');
       await on.page.waitForFunction(() => window.uiV2);
       await on.page.evaluate(() => switchMainTab('tabScorebook'));
@@ -387,7 +403,15 @@ const VIBRATE_MOCK = () => {
         for (const m of text.matchAll(/storeLocal\(\s*([^,)]+)/g)) assert.equal(m[1].trim(), "'rebas_active_game'", `${file}: storeLocal only for the active game`);
       }
       assert.match(fs.readFileSync(path.join(root, 'scorebook-v2-haptics.js'), 'utf8'), /const KEY = 'rebas_ui_v2_haptics'/);
-      assert.match(fs.readFileSync(path.join(root, 'scorebook-v2.js'), 'utf8'), /HC_KEY = 'rebas_ui_v2_hc'/);
+      assert.match(fs.readFileSync(path.join(root, 'scorebook-v2.js'), 'utf8'), /HC_KEY = 'rebas_ui_v2_contrast'/); // B8 工單指定的存檔鍵
+      // B8-2（總監）：B8-2 以前只存在舊鍵 rebas_ui_v2_hc 的高對比，升級後要維持；值寫進新鍵，舊鍵不動。
+      for (const old of ['1', '0']) {
+        const {context, page} = await open('?ui=v2', 390, {init: `localStorage.setItem('rebas_ui_v2_hc', '${old}')`});
+        await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
+        const st = await page.evaluate(() => ({hc: document.body.classList.contains('v2-hc') && document.querySelector('.v2-live').classList.contains('hc'), now: localStorage.getItem('rebas_ui_v2_contrast'), old: localStorage.getItem('rebas_ui_v2_hc')}));
+        assert.deepEqual(st, {hc: old === '1', now: old, old}, `only the old key = '${old}': after the upgrade high contrast is ${old === '1' ? 'still on' : 'off'}, copied into rebas_ui_v2_contrast`);
+        await context.close();
+      }
       results.push({id: 'P0', title: '旗標開關、外殼沒有實況／覆盤切換、新版檔案的安全檢查', status: 'PASS'});
     }
     // 1. 情境：同一串操作，舊版和新版各做一次，比對資料與統計。
@@ -416,7 +440,7 @@ const VIBRATE_MOCK = () => {
 
     // 2. AC-4：PO-29（不記打點、跑者推進、失誤歸屬、處理球員）、壘包不自動動、色調、鍵盤、守位對應。
     {
-      const banned = /RBI|rbi|打點|帶進|fielder|處理球員/;
+      const banned = /\bRBI\b|\brbi\b|打點|帶進|fielder|處理球員/; // 單字邊界（\b）：不把 bg-orbit 的 orbit 誤當成 rbi（B8-2）
       for (const file of V2_FILES) assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), banned, `${file}: no RBI / runner-advance / fielder words`);
       const {context, page} = await startV2();
       const pad = await page.evaluate(() => {

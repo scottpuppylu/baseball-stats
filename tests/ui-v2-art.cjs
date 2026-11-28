@@ -40,10 +40,14 @@ const LONG_NAME = '司馬歐陽長名字測試員';
     }
     assert.doesNotMatch(js, /backdropFilter|backdrop-filter/, 'scorebook-v2.js never animates or sets backdrop-filter');
     const blurRules = css.split('}').filter(r => /(^|[^-])backdrop-filter:\s*blur/.test(r));
-    assert.equal(blurRules.length, 1, 'exactly one blur layer in the scorebook (.v2-veil)');
-    assert.match(blurRules[0], /\.v2-veil\s*\{/, 'the blur layer is .v2-veil');
-    assert.match(blurRules[0], /-webkit-backdrop-filter:\s*blur\(\d+px\)/, '.v2-veil writes -webkit-backdrop-filter');
-    assert.doesNotMatch(blurRules[0], /blur\(var\(/, 'blur radius is a literal, not a CSS variable');
+    // B8-2（總監裁定 PO-50 方向 B）：模糊兩層——轉場 .v2-veil，和資訊面板鏡頭玻璃（記分板、打者卡、本半局；只在一般模式）。結果鍵、sheet 不模糊。
+    assert.equal(blurRules.length, 2, 'exactly two blur rules in the scorebook (.v2-veil + B8-2 info-panel lens)');
+    assert.match(blurRules[0], /\.v2-veil\s*\{/, 'the first blur layer is .v2-veil');
+    assert.match(blurRules[1], /\.v2-live:not\(\.hc\) :is\(\.v2l-board:not\(\.v2-flash\), \.v2l-card, \.v2l-recent\)\s*\{/, 'the second blur rule is only the info panels (board, card, recent), normal mode only');
+    for (const r of blurRules) {
+      assert.match(r, /-webkit-backdrop-filter:\s*blur\(\d+px\)/, 'blur rules write -webkit-backdrop-filter');
+      assert.doesNotMatch(r, /blur\(var\(/, 'blur radius is a literal, not a CSS variable');
+    }
     passed.push('A9 沒有 will-change；模糊只有 .v2-veil 一層（-webkit- 前綴、半徑寫死、JS 不動 backdrop-filter）；沒有 :has()');
   }
 
@@ -128,7 +132,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
           stats: [...live.querySelectorAll('.v2l-card .v2l-stat')].map(s => ({bg: cs(s).backgroundColor, tone: [...s.classList].find(c => c.startsWith('tone-'))})),
           tagBg: [...live.querySelectorAll('.v2l-recent .v2l-tag')].map(t => cs(t).backgroundColor),
           field: {h: fr.height, bg: cs(field).backgroundColor, dirs: [...field.querySelectorAll('.v2f-dir')].map(t => t.textContent)},
-          liveBlur: [...live.querySelectorAll('*')].filter(e => !['none', ''].includes(cs(e).backdropFilter || 'none')).length,
+          liveBlur: [...live.querySelectorAll('*')].filter(e => !['none', ''].includes(cs(e).backdropFilter || 'none')).map(e => e.className.baseVal ?? e.className).sort(),
           overflowX: document.documentElement.scrollWidth > innerWidth || live.scrollWidth > live.clientWidth + 1
         };
       });
@@ -144,7 +148,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
       assert.ok(look.stats.length >= 1, `${name}: this-game stat tag shown`);
       assert.ok(look.field.h >= 60, `${name}: spray field visible (${Math.round(look.field.h)} px)`);
       assert.deepEqual(look.field.dirs, ['左外野', '中外野', '右外野'], `${name}: outfield direction labels`);
-      assert.equal(look.liveBlur, 0, `${name}: no backdrop blur inside the live screen`);
+      assert.deepEqual(look.liveBlur, ['v2l-board', 'v2l-card', 'v2l-recent'], `${name}: backdrop blur only on the info panels (B8-2), never on keys or sheets — actual ${JSON.stringify(look.liveBlur)}`);
       assert.equal(look.overflowX, false, `${name}: no horizontal overflow`);
 
       // ---------- AC-3 壓力狀態下記分盤鍵位不動 ----------

@@ -21,7 +21,11 @@
   const haptics = window.uiV2Haptics || {fire() { return false; }, attach() {}, note() { return '此裝置不支援震動'; }, mode: 'none', enabled: false, setEnabled() { return false; }};
   const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
   const PROBE = /[?&]fbprobe=1(&|$)/.test(location.search);
-  const HC_KEY = 'rebas_ui_v2_hc';
+  // 戶外高對比（PO-36）存在 rebas_ui_v2_contrast（工單 B8）：'1' 開、'0' 關。B8-2 以前存在 rebas_ui_v2_hc：
+  // 新鍵還沒有值時，把舊鍵的值寫進新鍵（已開高對比的人升級後維持開啟；舊鍵只讀不刪）。
+  const HC_KEY = 'rebas_ui_v2_contrast';
+  try { if (localStorage.getItem(HC_KEY) === null && localStorage.getItem('rebas_ui_v2_hc') !== null) localStorage.setItem(HC_KEY, localStorage.getItem('rebas_ui_v2_hc') === '1' ? '1' : '0'); } catch (error) { /* 沒有儲存空間 */ }
+  const hcSaved = () => { try { const v = localStorage.getItem(HC_KEY); return v === '1' || (v === null && localStorage.getItem('rebas_ui_v2_hc') === '1'); } catch (error) { return false; } };
 
   // ---------- 結果與顏色（PO-34／F6；覆盤的結果標籤用同一份，B5 起從 window.uiV2.RESULT_TONE 讀） ----------
   // out＝紅（會出局的 9 個結果）、hit＝綠、on＝藍（保送、失誤上壘）、run＝琥珀（對方得分）。
@@ -187,7 +191,7 @@
   const els = {head: $('.v2l-head'), board: $('.v2l-board'), card: $('.v2l-card'), recent: $('.v2l-recent'), order: $('.v2l-order'), field: $('.v2l-field'),
     pad: $('.v2l-padwrap'), snack: $('.v2l-snack'), layer: $('.v2l-layer'), sheet: $('.v2l-sheet'),
     warn: $('.v2l-warnbar'), lock: $('.v2l-lock'), setup: setupHost.querySelector('.v2l-setup')};
-  try { if (localStorage.getItem(HC_KEY) === '1') { root.classList.add('hc'); setupHost.classList.add('hc'); } } catch (error) { /* 沒有儲存空間：預設關 */ }
+  if (hcSaved()) { root.classList.add('hc'); setupHost.classList.add('hc'); document.body.classList.add('v2-hc'); } // 沒有儲存空間：預設關
 
   // ---------- 球場（和舊版同一套 400×400 座標；落點存成 0–1，toFixed(3)） ----------
   // 守位判斷照抄 index.html detectPositionFromCoords（9453）。
@@ -201,7 +205,8 @@
     if (y < 180) { if (x < 120) return 'LF'; if (x < 200) return 'SF'; if (x < 280) return 'RC'; return 'RF'; }
     return 'SS';
   }
-  const LABELS = [['C', 200, 392], ['P', 200, 308], ['1B', 300, 292], ['2B', 246, 214], ['3B', 100, 292], ['SS', 154, 214],
+  // B8-2（PROPOSAL §9）：1B／3B 往外移，字框（含描邊）不碰界外線；中心仍落在 zoneAt 的同一守位。
+  const LABELS = [['C', 200, 392], ['P', 200, 308], ['1B', 314, 300], ['2B', 246, 214], ['3B', 86, 300], ['SS', 154, 214],
     ['LF', 85, 168], ['SF', 155, 118], ['RC', 245, 118], ['RF', 315, 168]];
   function fieldSvg(dots, interactive) {
     const dotMarks = dots.map(d => `<circle class="v2f-dot tone-${d.tone}" cx="${(d.x * 400).toFixed(1)}" cy="${(d.y * 400).toFixed(1)}" r="7"/>`).join('');
@@ -212,7 +217,8 @@
       + '<polygon class="v2f-diamond" points="200,370 282.5,287.5 200,205 117.5,287.5"/>'
       + LABELS.map(([k, x, y]) => `<text class="v2f-label" x="${x}" y="${y}" text-anchor="middle">${k}</text>`).join('')
       // WO-06 R2（D）：外野方向字，放在全壘打牆外，不擋守位字與落點。
-      + [['左外野', 50, 104], ['中外野', 200, 76], ['右外野', 350, 104]].map(([t, x, y]) => `<text class="v2f-dir" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join('')
+      // B8-2（PROPOSAL §9）：左右外野字原本壓在全壘打牆弧線上，往外上方移到牆外（字框離弧線 ≥4）。
+      + [['左外野', 40, 84], ['中外野', 200, 76], ['右外野', 360, 84]].map(([t, x, y]) => `<text class="v2f-dir" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join('')
       + dotMarks
       + (interactive ? '<g class="v2f-mark" hidden><circle class="v2f-ring" r="14"/><circle class="v2f-core" r="3.5"/></g>' : '')
       + '</svg>';
@@ -391,15 +397,22 @@
     if (bat) return (inn.plateAppearances || []).map(p => ({tone: RESULT_TONE[p.isRunnerOut ? 'RO' : p.result] || 'on', label: RESULT_NAME[p.isRunnerOut ? 'RO' : p.result] || p.result, who: p.batterName, runs: p.runsScored || 0}));
     return (inn.defensiveEvents || []).map(e => ({tone: RESULT_TONE[e.type] || 'on', label: e.type === 'RUN' ? `失 ${e.runs} 分` : (DEF_NAME[e.type] || e.type), who: e.pitcher, runs: 0}));
   }
+  // B8-2（PO-52）：本半局每一筆都是按鍵，點一下直接開「改一筆」（同全部紀錄的 rec／rec-save／rec-del，不另寫資料邏輯）。
+  // 新的在前：手機是橫向膠囊（新的在最左），平板是直排列（新的在最上）；重畫時捲回最新一筆。
   function renderRecent(g) {
     const bat = weBat(g);
-    const rows = halfRows(g, curHalf(g), bat);
-    const phone = window.innerWidth < 768;
-    const max = phone ? Math.max(1, Math.min(6, Math.floor((window.innerHeight - 560) / 48))) : 8;
-    const shown = rows.slice(-max).reverse();
+    const inn = curHalf(g);
+    const ii = inn ? (g.innings || []).indexOf(inn) : -1;
+    const shown = halfRows(g, inn, bat).map((r, ri) => ({...r, ri})).reverse();
     els.recent.innerHTML = shown.length
-      ? shown.map(r => `<li><span class="v2l-tag tone-${r.tone}">${esc(r.label)}</span><span class="v2l-who">${esc(r.who || '')}</span>${r.runs ? `<span class="v2l-runs">+${r.runs} 分</span>` : ''}</li>`).join('')
+      ? shown.map(r => `<li><button type="button" class="v2l-rec" data-act="rec" data-from="main" data-ii="${ii}" data-ri="${r.ri}" data-v2-fb`
+        + ` aria-label="修改：${esc(r.label)} ${esc(r.who || '')}${r.runs ? ` +${r.runs} 分` : ''}"><span class="v2l-tag tone-${r.tone}">${esc(r.label)}</span><span class="v2l-who">${esc(r.who || '')}</span>`
+        + `${r.runs ? `<span class="v2l-runs">+${r.runs} 分</span>` : ''}<span class="v2l-rec-go" aria-hidden="true">›</span></button></li>`).join('')
       : `<li class="v2l-empty">${esc(halfLabel(g.currentInning, g.currentHalf))}還沒有紀錄</li>`;
+    // 平板一次只看得到最新一筆：標籤寫出共幾筆，讓人知道往下還有（手機膠囊橫排看得到，不寫）。
+    els.recent.dataset.n = shown.length > 1 ? ` · ${shown.length} 筆` : '';
+    els.recent.scrollLeft = 0;
+    els.recent.scrollTop = 0;
   }
   function renderField(g) {
     const inn = curHalf(g);
@@ -1396,14 +1409,15 @@
     },
     rec(g) {
       const {kind, ref, inn, pick} = ui.rec;
-      if (!findRecord(g, kind, ref)) return sheetHead('這一筆已經不在了') + '<button type="button" class="v2s-secondary" data-act="all">‹ 回全部紀錄</button>';
+      const back = ui.rec.main ? '<button type="button" class="v2s-secondary" data-act="close">‹ 回主畫面</button>' : '<button type="button" class="v2s-secondary" data-act="all">‹ 回全部紀錄</button>';
+      if (!findRecord(g, kind, ref)) return sheetHead('這一筆已經不在了') + back;
       const code = kind === 'pa' ? (ref.isRunnerOut ? 'RO' : ref.result) : ref.type;
       const label = kind === 'pa' ? RESULT_NAME[code] : (code === 'RUN' ? `失 ${ref.runs} 分` : DEF_NAME[code]);
       const who = kind === 'pa' ? ref.batterName : ref.pitcher;
       const choices = kind === 'pa' ? (ref.isRunnerOut ? [] : OFF_PAD.map(p => p[0]).filter(c => c !== 'RO')) : (code === 'RUN' ? [] : ['K', 'GO', 'FO', 'DP', '界外K', 'RUNNER_OUT', 'BB', 'HIT']);
       const chips = choices.map(c => `<button type="button" class="v2s-chip tone-${RESULT_TONE[c]}" aria-pressed="${(pick || code) === c}" data-act="rec-pick" data-code="${esc(c)}">${esc(kind === 'pa' ? RESULT_NAME[c] : DEF_NAME[c])}</button>`).join('');
       return sheetHead(`${esc(halfLabel(inn.inningNum, inn.topBottom))} · ${esc(label)} · ${esc(who || '')}`, RESULT_TONE[code])
-        + '<button type="button" class="v2s-secondary" data-act="all">‹ 回全部紀錄</button>'
+        + back
         + (chips ? `<p class="v2s-group">改成</p><div class="v2s-chips">${chips}</div>`
           + `<button type="button" class="v2s-primary tone-white" data-act="rec-save" data-v2-fb data-v2-hap${pick && pick !== code ? '' : ' disabled'}>儲存</button>` : '<p class="v2s-hint">這一筆只能刪除。</p>')
         + '<button type="button" class="v2s-secondary v2s-danger" data-act="rec-del" data-v2-fb data-v2-hap>刪除這一筆</button>';
@@ -1554,7 +1568,9 @@
       if (!inn) return;
       const bat = isInningOurBat(g.ourRole, inn.topBottom);
       const ref = (bat ? inn.plateAppearances : inn.defensiveEvents)[Number(btn.dataset.ri)];
-      ui.rec = {kind: bat ? 'pa' : 'def', ref, inn, pick: null};
+      // from main：從主畫面本半局點進來，存檔／刪除後回主畫面；否則回全部紀錄。
+      ui.rec = {kind: bat ? 'pa' : 'def', ref, inn, pick: null, main: btn.dataset.from === 'main'};
+      if (!ref) return;
       openSheet('rec');
     },
     'rec-pick'(btn) { if (ui.rec) { ui.rec.pick = btn.dataset.code; drawSheet(); } },
@@ -1567,14 +1583,16 @@
       const ok = removeRecord(r.kind, r.ref);
       if (!ok) { fail('這一筆已經不在了', btn); return; }
       hold();
+      const back = r.main;
       ui.rec = null;
-      openSheet('all');
+      if (back) closeSheet(); else openSheet('all');
       done('undo', 'neutral', `已刪除：${label}`, null, `已刪除：${label}`);
     },
     hc() {
       const on = root.classList.toggle('hc');
       setupHost.classList.toggle('hc', on);
-      try { if (on) localStorage.setItem(HC_KEY, '1'); else localStorage.removeItem(HC_KEY); } catch (error) { /* 只在本次有效 */ }
+      document.body.classList.toggle('v2-hc', on); // 開賽設定的場景背景在 body 上（B8-2）（不靠父層選擇器）
+      try { localStorage.setItem(HC_KEY, on ? '1' : '0'); } catch (error) { /* 只在本次有效 */ }
       drawSheet();
     },
     haptics() { haptics.setEnabled(!haptics.enabled); drawSheet(); },
@@ -1690,7 +1708,7 @@
     const table = document.getElementById('recommendedLineupBody');
     const section = table && table.closest('section');
     if (!panel || !section) return;
-    const hc = () => { try { return localStorage.getItem('rebas_ui_v2_hc') === '1'; } catch (error) { return false; } };
+    const hc = () => { try { const v = localStorage.getItem('rebas_ui_v2_contrast'); return v === '1' || (v === null && localStorage.getItem('rebas_ui_v2_hc') === '1'); } catch (error) { return false; } };
     const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
     const state = {layer: null, back: null};
     section.classList.add('hidden');
@@ -1719,47 +1737,79 @@
       wrapNote();
       new MutationObserver(wrapNote).observe(recTitle, {childList: true});
     }
-    // WO-05 B8（總監 AC-5 A）：「⋯ 更多」不自己佔一列。手機、平板放在段落 chips 那排尾端；那排滿了或沒有那排（桌機）
-    // 就放在頁首標題列右側。chips 那排由 ui-comfort.js 重建，並用 querySelectorAll('button') 算分頁序號，
-    // 所以這裡用 span role="button"（不是 button），被清掉後由 observer 放回。
-    const more = document.createElement('span');
+    // WO-05 B8（總監 AC-5 A）／B8-2（總監：採 A）：「⋯ 更多」是真的 <button>，不自己佔一列。手機、平板疊在段落 chips 那排右端：
+    // 按鍵是那排的下一個兄弟（在 tablist 外面，ui-comfort.js 用 querySelectorAll('button') 算的分頁序號不變；Tab 鍵也是 chips 走完才到它），
+    // sticky 用和那排同一個 top，停靠時一起停；那排右邊讓出「按鍵寬＋8 px」，chips 橫向捲動不會被蓋住。
+    // 那排放不下（讓出空間後仍要捲）或沒有那排（桌機），就放在頁首標題列右側（和 r5 同一個位置規則）。
+    const more = document.createElement('button');
+    more.type = 'button';
     more.className = 'v2lu-more';
     more.dataset.lu = 'more';
-    more.setAttribute('role', 'button');
-    more.setAttribute('tabindex', '0');
     more.setAttribute('aria-haspopup', 'dialog');
     more.innerHTML = '<span aria-hidden="true">⋯</span>更多';
     more.addEventListener('click', () => openSheet('menu'));
-    more.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      openSheet('menu');
-    });
     const sectionBar = document.querySelector('.ui-section-bar');
     const heading = document.querySelector('.ui-page-heading');
+    // 那排讓出的空間：只寫在自己的 <style>，不動 bar 的 class／style（ui-comfort.js 會看那排的 class）。
+    const gapStyle = document.createElement('style');
+    gapStyle.id = 'v2lu-more-gap';
+    document.head.append(gapStyle);
+    const setGap = px => {
+      const text = px ? `html body[data-page="Lineup"] .ui-section-bar:not(#v2-x) { margin-right: ${px}px !important; }` : '';
+      if (gapStyle.textContent !== text) gapStyle.textContent = text;
+    };
     // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
     const tabWidths = window.matchMedia('(max-width: 1279.98px)');
     let fallbackTimer = 0, fallbackDue = false;
+    function toHeading() {
+      setGap(0);
+      more.classList.remove('v2lu-more-bar');
+      if (!heading) { more.remove(); return; }
+      more.classList.add('v2lu-more-head');
+      if (heading.lastElementChild !== more) heading.append(more);
+    }
     function placeMore() {
-      if (document.body.dataset.page !== 'Lineup' || panel.classList.contains('hidden')) { more.remove(); return; }
+      if (document.body.dataset.page !== 'Lineup' || panel.classList.contains('hidden')) { setGap(0); more.remove(); return; }
       const barShown = sectionBar && !sectionBar.hidden && sectionBar.getClientRects().length;
       // 手機、平板剛切到打線頁時 chips 那排還沒建好：先不放（免得先出現在標題列再跳過去），建好時 observer 會再叫；
       // 1 秒後那排還是沒有出現，才退到標題列。
       if (!barShown && sectionBar && tabWidths.matches && !fallbackDue) {
+        setGap(0);
         more.remove();
         clearTimeout(fallbackTimer);
         fallbackTimer = setTimeout(() => { fallbackDue = true; placeMore(); fallbackDue = false; }, 1000);
         return;
       }
       clearTimeout(fallbackTimer);
-      if (barShown) {
-        if (sectionBar.lastElementChild !== more) sectionBar.append(more);
-        more.classList.remove('v2lu-more-head');
-        if (sectionBar.scrollWidth <= sectionBar.clientWidth + 1) return;
+      if (!barShown) { toHeading(); return; }
+      more.classList.remove('v2lu-more-head');
+      more.classList.add('v2lu-more-bar');
+      // 先量 r5 原本的樣子（按鍵還沒插進來、那排沒讓位）：那排下緣到下一塊上緣的距離。
+      // （下一塊的上間距有的是跟著「那排的下一個兄弟」的規則給的，插進按鍵後可能變，所以用量的、不用算的。）
+      setGap(0);
+      if (more.parentElement) more.remove();
+      const next = sectionBar.nextElementSibling;
+      const gap0 = next ? next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom : 0;
+      sectionBar.after(more);
+      // 按鍵右緣放在 r5 同一個位置：那排原本的右緣往內一個右內距。
+      const bar = getComputedStyle(sectionBar), barMr = parseFloat(bar.marginRight) || 0, padR = parseFloat(bar.paddingRight) || 0;
+      const right = barMr + padR, w = more.offsetWidth;
+      more.style.setProperty('--v2lu-right', `${right}px`);
+      // 讓出「按鍵寬＋8 px」：那排右緣停在按鍵左緣再往左 8 px。
+      setGap(right + w + 8);
+      // 疊到那排同一列，在那排框線內置中（r5 是 flex 置中，框線不算）。
+      const barH = sectionBar.offsetHeight, below = parseFloat(bar.marginBottom) || 0, h = more.offsetHeight;
+      const bt = parseFloat(bar.borderTopWidth) || 0, bb = parseFloat(bar.borderBottomWidth) || 0;
+      const inset = bt + (barH - bt - bb - h) / 2;
+      more.style.setProperty('--v2lu-top', `${(parseFloat(bar.top) || 0) + inset}px`);
+      more.style.setProperty('--v2lu-up', `${-(barH + below) + inset}px`);
+      more.style.setProperty('--v2lu-down', `${barH - inset - h + gap0}px`);
+      // 下方 margin 會和下一塊的上間距疊合；量一次實際距離，差多少補多少，後面內容的位置和 r5 一樣。
+      if (next) {
+        const off = gap0 - (next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom);
+        if (Math.abs(off) > 0.01) more.style.setProperty('--v2lu-down', `${barH - inset - h + gap0 + off}px`);
       }
-      if (!heading) return;
-      more.classList.add('v2lu-more-head');
-      if (heading.lastElementChild !== more) heading.append(more);
+      if (sectionBar.scrollWidth > sectionBar.clientWidth + 1) toHeading();
     }
     let placeQueued = false;
     const queuePlace = () => {
@@ -1771,6 +1821,8 @@
     // chips 那排重建時當下就放（MutationObserver 在畫面更新前回呼），不等下一個畫格，避免跳動。
     const watch = new MutationObserver(records => { if (!onlyMore(records)) placeMore(); });
     if (sectionBar) watch.observe(sectionBar, {childList: true, attributes: true, attributeFilter: ['hidden']});
+    // ui-comfort.js 會把那排搬回 subnav 後面（home.after(sectionBar)）：搬了就重新放到它後面。
+    if (sectionBar && sectionBar.parentElement) watch.observe(sectionBar.parentElement, {childList: true});
     watch.observe(document.body, {attributes: true, attributeFilter: ['data-page']});
     watch.observe(panel, {attributes: true, attributeFilter: ['class']});
     window.addEventListener('resize', queuePlace, {passive: true});

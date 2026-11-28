@@ -12,7 +12,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
   const report={};
   try {
     for(const [width,height] of [[1440,900],[390,844]]) {
-      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768});
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768});await page.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       page.on('dialog',d=>d.accept());

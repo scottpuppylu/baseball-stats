@@ -21,7 +21,7 @@ const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_activ
   fs.mkdirSync(output,{recursive:true});
   const browser=await chromium.launch({headless:true,channel:'chrome'});
   try {
-    const context=await browser.newContext({viewport:{width:1440,height:900}});
+    const context=await browser.newContext({viewport:{width:1440,height:900}});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
     const page=await context.newPage();
@@ -264,7 +264,7 @@ const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_activ
     await context.close();
 
     // Corrupted browser storage must not break the page.
-    const broken=await browser.newContext({viewport:{width:1024,height:768}});
+    const broken=await browser.newContext({viewport:{width:1024,height:768}});await broken.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     await broken.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await broken.addInitScript(()=>{
       if (sessionStorage.getItem('qa_seeded')) return;

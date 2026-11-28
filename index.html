@@ -11235,18 +11235,18 @@ function renderCustomChart(agg) {
   <script src="ui-app.js"></script>
   <script src="ui-delight.js"></script>
   <script>
-    // WO-05：新版場記與覆盤的旗標。localStorage.rebas_ui_v2 = '1' 或網址 ?ui=v2 開，?ui=v1 這次先關；預設關。
+    // WO-05：新版場記與覆盤的旗標。B8-2 起預設開；localStorage.rebas_ui_v2 = '0'（設定頁關掉）或網址 ?ui=v1 這次先關。
     // 旗標關時只在「工具與篩選」多一列試用開關，新版的檔案不載入、不執行。新舊版用同一份資料，切換不搬資料。
     (function () {
       const KEY = 'rebas_ui_v2';
       const param = new URLSearchParams(location.search).get('ui');
       let stored = null;
-      try { stored = localStorage.getItem(KEY); } catch (error) { /* 私密模式：當作關 */ }
-      const on = param === 'v2' || (param !== 'v1' && stored === '1');
+      try { stored = localStorage.getItem(KEY); } catch (error) { /* 私密模式：照預設（開） */ }
+      const on = param === 'v2' || (param !== 'v1' && stored !== '0');
       window.uiV2Flag = {
         on,
         set(next) {
-          try { if (next) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (error) { return; }
+          try { if (next) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '0'); } catch (error) { return; }
           const url = new URL(location.href);
           url.searchParams.delete('ui');
           location.replace(url.href);

@@ -11,7 +11,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
  const browser = await webkit.launch({headless:true});
  const results = []; const checks = []; const errors = []; let externalRequests = 0; let offlineNavigationProbe;
  try {
-  const probeContext=await browser.newContext();
+  const probeContext=await browser.newContext();await probeContext.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
   const probe=await probeContext.newPage();await probe.goto(base+'/__webkit-probe/');
   await probe.waitForFunction(()=>navigator.serviceWorker.controller);
   await probeContext.setOffline(true);
@@ -19,7 +19,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
   catch(e) { offlineNavigationProbe='HARNESS_UNAVAILABLE: '+e.message.split('\n')[0]; }
   await probeContext.close();
   for (const [width,height] of [[390,844],[844,390],[768,1024],[1024,768],[507,1024],[1440,900]]) {
-   const context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});
+   const context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
    await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{externalRequests++;return r.abort();});
    const page = await context.newPage();
    // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
@@ -93,7 +93,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(()=>/已恢復連線/.test(document.getElementById('uiOfflineBar')?.textContent||''));
     checks.push('webkit-offline-notice-preserves-game','webkit-sw-server-failure-game-recovery','reconnect');
-    const isolated=await browser.newContext();
+    const isolated=await browser.newContext();await isolated.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
     const other=await isolated.newPage();await other.goto(base+'/baseball-stats/');await ready(other);
     assert.equal(await other.evaluate(()=>localStorage.getItem('rebas_active_game')),null);
     await isolated.close();

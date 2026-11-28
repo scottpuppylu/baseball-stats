@@ -18,7 +18,10 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-spray3d]')].map(b => b.dataset.spray3d).sort()),
       ['profileSprayChartSvg', 'sprayChartSvg', 'teamSpatialSvg']);
     const gameId = await page.evaluate(() => { const g = allGames[0]; switchMainTab('tabScorebook'); switchScorebookSubTab('review'); renderSelectedGameReview(g.id); return g.id; });
-    await page.locator(`[data-spray3d-game="${gameId}"]`).click();
+    // B8-2：新版覆盤預設開，從使用者實際看到的入口進：v2 覆盤選這一場，按「3D 重播」（review-core.js replay → spray3d.open）。
+    await page.waitForFunction(() => window.reviewV2 && document.querySelector('.v2r-act[data-r="replay"]'));
+    await page.evaluate(id => { window.reviewV2.ui.id = id; window.reviewV2.redraw(); }, gameId);
+    await page.locator('.v2r-act[data-r="replay"]').click();
     await page.waitForSelector('#spray3dModal canvas');
     // The top bar is filled by the first animation frame.
     await page.waitForFunction(() => document.querySelector('#spray3dModal .s3-hud').textContent.trim().length > 0);
