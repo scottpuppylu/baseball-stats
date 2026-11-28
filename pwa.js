@@ -56,7 +56,7 @@
     // Network failure can serve the offline shell even while the browser still reports onLine=true.
     if (navigator.onLine === false || (window.BASEBALL_OFFLINE_SHELL && !connectionRecovered)) {
       const el = bar('uiOfflineBar', '<span>⚠️ 離線中：顯示本機暫存資料，可能不是最新；雲端同步暫停（新紀錄先<span class="ui-nobr">存在這台裝置</span>）。</span><button type="button" data-act="retry">重新整理數據</button>', 'warn');
-      el.querySelector('[data-act="retry"]').addEventListener('click', () => location.reload());
+      el.querySelector('[data-act="retry"]').addEventListener('click', event => retryOnline(event.currentTarget));
     } else if (document.getElementById('uiOfflineBar')) {
       const el = bar('uiOfflineBar', '<span>✓ 已恢復連線。</span><button type="button" data-act="refresh">重新整理數據</button>', 'ok');
       el.querySelector('[data-act="refresh"]').addEventListener('click', () => {
@@ -66,6 +66,27 @@
       // Keep the reconnect action available when a credential-free offline shell needs a fresh online page.
       if (!window.BASEBALL_OFFLINE_SHELL) setTimeout(() => { if (navigator.onLine !== false) bar('uiOfflineBar', null); }, 12000);
     }
+  }
+  // WO-05 B8-4: the retry really asks the live site, at an address no cache has kept (a CDN can keep an old 404 for the
+  // usual one). When it answers, the page reloads; the worker then opens the live page (it also falls back to an
+  // uncached address). When it does not, the notice says so and stays, instead of reloading into the same shell.
+  function retryOnline(button) {
+    if (button.disabled) return;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = '檢查中…';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    originalFetch(new URL(`index.html?fresh=${Date.now()}`, location.href), {method: 'HEAD', cache: 'no-store', signal: controller.signal})
+      .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); location.reload(); })
+      .catch(() => {
+        const el = document.getElementById('uiOfflineBar');
+        if (!el || !el.contains(button)) return;
+        button.disabled = false;
+        button.textContent = label;
+        el.querySelector('span').textContent = '⚠️ 仍連不上線上版本：繼續顯示本機暫存資料；新紀錄先存在這台裝置。稍後再按一次重試。';
+      })
+      .finally(() => clearTimeout(timer));
   }
   window.addEventListener('online', showConnection);
   window.addEventListener('offline', showConnection);

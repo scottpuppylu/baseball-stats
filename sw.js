@@ -13,6 +13,21 @@ async function offlinePage(response) {
     headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}
   });
 }
+// WO-05 B8-4: a network read for page opening. It waits at most 3 s for the server to answer, so offline or a dead link
+// still opens the snapshot quickly; once the server has answered, a slow connection (4G) gets up to 15 s in all to
+// deliver the body instead of being taken for offline.
+async function liveText(url) {
+  const controller = new AbortController();
+  const started = Date.now();
+  let timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch(url, {cache: 'no-store', signal: controller.signal});
+    clearTimeout(timer);
+    if (!response.ok) return {ok: false, status: response.status};
+    timer = setTimeout(() => controller.abort(), Math.max(0, 15000 - (Date.now() - started)));
+    return {ok: true, text: await response.text()};
+  } finally { clearTimeout(timer); }
+}
 async function verified(response, hash) {
   if (!response.ok || response.type === 'opaque') throw new Error('Release resource unavailable');
   const bytes = await response.clone().arrayBuffer();
@@ -91,17 +106,14 @@ self.addEventListener('fetch', event => {
   if (file.startsWith('data/') || file.startsWith('api/') || url.searchParams.has('auth_code')) return;
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
-      // WO-03 B8: stale-while-revalidate with a 3 s limit. The page is this worker's verified snapshot (stale); the kill
-      // switch and the live page's public declaration are fetched at the same time, not one after the other, and
-      // neither may hold the page up for more than 3 s: past that the snapshot opens as the offline shell (its notice
-      // offers a reload). New releases are checked by pwa.js (registration.update) as before.
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3000);
-      const network = {cache: 'no-store', signal: controller.signal};
+      // WO-03 B8: stale-while-revalidate. The page is this worker's verified snapshot (stale); the kill switch and the
+      // live page's public declaration are fetched at the same time, not one after the other. A server that does not
+      // answer within 3 s opens the snapshot as the offline shell (its notice offers a retry); WO-05 B8-4: a server
+      // that answers but sends slowly (4G) is waited for (liveText). New releases are checked by pwa.js as before.
       const killSwitch = (async () => {
         try {
-          const config = await fetch(absolute('app-config.js'), network);
-          if (config.ok && /^\s*serviceWorker:\s*false\b/m.test(await config.text())) {
+          const config = await liveText(absolute('app-config.js'));
+          if (config.ok && /^\s*serviceWorker:\s*false\b/m.test(config.text)) {
             disabled = true;
             await (await caches.open(CACHE)).put(absolute('__pwa_disabled'), new Response('1'));
             return true;
@@ -112,14 +124,17 @@ self.addEventListener('fetch', event => {
       // Restore only the original public declaration, in memory. Never cache the live page or credential.
       const liveDeclaration = (async () => {
         try {
-          const live = await fetch(absolute('index.html'), network);
+          let live = await liveText(absolute('index.html'));
+          // WO-05 B8-4: a CDN can keep serving an error it cached for this exact address (a 404 from while the site was
+          // unavailable) after the site is back. Ask once more at an address it has never cached, so a recovered site
+          // opens normally instead of the offline shell, and the notice's retry works without reinstalling.
+          if (!live.ok) live = await liveText(absolute(`index.html?fresh=${Date.now()}`));
           if (!live.ok) return null;
-          const matches = (await live.text()).match(declaration);
+          const matches = live.text.match(declaration);
           return matches?.length === 1 ? matches[0] : null; // unrecognized live page: offline shell
-        } catch (_) { return null; } // offline or slower than 3 s
+        } catch (_) { return null; } // offline, or no answer within 3 s
       })();
       const [off, live, cached] = await Promise.all([killSwitch, liveDeclaration, caches.open(CACHE).then(cache => cache.match(absolute('index.html')))]);
-      clearTimeout(timer);
       if (off) return fetch(request, {cache: 'no-store'});
       if (!cached) return new Response('離線版本不完整，請連線後重新開啟。', {status: 503});
       // HTML/JS/CSS always come from this worker's complete verified snapshot, even during a new deployment.
