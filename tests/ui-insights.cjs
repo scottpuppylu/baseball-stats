@@ -12,7 +12,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
   const report={};
   try {
     for(const [width,height] of [[1440,900],[390,844]]) {
-      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768,acceptDownloads:true});await page.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768,acceptDownloads:true});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
@@ -301,10 +301,11 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         return {without:!names.includes('簡承均'),back:[...document.querySelectorAll('#insightTeamGameLogSection [data-insight-player]')].some(b=>b.dataset.insightPlayer==='簡承均')};
       });
       assert.deepEqual(excluded,{without:true,back:true},'form board follows the 簡承均 setting');
-      await page.evaluate(()=>{switchMainTab('tabScorebook');switchScorebookSubTab('review');renderSelectedGameReview('game_20260920_4922');});
-      // 歷史賽事覆盤 now opens 賽事分析, where the postgame image sits in 其他下載.
-      await page.locator('#panelGames .ga-more > summary').click();
-      await page.locator('#panelGames [data-ga="image"]').click();
+      // B8-3：舊場記覆盤（#panelGames「更多 → 賽後圖」）已刪；改走賽事頁新版覆盤（review-v2）這場的「賽後圖」鍵。
+      await page.evaluate(()=>switchMainTab('tabGames'));
+      await page.waitForFunction(()=>window.reviewV2&&document.querySelector('.v2r[data-v2r]'));
+      await page.evaluate(()=>{window.reviewV2.ui.id='game_20260920_4922';window.reviewV2.redraw();});
+      await page.locator('.v2r [data-r="image"]').click();
       await page.waitForSelector('#insightImageModal img');
       const image=await page.evaluate(()=>{const img=document.querySelector('#insightImageModal img');return {w:img.naturalWidth,h:img.naturalHeight};});
       assert.deepEqual(image,{w:1080,h:1920},'an Instagram story (9:16)');
@@ -369,16 +370,30 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.ok(mvp.gold>800,`MVP card drawn in the bottom-right corner (${mvp.gold} gold pixels)`);
       assert.ok(mvp.gold>mvp.goldLeft*3,'the card sits on the right, not the left');
       const summary=await page.evaluate(()=>{const s=teamInsights.gameSummary(allGames.find(g=>g.id==='game_20260920_4922'));return {pa:s.rows.reduce((a,r)=>a+r.pa,0),h:s.rows.reduce((a,r)=>a+r.h,0)};});
-      const review=await page.evaluate(()=>{const cells=[...document.querySelectorAll('#gameReviewDetailContainer tr')].find(tr=>tr.textContent.includes('合計')).querySelectorAll('td');return {pa:Number(cells[2].textContent),h:Number(cells[4].textContent)};});
+      // B8-3：覆盤打者表改看新版覆盤「打者」分頁（打者表現表沒有合計列：把每位打者的打席、安打加總）。
+      const review=await page.evaluate(()=>{
+        document.querySelector('.v2r [data-r="tab"][data-tab="batters"]').click();
+        const rows=[...document.querySelectorAll('.v2r [role="region"][aria-label="打者表現"] tbody tr:not(.v2r-chips-row)')];
+        return {pa:rows.reduce((a,tr)=>a+Number(tr.querySelectorAll('td')[0].textContent),0),h:rows.reduce((a,tr)=>a+Number(tr.querySelectorAll('td')[2].textContent),0)};
+      });
       assert.deepEqual(summary,review,'image totals match the review box score');
       const [download]=await Promise.all([page.waitForEvent('download'),page.click('[data-insight="download"]')]);
       assert.match(download.suggestedFilename(),/^淡江航太系壘_2026-09-20_vs_.+\.png$/);
       await page.screenshot({path:path.join(output,`${width}-PostGameImage.png`)});
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#insightImageModal').count(),0);
-      await page.evaluate(()=>{isEditingReviewGame=true;renderSelectedGameReview('game_20260920_4922');});
-      assert.equal(await page.locator('[data-insight-image]').count(),0,'no image button while editing');
-      await page.evaluate(()=>{isEditingReviewGame=false;});
+      // B8-3：新版覆盤編輯 sheet 開著時不能出圖：賽後圖鍵被 sheet 蓋住，點那個位置不會開圖；sheet 裡也沒有出圖鍵。
+      await page.evaluate(()=>Promise.all([window.reviewV2.need('reviewV2Detail','review-v2/review-detail.js'),window.reviewV2.need('reviewV2Edit','review-v2/review-edit.js')]));
+      await page.evaluate(()=>document.querySelector('.v2r [data-r="tab"][data-tab="innings"]').click());
+      await page.locator('.v2r [data-r="pa"], .v2r [data-r="def"]').first().click();
+      await page.waitForSelector('.v2r-sheet [data-r="edit"]',{state:'visible'});
+      await page.locator('.v2r-sheet [data-r="edit"]').click();
+      await page.waitForSelector('.v2r-sheet [data-r="save"]',{state:'visible'});
+      const imageKey=await page.evaluate(()=>{const b=document.querySelector('.v2r [data-r="image"]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,covered:!b.contains(document.elementFromPoint(x,y)),inSheet:document.querySelectorAll('.v2r-sheet [data-r="image"], .v2r-sheet [data-insight-image]').length};});
+      await page.mouse.click(imageKey.x,imageKey.y);
+      await page.waitForTimeout(300);
+      assert.deepEqual({covered:imageKey.covered,inSheet:imageKey.inSheet,modal:await page.locator('#insightImageModal').count()},{covered:true,inSheet:0,modal:0},'no image button while editing');
+      await page.evaluate(()=>{window.reviewV2.sheet.close();return window.reviewV2Edit.idle();});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'page must not overflow');
       assert.deepEqual(errors,[]);
       assert.deepEqual(await page.evaluate(()=>window.__previewWrites),[]);

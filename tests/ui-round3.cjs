@@ -33,7 +33,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
   const errors = [];
   let externalGitHub = 0;
   const open = async (width = 1440, height = 900) => {
-    const context = await browser.newContext({viewport: {width, height}, acceptDownloads: true, isMobile: width < 768, hasTouch: width < 768});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const context = await browser.newContext({viewport: {width, height}, acceptDownloads: true, isMobile: width < 768, hasTouch: width < 768});
     await context.addInitScript(() => { window.confirm = () => true; });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -137,7 +137,14 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // WO-05B8 (PO-30a, option B): lineup-recommender.js loads the first time 打線 opens, so its hooks register then (last in line).
     const startupHooks = await page.evaluate(() => siteHooks.list());
     assert.ok(!startupHooks.after.switchMainTab.includes('lineup-recommender') && !startupHooks.after.renderLineupAnalysis, 'recommender is not loaded at startup');
+    // B8-3：打線頁只有新版，進頁不載入模型；按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec）之後才 loaded。
     await page.evaluate(() => switchMainTab('tabLineup'));
+    await page.waitForFunction(() => !document.getElementById('panelLineup').classList.contains('hidden') && document.querySelector('.v2lu-more'));
+    for (const sel of ['.v2lu-more', '.v2lu-layer [data-lu="rec"]', '.v2lu-layer [data-lu="calc"]']) {
+      await page.locator(sel).first().click({timeout: 5000});
+      await page.waitForFunction(() => !document.querySelector('.v2lu-layer') || !document.querySelector('.v2lu-layer').getAnimations({subtree: true}).some(a => a.playState === 'running'));
+    }
+    await page.waitForFunction(() => document.querySelector('[data-v2-rec]')?.dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer'), null, {timeout: 20000});
     await page.waitForFunction(() => typeof window.analyzeLineupOrder === 'function' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
     const hooks = await page.evaluate(() => siteHooks.list());
     assert.deepEqual(hooks.after.renderPlayerProfile, ['player-health', 'team-insights', 'team-records']);

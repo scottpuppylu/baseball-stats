@@ -8,7 +8,8 @@ const os=require('node:os');
 const {chromium}=require('playwright');
 const url=process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa');
-const PAGES=[['Overview'],['Profile'],['Leaderboard'],['Analytics'],['Compare'],['Lineup'],['Scorebook','live'],['Scorebook','review'],['Scorebook','spray'],['Pitching'],['Records'],['Glossary']];
+// B8-3（PO-51）：舊場記的 live／review／spray 子頁已刪；場記頁只剩新版開賽頁（tabScorebook），覆盤在賽事分析頁（tabGames 的 .v2r）。
+const PAGES=[['Overview'],['Profile'],['Leaderboard'],['Analytics'],['Compare'],['Lineup'],['Scorebook'],['Games'],['Pitching'],['Records'],['Glossary']];
 // Time-based animations only: a scroll-driven one (the page scene's drift) finishes only at the end of the page.
 const settle=page=>page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().endTime!==Infinity&&a.timeline===document.timeline).map(a=>a.finished.catch(()=>{}))));
 const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Records','Glossary'];
@@ -18,7 +19,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
   const report={};
   try {
     for(const [width,height] of [[390,844],[360,740]]) {
-      const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+      const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
       await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
       const page=await context.newPage();
@@ -30,6 +31,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       for(const [tab,sub] of PAGES) {
         const name=tab+(sub?`-${sub}`:'');
         await page.evaluate(([t,s])=>{switchMainTab(`tab${t}`);if(s)switchScorebookSubTab(s);window.scrollTo(0,0);},[tab,sub]);
+        if(tab==='Scorebook') await page.waitForFunction(()=>document.body.classList.contains('v2-setup-on')&&document.querySelector('.v2l-setup [data-act="su-start"]'));
+        if(tab==='Games') await page.waitForFunction(()=>window.reviewV2&&document.querySelector('.v2r[data-v2r]'));
         await page.waitForTimeout(250);
         await settle(page); // page-reveal animations move and scale things; measure the settled layout
         const r=await page.evaluate(()=>{
@@ -43,10 +46,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);const tiny=[];
           while(walker.nextNode()){const el=walker.currentNode.parentElement;if(!walker.currentNode.textContent.trim()||!shown(el))continue;if(parseFloat(getComputedStyle(el).fontSize)<11)tiny.push(walker.currentNode.textContent.trim().slice(0,12));}
           const bar=document.querySelector('.ui-section-bar');
-          const lineupRows=[...document.querySelectorAll('#setupLineupGrid .lineup-row')].filter(shown);
-          const lineupHeight=['setupLineupGrid','setupLineupField'].reduce((sum,id)=>sum+(document.getElementById(id)?.getBoundingClientRect().height||0),0);
+          const setupRows=[...document.querySelectorAll('.v2l-setup .v2u-row')].filter(shown); // 新版開賽頁的打序列（舊 #setupLineupGrid 已刪）
           return {small:targets.map(el=>`${el.tagName}:${(el.textContent||'').trim().slice(0,10)}`),zoom:fields.map(el=>el.id||el.tagName),tiny:tiny.slice(0,5),
-            lineupHeight,lineupRows:lineupRows.map(el=>el.getBoundingClientRect().height),
+            setupRows:setupRows.map(el=>el.getBoundingClientRect().height),
             overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
             chips:bar.hidden?[]:[...bar.querySelectorAll('button')].map(b=>b.textContent),
             // Sections added after the density baseline (the career records) are not part of that comparison.
@@ -90,12 +92,13 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       if(width===390) {
         // Scorebook-review is no longer a scorebook sub-page: 2026/11/02 moved it into 賽事分析 (the whole game page), so its
         // old ceiling does not apply.
-        const BEFORE={Overview:2851,Profile:6757,Leaderboard:2249,Analytics:5183,Compare:5120,Lineup:7667,'Scorebook-live':1924,Pitching:2255,Glossary:7906};
+        // B8-3（PO-51）：場記頁只剩新版開賽頁，沒有舊的直排打序＋球場，整頁照舊天花板量（不再扣掉打序高度）。
+        const BEFORE={Overview:2851,Profile:6757,Leaderboard:2249,Analytics:5183,Compare:5120,Lineup:7667,Scorebook:1924,Pitching:2255,Glossary:7906};
         for(const [name,before] of Object.entries(BEFORE)) {
           // 2026/10/18 explicitly replaces the compact multi-column setup with a vertical
           // lineup and a new field. Bound that new content separately; keep the old density
           // ceiling for every other page and the rest of the scorer.
-          const measured=heights[name].total-(name==='Scorebook-live'?heights[name].lineupHeight:0);
+          const measured=heights[name].total;
           // Since 2026/11/03 a phone reads long pages one section at a time (section tabs, measured below). Laid out in full
           // the page may hold a little more (labels set as deliberate two-line labels instead of breaking anywhere), but it
           // never grows past where it was before the density pass.
@@ -119,9 +122,28 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           assert.ok(longest<=before*0.9,`${name}: longest section ${longest}px vs ${before}px page before (tabbed phone layout)`);
         }
         await tabbed.close();
-        assert.ok([10,11].includes(heights['Scorebook-live'].lineupRows.length));
-        assert.ok(heights['Scorebook-live'].lineupRows.every(h=>h>=88&&h<=140),'vertical lineup rows stay readable and bounded');
-        assert.ok(heights['Scorebook-live'].lineupHeight<=2000,'vertical setup plus field stays bounded');
+        // B8-3（§8）：舊直排打序列（列高 88–140、打序＋球場 ≤2000）已刪 → 新版開賽頁：10／11 列、每列手指點得到（≥48，ui-v2-po52 門檻），
+        // 4 個尺寸一屏不捲（開始鍵一直在畫面內、不被底部導覽蓋住，同 ui-v2-b4 AC-5）、不溢出。
+        assert.ok([10,11].includes(heights.Scorebook.setupRows.length),`setup shows 10 or 11 lineup rows (${heights.Scorebook.setupRows.length})`);
+        assert.ok(heights.Scorebook.setupRows.every(h=>h>=48),`setup lineup rows are finger-sized (${heights.Scorebook.setupRows})`);
+        for(const [sname,sw,sh] of [['phone-390',390,844],['tablet-portrait',820,1180],['tablet-landscape',1180,820],['desktop-1440',1440,900]]) {
+          const sctx=await browser.newContext({viewport:{width:sw,height:sh},isMobile:sw<768,hasTouch:sw<1024});
+          await sctx.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
+          const sp=await sctx.newPage();
+          sp.on('pageerror',e=>errors.push(`${sname}: ${e.message}`));
+          await sp.goto(url);
+          await sp.waitForFunction(()=>window.PlayerDiagnostics&&allLogs.some(l=>String(l.id).startsWith('log_game_')));
+          await sp.evaluate(()=>{switchMainTab('tabScorebook');window.scrollTo(0,0);});
+          await sp.waitForFunction(()=>document.body.classList.contains('v2-setup-on')&&document.querySelector('.v2l-setup [data-act="su-start"]'));
+          await settle(sp);
+          const fits=await sp.evaluate(()=>{
+            const setup=document.querySelector('.v2l-setup');const start=setup.querySelector('[data-act="su-start"]').getBoundingClientRect();
+            const nav=[...document.querySelectorAll('.ui-mobile-nav')].map(n=>n.getBoundingClientRect()).find(r=>r.height>0);
+            return {start:start.top>=0&&start.bottom<=(nav?nav.top:innerHeight),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,inPage:setup.closest('#panelScorebook')!==null};
+          });
+          assert.deepEqual(fits,{start:true,overflow:false,inPage:true},`${sname}: setup fits one screen (start button visible, no sideways scroll)`);
+          await sctx.close();
+        }
         assert.ok(heights.Glossary.total<=BEFORE.Glossary*0.65,'glossary folds to an index');
         assert.ok(Object.values(heights).every(h=>h.header<=110),'header at most two compact rows');
         assert.ok(Object.values(heights).every(h=>h.start<=280),'content starts in the top third of the screen');
@@ -205,23 +227,56 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await page.evaluate(()=>switchMainTab('tabLineup'));
       await page.click('button[onclick="selectAllAttendance()"]');
       await page.click('#btnRuleNoDh');
+      // B8-3：打線頁只有新版；建議打線區塊不在開頁時顯示，改走「更多 → 建議打線 → 計算」（同 ui-lineup／ui-v2-lineup-rec），再按套用。
+      await page.waitForFunction(()=>document.querySelector('.v2lu-more'));
+      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+        await page.locator(sel).first().click({timeout:5000});
+        await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
+      }
+      await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer'),null,{timeout:20000});
       await page.click('button[onclick="applyRecommendedToCustom()"]');
-      await page.evaluate(()=>{switchMainTab('tabScorebook');switchScorebookSubTab('live');});
-      await page.fill('#setup_game_opponent',`手機測試-${width}`);
-      await page.click('button[onclick="loadLineupIntoGameSetup(\'custom\')"]');
-      await page.click('button[onclick="startNewGameFromSetup()"]');
-      await page.waitForFunction(()=>activeGame&&activeGame.status==='in_progress');
+      // B8-3（PO-51）：舊開賽表單已刪 → 新版開賽頁。對手欄照舊填；「載入自訂打線」照同一個函式準備名單與守位
+      // （tests/ui-v2-ready 的 initNewGameSetup 前置），再放進新版開賽頁，按新版開始鍵。
+      await page.evaluate(()=>switchMainTab('tabScorebook'));
+      await page.waitForFunction(()=>document.body.classList.contains('v2-setup-on')&&document.querySelector('.v2l-setup [data-act="su-start"]'));
+      await page.fill('.v2l-setup [data-su="opponent"]',`手機測試-${width}`);
+      await page.evaluate(()=>{
+        loadLineupIntoGameSetup('custom');
+        { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+          if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom'); // 舊版進場記頁時 initNewGameSetup 做的事
+          while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+          if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+          if (setupLineupPositions.length !== n) {
+            if (!setupLineupPositions.length) suggestSetupPositions();
+            setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+            const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+            setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+          }
+          setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+        const s=window.uiV2.live.state.setup;s.dh=!!isDhEnabled;const n=s.dh?11:10;
+        s.lineup=setupLineupList.slice(0,n);s.pos=setupLineupPositions.slice(0,n);s.touched=true;s.error='';
+        window.uiV2.live.render();window.uiV2.live.state.busyUntil=0;
+      });
+      await page.click('.v2l-setup [data-act="su-start"]');
+      await page.waitForFunction(w=>document.body.classList.contains('v2-live-on')&&activeGame&&activeGame.status==='in_progress'&&activeGame.opponent===`手機測試-${w}`,width);
+      // 記一筆，讓「本半局」有一顆可量。
+      await page.evaluate(()=>{window.uiV2.live.state.busyUntil=0;});
+      await page.click('.v2-live [data-act="off"][data-code="BB"]');
+      await page.waitForFunction(()=>document.querySelectorAll('.v2-live .v2l-recent .v2l-rec').length>=1);
+      await settle(page);
       const live=await page.evaluate(()=>{
-        const panel=document.getElementById('panelScorebook');
+        const panel=document.querySelector('.v2-live');
         const shown=el=>{const s=getComputedStyle(el);const b=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0&&!el.closest('.hidden');};
         const small=[...panel.querySelectorAll('button,select,input:not([type=hidden]),[onclick]')].filter(shown).filter(el=>el.type!=='checkbox'&&el.type!=='radio')
-          .filter(el=>{const b=el.getBoundingClientRect();return b.width<36||b.height<36;}).map(el=>el.id||el.textContent.trim().slice(0,6));
-        const rbi=document.getElementById('runs_1').getBoundingClientRect(); // runs scored (RBI is not recorded)
-        return {small,rbi:[Math.round(rbi.width),Math.round(rbi.height)],
+          .filter(el=>{const b=el.getBoundingClientRect();return b.width<36||b.height<36;}).map(el=>el.dataset.act||el.id||el.textContent.trim().slice(0,6));
+        // B8-3（§8）：舊「得分」鍵 runs_1 ≥44 → 新版結果鍵 ≥60（ui-v2-art A5）、本半局每顆 ≥48（ui-v2-po52 P1）。
+        const keys=[...panel.querySelectorAll('.v2l-pad [data-act="off"]')].filter(shown).map(k=>Math.round(k.getBoundingClientRect().height));
+        const recent=[...panel.querySelectorAll('.v2l-recent .v2l-rec')].filter(shown).map(c=>Math.round(c.getBoundingClientRect().height));
+        return {small,keys,recent,
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
       });
       assert.deepEqual(live.small,[],`${width} live scoring: every control at least 36×36`);
-      assert.ok(live.rbi[0]>=44&&live.rbi[1]>=44,`${width} live scoring: runs-scored buttons ${live.rbi}`);
+      assert.ok(live.keys.length>=15&&live.keys.every(h=>h>=60)&&live.recent.length>=1&&live.recent.every(h=>h>=48),`${width} live scoring: result keys ≥60 ${live.keys}, 本半局 ≥48 ${live.recent}`);
       assert.equal(live.overflow,false,`${width} live scoring: no sideways scroll`);
       await page.screenshot({path:path.join(output,`${width}-MobileLive.png`),fullPage:true});
       await page.evaluate(()=>{activeGame=window.activeGame=null;localStorage.removeItem('rebas_active_game');});
@@ -234,7 +289,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await context.close();
     }
     // Desktop keeps its layout: no phone controls, fields keep their size.
-    const desk=await browser.newPage({viewport:{width:1440,height:900}});await desk.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const desk=await browser.newPage({viewport:{width:1440,height:900}});
     await desk.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await desk.goto(url);
     await desk.waitForFunction(()=>window.PlayerDiagnostics&&allLogs.length>0);

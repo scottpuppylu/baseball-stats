@@ -11,7 +11,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
  const browser = await webkit.launch({headless:true});
  const results = []; const checks = []; const errors = []; let externalRequests = 0; let offlineNavigationProbe;
  try {
-  const probeContext=await browser.newContext();await probeContext.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+  const probeContext=await browser.newContext();
   const probe=await probeContext.newPage();await probe.goto(base+'/__webkit-probe/');
   await probe.waitForFunction(()=>navigator.serviceWorker.controller);
   await probeContext.setOffline(true);
@@ -19,7 +19,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
   catch(e) { offlineNavigationProbe='HARNESS_UNAVAILABLE: '+e.message.split('\n')[0]; }
   await probeContext.close();
   for (const [width,height] of [[390,844],[844,390],[768,1024],[1024,768],[507,1024],[1440,900]]) {
-   const context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+   const context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});
    await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{externalRequests++;return r.abort();});
    const page = await context.newPage();
    // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
@@ -36,15 +36,40 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
    assert.equal(await page.evaluate(()=>allLogs.length>0 && allGames.length>0),true);
    await page.screenshot({path:path.join(output,`webkit-${width}x${height}.png`)});
    if(width===390) {
-    // Native date/select controls still accept values; the original scorer persists a real play across reload/rotation.
-    await page.evaluate(()=>{switchMainTab('tabScorebook');switchScorebookSubTab('live');});
-    await page.locator('#setup_game_date').fill('2026-10-16');
-    await page.locator('#setup_game_opponent').fill('Apple WebKit QA');
-    await page.evaluate(()=>startNewGameFromSetup());
-    await page.locator('#res_GO').click();
-    await page.locator('button[onclick="submitBattedBallPlay()"]').click();
+    // Native date/select controls still accept values; the scorebook (v2, B8-3) persists a real play across reload/rotation.
+    await page.evaluate(()=>switchMainTab('tabScorebook'));
+    await page.waitForFunction(()=>document.body.classList.contains('v2-setup-on')&&document.querySelector('.v2l-setup [data-act="su-start"]'));
+    // B8-3：舊開賽表單已刪；照舊版進場記頁時 initNewGameSetup 的做法準備先發名單，帶進 v2 開賽頁（同 ui-v2-po52 open()）。
+    await page.evaluate(()=>{
+     { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+       if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom');
+       while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+       if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+       if (setupLineupPositions.length !== n) {
+         if (!setupLineupPositions.length) suggestSetupPositions();
+         setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+         const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+         setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+       }
+       setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+     const s=window.uiV2.live.state.setup; s.dh=!!isDhEnabled; const n=s.dh?11:10;
+     s.lineup=setupLineupList.slice(0,n); s.pos=setupLineupPositions.slice(0,n); s.touched=true; window.uiV2.live.render();
+    });
+    await page.locator('.v2l-setup [data-su="date"]').fill('2026-10-16');
+    await page.locator('.v2l-setup [data-su="opponent"]').fill('Apple WebKit QA');
+    await page.evaluate(()=>{window.uiV2.live.state.busyUntil=0;});
+    await page.locator('.v2l-setup [data-act="su-start"]').click();
+    await page.waitForFunction(()=>document.body.classList.contains('v2-live-on'));
+    await page.evaluate(()=>{window.uiV2.live.state.busyUntil=0;});
+    await page.locator('.v2-live [data-act="off"][data-code="GO"]').click();
+    await page.waitForSelector('.v2l-sheet [data-act="pa-submit"]');
+    if (await page.locator('.v2l-sheet [data-v2-field]').count()) await page.evaluate(()=>{const svg=document.querySelector('.v2l-sheet [data-v2-field]');const r=svg.getBoundingClientRect();svg.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width*.62,clientY:r.top+r.height*.35}));});
+    await page.evaluate(()=>{window.uiV2.live.state.busyUntil=0;});
+    await page.locator('.v2l-sheet [data-act="pa-submit"]').click();
+    await page.waitForFunction(()=>!document.querySelector('.v2l-sheet [data-act="pa-submit"]'));
     const stored=await page.evaluate(()=>localStorage.getItem('rebas_active_game'));
     assert.ok(JSON.parse(stored).innings[0].plateAppearances.length>0);
+    assert.equal(JSON.parse(stored).date,'2026-10-16','WebKit 原生日期欄的值寫進比賽');
     await page.setViewportSize({width:844,height:390});
     assert.equal(await page.evaluate(()=>localStorage.getItem('rebas_active_game')),stored);
     await page.reload(); await ready(page);
@@ -93,7 +118,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(()=>/已恢復連線/.test(document.getElementById('uiOfflineBar')?.textContent||''));
     checks.push('webkit-offline-notice-preserves-game','webkit-sw-server-failure-game-recovery','reconnect');
-    const isolated=await browser.newContext();await isolated.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const isolated=await browser.newContext();
     const other=await isolated.newPage();await other.goto(base+'/baseball-stats/');await ready(other);
     assert.equal(await other.evaluate(()=>localStorage.getItem('rebas_active_game')),null);
     await isolated.close();

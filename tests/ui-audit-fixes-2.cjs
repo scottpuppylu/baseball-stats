@@ -136,10 +136,20 @@ let externalGitHub = 0;
         openSubstituteModal(); substituteNewPlayerSelect.value = '__NEW_GUEST__'; await answer(confirmSubstitution());
         const subUnchanged = JSON.stringify(activeGame) === original && !substituteModal.classList.contains('hidden'); closeSubstituteModal();
         const pitchBefore = JSON.stringify(activeGame); await answer(changeDefensePitcher('__NEW_GUEST_PITCHER__'));
-        renderSetupLineupGrid(); // the grid fills an empty lineup to full length; the snapshot is taken after that
-        const setupBefore = JSON.stringify(setupLineupList); await answer(updateSetupLineupSlot(0, "__ADD_GUEST__"));
+        // B8-3 (PO-51): the old setup form is gone; the same rejected guest goes through the new setup page instead:
+        // batter 1 → 選球員 → ＋ 新增支援選手 → the official player's name. The lineup must stay as it was.
+        const savedGame = activeGame; activeGame = window.activeGame = null; switchMainTab('tabScorebook');
+        const until = test => new Promise((resolve, reject) => { const t0 = Date.now(); const tick = () => test() ? resolve() : Date.now() - t0 > 5000 ? reject(new Error('timeout')) : setTimeout(tick, 20); tick(); });
+        await until(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup [data-act="su-player"][data-i="0"]'));
+        const setupBefore = JSON.stringify([window.uiV2.live.state.setup.lineup, setupLineupList]); // the page fills an empty lineup to full length; the snapshot is taken after that
+        window.uiV2.live.state.busyUntil = 0; document.querySelector('.v2l-setup [data-act="su-player"][data-i="0"]').click();
+        await until(() => document.querySelector('.v2l-sheet [data-act="su-guest"]')); document.querySelector('.v2l-sheet [data-act="su-guest"]').click();
+        await until(() => document.getElementById('uiFormDialog'));
+        await answer(until(() => !document.getElementById('uiFormDialog')).then(() => new Promise(resolve => setTimeout(resolve, 0))));
+        const setupAfter = JSON.stringify([window.uiV2.live.state.setup.lineup, setupLineupList]);
+        activeGame = window.activeGame = savedGame;
         openPitcherChangeModal(); const modalBefore = JSON.stringify(activeGame); await answer(handleModalNewPitcherChange('__NEW_GUEST_PITCHER__'));
-        return {input: guestInputName.value, subUnchanged, pitchUnchanged: JSON.stringify(activeGame) === pitchBefore, setupUnchanged: JSON.stringify(setupLineupList) === setupBefore, modalUnchanged: JSON.stringify(activeGame) === modalBefore && !pitcherChangeModal.classList.contains('hidden'),
+        return {input: guestInputName.value, subUnchanged, pitchUnchanged: JSON.stringify(activeGame) === pitchBefore, setupUnchanged: setupAfter === setupBefore, modalUnchanged: JSON.stringify(activeGame) === modalBefore && !pitcherChangeModal.classList.contains('hidden'),
           dialogClosed: !document.getElementById('uiFormDialog')};
       });
       assert.equal(callers.input, "盧宣嘉"); assert.ok(callers.subUnchanged && callers.pitchUnchanged && callers.setupUnchanged && callers.modalUnchanged && callers.dialogClosed);

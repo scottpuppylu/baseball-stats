@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
-const base = 'https://scottpuppylu.github.io/baseball-stats/';
+// PWA_SMOKE_BASE: a local build of the same commit can be checked first (read-only rules unchanged); default is the live site.
+const base = process.env.PWA_SMOKE_BASE || 'https://scottpuppylu.github.io/baseball-stats/';
 const output = process.env.PWA_SMOKE_OUTPUT || path.join(root, 'outputs', 'pwa-release');
 const expected = process.env.PWA_EXPECTED_COMMIT || 'HEAD';
 const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8'}).trim();
@@ -92,21 +93,23 @@ const built = require('./build-pwa.cjs').build(file => execFileSync('git', ['sho
           report.pages.at(-1).rosterBirthdayRows = rows;
         }
         if (tab === 'Scorebook') {
+          // B8-3 (PO-51): the old setup form and old live scorer are gone; the scorebook is the new (v2) one only.
+          await page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
           const lineup = await page.evaluate(() => ({
-            rows: document.querySelectorAll('#setupLineupGrid .lineup-row').length,
-            players: document.querySelectorAll('#setupLineupGrid .lineup-player-select').length,
-            positions: document.querySelectorAll('#setupLineupGrid .lineup-position').length,
-            fielders: document.querySelectorAll('#setupLineupField [data-position]').length,
-            liveCardPresent: !!document.getElementById('liveLineupCard'),
-            liveCardCollapsible: document.getElementById('liveLineupCard')?.tagName === 'DETAILS',
-            defenseFieldInDefenseSection: !!document.querySelector('#liveDefenseSection #liveDefenseFieldCard #liveLineupField'),
-            defenseFieldInputs: document.querySelectorAll('#liveDefenseFieldCard select, #liveDefenseFieldCard button, #liveDefenseFieldCard input').length
+            setupFields: ['setup_game_date', 'setup_game_opponent', 'setup_game_tag', 'setup_game_role'].filter(id => document.getElementById(id)),
+            activeGameContainer: !!document.getElementById('activeGameContainer'),
+            liveRoot: !!document.querySelector('body > .v2-live[data-sb-v2]'),
+            setupOn: document.body.classList.contains('v2-setup-on'),
+            setupShown: (() => { const el = document.querySelector('#panelScorebook .v2-setup-host .v2l-setup'); return !!el && !el.hidden && el.getBoundingClientRect().height > 0; })(),
+            opponentField: !!document.querySelector('.v2l-setup [data-su="opponent"]'),
+            startButton: !!document.querySelector('.v2l-setup [data-act="su-start"]'),
+            oldScorerLeft: ['setupLineupGrid', 'setupLineupField', 'liveLineupCard', 'liveDefenseFieldCard'].filter(id => document.getElementById(id))
           }));
-          assert.ok([10,11].includes(lineup.rows));
-          assert.equal(lineup.players,lineup.rows); assert.equal(lineup.positions,lineup.rows);
-          assert.equal(lineup.fielders,10); assert.ok(lineup.liveCardPresent);
-          assert.ok(lineup.liveCardCollapsible); assert.ok(lineup.defenseFieldInDefenseSection);
-          assert.equal(lineup.defenseFieldInputs,0);
+          assert.deepEqual(lineup.setupFields, ['setup_game_date', 'setup_game_opponent', 'setup_game_tag', 'setup_game_role']);
+          assert.ok(lineup.activeGameContainer); assert.ok(lineup.liveRoot);
+          assert.ok(lineup.setupOn); assert.ok(lineup.setupShown);
+          assert.ok(lineup.opponentField); assert.ok(lineup.startButton);
+          assert.deepEqual(lineup.oldScorerLeft, []);
           report.pages.at(-1).lineup = lineup;
           await page.screenshot({path:path.join(output, `production-lineup-${width}.png`)});
         }

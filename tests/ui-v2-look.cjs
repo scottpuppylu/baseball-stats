@@ -3,6 +3,7 @@
 //   B2 開賽設定放在場記頁裡：網站標題列與導覽都在（手機底部導覽、平板只有側欄），舊版內容不顯示，不橫向捲。
 //   B3 進入／離開全螢幕記分有轉場：展開 280 ms、收回 240 ms（1.75×），減少動態只淡入淡出 160 ms；進入中就能點。
 //   B4 沒有 :has()，場記裡沒有 Clawd。
+//   B0（B8-3，PO-51）只剩新版：網址帶 ui=v1／old／v2，或本機還留著舊旗標 '0'，進場記都是新版；開賽設定、⋯ 選單、覆盤都沒有回舊版的切換鍵。
 // 用法：node tests/ui-v2-look.cjs（自己起隔離預覽，port 54514）；GitHub 用預覽的假 API，不寫 data/*.json。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -39,7 +40,9 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
     const page = await context.newPage();
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
-    await page.goto(url + '/?ui=v2');
+    // B8-3：opts.query 給 B0 測網址參數；opts.staleFlag 給 B0 測本機殘留的舊旗標（每次載入前寫進 localStorage）。
+    if (opts.staleFlag) await context.addInitScript(() => { const KEY = 'rebas_ui_' + 'v2'; localStorage.setItem(KEY, '0'); window.__staleFlag = localStorage.getItem(KEY); });
+    await page.goto(url + '/' + (opts.query || ''));
     await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
     await page.evaluate(() => switchMainTab('tabScorebook'));
     await page.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup .v2u-start'));
@@ -118,7 +121,11 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
         const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
         const setup = document.querySelector('.v2l-setup');
         const panel = document.getElementById('panelScorebook');
-        const legacy = [...panel.children].filter(c => !c.classList.contains('v2-setup-host')).some(vis);
+        // B8-3：舊開賽表單（H1–H5）已刪，從「藏起來」改成「不存在」；場記頁剩下的舊容器（開賽欄位、覆盤、噴流）照舊不能看得到。
+        const gone = ['btnSetupDhOff', 'btnSetupDhOn', 'setupDhExplanation', 'setupLineupGrid', 'setupLineupField', 'liveBattingSection', 'interactiveFieldSvg', 'liveLineupRows']
+          .filter(id => document.getElementById(id))
+          .concat([...panel.querySelectorAll('[onclick*="startNewGameFromSetup"], [onclick*="loadLineupIntoGameSetup"], [onclick*="setDhRule"]')].map(b => b.getAttribute('onclick')));
+        const legacy = {present: gone, visible: [...panel.children].filter(c => !c.classList.contains('v2-setup-host')).some(vis)};
         const nav = document.querySelector('.ui-mobile-nav');
         const card = getComputedStyle(setup);
         const small = [...document.querySelectorAll('.v2-setup-host button, .v2-setup-host input')].filter(b => { const r = (b.closest('label') || b).getBoundingClientRect(); return r.width && r.height < 44; }) /* 輸入框的觸控範圍是整個 label（點哪裡都聚焦） */.map(b => b.textContent.trim() || b.dataset.su);
@@ -132,7 +139,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.equal(s.inPanel, true, `${name}: setup is inside the 場記 page`);
       assert.equal(s.title && s.header, true, `${name}: site header and page title stay`);
       assert.equal(s.mobileNav, w < 768, `${name}: phone keeps the bottom nav; tablets/desktop use the side drawer only`);
-      assert.equal(s.legacy, false, `${name}: legacy setup content hidden`);
+      assert.deepEqual(s.legacy, {present: [], visible: false}, `${name}: legacy setup content does not exist (rest of the old panel stays hidden)`);
       assert.equal(s.liveHidden, true, `${name}: full-screen root stays hidden during setup`);
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);
       assert.equal(s.radius, '22px', `${name}: same 22 px card radius as the site's material cards`);
@@ -141,7 +148,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.deepEqual(s.small, [], `${name}: every setup control ≥44 px tall`);
       await context.close();
     }
-    passed.push('B2 開賽設定在場記頁裡（標題列、導覽、手機底部列／平板側欄），舊版內容藏起、無橫向捲動、卡片材質與圓角 22、襯線標題、控制項 ≥44 px（4 種尺寸）');
+    passed.push('B2 開賽設定在場記頁裡（標題列、導覽、手機底部列／平板側欄），舊開賽內容不存在（其餘舊容器藏起）、無橫向捲動、卡片材質與圓角 22、襯線標題、控制項 ≥44 px（4 種尺寸）');
 
     // ---------- B1：顏色取網站 token；對比 ≥7:1；戶外高對比 ----------
     {
@@ -250,6 +257,42 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.equal(await page.evaluate(() => !!document.getElementById('flClawd')), false, 'no Clawd while scoring');
       await context.close();
       passed.push('B4 沒有 :has()；場記（開賽設定、記分）沒有 Clawd');
+    }
+
+    // ---------- B0（B8-3，PO-51）：只剩新版，沒有回舊版的切換鍵 ----------
+    {
+      const noOld = () => document.body && (() => {
+        const controls = [...document.querySelectorAll('button, a, label, select, option, input, [role="button"], [role="switch"], [role="menuitem"], [data-act], [data-r], [onclick]')]
+          .map(el => `${el.textContent || ''} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''} ${el.value || ''}`).filter(t => /舊版/.test(t)).map(t => t.trim().slice(0, 40));
+        // 文字只看場記、記分、覆盤這幾塊（changelog 的歷史條目會提到舊版，不是切換鍵）。
+        const text = [...document.querySelectorAll('#panelScorebook, .v2-setup-host, .v2-live, .v2r')].map(el => el.textContent).join(' ');
+        return {controls, back: /改回舊版場記|回到舊版/.test(text), offKey: !!document.querySelector('[data-v2-off]')};
+      })();
+      const clean = {controls: [], back: false, offKey: false};
+      const cases = [['?ui=v1', {query: '?ui=v1'}], ['?ui=old', {query: '?ui=old'}], ['?ui=' + 'v2', {query: '?ui=' + 'v2'}], ['stale flag 0', {staleFlag: true}]];
+      for (const [label, opts] of cases) {
+        const {context, page} = await open(390, 844, opts); // open() 已等到 body.v2-setup-on 和 .v2l-setup 的開始鍵
+        const setup = await page.evaluate(() => ({on: document.body.classList.contains('v2-setup-on'), shown: (() => { const el = document.querySelector('.v2l-setup'); return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; })()}));
+        assert.deepEqual(setup, {on: true, shown: true}, `${label}: 場記 opens the new setup`);
+        // 頁面腳本跑之前，舊旗標真的在本機（index.html 結尾會順手清掉它，所以看的是載入前記下的值）。
+        if (opts.staleFlag) assert.equal(await page.evaluate(() => window.__staleFlag), '0', `${label}: the stale flag really was in storage before the page ran`);
+        assert.deepEqual(await page.evaluate(noOld), clean, `${label}: setup has no way back to an old scorebook`);
+        // 記分中的 ⋯ 選單（以前有「改回舊版場記」）
+        await fillSetup(page);
+        await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; document.querySelector('.v2l-setup .v2u-start').click(); });
+        await page.waitForFunction(() => document.body.classList.contains('v2-live-on'));
+        await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; document.querySelector('.v2-live [data-act="menu"]').click(); });
+        await page.waitForFunction(() => document.querySelector('.v2-live .v2l-sheet [data-act]'));
+        assert.deepEqual(await page.evaluate(noOld), clean, `${label}: the ⋯ menu has no way back to an old scorebook`);
+        // 覆盤（以前外殼有「回到舊版」）
+        await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; document.querySelector('.v2-live .v2l-sheet [data-act="close"]').click(); document.querySelector('.v2l-head [data-act="leave"]').click(); });
+        await page.waitForFunction(() => !document.body.classList.contains('v2-live-on'));
+        await page.evaluate(() => switchMainTab('tabGames'));
+        await page.waitForFunction(() => window.reviewV2 && document.querySelector('.v2r[data-v2r]'));
+        assert.deepEqual(await page.evaluate(noOld), clean, `${label}: review has no way back to an old scorebook`);
+        await context.close();
+      }
+      passed.push('B0 只剩新版：ui=v1／old／v2 和本機殘留舊旗標 0 進場記都是新版開賽設定；開賽設定、⋯ 選單、覆盤都沒有「舊版」切換鍵（改回舊版場記、回到舊版、data-v2-off 都不存在）');
     }
 
     assert.deepEqual(errors, [], 'no page errors');

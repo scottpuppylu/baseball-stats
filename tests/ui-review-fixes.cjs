@@ -17,11 +17,23 @@ async function tab(page,name){
   await click(page,`#btnTab${name}`);
 }
 const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_active_game')));
+// B8-3：場記只有新版（scorebook-v2）。真的點按鍵；點之前清掉防連點 400 ms，點完等 sheet 動畫停下。
+async function v2(page,selector){
+  await page.evaluate(()=>{window.uiV2.live.state.busyUntil=0;});
+  await click(page,selector);
+  await page.waitForFunction(()=>{const l=document.querySelector('.v2-live .v2l-layer');return !l||l.hidden||!l.getAnimations({subtree:true}).some(a=>a.playState==='running');});
+}
+// 「出局、壘包、對手分數」sheet：打開、依序按、關掉。
+async function sit(page,...selectors){
+  await v2(page,'.v2-live [data-act="sit"]');
+  for (const sel of selectors) await v2(page,`.v2l-sheet ${sel}`);
+  await v2(page,'.v2l-sheet [data-act="close"]');
+}
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
   const browser=await chromium.launch({headless:true,channel:'chrome'});
   try {
-    const context=await browser.newContext({viewport:{width:1440,height:900}});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const context=await browser.newContext({viewport:{width:1440,height:900}});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
     const page=await context.newPage();
@@ -133,103 +145,166 @@ const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_activ
     await tab(page,'Lineup');
     await click(page,'button[onclick="selectAllAttendance()"]');
     await click(page,'#btnRuleWithDh');
+    // B8-3：新版打線頁進頁不算推薦；先按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），再套用到自訂打線。
+    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+      await page.locator(sel).first().click({timeout:5000});
+      await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
+    }
+    await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer')&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
     await click(page,'button[onclick="applyRecommendedToCustom()"]');
     const evalText=await page.locator('#lineupEvalMetrics').textContent();
     assert.match(evalText,/推薦打線 \d+\.\d{2} 分/,'custom lineup shows model runs');
     assert.doesNotMatch(await page.locator('#panelLineup').textContent(),/超級二棒/);
 
     // Live game: diamond layout, runner-out undo, FC outs, opponent line score.
+    // B8-3：舊開賽表單與舊實況畫面已刪，改用新版場記。日期、對手、先後攻在新版開賽頁填；自訂打線照舊版
+    // 「載入自訂打線」（loadLineupIntoGameSetup('custom')，再照 initNewGameSetup 補滿名單與守位）帶進開賽頁。
     await tab(page,'Scorebook');
-    await page.locator('#setup_game_date').fill('2026-10-04');
-    await page.locator('#setup_game_opponent').fill('隔離測試-修正驗證');
-    await page.locator('#setup_game_role').selectOption('先攻');
-    await click(page,'button[onclick="loadLineupIntoGameSetup(\'custom\')"]');
-    await click(page,'button[onclick="startNewGameFromSetup()"]');
-    for (const base of ['first','second','third']) await click(page,`button[onclick="toggleBaseRunner('${base}')"]`);
-    const box=async id=>page.locator(`#${id}`).boundingBox();
-    const [d1,d2,d3]=[await box('baseDiamond1'),await box('baseDiamond2'),await box('baseDiamond3')];
+    await page.waitForFunction(()=>document.body.classList.contains('v2-setup-on')&&document.querySelector('.v2l-setup [data-act="su-start"]'));
+    await page.evaluate(()=>{
+      loadLineupIntoGameSetup('custom');
+      { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+        if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom');
+        while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+        if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+        if (setupLineupPositions.length !== n) {
+          if (!setupLineupPositions.length) suggestSetupPositions();
+          setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+          const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+          setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+        }
+        setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+      const s=window.uiV2.live.state.setup; s.dh=!!isDhEnabled; const n=s.dh?11:10;
+      s.lineup=setupLineupList.slice(0,n); s.pos=setupLineupPositions.slice(0,n); s.touched=true;
+      window.uiV2.live.render();
+    });
+    await page.locator('.v2l-setup [data-su="date"]').fill('2026-10-04');
+    await page.locator('.v2l-setup [data-su="opponent"]').fill('隔離測試-修正驗證');
+    await click(page,'.v2l-setup [data-act="su-role"][data-v="先攻"]');
+    await click(page,'.v2l-setup [data-act="su-start"]');
+    await page.waitForFunction(()=>document.body.classList.contains('v2-live-on'));
+    // 壘包圖（記分板上的小菱形）：一個一個放跑者，記下剛亮起的那一格是哪個壘，再比位置。
+    const boxes={};
+    let lit=[];
+    for (const base of ['first','second','third']) {
+      await sit(page,`[data-act="base"][data-base="${base}"]`);
+      const on=await page.evaluate(()=>[...document.querySelectorAll('.v2-live .v2l-mini rect')].map(r=>r.classList.contains('on')));
+      const i=on.findIndex((v,j)=>v&&!lit[j]);
+      lit=on;
+      boxes[base]=await page.locator('.v2-live .v2l-mini rect').nth(i).boundingBox();
+    }
+    const [d1,d2,d3]=[boxes.first,boxes.second,boxes.third];
     assert.ok(d2.y<d1.y&&d2.y<d3.y,'second base sits above first and third');
     assert.ok(d3.x<d2.x&&d2.x<d1.x,'third left, second centre, first right');
     await page.screenshot({path:path.join(output,'review-fixes-diamond.png')});
-    for (const base of ['first','second','third']) await click(page,`button[onclick="toggleBaseRunner('${base}')"]`);
+    await sit(page,'[data-act="base"][data-base="first"]','[data-act="base"][data-base="second"]','[data-act="base"][data-base="third"]');
 
-    await click(page,'button[onclick="recordQuickWalk()"]');
+    await v2(page,'.v2-live [data-act="off"][data-code="BB"]');
     // Runners are placed by hand (the scorer does not auto-advance runners), as at the field.
-    await click(page,"button[onclick=\"toggleBaseRunner('first')\"]");
+    await sit(page,'[data-act="base"][data-base="first"]');
     const afterWalk=await state(page);
     assert.ok(afterWalk.currentBases.first,'runner on first');
-    await click(page,'button[onclick="recordRunnerOut()"]');
+    await v2(page,'.v2-live [data-act="off"][data-code="RO"]');
     const afterOut=await state(page);
     assert.equal(afterOut.currentOuts,1);
     assert.equal(afterOut.currentBatterIdx,afterWalk.currentBatterIdx,'runner out keeps the batter');
     assert.equal(afterOut.currentBases.first,null);
-    const outIdx=afterOut.innings.find(i=>i.inningNum===afterOut.currentInning&&i.topBottom===afterOut.currentHalf).plateAppearances.length-1;
-    await page.evaluate(i=>deleteInningPlay(i),outIdx);
+    // B8-3：撤銷改按新版記完後的「復原」（新版的撤銷同樣走 deleteInningPlay）。
+    await v2(page,'.v2l-snack [data-act="snack-undo"]');
     const undone=await state(page);
     assert.equal(undone.currentOuts,0,'undo recounts outs');
     assert.equal(undone.currentBatterIdx,afterWalk.currentBatterIdx,'undoing a runner out keeps the batter');
     assert.ok(undone.currentBases.first,'undoing a runner out puts the runner back');
 
-    const field=page.locator('#interactiveFieldSvg');
-    await field.evaluate(element=>element.scrollIntoView({block:'center'}));
+    await v2(page,'.v2-live [data-act="off"][data-code="FC"]');
+    const field=page.locator('.v2l-sheet [data-v2-field]');
     const fieldBox=await field.boundingBox();
     await field.click({position:{x:fieldBox.width*.5,y:fieldBox.height*.6}});
-    await click(page,'#traj_grounder');
-    await click(page,'#res_FC');
-    await click(page,'button[onclick="submitBattedBallPlay()"]');
+    await v2(page,'.v2l-sheet [data-act="traj"][data-traj="grounder"]');
+    await v2(page,'.v2l-sheet [data-act="pa-submit"]');
     assert.equal((await state(page)).currentOuts,1,'FC adds one out');
 
-    await click(page,'button[onclick="switchInningNext()"]');
-    await page.evaluate(()=>{adjustOpponentScore(1);adjustOpponentScore(1);adjustOpponentScore(-1);});
+    await v2(page,'.v2-live [data-act="menu"]');
+    await v2(page,'.v2l-sheet [data-act="inning-direct"]');
+    await sit(page,'[data-act="opp"][data-d="1"]','[data-act="opp"][data-d="1"]','[data-act="opp"][data-d="-1"]');
     const opp=await state(page);
     const oppRuns=opp.innings.filter(i=>i.topBottom==='bottom').reduce((s,i)=>s+(i.runs||0),0);
     assert.equal(opp.finalScore.opp,1);
     assert.equal(oppRuns,1,'opponent ± also updates the line score');
 
     // Review editor keeps runner outs as runner outs.
+    // B8-3：舊覆盤編輯器（#panelGames）在新版被藏起來；改用新版覆盤（review-v2）的編輯 sheet。
     await page.evaluate(()=>{localStorage.removeItem('rebas_active_game');});
-    const optionOk=await page.evaluate(()=>{
+    await page.evaluate(()=>switchMainTab('tabGames'));
+    await page.waitForFunction(()=>window.reviewV2&&document.querySelector('.v2r[data-v2r]'));
+    await page.evaluate(()=>Promise.all([window.reviewV2.need('reviewV2Detail','review-v2/review-detail.js'),window.reviewV2.need('reviewV2Edit','review-v2/review-edit.js')]));
+    const openEdit=async(fn,id,innIdx,i)=>{
+      await page.evaluate(([fn,id,innIdx,i])=>{window.reviewV2.ui.id=id;window.reviewV2.redraw();window.reviewV2Edit[fn](id,innIdx,i);},[fn,id,innIdx,i]);
+      await page.waitForSelector('.v2r-sheet [data-r="save"]',{state:'visible'});
+    };
+    const sheetOpen=()=>page.evaluate(()=>!!window.reviewV2.ui.sheetName);
+    const idle=()=>page.evaluate(()=>window.reviewV2Edit.idle());
+    const outRef=await page.evaluate(()=>{
       const game=allGames.find(g=>g.innings.some(i=>(i.plateAppearances||[]).some(p=>p.result==='OUT')));
       if (!game) return null;
-      selectedReviewGameId=game.id;isEditingReviewGame=true;renderSelectedGameReview(game.id);
-      const selects=[...document.querySelectorAll('#gameReviewDetailContainer select')].filter(s=>[...s.options].some(o=>o.value==='1H'));
-      const ok=selects.some(s=>s.value==='OUT')&&selects.every(s=>[...s.options].some(o=>o.value==='OUT'));
-      isEditingReviewGame=false;renderSelectedGameReview(game.id);
-      return ok;
+      const innIdx=game.innings.findIndex(i=>(i.plateAppearances||[]).some(p=>p.result==='OUT'));
+      const pas=game.innings[innIdx].plateAppearances;
+      return {id:game.id,innIdx,i:pas.findIndex(p=>p.result==='OUT'),other:pas.findIndex(p=>p.result!=='OUT')};
     });
-    if (optionOk!==null) assert.ok(optionOk,'review editor offers and preserves the runner-out option');
+    if (outRef!==null) {
+      const resultChips=()=>page.evaluate(()=>[...document.querySelectorAll('.v2r-sheet [data-r="set"][data-k="result"]')].map(c=>({v:c.dataset.v,on:c.getAttribute('aria-pressed')==='true'})));
+      await openEdit('openPa',outRef.id,outRef.innIdx,outRef.i);
+      const onOut=await resultChips();
+      await click(page,'.v2r-sheet [data-r="close"]');
+      await openEdit('openPa',outRef.id,outRef.innIdx,outRef.other);
+      const onOther=await resultChips();
+      await click(page,'.v2r-sheet [data-r="close"]');
+      const optionOk=onOut.some(c=>c.v==='OUT'&&c.on)&&[onOut,onOther].every(list=>list.some(c=>c.v==='1H')&&list.some(c=>c.v==='OUT'));
+      assert.ok(optionOk,'review editor offers and preserves the runner-out option');
+    }
     // Review editing: cancel restores the game, add/delete keep typed values, switching games discards edits.
-    const review=await page.evaluate(async()=>{
-      switchMainTab('tabScorebook');switchScorebookSubTab('review');
+    // 新版是一筆一筆改（sheet），刪除會立刻寫入並給 6 秒「復原」；沒按儲存就關 sheet 等於取消。
+    const ref=await page.evaluate(()=>{
       const game=allGames.find(g=>g.innings.some(i=>(i.plateAppearances||[]).length>1));
-      const original=JSON.stringify(game);
-      const stored=localStorage.getItem('rebas_all_games');
-      renderSelectedGameReview(game.id);
-      toggleEditCurrentReviewGame();
-      document.getElementById('editGameOpponent').value='尚未儲存的對手';
-      const innIdx=game.innings.findIndex(i=>(i.plateAppearances||[]).length>1);
-      const before=game.innings[innIdx].plateAppearances.length;
-      document.querySelector(`button[onclick="deletePlayFromReviewInning('${game.id}', ${innIdx}, 0)"]`).click();
-      const kept=document.getElementById('editGameOpponent').value;
-      const afterDelete=allGames.find(g=>g.id===game.id).innings[innIdx].plateAppearances.length;
-      toggleEditCurrentReviewGame(); // 取消
-      const restored=allGames.find(g=>g.id===game.id);
-      const cancel={kept,deleted:afterDelete===before-1,restored:JSON.stringify(restored)===original,
-        storage:localStorage.getItem('rebas_all_games')===stored||JSON.stringify(JSON.parse(localStorage.getItem('rebas_all_games')).find(g=>g.id===game.id))===original,
-        editing:isEditingReviewGame};
-      // Opening another game while editing throws the unsaved edits away.
-      toggleEditCurrentReviewGame();
-      document.querySelector(`button[onclick="deletePlayFromReviewInning('${game.id}', ${innIdx}, 0)"]`).click();
-      const other=allGames.find(g=>g.id!==game.id);
-      renderSelectedGameReview(other.id);
-      const switched={restored:JSON.stringify(allGames.find(g=>g.id===game.id))===original,editing:isEditingReviewGame};
-      // Saving keeps a runner out's own location instead of turning it into P.
-      const withOut=allGames.find(g=>g.innings.some(i=>(i.plateAppearances||[]).some(p=>p.result==='OUT')));
-      renderSelectedGameReview(withOut.id);toggleEditCurrentReviewGame();
-      await saveEditedReviewGame(withOut.id);
-      const outPlay=allGames.find(g=>g.id===withOut.id).innings.flatMap(i=>i.plateAppearances||[]).find(p=>p.result==='OUT');
-      return {cancel,switched,outLocation:outPlay.location,editingAfterSave:isEditingReviewGame};
+      return {id:game.id,innIdx:game.innings.findIndex(i=>(i.plateAppearances||[]).length>1),
+        defInn:game.innings.findIndex(i=>!window.reviewV2.ourBat(game,i)),other:allGames.find(g=>g.id!==game.id).id,
+        original:JSON.stringify(game),stored:localStorage.getItem('rebas_all_games')};
     });
+    const gameNow=()=>page.evaluate(id=>JSON.stringify(allGames.find(g=>g.id===id)),ref.id);
+    // 新增防守事件的 sheet：先打說明，再換類型（sheet 重畫）→ 打好的字還在；關掉不存 → 比賽不變。
+    await openEdit('openDef',ref.id,ref.defInn>=0?ref.defInn:ref.innIdx,null);
+    await page.locator('.v2r-sheet [data-f="desc"]').fill('尚未儲存的對手');
+    await click(page,'.v2r-sheet [data-r="set"][data-k="type"][data-v="FO"]');
+    const kept=await page.locator('.v2r-sheet [data-f="desc"]').inputValue();
+    await click(page,'.v2r-sheet [data-r="close"]');
+    const closedUnchanged=(await gameNow())===ref.original;
+    // 刪一筆打席 → 立刻少一筆；按「復原」→ 整場回到原樣（本機存檔也一樣）。
+    const before=JSON.parse(ref.original).innings[ref.innIdx].plateAppearances.length;
+    await openEdit('openPa',ref.id,ref.innIdx,0);
+    await click(page,'.v2r-sheet [data-r="del"]');
+    await idle();
+    const afterDelete=await page.evaluate(([id,innIdx])=>allGames.find(g=>g.id===id).innings[innIdx].plateAppearances.length,[ref.id,ref.innIdx]);
+    await click(page,'.v2r-snackbox [data-r="undo"]');
+    await idle();
+    const restored=(await gameNow())===ref.original;
+    const storage=await page.evaluate(([id,stored,original])=>localStorage.getItem('rebas_all_games')===stored||JSON.stringify(JSON.parse(localStorage.getItem('rebas_all_games')).find(g=>g.id===id))===original,[ref.id,ref.stored,ref.original]);
+    const review={cancel:{kept,deleted:afterDelete===before-1,restored:closedUnchanged&&restored,storage,editing:await sheetOpen()}};
+    // Opening another game while editing throws the unsaved edits away.
+    await openEdit('openPa',ref.id,ref.innIdx,0);
+    await click(page,'.v2r-sheet [data-r="set"][data-k="result"][data-v="HR"]');
+    await page.evaluate(other=>document.querySelector(`.v2r .v2r-gitem[data-id="${other}"]`).click(),ref.other);
+    review.switched={restored:(await gameNow())===ref.original,editing:await sheetOpen()};
+    // Saving keeps a runner out's own location instead of turning it into P.
+    if (outRef!==null) {
+      await openEdit('openPa',outRef.id,outRef.innIdx,outRef.i);
+      await click(page,'.v2r-sheet [data-r="inc"][data-k="runsScored"][data-d="1"]');
+      await click(page,'.v2r-sheet [data-r="save"]');
+      await idle();
+      const outPlay=await page.evaluate(r=>allGames.find(g=>g.id===r.id).innings[r.innIdx].plateAppearances[r.i],outRef);
+      assert.equal(outPlay.runsScored,1,'the runner-out edit was saved');
+      review.outLocation=outPlay.location;
+      review.editingAfterSave=await sheetOpen();
+    }
     assert.equal(review.cancel.kept,'尚未儲存的對手','deleting a row keeps values typed elsewhere');
     assert.ok(review.cancel.deleted,'the row was deleted while editing');
     assert.ok(review.cancel.restored,'cancel restores the game exactly');
@@ -245,7 +320,7 @@ const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_activ
       const imgs=[...document.querySelectorAll('img[alt]')].filter(i=>Object.keys(playerAvatars).includes(i.alt));
       await Promise.all(imgs.map(i=>i.decode().catch(()=>{})));
       const html=document.documentElement.outerHTML;
-      const lineupSize=[...document.querySelectorAll('#setupLineupGrid, #setupLineupField, #liveLineupCard')].reduce((sum,el)=>sum+el.outerHTML.length,0);
+      const lineupSize=[...document.querySelectorAll('.v2l-setup, .v2-live')].reduce((sum,el)=>sum+el.outerHTML.length,0);
       // App shell (2026/10/26): top bar, tools panel, tab bar, segmented control and sidebar badge have their own budget too.
       const shellSize=[...document.querySelectorAll('#flTopbar, #flTools, .ui-mobile-nav, .fl-subnav, .fl-side-brand, #panelHome, #panelChangelog, svg:has(> filter[id^="flLens"])')].reduce((sum,el)=>sum+el.outerHTML.length,0);
       return {count:imgs.length,blob:imgs.every(i=>i.src.startsWith('blob:')),loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,
@@ -264,7 +339,7 @@ const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_activ
     await context.close();
 
     // Corrupted browser storage must not break the page.
-    const broken=await browser.newContext({viewport:{width:1024,height:768}});await broken.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const broken=await browser.newContext({viewport:{width:1024,height:768}});
     await broken.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
     await broken.addInitScript(()=>{
       if (sessionStorage.getItem('qa_seeded')) return;

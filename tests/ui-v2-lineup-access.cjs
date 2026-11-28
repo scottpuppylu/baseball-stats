@@ -46,7 +46,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait-820', 820, 1180], ['ta
     const page = await context.newPage();
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
-    await page.goto(url + '/?ui=v2');
+    await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
     await page.evaluate(() => switchMainTab('tabScorebook'));
     await page.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup .v2u-start'));

@@ -63,11 +63,17 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // clearAvatar is unchanged and runs from that menu (換照片／清除頭像) with its own confirm. Four additive ids:
 // profileIdentity, playerPick, playerPickName, playerPickJersey (playerSelectAvatarBadge stays, now after them; no id
 // removed). Covered by ui-avatar, ui-player-health and ui-avatar-menu.
+// 2026/11/28 (WO-05 B8-3, PO-51, authorized by 總監): the old scorebook screens are removed; v2 (scorebook-v2.js) is the only
+// scorebook. Deletions only: the old setup form (setup_game_* fields stay), the old live scorer inside #activeGameContainer
+// (the container stays) and the business-script functions that drew them. The business script and the handler list are
+// the previous ones with lines removed and none added or changed (checked as a subsequence of b4b66d2); 62 ids removed,
+// none added (list: out/WO-05B8/b83-removed-ids.txt). setupLineupGrid, interactiveFieldSvg, trajectoryButtonGroup and
+// runsScoredButtonGroup move from must-exist to must-not-exist below. v2 behavior: ui-v2-* and the rewritten scorebook tests.
 const BASELINE = {
-  "script": "e8091d1c9c307260f9a8cff5da93cb5cea01d54c48b594bfe896b2bd3c163a3b",
-  "handlers": "db07838c434a1303266de478bdbde315e78fb2a0ff56084ec9a6de24bb043e30",
-  "idCount": 289,
-  "ids": "c022c17768d21780c1e0e5a5ab402fe2ba19b54873806cde59a154f8666d3213"
+  "script": "2aef45a3185639351deca3612268ab3a8749c3bb24abafd748cff44978b43a87",
+  "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
+  "idCount": 227,
+  "ids": "6dde4e8232ed9c6c8fccce232e4bedc92fb4ff975a70fcae09edbdb50794f9b8"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
@@ -83,7 +89,10 @@ test('all nine page panels and their original controls remain present', () => {
     assert.ok(html.includes(`id="btnTab${name}"`));
   }
   // rbiButtonGroup was removed on request (2026/10/10): the team does not record RBI.
-  for (const id of ['filterStartDate','filterEndDate','addLogForm','setupLineupGrid','interactiveFieldSvg','trajectoryButtonGroup','runsScoredButtonGroup','defenseModal','guestModal','substituteModal','pitcherChangeModal','cropModal','gameReviewDetailContainer']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['filterStartDate','filterEndDate','addLogForm','defenseModal','guestModal','substituteModal','pitcherChangeModal','cropModal','gameReviewDetailContainer']) assert.ok(html.includes(`id="${id}"`), id);
+  // B8-3 (PO-51): the old setup grid and old live scorer are gone; the setup fields and both containers v2 uses stay.
+  for (const id of ['setupLineupGrid','interactiveFieldSvg','trajectoryButtonGroup','runsScoredButtonGroup']) assert.ok(!html.includes(`id="${id}"`), `${id} removed`);
+  for (const id of ['setup_game_date','setup_game_opponent','setup_game_tag','setup_game_role','newGameSetupCard','activeGameContainer','scoreSubPanelReview']) assert.ok(html.includes(`id="${id}"`), id);
 });
 test('all static and template DOM identifiers remain intact', () => {
   const added = new Set(['appHeader','mainNavigation','appWorkspace']);

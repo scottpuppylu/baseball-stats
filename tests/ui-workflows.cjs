@@ -19,10 +19,18 @@ async function tab(page, name, mobile) {
   await click(page, `#btnTab${name}`);
 }
 async function state(page) { return page.evaluate(() => JSON.parse(localStorage.getItem('rebas_active_game'))); }
+// B8-3：場記只有新版（scorebook-v2）。真的點按鍵（同 click()）；點之前清掉防連點 400 ms，點完等 sheet 動畫停下。
+async function v2(page, selector) {
+  await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; });
+  await click(page, selector);
+  await page.waitForFunction(() => { const l = document.querySelector('.v2-live .v2l-layer'); return !l || l.hidden || !l.getAnimations({subtree:true}).some(a => a.playState === 'running'); });
+}
+// ⋯ 選單裡的一項。
+async function menu(page, act) { await v2(page, '.v2-live [data-act="menu"]'); await v2(page, `.v2l-sheet [data-act="${act}"]`); }
 (async () => {
   browser = await chromium.connectOverCDP(process.env.UI_CDP_URL || 'http://127.0.0.1:7293');
   for (const [width,height,role,dh] of [[390,844,'先攻',false],[768,1024,'後攻',true],[1440,900,'先攻',true]]) {
-    const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});await context.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+    const context = await browser.newContext({viewport:{width,height},hasTouch:width<1024});
     contexts.push(context);
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => route.abort());
     await context.addInitScript(games => localStorage.setItem('rebas_all_games', JSON.stringify(games)), JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','data','games.json'),'utf8')));
@@ -36,74 +44,106 @@ async function state(page) { return page.evaluate(() => JSON.parse(localStorage.
     await tab(page,'Lineup',mobile);
     await click(page,'button[onclick="selectAllAttendance()"]');
     await click(page,dh?'#btnRuleWithDh':'#btnRuleNoDh');
+    // B8-3：新版打線頁進頁不算推薦；先按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），再套用到自訂打線。
+    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+      await page.locator(sel).first().click({timeout:5000});
+      await page.waitForFunction(() => !document.querySelector('.v2lu-layer') || !document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a => a.playState === 'running'));
+    }
+    await page.waitForFunction(() => document.querySelector('[data-v2-rec]')?.dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer') && window.uiV2LineupRec?.loaded, null, {timeout:20000});
     await click(page,'button[onclick="applyRecommendedToCustom()"]');
     assert.equal(await page.locator('#customLineupPickersContainer select').count(),dh?11:10);
     await tab(page,'Scorebook',mobile);
-    await page.locator('#setup_game_date').fill('2026-10-04');
-    await page.locator('#setup_game_opponent').fill(`隔離測試-${width}-${role}`);
-    await page.locator('#setup_game_role').selectOption(role);
-    await click(page,'button[onclick="loadLineupIntoGameSetup(\'custom\')"]');
-    assert.equal(await page.locator('#setupLineupGrid .lineup-player-select').count(),dh?11:10);
-    await click(page,'button[onclick="startNewGameFromSetup()"]');
+    // B8-3：舊開賽表單已刪，改用新版開賽頁。日期、對手、先後攻在開賽頁填；自訂打線照舊版「載入自訂打線」（loadLineupIntoGameSetup('custom')，
+    // 再照 initNewGameSetup 補滿名單與守位）帶進開賽頁。
+    await page.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup [data-act="su-start"]'));
+    await page.evaluate(() => {
+      loadLineupIntoGameSetup('custom');
+      { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+        if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom');
+        while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+        if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+        if (setupLineupPositions.length !== n) {
+          if (!setupLineupPositions.length) suggestSetupPositions();
+          setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+          const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+          setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+        }
+        setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+      const s = window.uiV2.live.state.setup; s.dh = !!isDhEnabled; const n = s.dh ? 11 : 10;
+      s.lineup = setupLineupList.slice(0, n); s.pos = setupLineupPositions.slice(0, n); s.touched = true;
+      window.uiV2.live.render();
+    });
+    await page.locator('.v2l-setup [data-su="date"]').fill('2026-10-04');
+    await page.locator('.v2l-setup [data-su="opponent"]').fill(`隔離測試-${width}-${role}`);
+    await click(page,`.v2l-setup [data-act="su-role"][data-v="${role}"]`);
+    assert.equal(await page.locator('.v2l-setup [data-act="su-player"]').count(),dh?11:10);
+    await click(page,'.v2l-setup [data-act="su-start"]');
+    await page.waitForFunction(() => document.body.classList.contains('v2-live-on'));
     let game = await state(page);
     assert.equal(game.lineup.length,dh?11:10);
     assert.equal(game.currentHalf,'top');
     const gameId = game.id;
-    if (role === '後攻') await click(page,'button[onclick="switchInningNext()"]');
-    await click(page,'button[onclick="recordQuickWalk()"]');
+    if (role === '後攻') await menu(page,'inning-direct');
+    await v2(page,'.v2-live [data-act="off"][data-code="BB"]');
     const beforeRunner = await state(page);
-    await click(page,'button[onclick="recordRunnerOut()"]');
+    await v2(page,'.v2-live [data-act="off"][data-code="RO"]');
     assert.equal((await state(page)).currentBatterIdx,beforeRunner.currentBatterIdx);
-    await click(page,'button[onclick="openSubstituteModal()"]');
-    const replacement = await page.locator('#substituteNewPlayerSelect option').evaluateAll(options => options.find(option=>option.value && !option.selected && !option.value.startsWith('__')).value);
-    await page.locator('#substituteNewPlayerSelect').selectOption(replacement);
-    await click(page,'button[onclick="confirmSubstitution()"]');
+    // 換人：⋯ → 換人 → 目前這一棒「換人」→ 換上第一位場下球員（新版呼叫同一個 openSubstituteModal／confirmSubstitution）。
+    await menu(page,'sub');
+    const slot = await page.evaluate(() => (activeGame.currentBatterIdx || 0) % activeGame.lineup.length);
+    await v2(page,`.v2l-sheet [data-act="sub-slot"][data-i="${slot}"]`);
+    await v2(page,'.v2l-sheet [data-act="sub-pick"]');
     assert.equal((await state(page)).substitutions.length,1);
-    const field = page.locator('#interactiveFieldSvg');
-    await field.evaluate(element => element.scrollIntoView({block:'center'}));
+    // 擊球：全壘打 → 點球場落點 → 平飛 → 得分 2 → 送出。
+    await v2(page,'.v2-live [data-act="off"][data-code="HR"]');
+    const field = page.locator('.v2l-sheet [data-v2-field]');
     const fieldBox = await field.boundingBox();
     await field.click({position:{x:fieldBox.width*.3,y:fieldBox.height*.35}});
-    await click(page,'#traj_line');
-    await click(page,'#res_HR');
-    await click(page,'#runs_2');
-    await click(page,'button[onclick="submitBattedBallPlay()"]');
+    await v2(page,'.v2l-sheet [data-act="traj"][data-traj="line"]');
+    for (let i = 0; i < 2; i++) await v2(page,'.v2l-sheet [data-act="runs"][data-d="1"]');
+    assert.equal((await page.locator('.v2l-sheet [data-v2-runs]').textContent()).trim(),'2');
+    await v2(page,'.v2l-sheet [data-act="pa-submit"]');
     assert.equal((await state(page)).finalScore.us,2);
-    await click(page,'#btnInningCloudSync');
+    await menu(page,'upload');
     await page.waitForFunction(() => window.__previewWrites.includes('data/games.json'));
     // Rotate while scoring: the full local state must survive intact.
     const saved = await state(page);
     await page.setViewportSize({width:height,height:width});
     assert.deepEqual(await state(page),saved);
     await page.setViewportSize({width,height});
-    await click(page,'button[onclick="switchInningNext()"]');
+    await menu(page,'inning-direct');
     await page.evaluate(() => openPitcherChangeModal());
-    await page.locator('#pitcherModePitchOnly').check();
-    await click(page,'button[onclick="confirmPitcherChange()"]');
+    // B8-3：換投 modal 還在（新版的換投也呼叫同一個 confirmPitcherChange），但記分中被新版全畫面蓋住；選模式後直接呼叫確認，選項與預設投手照舊。
+    await page.evaluate(() => { document.getElementById('pitcherModePitchOnly').checked = true; togglePitcherReplaceSlotUi(); confirmPitcherChange(); });
     assert.equal((await state(page)).substitutions.length,1);
     await page.evaluate(() => openPitcherChangeModal());
-    await page.locator('#pitcherModeReplace').check();
-    await click(page,'button[onclick="confirmPitcherChange()"]');
+    await page.evaluate(() => { document.getElementById('pitcherModeReplace').checked = true; togglePitcherReplaceSlotUi(); confirmPitcherChange(); });
     assert.equal((await state(page)).substitutions.length,2);
-    await click(page,'button[onclick="recordDefenseEvent(\'GO\')"]');
-    await click(page,'button[onclick="recordDefenseEvent(\'HIT\')"]');
-    await click(page,'button[onclick="recordDefenseEvent(\'RUN\', 1)"]');
-    await click(page,'button[onclick="recordDefenseEvent(\'DP\')"]');
+    await page.evaluate(() => window.uiV2.live.render());
+    for (const code of ['GO','HIT','R1','DP']) await v2(page,`.v2-live [data-act="def"][data-code="${code}"]`);
     game = await state(page);
     assert.equal(game.currentOuts,3);
     assert.equal(game.finalScore.opp,1);
     await page.screenshot({path:path.join(output,`${width}-LiveDefense.png`)});
     // Failed finish must remain retryable after leaving and returning to the live scorer.
+    // 新版：⋯ → 結束比賽 → 結束並同步。失敗時新版不跳 toast，改開「結束比賽沒有完成」說明（附重試鍵），比賽保持進行中。
     await page.evaluate(() => { window.__previewFailWrites = true; });
-    await click(page,'button[onclick="finishActiveGameAndSyncLogs()"]');
-    await page.waitForFunction(() => document.querySelector('#globalToastContainer')?.textContent.includes('完賽資料尚未完整同步'));
+    await menu(page,'end');
+    await v2(page,'.v2l-sheet [data-act="end-yes"]');
+    await page.waitForFunction(() => window.uiV2.live.state.failed === 'end' && /結束比賽沒有完成/.test(document.querySelector('.v2l-sheet')?.textContent || '') && document.querySelector('.v2l-sheet [data-act="retry"]'));
+    await v2(page,'.v2l-sheet [data-act="close"]');
+    // 新版記分中把網站導覽收起來；按「離開」回首頁，再從導覽列進其他頁、回場記。
+    await click(page,'.v2l-head [data-act="leave"]');
     await tab(page,'Overview',mobile);
     await tab(page,'Scorebook',mobile);
     assert.equal(await page.locator('#btnScoreSubLive').isVisible(),false,'場記 has no sub-page switch any more (one view: the live scorer)');
     assert.equal((await state(page)).status,'in_progress');
-    assert.ok(await page.locator('#activeGameContainer').isVisible(),'live scorer remains reachable after failed finish');
-    assert.ok(await page.locator('button[onclick="finishActiveGameAndSyncLogs()"]').isVisible(),'finish retry still visible');
+    assert.ok(await page.locator('.v2-live').isVisible(),'live scorer remains reachable after failed finish');
+    await v2(page,'.v2-live [data-act="menu"]');
+    assert.ok(await page.locator('.v2l-sheet [data-act="end"]').isVisible(),'finish retry still visible');
     await page.evaluate(() => { window.__previewFailWrites = false; });
-    await click(page,'button[onclick="finishActiveGameAndSyncLogs()"]');
+    await v2(page,'.v2l-sheet [data-act="end"]');
+    await v2(page,'.v2l-sheet [data-act="end-yes"]');
     await page.waitForFunction(() => localStorage.getItem('rebas_active_game') === null);
     assert.equal(await page.evaluate(id=>allGames.filter(g=>g.id===id).length,gameId),1,'retry does not duplicate the game');
     const cloudLineup = await page.evaluate(async id => {
@@ -113,19 +153,27 @@ async function state(page) { return page.evaluate(() => JSON.parse(localStorage.
     assert.deepEqual(cloudLineup.lineupPositions,game.lineupPositions,'positions survive finish and cloud retry');
     assert.deepEqual(cloudLineup.startingPositions,game.startingPositions,'starting positions preserved');
     assert.deepEqual(cloudLineup.positionChanges,game.positionChanges,'fielding history preserved');
-    // The review lives in 賽事分析 now; its picker chooses the game.
-    await page.evaluate(id => { switchScorebookSubTab('review'); gameAnalysis.choose(id); }, gameId);
-    await click(page,'button[onclick="toggleEditCurrentReviewGame()"]');
-    await page.locator('#editGameOpponent').fill(`覆盤修改-${width}`);
+    // B8-3：舊覆盤編輯器（#panelGames）在新版被藏起來；改走新版覆盤「⋯ → 編輯比賽資訊 → 儲存」。
+    await tab(page,'Games',mobile);
+    await page.waitForFunction(() => window.reviewV2 && document.querySelector('.v2r[data-v2r]'));
+    await page.evaluate(id => { window.reviewV2.ui.id = id; window.reviewV2.redraw(); }, gameId);
+    await click(page,'.v2r [data-r="menu"]');
+    await click(page,'.v2r-sheet [data-r="info"]');
+    await page.waitForSelector('.v2r-sheet [data-r="save"]', {state:'visible'});
+    await page.locator('.v2r-sheet [data-f="opponent"]').fill(`覆盤修改-${width}`);
     await page.evaluate(() => { window.__previewFailWrites = true; });
-    await click(page,'button[onclick^="saveEditedReviewGame("]');
+    await click(page,'.v2r-sheet [data-r="save"]');
     // Wait for this save's own message: the finish-failure toast above can still be on screen (errors stay 6 s).
     await page.waitForFunction(() => document.querySelector('#globalToastContainer')?.textContent.includes('修改資料尚未完整同步'));
-    assert.ok(await page.locator('#editGameOpponent').isVisible());
+    await page.evaluate(() => window.reviewV2Edit.idle());
+    // 舊：編輯框還開著（本機修改沒丟）。新版存檔會關 sheet，改驗本機資料保留＋提示「尚未完整同步」。
+    assert.equal(await page.evaluate(id => allGames.find(g => g.id === id).opponent, gameId), `覆盤修改-${width}`, 'failed review save keeps the local edit');
+    assert.match(await page.locator('.v2r-snackbox').textContent(), /尚未完整同步/);
     await page.evaluate(() => { window.__previewFailWrites = false; });
-    await click(page,'button[onclick^="saveEditedReviewGame("]');
-    await page.waitForFunction(() => !document.querySelector('#editGameOpponent'));
-    assert.match(await page.locator('#reviewGameSelect').textContent(),new RegExp(`覆盤修改-${width}`));
+    // 新版存檔沒有差異時不會再寫，重試走工具選單的「重新同步」（retryPendingSync）。
+    assert.equal(await page.evaluate(() => window.retryPendingSync()), true, 'retry after the failed review save succeeds');
+    await page.evaluate(() => window.reviewV2.redraw());
+    assert.match(await page.locator('.v2r').first().textContent(),new RegExp(`覆盤修改-${width}`));
     await page.screenshot({path:path.join(output,`${width}-Review.png`)});
     // The spray chart lives in 數據分析 → 全隊落點 (場記 no longer has its own copy): tapping a point shows its detail.
     await tab(page,'Analytics',mobile);

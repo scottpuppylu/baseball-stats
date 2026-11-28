@@ -56,20 +56,21 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
   const errors = [];
   let externalGitHub = 0;
   const passed = [];
-  const open = async (query, width = 390, height = 844) => {
+  // B8-3（PO-51）：只剩新版，網址不再帶 ui 參數；mode 只當錯誤標籤，以及決定要不要等新版載好（舊版基準不經 UI，直接呼叫寫入函式）。
+  const open = async (mode, width = 390, height = 844) => {
     const context = await browser.newContext({viewport: {width, height}, isMobile: width < 768, hasTouch: width < 1024});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
     page.on('dialog', dialog => dialog.accept());
-    page.on('pageerror', error => errors.push(`${query || 'legacy'} ${width}: ${error.message}`));
+    page.on('pageerror', error => errors.push(`${mode} ${width}: ${error.message}`));
     const gate = {delay: 0};
     await page.route('**/__mock-api/data/games.json*', async route => {
       if (route.request().method() === 'PUT' && gate.delay) await new Promise(r => setTimeout(r, gate.delay));
       await route.continue();
     });
-    await page.goto(url + '/' + query);
+    await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
-    if (query) await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
+    if (mode !== 'legacy') await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
     await page.evaluate(() => { window.__previewWrites.length = 0; });
     return {context, page, gate};
   };
@@ -142,7 +143,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
       };
       const writes = {};
       for (const mode of ['legacy', 'v2']) {
-        const {context, page} = await open(mode === 'v2' ? '?ui=v2' : '');
+        const {context, page} = await open(mode);
         writes[mode] = {};
         let before = 0;
         for (const step of ['start', 'inning', 'upload', 'leaveReturn', 'finish']) {
@@ -162,7 +163,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
 
     // ---------- AC-4：結束鎖記分、上傳中有變動維持進行中、清除與刪除立即生效 ----------
     {
-      const {context, page, gate} = await open('?ui=v2');
+      const {context, page, gate} = await open('v2');
       await startV2(page, 'B4 鎖定');
       for (let i = 0; i < 3; i++) await key(page, 'K');
       assert.ok(await has(page, '.v2l-three [data-act="end"]'), 'three-out card has 結束比賽');
@@ -208,7 +209,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
     {
       const fits = [];
       for (const [name, w, h] of [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet-landscape', 1180, 820], ['desktop-1440', 1440, 900]]) {
-        const {context, page} = await open('?ui=v2', w, h);
+        const {context, page} = await open('v2', w, h);
         await page.evaluate(() => switchMainTab('tabScorebook'));
         await page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
         const s = await page.evaluate(() => {
@@ -257,7 +258,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
 
     // ---------- AC-6：離開再回來、CP-19、CP-20 ----------
     {
-      const {context, page} = await open('?ui=v2');
+      const {context, page} = await open('v2');
       await startV2(page, 'B4 保護');
       await key(page, 'K');
       await tap(page, '[data-act="menu"]'); await tap(page, '.v2l-sheet [data-act="upload"]');
@@ -305,7 +306,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
 
     // ---------- AC-7：同步膠囊 5 種狀態、記分中不跳更新 ----------
     {
-      const {context, page, gate} = await open('?ui=v2');
+      const {context, page, gate} = await open('v2');
       const cap = () => page.evaluate(() => { const c = document.querySelector('.v2-live [data-v2-cap]'); return c && [c.dataset.v2Cap, c.textContent.trim()]; });
       await startV2(page, 'B4 膠囊');
       await key(page, 'K');

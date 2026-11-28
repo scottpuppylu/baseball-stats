@@ -81,13 +81,14 @@ function diffPaths(a, b, at = '') {
   const errors = [];
   let externalGitHub = 0;
   const passed = [];
-  const open = async (query, width = 390, height = 844) => {
+  // B8-3：只有新版，網址不帶 ?ui；review＝true 時切到賽事頁、等新版覆盤畫好（原本用網址參數區分）。
+  const open = async (review, width = 390, height = 844) => {
     const context = await browser.newContext({viewport: {width, height}, isMobile: width < 768, hasTouch: width < 1024});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
     page.on('dialog', dialog => dialog.accept());
-    page.on('pageerror', error => errors.push(`${query || 'legacy'} ${width}: ${error.message}`));
-    await page.goto(url + '/' + query);
+    page.on('pageerror', error => errors.push(`${review ? 'review' : 'legacy'} ${width}: ${error.message}`));
+    await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
     await page.evaluate(([a9, home]) => {
       // 假 API 會留著前一頁寫進去的內容；每頁都換回原始的測試場。
@@ -95,7 +96,7 @@ function diffPaths(a, b, at = '') {
       renderAll();
       window.__previewWrites.length = 0;
     }, [A9, HOME]);
-    if (query) {
+    if (review) {
       await page.waitForFunction(() => window.uiV2 && window.reviewV2);
       await page.evaluate(() => switchMainTab('tabGames'));
       await page.waitForFunction(() => document.querySelector('.v2r[data-v2r]'));
@@ -128,7 +129,7 @@ function diffPaths(a, b, at = '') {
   try {
     // ---------- AC-5 / AC-6 / CP-19（手機 390） ----------
     {
-      const {context, page} = await open('?ui=v2');
+      const {context, page} = await open(true);
       const ui = v2(page);
       await loadEdit(page);
 
@@ -286,13 +287,13 @@ function diffPaths(a, b, at = '') {
         ['del-def', ['deleteDefenseEventFromReviewInning', 1, 0]]
       ];
       for (const [name, op] of ops) {
-        const L = await open('');
+        const L = await open(false);
         await legacy(L.page, 'game_review_home', op);
         const wl = await settle(L.page);
         const gl = norm(await gameOf(L.page, 'game_review_home')), sl = await stats(L.page)('game_review_home');
         await L.context.close();
 
-        const N = await open('?ui=v2');
+        const N = await open(true);
         const ui = v2(N.page);
         await loadEdit(N.page);
         await ui.choose('game_review_home'); await ui.tabTo('innings');
@@ -338,16 +339,27 @@ function diffPaths(a, b, at = '') {
       });
       const calls = async page => { await page.waitForFunction(n => window.__calls.length >= n, 4, {timeout: 60000}); return page.evaluate(() => window.__calls.slice().sort((a, b) => a[0].localeCompare(b[0]))); };
 
-      const L = await open('');
+      // B8-3（§8）：舊覆盤（#panelGames）的「3D 重播／放大檢視／製作影片／下載圖片」鍵已不在畫面上；基準改成不經畫面、
+      // 直接呼叫 spray3d.open、teamInsights.openImageModal、gameVideo（參數照舊版 game-analysis.js 那四個鍵的寫法）。
+      const L = await open(true); // 和新版那一側同一個頁面狀態（賽事頁）；只有呼叫的路徑不同
       await warm(L.page);
-      await L.page.evaluate(id => { switchMainTab('tabGames'); gameAnalysis.choose(id); }, id);
-      await L.page.waitForFunction(() => window.spray3d && window.gameVideo && window.teamInsights && document.querySelector('#panelGames [data-ga="replay"]'));
+      await L.page.evaluate(() => Promise.all([window.reviewV2.need('spray3d', 'spray3d.js'), window.reviewV2.need('gameVideo', 'game-video.js')]));
+      await L.page.waitForFunction(() => window.spray3d && window.gameVideo && window.teamInsights);
       await spy(L.page);
-      for (const act of ['replay', 'image', 'make-video', 'download-image']) await L.page.evaluate(act => document.querySelector(`#panelGames [data-ga="${act}"]`).click(), act);
+      await L.page.evaluate(async id => {
+        const g = allGames.find(x => x.id === id);
+        spray3d.open({title: `${g.date} vs ${g.opponent || '對手'} 3D 擊球重播`, gameId: g.id});
+        teamInsights.openImageModal(g.id);
+        await gameVideo.gameVideoFor(g.id);
+        const assets = await gameVideo.prepareAssets(g);
+        const canvas = teamInsights.drawGameImage(g, {mvpPhoto: assets.mvpPhoto});
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        gameVideo.download(blob, `${`淡江航太系壘_${g.date}_vs_${g.opponent || '對手'}`.replace(/[\\/:*?"<>|\s]+/g, '_')}.png`);
+      }, id);
       const legacyCalls = await calls(L.page);
       await L.context.close();
 
-      const N = await open('?ui=v2');
+      const N = await open(true);
       const ui = v2(N.page);
       await N.page.evaluate(() => Promise.all([window.reviewV2.need('spray3d', 'spray3d.js'), window.reviewV2.need('gameVideo', 'game-video.js')]));
       await warm(N.page);
@@ -365,7 +377,7 @@ function diffPaths(a, b, at = '') {
     {
       if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
       for (const [w, h] of SIZES) {
-        const {context, page} = await open('?ui=v2', w, h);
+        const {context, page} = await open(true, w, h);
         const ui = v2(page);
         await loadEdit(page);
         await ui.choose('game_20260315_mech');

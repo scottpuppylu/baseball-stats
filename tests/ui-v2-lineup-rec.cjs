@@ -1,14 +1,15 @@
-// Run by run-all again since WO-05B8 (PO-30a, 總監裁定 B): lineup-recommender.js is no longer a startup script for either flag state.
+// Run by run-all again since WO-05B8 (PO-30a, 總監裁定 B): lineup-recommender.js is no longer a startup script.
+// B8-3（PO-51）：只有新版；舊版打線頁（旗標關）的基準改成不經畫面、直接呼叫同一個按需載入器（window.uiV2LineupRec.load()，
+//   舊版打開打線頁時呼叫的就是它，載完由算法自己畫出建議打線）。
 // WO-05 B7 建議打線按需計算（PO-30a）：新版打線頁不直接顯示、也不計算建議打線，「更多 → 建議打線 → 計算」才載入算法。
 //   AC-2 新版打線頁第一次載入：lineup-recommender.js 請求 0 次、算法（LineupModel 搜尋與評估函式、analyzeLineupOrder）呼叫 0 次；
 //        建議打線區塊藏起來，只看得到「更多」。
-//   AC-3 按「計算」之後，建議打線表格（每一棒的名字、守位、數字）和舊版打線頁完全相同；「帶入自訂棒次分析」帶入的棒次、
+//   AC-3 按「計算」之後，建議打線表格（每一棒的名字、守位、數字）和舊版基準（直接載入算法畫出的表格）完全相同；「帶入自訂棒次分析」帶入的棒次、
 //        DH 棒次也相同。實際滑鼠點擊數：更多 → 建議打線 → 計算 = 3 下。
 //   AC-4 新版開賽流程（場記 → 開賽設定）不載入 lineup-recommender.js，先發打線預設帶入上一場。
 //   AC-6 390、820×1180、1180×820、1440：打線頁、「更多」選單、建議打線 sheet、計算結果沒有水平溢出，按鍵字不斷行、觸控 ≥44 px；
 //        sheet 升起動畫是 1.75 倍速（與覆盤 sheet 同一個動畫）。截圖寫到 UI_QA_OUTPUT/lineup-rec/。
-//   AC-7 PWA：已快取後離線，按「計算」仍然算得出來（lineup-recommender.js 在預先快取裡）；旗標關離線打開打線頁也畫得出建議打線。
-//   B8（總監裁定 B）：旗標關開站不載入 lineup-recommender.js，第一次打開打線頁才載入，載完的建議打線和以前相同。
+//   AC-7 PWA：已快取後離線，按「計算」仍然算得出來（lineup-recommender.js 在預先快取裡）；離線重開打線頁、直接載入算法也畫得出同一份建議打線。
 // 用法：node tests/ui-v2-lineup-rec.cjs（自己起隔離預覽，port 54522）；GitHub 用預覽的假 API，不寫 data/*.json。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -70,12 +71,12 @@ function countModelCalls(names) {
     const requests = [];
     page.on('request', request => { if (RECOMMENDER.test(new URL(request.url()).pathname)) requests.push(request.url()); });
     page.on('dialog', dialog => dialog.accept());
-    page.on('pageerror', error => errors.push(`${query} ${w}x${h}: ${error.message}`));
+    page.on('pageerror', error => errors.push(`${query || '/'} ${w}x${h}: ${error.message}`));
     await page.goto(url + '/' + query);
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
     return {context, page, requests};
   };
-  // 旗標關：打開打線頁後等 lineup-recommender.js 載完、建議打線畫好（「載入建議打線…」消失、頁面恢復顯示）。
+  // 基準：直接呼叫載入器後，等 lineup-recommender.js 載完、建議打線畫好（舊版的「載入建議打線…」若有也要消失、頁面恢復顯示）。
   const waitRec = page => page.waitForFunction(() => typeof window.analyzeLineupOrder === 'function' && !document.querySelector('#panelLineup > [role="status"]') && !document.getElementById('panelLineup').style.visibility, null, {timeout: 20000});
   const toLineup = async page => {
     await page.evaluate(() => switchMainTab('tabLineup'));
@@ -115,7 +116,7 @@ function countModelCalls(names) {
     // ---------- AC-2：新版打線頁第一次載入，不載入、不呼叫算法 ----------
     let v2Table, v2Summary, v2Applied, clicks;
     {
-      const {context, page, requests} = await open('?ui=v2');
+      const {context, page, requests} = await open('');
       await toLineup(page);
       // 給它時間（閒置排程、延後載入如果有的話都該跑完了）。
       await page.waitForTimeout(1500);
@@ -156,16 +157,19 @@ function countModelCalls(names) {
       await context.close();
     }
 
-    // ---------- AC-3：結果和舊版（旗標關）相同 ----------
+    // ---------- AC-3：結果和舊版基準相同 ----------
+    // B8-3：舊版打線頁（旗標關）已刪。基準＝新開一頁、進打線頁後不點任何新版按鍵，直接呼叫舊版打開打線頁時呼叫的
+    // 按需載入器 uiV2LineupRec.load()（載完由算法自己 renderLineupAnalysis 畫出建議打線，同舊版）。
     {
-      const {context, page, requests} = await open('?ui=v1');
+      const {context, page, requests} = await open('');
       await page.waitForTimeout(1500);
-      assert.deepEqual(requests, [], 'flag off: startup does not load lineup-recommender.js');
+      assert.deepEqual(requests, [], 'baseline: startup does not load lineup-recommender.js');
       await toLineup(page);
+      await page.evaluate(() => window.uiV2LineupRec.load());
       await waitRec(page);
-      assert.equal(requests.length, 1, 'flag off: opening 打線 loads lineup-recommender.js once');
+      assert.equal(requests.length, 1, 'baseline: the direct load fetches lineup-recommender.js once');
       assert.equal(await page.evaluate(() => typeof window.analyzeLineupOrder), 'function');
-      assert.equal(await page.evaluate(() => document.querySelectorAll('.v2lu-bar, [data-v2-rec]').length), 0, 'flag off: no v2 lineup UI');
+      assert.deepEqual(await page.evaluate(() => ({layer: !!document.querySelector('.v2lu-layer'), rec: document.querySelector('[data-v2-rec]')?.dataset.v2Rec})), {layer: false, rec: 'waiting'}, 'baseline: produced without the v2 lineup UI (no sheet opened, 計算 never pressed)');
       const v1Table = await recTable(page);
       assert.ok(v1Table.length >= 10, `old page shows the recommendation (${v1Table.length} rows)`);
       assert.deepEqual(v2Table, v1Table, 'v2 after 計算 shows the same batting order, positions and numbers');
@@ -178,7 +182,7 @@ function countModelCalls(names) {
 
     // ---------- AC-4：開賽流程不載入 recommender，先發帶入上一場 ----------
     {
-      const {context, page, requests} = await open('?ui=v2');
+      const {context, page, requests} = await open('');
       await page.evaluate(() => switchMainTab('tabScorebook'));
       await page.waitForFunction(() => document.body.classList.contains('v2-setup-on') && document.querySelector('.v2l-setup [data-v2-from]'));
       await page.waitForTimeout(800);
@@ -198,67 +202,13 @@ function countModelCalls(names) {
       await context.close();
     }
 
-    // ---------- B8（總監裁定 B）：舊版開賽設定「載入最佳推薦」在模型載入變慢時，名單不被晚到的結果蓋掉 ----------
-    {
-      const {context, page, requests} = await open('?ui=v1');
-      let release;
-      const gate = new Promise(resolve => { release = resolve; });
-      await context.route(RECOMMENDER, async route => { await gate; await route.continue(); });
-      await page.evaluate(() => switchMainTab('tabScorebook'));
-      await page.waitForFunction(() => document.querySelectorAll('#setupLineupGrid select.lineup-player-select').length >= 10 && document.getElementById('setupLineupGrid').getClientRects().length);
-      const snap = () => page.evaluate(() => {
-        const grid = document.getElementById('setupLineupGrid'), r = grid.getBoundingClientRect();
-        return {list: setupLineupList.slice(), inert: grid.inert, busy: grid.getAttribute('aria-busy'), status: grid.querySelector('[role="status"]')?.textContent || '',
-          // 頁面座標（加捲動量）：Playwright 點按鈕前會先捲動，視窗座標會跟著變，但名單本身沒動。
-          rect: [r.x + scrollX, r.y + scrollY, r.width, r.height].map(v => Math.round(v)), focusInGrid: grid.contains(document.activeElement)};
-      });
-      // 開頁後名單上方還在排版，名單會自己移幾十 px（de70788 一樣）；等位置連續 0.5 秒不變才量「之前」。
-      for (let last = null, i = 0; i < 20; i++) {
-        const y = (await snap()).rect[1];
-        if (y === last) break;
-        last = y; await page.waitForTimeout(500);
-      }
-      const before = await snap();
-      assert.deepEqual(requests, [], 'flag off: the scorebook does not load lineup-recommender.js before 載入最佳推薦');
-      await page.locator(`button[onclick="loadLineupIntoGameSetup('recommended')"]`).click();
-      await page.waitForFunction(() => document.getElementById('setupLineupGrid').inert);
-      const loading = await snap();
-      assert.equal(requests.length, 1, '載入最佳推薦 loads the model');
-      assert.ok(loading.inert && loading.busy === 'true' && /載入推薦打線/.test(loading.status), `the lineup is locked and says it is loading: ${JSON.stringify(loading)}`);
-      assert.deepEqual(loading.rect, before.rect, 'the loading state does not move the lineup (no layout shift)');
-      assert.deepEqual(loading.list, before.list, 'nothing changes while the model loads');
-      // 載入期間嘗試改名單：實際點第一棒的選單、按方向鍵。名單鎖住，什麼都不會變。
-      const box = await page.locator('#setupLineupGrid select.lineup-player-select').first().boundingBox();
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
-      const tried = await snap();
-      assert.ok(!tried.focusInGrid, 'the locked lineup cannot take focus');
-      assert.deepEqual(tried.list, before.list, 'trying to edit during the load changes nothing');
-      // 載入期間改按「載入自訂配置」：以使用者最後一次的選擇為準，晚到的推薦不套用。
-      await page.keyboard.press('Escape');
-      await page.locator(`button[onclick="loadLineupIntoGameSetup('custom')"]`).click();
-      const chosen = (await snap()).list;
-      release();
-      await page.waitForFunction(() => window.uiV2LineupRec?.loaded && !document.getElementById('setupLineupGrid').inert);
-      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const after = await snap();
-      assert.deepEqual(after.list, chosen, 'the late recommendation does not overwrite the lineup the user chose while it loaded');
-      assert.ok(!after.busy && !after.status, 'the lock and the loading note are gone');
-      assert.deepEqual(after.rect, before.rect, 'the lineup is back in the same place');
-      // 模型已載入後再按「載入最佳推薦」：和 de70788 一樣同步帶入模型的棒次。
-      await page.locator(`button[onclick="loadLineupIntoGameSetup('recommended')"]`).click();
-      const rec = await page.evaluate(() => ({list: setupLineupList.slice(), model: calculateRecommendedLineup(getAggregatedStats(getFilteredLogs()).players).items.map(r => r.player.name)}));
-      assert.deepEqual(rec.list.slice(0, rec.model.length), rec.model, 'once loaded, 載入最佳推薦 brings in the model order');
-      passed.push(`B8 開賽設定慢載入：鎖住名單、位置不動、載入中改名單無效；期間改選自訂配置時晚到的推薦不覆蓋（${chosen.length} 棒）；載入後推薦照舊`);
-      await context.close();
-    }
+    // B8-3（§8）：「B8 舊版開賽設定載入最佳推薦慢載入」整段隨舊開賽表單（#setupLineupGrid）刪除；新版開賽不載入推薦器，由上面 AC-4 測。
 
     // ---------- AC-6：四種尺寸版面 ----------
     {
       const notes = [];
       for (const [name, w, h] of SIZES) {
-        const {context, page} = await open('?ui=v2', w, h);
+        const {context, page} = await open('', w, h);
         await toLineup(page);
         const check = async (label, selectors) => {
           const r = await page.evaluate(selectors => {
@@ -348,7 +298,7 @@ function countModelCalls(names) {
         const page = await context.newPage();
         page.on('pageerror', error => errors.push(`pwa: ${error.message}`));
         const ready = () => page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'), null, {timeout: 20000});
-        await page.goto(`${url}/baseball-stats/?pwa&ui=v2`);
+        await page.goto(`${url}/baseball-stats/?pwa`);
         await ready();
         await page.waitForFunction(() => navigator.serviceWorker.controller || window.__pwaRegistration?.active, null, {timeout: 20000});
         await page.reload();
@@ -364,14 +314,15 @@ function countModelCalls(names) {
         const rows = await recTable(page);
         assert.ok(rows.length >= 10, `offline 計算 shows the recommendation (${rows.length} rows)`);
         assert.deepEqual(rows, v2Table, 'offline result equals the online one');
-        // 旗標關、離線：打開打線頁也從快取載入並畫出同一份建議打線。
-        await page.goto(`${url}/baseball-stats/?pwa&ui=v1`);
+        // B8-3（§8 改成新版離線）：離線重開一頁、進打線頁，不按「計算」、直接呼叫載入器，也從快取載入並畫出同一份建議打線。
+        await page.goto(`${url}/baseball-stats/?pwa`);
         await page.waitForFunction(() => window.teamRecords && document.getElementById('uiOfflineBar'), null, {timeout: 20000});
         await toLineup(page);
+        await page.evaluate(() => window.uiV2LineupRec.load());
         await waitRec(page);
-        const v1Rows = await recTable(page);
-        assert.deepEqual(v1Rows, v2Table, 'flag off offline: the lineup page shows the same recommendation');
-        passed.push(`AC-7 PWA 已快取、離線：按「計算」算出 ${rows.length} 列，和連線時相同；旗標關離線打開打線頁也相同`);
+        const reopenRows = await recTable(page);
+        assert.deepEqual(reopenRows, v2Table, 'offline reopen: loading the model from the cache shows the same recommendation');
+        passed.push(`AC-7 PWA 已快取、離線：按「計算」算出 ${rows.length} 列，和連線時相同；離線重開打線頁直接載入也相同`);
       } finally {
         await context.close();
         fs.rmSync(profile, {recursive: true, force: true});

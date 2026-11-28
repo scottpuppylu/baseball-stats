@@ -1,4 +1,4 @@
-// 新舊一致測試（WO-05 B1 起，B2 擴充）：同一串操作分別在舊版場記與新版（旗標 rebas_ui_v2）下做，產出的比賽 JSON
+// 新舊一致測試（WO-05 B1 起，B2 擴充）：同一串操作分別用舊版場記的寫入函式（基準）與新版場記的按鈕做，產出的比賽 JSON
 // （排除時間戳與 id）和統計結果要完全相同。只在隔離預覽跑，不寫 data/*.json，也不連 GitHub。
 //
 // 用法：node tests/ui-v2-parity.cjs                 （自己起隔離預覽，port 54503）
@@ -7,7 +7,8 @@
 //
 // 框架：
 // - 情境（SCENARIOS）是一串抽象操作，例如 {op: 'startGame'}、{op: 'result', code: 'GO', at: [x, y]}。
-// - 每種 UI 有一個 driver：legacy 走舊版場記的現有函式；v2 點新版場記自己的按鈕（V2_OPS），
+// - 每種 UI 有一個 driver：legacy 不經任何畫面、直接呼叫舊版場記保留下來的寫入函式（B8-3 起舊版畫面已刪，這是基準）；
+//   v2 點新版場記自己的按鈕（V2_OPS），
 //   還沒做的操作退回舊版函式，結果裡標成 fallback（B4 起開賽也走新版開賽設定，目前沒有 fallback）。
 // - 比對：normalize() 去掉時間戳與 id 後的 activeGame、allGames、待上傳佇列，加上統計（打者彙總、投手彙總、球隊紀錄）。
 //
@@ -119,28 +120,64 @@ const resolveWho = (who) => {
   const {teamNames} = getAllAvailablePlayerNames();
   return teamNames.filter(n => n && !g.lineup.includes(n) && n !== g.pitcherName)[Number(k)];
 };
+// B8-3：舊版 detectPositionFromCoords（index.html，隨舊實況畫面刪除）原樣凍結在這裡，當落點守位的基準（取自 e00b8cb~4:index.html）。
+const OLD_DETECT_POSITION = `function detectPositionFromCoords(normX, normY) {
+  const x = normX * 400;
+  const y = normY * 400;
+  if (y > 340) return 'C';
+  if (y > 230 && y <= 340 && x >= 160 && x <= 240) return 'P';
+  if (y > 230 && y <= 340 && x > 240) return '1B';
+  if (y > 230 && y <= 340 && x < 160) return '3B';
+  if (y >= 180 && y <= 230 && x >= 200) return '2B';
+  if (y >= 180 && y <= 230 && x < 200) return 'SS';
+  if (y < 180) {
+    if (x < 120) return 'LF';
+    if (x >= 120 && x < 200) return 'SF';
+    if (x >= 200 && x < 280) return 'RC';
+    return 'RF';
+  }
+  return 'SS';
+}`;
+const oldDetect = (page, x, y) => page.evaluate(({src, x, y}) => new Function('return ' + src)()(x, y), {src: OLD_DETECT_POSITION, x, y});
 const DEF = {K: ['K', 0], GO: ['GO', 0], FO: ['FO', 0], DP: ['DP', 0], '界外K': ['界外K', 0], RO: ['RUNNER_OUT', 0], BB: ['BB', 0], HIT: ['HIT', 0], R1: ['RUN', 1], R2: ['RUN', 2]};
 
 // ---------- driver ----------
-// 舊版：現有的全域函式（和 ui-data-safety.cjs 用的一樣）。點球場＝handleFieldClick 的存法。
+// 舊版：現有的全域函式（和 ui-data-safety.cjs 用的一樣）。點球場＝handleFieldClick 的存法（守位用上面凍結的舊 detectPositionFromCoords）。
+// B8-3：舊版畫面已刪，這一側不點任何畫面，直接呼叫保留下來的寫入函式。
 const LEGACY_OPS = {
-  startGame: (page, {opponent, date}) => page.evaluate(({opponent, date}) => {
-    document.getElementById('setup_game_date').value = date;
-    document.getElementById('setup_game_opponent').value = opponent;
-    switchMainTab('tabScorebook'); switchScorebookSubTab('live'); startNewGameFromSetup();
-  }, {opponent, date}),
-  result: (page, {code, at, tapped, traj, runs}) => page.evaluate(({code, at, traj, runs}) => {
+  async startGame(page, {opponent, date}) {
+    await page.evaluate(() => switchMainTab('tabScorebook'));
+    await page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
+    await page.evaluate(({opponent, date}) => {
+      // B8-3：舊開賽表單（renderSetupLineupGrid）已刪；照舊版進場記頁的做法（initNewGameSetup → 自訂打線 → 補滿名單與守位）準備，當這支測試的前置資料。
+      { const {teamNames, guestNames} = getAllAvailablePlayerNames(); const all = [...teamNames, ...guestNames]; const n = isDhEnabled ? 11 : 10;
+        if (setupLineupList.length !== n) loadLineupIntoGameSetup('custom'); // 舊版進場記頁時 initNewGameSetup 做的事
+        while (setupLineupList.length < n) setupLineupList.push(all.find(x => !setupLineupList.includes(x)) || all[0] || '選手');
+        if (setupLineupList.length > n) setupLineupList = setupLineupList.slice(0, n);
+        if (setupLineupPositions.length !== n) {
+          if (!setupLineupPositions.length) suggestSetupPositions();
+          setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled);
+          const missing = POSITIONS.map(p => p.key).concat(isDhEnabled ? ['DH'] : []).filter(p => !setupLineupPositions.includes(p));
+          setupLineupPositions = setupLineupPositions.map(p => p || missing.shift() || '');
+        }
+        setupLineupPositions = normalizeLineupPositions(setupLineupList, setupLineupPositions, isDhEnabled); }
+      document.getElementById('setup_game_date').value = date;
+      document.getElementById('setup_game_opponent').value = opponent;
+      switchScorebookSubTab('live'); startNewGameFromSetup();
+    }, {opponent, date});
+  },
+  result: (page, {code, at, tapped, traj, runs}) => page.evaluate(({code, at, traj, runs, detect}) => {
     const input = window.currentPlayInput;
     if (at) {
       input.x = parseFloat(at[0].toFixed(3));
       input.y = parseFloat(at[1].toFixed(3));
-      input.location = detectPositionFromCoords(at[0], at[1]);
+      input.location = new Function('return ' + detect)()(at[0], at[1]);
     }
     selectOutcome(code);
     if (traj) selectTrajectory(traj);
     if (runs) selectRunsScored(runs);
     submitBattedBallPlay();
-  }, {code, at: tapped || (at && [at[0] / 400, at[1] / 400]), traj, runs}),
+  }, {code, at: tapped || (at && [at[0] / 400, at[1] / 400]), traj, runs, detect: OLD_DETECT_POSITION}),
   strikeout: (page, {kind}) => page.evaluate(kind => recordQuickStrikeout(kind), kind),
   walk: page => page.evaluate(() => recordQuickWalk()),
   runnerOut: page => page.evaluate(() => recordRunnerOut()),
@@ -202,7 +239,7 @@ const V2_OPS = {
       // 等於「兩邊點在同一個螢幕點」。
       const got = await tapField(page, at);
       assert.ok(Math.abs(got.x * 400 - at[0]) < 2 && Math.abs(got.y * 400 - at[1]) < 2, `v2 field tap lands where tapped (${JSON.stringify(got)} vs ${at})`);
-      assert.equal(got.pos, await page.evaluate(([x, y]) => detectPositionFromCoords(x, y), [got.x, got.y]), 'v2 field position matches the old detectPositionFromCoords');
+      assert.equal(got.pos, await oldDetect(page, got.x, got.y), 'v2 field position matches the old detectPositionFromCoords');
       step.tapped = [got.x, got.y];
     }
     if (traj) await tap(page, `.v2l-sheet [data-act="traj"][data-traj="${traj}"]`);
@@ -277,7 +314,7 @@ const V2_OPS = {
 
 // 新版先跑（記下實際點到的座標），舊版後跑。
 const drivers = {
-  v2: {query: '?ui=v2', run: async (page, step) => {
+  v2: {query: '', run: async (page, step) => {
     if (!V2_OPS[step.op]) {
       await LEGACY_OPS[step.op](page, step);
       if (step.op === 'startGame') await page.waitForFunction(() => document.body.classList.contains('v2-live-on'));
@@ -286,7 +323,7 @@ const drivers = {
     await V2_OPS[step.op](page, step);
     return 'v2';
   }},
-  legacy: {query: '?ui=v1', run: (page, step) => LEGACY_OPS[step.op](page, step).then(() => 'legacy')}
+  legacy: {query: '', run: (page, step) => LEGACY_OPS[step.op](page, step).then(() => 'legacy')}
 };
 
 // ---------- 比對 ----------
@@ -355,54 +392,56 @@ const VIBRATE_MOCK = () => {
     const page = await context.newPage();
     // 舊版的確認框（換投、DH）一律按「確定」，和使用者在新版按「確定換投」「改用 DH」一樣。
     page.on('dialog', dialog => dialog.accept());
-    page.on('pageerror', error => errors.push(`${query || 'legacy'}: ${error.message}`));
+    page.on('pageerror', error => errors.push(`${query || '/'}: ${error.message}`));
     await page.goto(url + '/' + query);
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
     return {context, page};
   };
   const startV2 = async (options = {}) => {
-    const run = await open('?ui=v2', options.width || 390, options);
+    const run = await open('', options.width || 390, options);
     await run.page.waitForFunction(() => window.uiV2 && window.uiV2.live);
     await LEGACY_OPS.startGame(run.page, {opponent: 'AC QA', date: '2026-11-18'});
     await run.page.waitForFunction(() => document.body.classList.contains('v2-live-on'));
     return run;
   };
   try {
-    // 0. 旗標本身：B8-2 起預設開；?ui=v1 或設定頁關掉（localStorage '0'）時關；外殼沒有「實況／覆盤」切換，從既有的比賽群組分頁進出；新版檔案不寫比賽資料、不連網、不用 :has()。
+    // 0. B8-3（PO-51，§8）：新版是唯一的 UI；沒有旗標、?ui=v1 沒有作用、沒有切回舊版的切換鍵。外殼沒有「實況／覆盤」切換，從既有的比賽群組分頁進出；新版檔案不寫比賽資料、不連網、不用 :has()。
     {
-      const flagState = page => page.evaluate(() => ({flag: window.uiV2Flag && window.uiV2Flag.on, v2: !!window.uiV2, css: !!document.querySelector('link[href*="ui-v2.css"]'),
-        toggle: document.getElementById('uiV2Toggle')?.getAttribute('aria-checked'), bodyClass: document.body.classList.contains('ui-v2')}));
-      const OFF = {flag: false, v2: false, css: false, toggle: 'false', bodyClass: false};
-      const off = await open('?ui=v1');
-      assert.deepEqual(await flagState(off.page), OFF, 'flag off (?ui=v1): no v2 code or style on the page');
-      await off.context.close();
-      // AC-7：不帶參數＝預設開；設定頁（工具與篩選）的開關按 1 下切回舊版、重整後維持，再按 1 下回新版。
+      const uiState = page => page.evaluate(() => ({flag: typeof window.uiV2Flag, v2: !!window.uiV2, css: !!document.querySelector('link[href*="ui-v2.css"]'),
+        toggle: !!document.getElementById('uiV2Toggle'), bodyClass: document.body.classList.contains('ui-v2')}));
+      const ONLY_V2 = {flag: 'undefined', v2: true, css: true, toggle: false, bodyClass: true};
+      // 任何可以點的地方都沒有「舊版」（設定頁的切換鍵、改回舊版場記、回到舊版都已刪）。
+      const oldSwitches = page => page.evaluate(() => [...document.querySelectorAll('button, a, [role="switch"], [role="button"], [role="menuitem"], input, label, [onclick]')]
+        .filter(el => /舊版/.test(el.textContent + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || ''))).map(el => el.outerHTML.slice(0, 120)));
+      const v1 = await open('?ui=v1');
+      await v1.page.waitForFunction(() => window.uiV2);
+      assert.deepEqual(await uiState(v1.page), ONLY_V2, '?ui=v1 has no effect: the new UI code and style load, no flag, no toggle');
+      assert.deepEqual(await oldSwitches(v1.page), [], '?ui=v1: no control anywhere switches back to the old UI');
+      await v1.context.close();
+      // AC-7 改寫：不帶參數＝新版；設定頁（工具與篩選）沒有切換鍵；重整後還是新版。
       const dflt = await open('');
       await dflt.page.waitForFunction(() => window.uiV2);
-      assert.deepEqual(await flagState(dflt.page), {flag: true, v2: true, css: true, toggle: 'true', bodyClass: true}, 'B8-2: the flag is on by default');
-      await Promise.all([dflt.page.waitForNavigation(), dflt.page.evaluate(() => document.getElementById('uiV2Toggle').click())]);
-      await dflt.page.waitForFunction(() => window.teamRecords && window.uiV2Flag);
-      assert.deepEqual(await flagState(dflt.page), OFF, 'settings toggle: one tap switches back to the old UI');
+      assert.deepEqual(await uiState(dflt.page), ONLY_V2, 'default: the new UI is the only UI');
+      await dflt.page.evaluate(() => document.getElementById('flToolsButton').click());
+      await dflt.page.waitForFunction(() => document.getElementById('flTools')?.getClientRects().length);
+      assert.deepEqual(await oldSwitches(dflt.page), [], 'settings (工具與篩選 open): there is no switch back to the old UI');
       await dflt.page.reload();
-      await dflt.page.waitForFunction(() => window.teamRecords && window.uiV2Flag);
-      assert.deepEqual(await flagState(dflt.page), OFF, 'settings toggle: the old UI stays after a reload');
-      await Promise.all([dflt.page.waitForNavigation(), dflt.page.evaluate(() => document.getElementById('uiV2Toggle').click())]);
-      await dflt.page.waitForFunction(() => window.uiV2);
-      assert.equal(await dflt.page.evaluate(() => window.uiV2Flag.on && localStorage.getItem('rebas_ui_v2')), null, 'settings toggle: one more tap returns to the new UI (default, nothing stored)');
+      await dflt.page.waitForFunction(() => window.teamRecords && window.uiV2);
+      assert.deepEqual(await uiState(dflt.page), ONLY_V2, 'after a reload it is still the new UI');
       await dflt.context.close();
-      const on = await open('?ui=v2');
+      const on = await open('');
       await on.page.waitForFunction(() => window.uiV2);
       await on.page.evaluate(() => switchMainTab('tabScorebook'));
       await on.page.waitForFunction(() => document.body.dataset.page === 'Scorebook');
       await on.page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
-      // B4 起：旗標開、沒有比賽時，場記是新版開賽設定（B1 時這裡還是舊版開賽表單）。
+      // B4 起：沒有比賽時，場記是新版開賽設定（B1 時這裡還是舊版開賽表單）。
       const noGame = await on.page.evaluate(() => ({v2Setup: document.querySelector('.v2l-setup')?.getClientRects().length > 0, live: document.body.classList.contains('v2-live-on'),
         seg: document.querySelectorAll('.v2-seg, [data-v2-go]').length}));
-      assert.deepEqual(noGame, {v2Setup: true, live: false, seg: 0}, 'flag on, no game: 場記 shows the v2 setup (B4); no 實況／覆盤 switch');
+      assert.deepEqual(noGame, {v2Setup: true, live: false, seg: 0}, 'no game: 場記 shows the v2 setup (B4); no 實況／覆盤 switch');
       await on.page.evaluate(() => switchMainTab('tabGames'));
       await on.page.waitForFunction(() => document.querySelector('.v2-shell[data-v2-view="review"]')?.getClientRects().length);
-      assert.equal(await on.page.evaluate(() => document.getElementById('panelGames').getClientRects().length), 0, 'flag on: the old 覆盤 panel is hidden');
-      assert.equal(await on.page.evaluate(() => document.querySelectorAll('.v2-seg, [data-v2-go]').length), 0, 'flag on: the review shell has no 實況／覆盤 switch (REVISION 2 addition 3)');
+      assert.equal(await on.page.evaluate(() => document.getElementById('panelGames').getClientRects().length), 0, 'v2: the old 覆盤 panel is hidden');
+      assert.equal(await on.page.evaluate(() => document.querySelectorAll('.v2-seg, [data-v2-go]').length), 0, 'v2: the review shell has no 實況／覆盤 switch (REVISION 2 addition 3)');
       await on.context.close();
       for (const file of V2_FILES) {
         const text = fs.readFileSync(path.join(root, file), 'utf8');
@@ -417,13 +456,13 @@ const VIBRATE_MOCK = () => {
       assert.match(fs.readFileSync(path.join(root, 'scorebook-v2.js'), 'utf8'), /HC_KEY = 'rebas_ui_v2_contrast'/); // B8 工單指定的存檔鍵
       // B8-2（總監）：B8-2 以前只存在舊鍵 rebas_ui_v2_hc 的高對比，升級後要維持；值寫進新鍵，舊鍵不動。
       for (const old of ['1', '0']) {
-        const {context, page} = await open('?ui=v2', 390, {init: `localStorage.setItem('rebas_ui_v2_hc', '${old}')`});
+        const {context, page} = await open('', 390, {init: `localStorage.setItem('rebas_ui_v2_hc', '${old}')`});
         await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
         const st = await page.evaluate(() => ({hc: document.body.classList.contains('v2-hc') && document.querySelector('.v2-live').classList.contains('hc'), now: localStorage.getItem('rebas_ui_v2_contrast'), old: localStorage.getItem('rebas_ui_v2_hc')}));
         assert.deepEqual(st, {hc: old === '1', now: old, old}, `only the old key = '${old}': after the upgrade high contrast is ${old === '1' ? 'still on' : 'off'}, copied into rebas_ui_v2_contrast`);
         await context.close();
       }
-      results.push({id: 'P0', title: '旗標開關、外殼沒有實況／覆盤切換、新版檔案的安全檢查', status: 'PASS'});
+      results.push({id: 'P0', title: '新版是唯一 UI（?ui=v1 無作用、沒有切換鍵）、外殼沒有實況／覆盤切換、新版檔案的安全檢查', status: 'PASS'});
     }
     // 1. 情境：同一串操作，舊版和新版各做一次，比對資料與統計。
     const want = process.env.UI_PARITY_CASES ? process.env.UI_PARITY_CASES.split(',') : null;
@@ -432,7 +471,7 @@ const VIBRATE_MOCK = () => {
       const runs = {};
       for (const [name, driver] of Object.entries(drivers)) {
         const {context, page} = await open(driver.query);
-        if (name === 'v2') assert.ok(await page.evaluate(() => !!window.uiV2Flag.on), 'v2 run has the flag on');
+        if (name === 'v2') assert.ok(await page.evaluate(() => !!(window.uiV2 && window.uiV2.live) && window.uiV2Flag === undefined), 'v2 run: the new scorebook is the only UI (no flag)');
         const via = [];
         for (const step of scenario.ops) {
           try { via.push(await driver.run(page, step)); } catch (error) { throw new Error(`${scenario.id} ${name} step ${via.length + 1} ${JSON.stringify(step)}: ${error.message}`); }
@@ -469,7 +508,7 @@ const VIBRATE_MOCK = () => {
       assert.equal(centres.length, 10, '10 fielder positions on the field');
       for (const [label, x, y] of centres) {
         const got = await tapField(page, [x, y]);
-        const legacy = await page.evaluate(([x, y]) => detectPositionFromCoords(x / 400, y / 400), [x, y]);
+        const legacy = await oldDetect(page, x / 400, y / 400);
         assert.equal(got.pos, label, `tap on the ${label} label centre picks ${label}`);
         assert.equal(legacy, label, `the old detectPositionFromCoords also gives ${label}`);
       }
@@ -507,8 +546,9 @@ const VIBRATE_MOCK = () => {
 
     // 3. AC-5：PO-37 換局／換投 6 秒復原、確認條件、PO-38 出局 ± 只改 currentOuts、復原鈕 6 秒後消失。
     {
-      const legacyLines = fs.readFileSync(path.join(root, 'index.html'), 'utf8').split('\n').slice(9073, 9076).join('\n');
-      assert.match(legacyLines, /activeGame\.pitcherName && newPitcherName !== activeGame\.pitcherName && \(currentHalf\?\.defensiveEvents \|\| \[\]\)\.length/, 'index.html:9074-9076 still holds the confirm condition the v2 pitcherNeedsConfirm copies');
+      // B8-3（§8）：刪碼後行號會移動，改用 regex 搜整個 index.html（條件本身照舊）。
+      const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+      assert.match(indexHtml, /activeGame\.pitcherName && newPitcherName !== activeGame\.pitcherName && \(currentHalf\?\.defensiveEvents \|\| \[\]\)\.length/, 'index.html (changeDefensePitcher) still holds the confirm condition the v2 pitcherNeedsConfirm copies');
       assert.match(fs.readFileSync(path.join(root, 'scorebook-v2.js'), 'utf8'), /g\.pitcherName && name !== g\.pitcherName && \(inn\?\.defensiveEvents \|\| \[\]\)\.length/, 'v2 pitcherNeedsConfirm uses the same condition');
       const {context, page} = await startV2();
       for (let i = 0; i < 3; i++) await V2_OPS.strikeout(page, {kind: 'K'});
@@ -529,7 +569,7 @@ const VIBRATE_MOCK = () => {
       assert.equal(await page.evaluate(() => window.activeGame.pitcherName), p1, 'pitcher changed directly');
       await tap(page, '[data-act="snack-undo"]');
       assert.equal(await gameJson(page), beforeP1, 'undo within 6 s after a pitcher change restores the pitcher and adds no defense event');
-      // 有守備紀錄後換投：要再確認一次（舊版 9074-9076 同一條件）。
+      // 有守備紀錄後換投：要再確認一次（舊版 changeDefensePitcher 同一條件）。
       await V2_OPS.def(page, {code: 'K'});
       const p2 = await page.evaluate(`(${resolveWho.toString()})('lineup:1')`);
       const beforeP2 = await gameJson(page);
@@ -555,19 +595,9 @@ const VIBRATE_MOCK = () => {
       assert.equal(await has(page, '[data-act="snack-undo"]'), true, 'undo button shows after a record');
       await page.waitForTimeout(6200);
       assert.equal(await has(page, '[data-act="snack-undo"]'), false, 'undo button is gone after 6 s');
-      // AC-FB-5 的效能做法：新版蓋著時舊版隱藏面板延後重畫。換回舊函式要完整，新版收起時舊版畫面要跟資料一致。
-      assert.deepEqual(await page.evaluate(() => ['renderLiveScorer', 'updateBasesAndOutsDisplay', 'updateLiveBatterCard', 'renderLiveLineupCard'].map(n => window[n].name)),
-        ['renderLiveScorer', 'updateBasesAndOutsDisplay', 'updateLiveBatterCard', 'renderLiveLineupCard'], 'legacy painters are the real functions again after each record');
-      await page.evaluate(() => switchMainTab('tabGames'));
-      const legacy = await page.evaluate(() => {
-        const g = window.activeGame;
-        const lit = [1, 2, 3].map(i => document.getElementById('outLamp' + i).className.includes('bg-rose-500'));
-        return {outs: g.currentOuts, lit, meta: document.getElementById('liveGameMetaSubtitle').textContent};
-      });
-      assert.deepEqual(legacy.lit, [1, 2, 3].map(i => legacy.outs >= i), 'legacy out lamps match the game once the v2 overlay is hidden');
-      assert.ok(legacy.meta.includes('我方守備投球中'), 'legacy header is repainted for the current half');
+      // B8-3（§8）：舊實況畫面（painters、出局燈、頁首）已刪，「新版收起後舊版畫面補畫一致」的三個斷言隨舊碼刪除。
       await context.close();
-      results.push({id: 'AC-5', title: 'PO-37 確認條件＝index.html:9074-9076、換局／換投 6 秒復原完全還原、復原鈕 6 秒消失、PO-38 出局 ± 只改 currentOuts、新版收起後舊版畫面補畫一致（復原打者／跑者出局見 P2、P4、P5）', status: 'PASS'});
+      results.push({id: 'AC-5', title: 'PO-37 確認條件＝index.html changeDefensePitcher、換局／換投 6 秒復原完全還原、復原鈕 6 秒消失、PO-38 出局 ± 只改 currentOuts（復原打者／跑者出局見 P2、P4、P5）', status: 'PASS'});
     }
 
     // 4. AC-6：AC-FB-1（六種回饋的震動與畫面）、FB-6（減少動態）、FB-7（觸覺開關）、FB-8（動畫白名單）。

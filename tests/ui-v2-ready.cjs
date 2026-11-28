@@ -43,15 +43,16 @@ const GUEST = '週六客串甲';
   const browser = await chromium.launch({headless: true, channel: 'chrome'});
   const errors = [];
   let externalGitHub = 0;
-  const open = async (query) => {
+  // B8-3（PO-51）：只剩新版，網址不再帶 ui 參數；mode 只當錯誤標籤，以及決定要不要等新版載好（舊版基準不經 UI，直接呼叫寫入函式）。
+  const open = async (mode) => {
     const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
     page.on('dialog', dialog => dialog.accept());
-    page.on('pageerror', error => errors.push(`${query || 'legacy'}: ${error.message}`));
-    await page.goto(url + '/' + query);
+    page.on('pageerror', error => errors.push(`${mode}: ${error.message}`));
+    await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
-    if (query) await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
+    if (mode !== 'legacy') await page.waitForFunction(() => window.uiV2 && window.uiV2.live);
     return {context, page};
   };
   const fillGuest = async page => {
@@ -65,7 +66,7 @@ const GUEST = '週六客串甲';
   try {
     // ---------- 舊版 ----------
     {
-      const {context, page} = await open('');
+      const {context, page} = await open('legacy');
       await page.evaluate(() => {
         document.getElementById('setup_game_opponent').value = '就緒測試';
         // B8-3：舊開賽表單（renderSetupLineupGrid）已刪；照舊版進場記頁的做法（initNewGameSetup → 自訂打線 → 補滿名單與守位）準備，當這支測試的前置資料。
@@ -95,7 +96,7 @@ const GUEST = '週六客串甲';
     }
     // ---------- 新版 ----------
     {
-      const {context, page} = await open('?ui=v2');
+      const {context, page} = await open('v2');
       await page.evaluate(() => switchMainTab('tabScorebook'));
       await page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
       await page.evaluate(() => {

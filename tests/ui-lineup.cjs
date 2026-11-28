@@ -12,7 +12,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
   const report={};
   try {
     for(const [width,height] of [[1440,900],[390,844]]) {
-      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768});await page.addInitScript(()=>localStorage.setItem('rebas_ui_v2','0')); // B8-2 過渡（總監核准 a）：本測試仍測舊版畫面，B8-3 改測 v2 或刪除，發版前移除
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width<768});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       page.on('dialog',d=>d.accept());
@@ -37,7 +37,14 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.equal(kept,false);
       // With more players present than slots, the player fielding P must come from the pitcher ranking.
       // WO-05B8 (option B): the model loads the first time 打線 opens; open it and wait before asking for the recommendation.
+      // B8-3：打線頁只有新版；模型不在開頁時載入，改走「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），之後的斷言照舊。
       await page.evaluate(()=>switchMainTab('tabLineup'));
+      await page.waitForFunction(()=>!document.getElementById('panelLineup').classList.contains('hidden')&&document.querySelector('.v2lu-more'));
+      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+        await page.locator(sel).first().click({timeout:5000});
+        await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
+      }
+      await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer'),null,{timeout:20000});
       await page.waitForFunction(()=>typeof window.analyzeLineupOrder==='function'&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
       const pitching=await page.evaluate(()=>{
         const r=calculateRecommendedLineup(getFullAgg().players);
