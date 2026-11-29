@@ -2149,8 +2149,19 @@ html.ui-flight #flPressLens {
 }
 html.ui-flight #flPressLens.is-on { opacity: 1; transition: none; }
 html.ui-flight #flPressLens.fl-on-tab { box-shadow: none; } /* 下方導覽列：膠囊就是玻璃邊，不再疊一圈亮邊（鬼影） */
+/* WO-05B9（PO-64 缺口 3）：WebKit 底下是會捲動的內容時沒有預先算好的場景可彎，原本只剩霧面。參考 Apple「Meet Liquid Glass」
+   （WWDC25）的三層：霧面之外加頂部鏡面光澤、左右光譜邊（藍／暖）、底部微弱反光，看起來仍是一塊有厚度的玻璃。
+   用背景漸層畫，不用陰影，所以導覽列上也不會多出一圈鬼影框。 */
+html.fl-fake-refract #flPressLens.fl-frost {
+  background:
+    radial-gradient(120% 75% at 50% -20%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 60%),
+    radial-gradient(90% 50% at 50% 118%, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(90deg, rgba(120, 175, 255, .30), rgba(120, 175, 255, 0) 5px, rgba(255, 180, 130, 0) calc(100% - 5px), rgba(255, 180, 130, .26)),
+    linear-gradient(rgba(255, 255, 255, .10), rgba(255, 255, 255, .10)); /* 第 3 輪：按下的鍵不能比旁邊暗 */
+}
 html.fl-fake-refract .fl-slice-on { position: relative; isolation: isolate; }
-html.fl-fake-refract .fl-slice-on::after {
+/* :not(#fl-x)：頂列鍵的 #appHeader button::after { content: none !important } 帶 id，原本把切片整個蓋掉（WebKit 平板／桌機看不到彎曲的真正原因）。 */
+html.fl-fake-refract .fl-slice-on:not(#fl-x)::after {
   content: '' !important; position: absolute !important; inset: 0 !important; z-index: -1 !important; border-radius: inherit; pointer-events: none; opacity: 1 !important;
   background: radial-gradient(120% 70% at 50% -18%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 62%), var(--fl-slice) center / 100% 100% no-repeat !important;
 }

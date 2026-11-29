@@ -474,19 +474,25 @@
     const out = document.createElement('canvas'); out.width = cw; out.height = ch;
     const ox2 = out.getContext('2d'), image = ox2.createImageData(cw, ch), px = image.data;
     // The same bend as the SVG lens (feDisplacementMap moves a sample by scale × (map − ½)), each colour a little further.
-    const scale = pressBend(w, h), d = [0, 0];
+    // WO-05B9（PO-64 缺口 2）：平板／桌機的鍵比較寬，同樣的彎曲在柔和的場景上幾乎看不出來。參考 kube.io「Liquid Glass in
+    // the browser」與 liquid-glass-js（MIT）的做法：彎曲集中在邊框、邊框分色（光譜邊）、朝光的一側畫鏡面高光。切片畫在
+    // 字的下面（::after z-index −1），分色不會撕裂文字，所以邊框可以比 Chromium 的 SVG 透鏡分得開一點。
+    const scale = pressBend(w, h) * 1.5, RIM_SPLIT = 3, d = [0, 0];
     for (let y = 0; y < ch; y++) {
       for (let x = 0; x < cw; x++) {
         lensVec(x / k - w / 2, y / k - h / 2, w / 2, h / 2, g.r, g.bezel, d);
-        const o = (y * cw + x) * 4;
+        const o = (y * cw + x) * 4, e = Math.min(1, Math.hypot(d[0], d[1]));
         for (let c = 0; c < 3; c++) {
-          const amt = (scale + c * PRESS_SPLIT) / 2;
+          const amt = (scale + c * PRESS_SPLIT + (c - 1) * RIM_SPLIT * e * e) / 2;
           const qx = Math.max(0, Math.min(sw - 1, Math.round((x / k + M - d[0] * amt) * k))), qy = Math.max(0, Math.min(sh - 1, Math.round((y / k + M - d[1] * amt) * k)));
           px[o + c] = from[(qy * sw + qx) * 4 + c];
         }
         // the scene layer's dimming and the lens tone (saturate 1.6, brightness .86)
         const l = .2126 * px[o] + .7152 * px[o + 1] + .0722 * px[o + 2];
-        for (let c = 0; c < 3; c++) px[o + c] = Math.max(0, Math.min(255, (l + (px[o + c] - l) * 1.6) * .86));
+        // specular: the rim facing the light (top-left) catches a highlight, the opposite rim a faint bounce.
+        // 第 3 輪：原本 ×.86 讓鍵比旁邊的鍵暗、像黑色玻璃珠；改成提亮的玻璃（×1.25＋一層白），場景透得出來，高光放輕。
+        const facing = -d[0] * .45 - d[1] * .9, spec = e * e * e * (facing > 0 ? .38 * facing : .14 * -facing) * 255;
+        for (let c = 0; c < 3; c++) px[o + c] = Math.max(0, Math.min(255, (l + (px[o + c] - l) * 1.6) * 1.25 + 34 + spec));
         px[o + 3] = 255;
       }
     }
@@ -541,6 +547,7 @@
       const scene = sceneUnder(el, rect), key = scene && sliceKey(scene, rect), url = key && slices.get(key);
       if (scene && url === undefined) buildSlice(key, scene, rect, radius);
       st.backdropFilter = url ? 'none' : PRESS_FROST; st.webkitBackdropFilter = st.backdropFilter;
+      lensOverlay.classList.toggle('fl-frost', !url); // 底下是會捲動的內容：霧面之外再加鏡面光澤與光譜邊（ui-theme.css），不只是霧面
       if (url) { el.style.setProperty('--fl-slice', `url("${url}")`); el.classList.add('fl-slice-on'); lensOwner = el; }
     }
     lensOverlay.classList.add('is-on');

@@ -662,8 +662,9 @@
       const r = tabBar.getBoundingClientRect();
       const t = thumb();
       track = {id: event.pointerId, left: r.left, x0: event.clientX, start: buttonAt(event.clientX), over: null, scrub: false, saved: t ? [t.style.transform, t.style.width, t.style.height, t.style.opacity] : null};
-      light(event.clientX);
-      glow.classList.add('is-on');
+      // WO-05B9（PO-64 第 3 輪）：寫入延到這一格的 rAF（仍在畫之前），後面 ui-theme.js 的按下處理讀版面時就不會被迫重算樣式。
+      const x = event.clientX, mine = track;
+      requestAnimationFrame(() => { if (track === mine) { light(x); glow.classList.add('is-on'); } });
     }, {passive: true});
     tabBar.addEventListener('pointermove', event => {
       if (!track || event.pointerId !== track.id) return;
