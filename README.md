@@ -4,7 +4,7 @@
 
 同一套 HTML/CSS/JavaScript 支援 Windows 瀏覽器、Android PWA 與 iPhone PWA。免登入、免註冊、免輸入 Token，直接操作原有十頁、場記、打線與資料同步；使用者電腦不需常開。網站由 GitHub Pages 託管，資料仍存在 GitHub `data` 分支，沒有額外後端、OAuth 或帳號名單。
 
-[PWA 安裝與使用](docs/PWA_GUIDE.md) · [發布驗收](docs/PWA_RELEASE_REPORT.md) · [部署與回滾](docs/PWA_ROLLBACK.md)
+[PWA 安裝與使用](docs/PWA_GUIDE.md) · [發布驗收](docs/PWA_RELEASE_REPORT.md) · [部署與回滾](docs/PWA_ROLLBACK.md) · [玻璃與按下回饋維護說明](docs/UI_GLASS.md)
 
 ## 功能與資料
 
