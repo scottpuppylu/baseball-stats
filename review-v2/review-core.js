@@ -410,6 +410,8 @@
   function choose(id) {
     if (!id || String(id) === String(ui.id)) { closeSheet(); return; }
     ui.id = id;
+    // 全站的「目前覆盤這場」也跟著換（賽事分析等跟著它走），之後從首頁或記分簿再開別場才分得出是換場。
+    if (typeof renderSelectedGameReview === 'function') renderSelectedGameReview(id);
     closeSheet();
     redraw();
     ui.root?.querySelector('.v2r-pick')?.scrollIntoView?.({block: 'nearest'});
@@ -502,6 +504,17 @@
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && ui.layer && !ui.layer.hidden) { event.preventDefault(); closeSheet(); } });
   // 離開覆盤頁就收起 sheet 與提示。
   new MutationObserver(() => { if (document.body.dataset.page !== 'Games') { closeSheet(); ui.page = false; } }).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
+
+  // 從記分簿覆盤、首頁近期比賽卡片等處打開某一場（renderSelectedGameReview 換了一場）時，新覆盤也換到那場（WO-05B8 CI）。
+  // 同一場重畫（存檔、重算、renderAll）不換，免得蓋掉使用者在新覆盤自己選的比賽；還沒選過時照原本的預設。
+  let siteReviewId = null;
+  if (window.siteHooks) window.siteHooks.after('renderSelectedGameReview', 'review-v2', gameId => {
+    const prev = siteReviewId;
+    siteReviewId = gameId ? String(gameId) : null;
+    if (!siteReviewId || siteReviewId === prev || !ui.id || siteReviewId === String(ui.id) || !findGame(gameId)) return;
+    ui.id = gameId;
+    if (ui.body) redraw();
+  });
 
   window.reviewV2 = {
     ui, esc, TONE, RESULT_NAME, DEF_NAME, TRAJ, PLACE, HITS, US,

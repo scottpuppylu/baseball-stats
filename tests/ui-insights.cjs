@@ -377,8 +377,13 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         return {pa:rows.reduce((a,tr)=>a+Number(tr.querySelectorAll('td')[0].textContent),0),h:rows.reduce((a,tr)=>a+Number(tr.querySelectorAll('td')[2].textContent),0)};
       });
       assert.deepEqual(summary,review,'image totals match the review box score');
-      const [download]=await Promise.all([page.waitForEvent('download'),page.click('[data-insight="download"]')]);
+      // 「下載圖片＋影片」：圖片先下載，接著在這台裝置上製作賽後影片，製作中的進度框（z-90）蓋住整頁。
+      // WO-05B8 CI：慢的機器上影片做得比較久，要等影片也下載、進度框收起，才去點下面的頁面。
+      const videoDownload=page.waitForEvent('download',{predicate:d=>/_賽後影片\.(mp4|webm)$/.test(d.suggestedFilename()),timeout:240000});
+      const [download]=await Promise.all([page.waitForEvent('download',{predicate:d=>/\.png$/.test(d.suggestedFilename())}),page.click('[data-insight="download"]')]);
       assert.match(download.suggestedFilename(),/^淡江航太系壘_2026-09-20_vs_.+\.png$/);
+      assert.match((await videoDownload).suggestedFilename(),/^淡江航太系壘_2026-09-20_vs_.+_賽後影片\.(mp4|webm)$/,'the game video comes with the image');
+      await page.waitForFunction(()=>!document.querySelector('.gv-bar'),null,{timeout:30000});
       await page.screenshot({path:path.join(output,`${width}-PostGameImage.png`)});
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#insightImageModal').count(),0);

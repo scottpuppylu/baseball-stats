@@ -138,6 +138,11 @@ async function save(p,bats) {
       // 統計照健康頁的打擊側：S 打者的這個打席有算進去（沒有因為沒選邊被丟掉）。
       assert.ok(await p.evaluate(n=>{const g=JSON.parse(JSON.stringify(activeGame));return buildGameLogs(g).some(l=>l.name===n&&l.pa>=1);},name),'S hitter PA counted from the health-page side');
       // Review: 舊編輯器可改 edit_play_side；新版覆盤沒有打擊側欄位，改一筆時保留既有紀錄的 battingSide（舊紀錄不動）。
+      // WO-05B8 CI: the copy must never reach the (preview) cloud. Every games upload sends allGames by reference and only
+      // serialises it after reading the cloud, so an upload already on its way when the copy is pushed would carry it; and
+      // each failed write stages it as a pending 'put'. So: no upload in flight, writes fail from push until clean-up.
+      await p.waitForFunction(()=>gamesWritesInFlight===0);
+      await p.evaluate(()=>window.__previewFailWrites=true);
       const reviewId=await p.evaluate(()=>{const g=JSON.parse(JSON.stringify(activeGame));g.id=g.id+'_review';g.status='finished';g.innings[0].plateAppearances[0].battingSide='R';allGames.push(g);switchMainTab('tabGames');return g.id;});
       await p.waitForFunction(()=>window.reviewV2&&document.querySelector('.v2r[data-v2r]'));
       await p.evaluate(()=>Promise.all([window.reviewV2.need('reviewV2Detail','review-v2/review-detail.js'),window.reviewV2.need('reviewV2Edit','review-v2/review-edit.js')]));
@@ -149,17 +154,20 @@ async function save(p,bats) {
       assert.equal(await p.locator('.v2r-sheet [data-f="battingSide"], .v2r-sheet [data-k="battingSide"]').count(),0,'v2 review has no batting-side field');
       await p.evaluate(()=>document.querySelector('.v2r-sheet [data-r="inc"][data-k="runsScored"][data-d="1"]').click());
       // 覆盤存檔會同步到（預覽的）雲端；這場是測試用的複本，讓寫入失敗、只留在本機，不影響下一個尺寸的統計（舊版這一步本來就不上傳）。
-      await p.evaluate(()=>window.__previewFailWrites=true);
       await p.evaluate(()=>document.querySelector('.v2r-sheet [data-r="save"]').click());
       await p.evaluate(()=>window.reviewV2Edit.idle());
-      await p.evaluate(()=>window.__previewFailWrites=false);
       const review=await p.evaluate(id=>{const g=allGames.find(x=>x.id===id);const pa=g.innings[0].plateAppearances[0];return {side:pa.battingSide,runs:pa.runsScored,second:'battingSide' in g.innings[0].plateAppearances[1],direction:buildGameLogs(g)[0]};},reviewId);
       assert.equal(review.runs,1,'review edit saved');
       assert.equal(review.side,'R','review edit keeps the existing battingSide');
       assert.equal(review.second,false,'review edit does not add a side to other plays');
       // WO-05B8 release: every games upload sends all of allGames, so the local-only copy (battingSide R) would ride along
       // with the next successful write and reach the preview cloud, changing the next size's pull/oppo counts. Drop it.
-      await p.evaluate(id=>{allGames=window.allGames=allGames.filter(g=>g.id!==id);localCache.set('rebas_all_games',JSON.stringify(allGames));syncAllGamesToTeamLogs();},reviewId);
+      await p.evaluate(id=>{allGames=window.allGames=allGames.filter(g=>g.id!==id);localCache.set('rebas_all_games',JSON.stringify(allGames));syncAllGamesToTeamLogs();
+        const ops=pendingStore()['data/games.json'];if(ops){delete ops[id];savePendingSync();}},reviewId);
+      await p.waitForFunction(()=>gamesWritesInFlight===0);
+      await p.evaluate(()=>window.__previewFailWrites=false);
+      const leaked=await p.evaluate(async id=>{const c=(await fetchGitHubContent('data/games.json')).content;return Array.isArray(c)&&c.some(g=>g&&g.id===id);},reviewId);
+      assert.equal(leaked,false,'the local-only review copy never reaches the cloud');
       if(engine==='chrome' && width===1440) {
         // An independent device loaded before A saves must preserve A's profile when saving another player.
         const other=await browser.newContext({viewport:{width:1440,height:900}});

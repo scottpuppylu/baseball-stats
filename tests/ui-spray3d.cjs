@@ -108,27 +108,39 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     const mound = await page.evaluate(() => { const c = document.querySelector('#profileSprayChartSvg circle'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; });
     assert.deepEqual(mound, [200, 287.5], 'mound halfway from home to second');
 
-    // 賽事分析: the third page of 比賽, reached from the game review, with every plate appearance in order.
+    // 賽事分析 → 新版覆盤（WO-05B8 CI）：B8-3（PO-51）起比賽頁只有新版覆盤，ui-v2.css 把舊的賽事分析頁（#panelGames）藏起來，
+    // 所以這段改測使用者看得到的新版覆盤；斷言的意思照舊：從場記的覆盤入口進來，打開比賽頁、選中這一場、每個半局與打席都在。
+    // 先在新版覆盤看另一場，確定「選中這一場」不是剛好本來就停在這一場。
+    const otherId = await page.evaluate(id => allGames.find(g => g.id !== id).id, gameId);
+    // 像首頁近期比賽卡片那樣打開另一場。
+    const before = await page.evaluate(id => { switchMainTab('tabGames'); renderSelectedGameReview(id); return window.reviewV2.ui.id; }, otherId);
+    assert.equal(before, otherId, 'opening a game from elsewhere switches the new review to it');
     await page.evaluate(id => { switchMainTab('tabScorebook'); switchScorebookSubTab('review'); renderSelectedGameReview(id); }, gameId);
-    // The old way into the review (場記 → 歷史賽事覆盤) opens this page with that game.
+    // The old way into the review (場記 → 歷史賽事覆盤) opens the 比賽 page with that game.
     await page.evaluate(() => switchScorebookSubTab('review'));
-    await page.waitForSelector('#panelGames .ga-hero');
+    await page.waitForSelector('.v2r[data-v2r] .v2r-hero');
+    await page.evaluate(() => document.querySelector('.v2r [data-r="tab"][data-tab="innings"]').click());
+    await page.waitForSelector('.v2r[data-tab="innings"] .v2r-half');
     const analysis = await page.evaluate(id => {
       const g = allGames.find(x => x.id === id);
       const pas = g.innings.flatMap(i => i.plateAppearances || []).length;
-      const halves = g.innings.length;
-      return {visible: !document.getElementById('panelGames').classList.contains('hidden'), sections: document.querySelectorAll('#panelGames > section').length,
-        rows: document.querySelectorAll('#panelGames .ga-pa').length, pas, halves: document.querySelectorAll('#panelGames .ga-half').length, expectedHalves: halves,
-        picked: gameAnalysis.current(), active: document.getElementById('btnTabGames').classList.contains('tab-active'),
-        review: !!document.querySelector('#panelGames #gaReviewSection #gameReviewDetailContainer') && document.getElementById('scoreSubPanelReview').offsetParent !== null,
+      const shell = document.querySelector('.v2r[data-v2r]');
+      return {visible: !!shell && shell.getBoundingClientRect().height > 0, oldHidden: getComputedStyle(document.getElementById('panelGames')).display === 'none',
+        tabs: [...shell.querySelectorAll('[data-r="tab"]')].map(b => b.dataset.tab), actions: [...shell.querySelectorAll('.v2r-act')].map(b => b.dataset.r),
+        rows: shell.querySelectorAll('[data-r="pa"]').length, pas, halves: shell.querySelectorAll('.v2r-half').length, expectedHalves: g.innings.length,
+        picked: window.reviewV2.ui.id, active: document.getElementById('btnTabGames').classList.contains('tab-active'), editable: shell.querySelectorAll('.v2r-add').length > 0,
         oldTab: getComputedStyle(document.getElementById('btnScoreSubReview')).display};
     }, gameId);
     assert.ok(analysis.visible && analysis.active, 'the page and its button are on');
-    assert.equal(analysis.sections, 7, '比賽總覽 (with key moments and the score), four analysis sections, 影片與分享 and the moved review; the picker heads the page');
-    assert.ok(analysis.review, 'the scorebook review (with its editor) is on this page');
+    assert.ok(analysis.oldHidden, 'only the new review is shown (PO-51)');
+    assert.deepEqual([analysis.tabs, analysis.actions], [['summary', 'innings', 'batters', 'pitching'], ['replay', 'image', 'video']], '比賽總覽 with four analysis tabs, 3D 重播、賽後圖、賽後影片');
+    assert.ok(analysis.editable, 'the scorebook review (with its editor) is on this page');
     assert.equal(analysis.oldTab, 'none', '場記 no longer shows its own review tab');
-    // The postgame card appears on the page.
-    await page.waitForSelector('#panelGames .ga-card-img[src]', {state: 'attached', timeout: 20000});
+    // The postgame card opens from the review.
+    await page.locator('.v2r [data-r="image"]').click();
+    await page.waitForSelector('#insightImageModal img[src^="data:image/png"]', {state: 'attached', timeout: 20000});
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#insightImageModal', {state: 'detached'});
 
     // Defense records only the pitcher. A mid-half-inning pitcher change asks first (on 10/31 the menu was switched to the
     // fielder for single outs), and the review editor offers to put a wrong one-off name back.
@@ -170,20 +182,24 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     assert.equal(analysis.rows, analysis.pas, 'every plate appearance in the play-by-play');
     assert.equal(analysis.halves, analysis.expectedHalves, 'every half-inning');
     assert.equal(analysis.picked, gameId, 'the game from the review is selected');
-    // Another game from the picker.
-    // Older game with the arrow; then the list, searched by date, picks a game and the review follows.
+    // Another game from the picker (新版覆盤：‹ › 換場、「選擇比賽」清單；新版清單列出全部比賽，沒有舊版的日期搜尋框).
+    // Older game with the arrow; then the list picks a game and the review follows.
     // Whichever arrow is enabled (the oldest game has no older one).
-    const step = await page.evaluate(() => document.querySelector('#panelGames [data-ga-step="1"]').disabled ? '-1' : '1');
-    await page.locator(`#panelGames [data-ga-step="${step}"]`).click();
-    const older = await page.evaluate(() => ({id: gameAnalysis.current(), review: selectedReviewGameId}));
-    assert.equal(older.review, older.id, 'the review follows the picker');
-    await page.locator('#panelGames [data-ga="browse"]').click();
-    const target = await page.evaluate(() => allGames.find(g => g.id !== gameAnalysis.current()));
-    await page.fill('#panelGames [data-ga-search]', target.date.slice(5).replace('-', '/'));
-    const listed = await page.evaluate(() => [...document.querySelectorAll('#panelGames .ga-browse-list [data-ga-game]')].map(b => b.dataset.gaGame));
-    assert.ok(listed.includes(target.id), 'search by date finds the game');
-    await page.locator(`#panelGames .ga-browse-list [data-ga-game="${target.id}"]`).click();
-    assert.deepEqual(await page.evaluate(() => [gameAnalysis.current(), selectedReviewGameId, !!document.querySelector('#panelGames .ga-browse')]), [target.id, target.id, false]);
+    const shownDate = () => page.evaluate(() => document.querySelector('.v2r .v2r-cur .v2r-gdate').textContent);
+    const mmdd = g => String(g.date).slice(5).replace('-', '/');
+    const step = await page.evaluate(() => document.querySelector('.v2r [data-r="step"][data-d="1"]').disabled ? '-1' : '1');
+    await page.locator(`.v2r [data-r="step"][data-d="${step}"]`).click();
+    const older = await page.evaluate(() => allGames.find(g => String(g.id) === String(window.reviewV2.ui.id)));
+    assert.notEqual(older.id, gameId, 'the arrow moves to another game');
+    assert.equal(await shownDate(), mmdd(older), 'the review follows the picker');
+    await page.locator('.v2r [data-r="picker"]').click();
+    await page.waitForSelector('.v2r-sheet .v2r-glist-sheet [data-r="game"]');
+    const target = await page.evaluate(() => allGames.find(g => String(g.id) !== String(window.reviewV2.ui.id)));
+    const listed = await page.evaluate(() => [...document.querySelectorAll('.v2r-sheet .v2r-glist-sheet [data-r="game"]')].map(b => b.dataset.id));
+    assert.ok(listed.includes(String(target.id)), 'the list finds the game');
+    await page.locator(`.v2r-sheet .v2r-glist-sheet [data-r="game"][data-id="${target.id}"]`).click();
+    await page.waitForFunction(() => !document.body.classList.contains('v2r-sheet-on'));
+    assert.deepEqual([await page.evaluate(() => String(window.reviewV2.ui.id)), await shownDate()], [String(target.id), mmdd(target)]);
 
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({passed: true, plays: replay.plays, clip: `${clip.w}x${clip.h} ${clip.ext}`, video: Math.round(length.full)}));
