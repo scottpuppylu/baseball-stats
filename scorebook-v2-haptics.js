@@ -59,23 +59,43 @@
   // iPhone 疊層：只在 ios-switch 模式加。overlay 是按鈕的兄弟元素（按鈕裡面不能放互動元素），
   // aria-hidden＋tabindex=-1，讓 VoiceOver 和鍵盤只看到真正的按鈕。停用的按鈕不加（避免「震了但沒記」）。
   // 疊層對齊按鈕：用 offset 座標（不看 transform），父元素若是 static 就設成 relative。
-  function place(label, button) {
-    const parent = button.offsetParent;
-    if (parent && parent !== label.offsetParent) return;
-    label.style.left = `${button.offsetLeft}px`;
-    label.style.top = `${button.offsetTop}px`;
-    label.style.width = `${button.offsetWidth}px`;
-    label.style.height = `${button.offsetHeight}px`;
+  // PO-57：先讀後寫。原本每顆鍵輪流「讀 getComputedStyle → 寫 style／插疊層」，每一顆都逼瀏覽器重算一次樣式（4× 下記一筆多 60～70 ms），
+  // 疊層位置也是每顆各自一個 rAF「讀 offset → 寫 style」來回。現在：一次讀完全部父層 → 一次寫完；位置在同一個 rAF 裡先讀全部 offset 再寫。
+  let toPlace = [];
+  function placeAll() {
+    const list = toPlace; toPlace = [];
+    const boxes = list.map(([label, button]) => {
+      if (!label.isConnected || !button.isConnected) return null;
+      const parent = button.offsetParent;
+      if (parent && parent !== label.offsetParent) return null;
+      return [button.offsetLeft, button.offsetTop, button.offsetWidth, button.offsetHeight];
+    });
+    list.forEach(([label], i) => {
+      const b = boxes[i]; if (!b) return;
+      const st = label.style;
+      st.left = `${b[0]}px`; st.top = `${b[1]}px`; st.width = `${b[2]}px`; st.height = `${b[3]}px`;
+    });
   }
   function attach(root) {
     if (mode !== 'ios-switch' || !root) return;
+    const todo = [];
     root.querySelectorAll('[data-v2-hap]').forEach(button => {
       const next = button.nextElementSibling;
       if (next && next.hasAttribute('data-v2-hap-overlay')) return;
       // 停用（disabled 或 aria-disabled）的按鈕不加：iPhone 會輕觸一下，但其實沒有記到。
       if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+      todo.push(button);
+    });
+    if (!todo.length) return;
+    // 讀：每個父層只看一次（同一排鍵共用一個父層）。
+    const holders = new Map();
+    for (const button of todo) {
       const holder = button.parentElement;
-      if (holder && getComputedStyle(holder).position === 'static') holder.style.position = 'relative';
+      if (holder && !holders.has(holder)) holders.set(holder, getComputedStyle(holder).position === 'static');
+    }
+    // 寫：父層設 relative、插疊層。
+    holders.forEach((isStatic, holder) => { if (isStatic) holder.style.position = 'relative'; });
+    for (const button of todo) {
       const label = document.createElement('label');
       label.setAttribute('data-v2-hap-overlay', '');
       label.setAttribute('aria-hidden', 'true');
@@ -96,8 +116,9 @@
         button.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true, button: event.button, pointerType: event.pointerType, clientX: event.clientX, clientY: event.clientY}));
       });
       button.after(label);
-      requestAnimationFrame(() => place(label, button));
-    });
+      if (!toPlace.length) requestAnimationFrame(placeAll);
+      toPlace.push([label, button]);
+    }
   }
 
   window.uiV2Haptics = {

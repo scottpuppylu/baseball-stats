@@ -653,7 +653,7 @@ const VIBRATE_MOCK = () => {
       assert.equal(await pas(), n, '⑥ nothing recorded');
       assert.deepEqual(await page.evaluate(() => ({err: !!document.querySelector('.v2-live .v2-err'), snack: document.querySelector('.v2-live .v2l-snack').className, outs: window.activeGame.currentOuts})), {err: true, snack: 'v2l-snack tone-error', outs: 3}, '⑥ the key shakes red and the snack shows the error');
       await tap(page, '.v2l-sheet [data-act="close"].v2s-x');
-      // 防連點：400 ms 內第二下不記、不震、不給回饋。
+      // 防連點：400 ms 內第二下不記、不震；PO-57 起按下回饋照給（防連點只擋寫入，不擋手指看得到的回饋）。
       await tap(page, '[data-act="undo-last"]');
       const debounce = await page.evaluate(() => {
         window.uiV2.live.state.busyUntil = 0;
@@ -666,7 +666,7 @@ const VIBRATE_MOCK = () => {
         k2.click();
         return {calls: window.__vib.length - before, down};
       });
-      assert.deepEqual(debounce, {calls: 1, down: false}, 'a debounced second tap gives no vibration and no press feedback');
+      assert.deepEqual(debounce, {calls: 1, down: true}, 'a debounced second tap gives no vibration but still shows press feedback (PO-57)');
       assert.equal(await pas(), n, 'debounced tap records nothing extra');
       // FB-7：觸覺開關在 ⋯ 選單、緊鄰戶外高對比；兩下切換；重新整理後還是關；關掉時不震但畫面回饋照常。
       await tap(page, '[data-act="menu"]');

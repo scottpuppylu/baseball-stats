@@ -410,9 +410,11 @@
       : `<li class="v2l-empty">${esc(halfLabel(g.currentInning, g.currentHalf))}還沒有紀錄</li>`;
     // 平板一次只看得到最新一筆：標籤寫出共幾筆，讓人知道往下還有（手機膠囊橫排看得到，不寫）。
     els.recent.dataset.n = shown.length > 1 ? ` · ${shown.length} 筆` : '';
-    els.recent.scrollLeft = 0;
-    els.recent.scrollTop = 0;
+    // PO-57：只有真的被捲走時才捲回。原本每次都寫 scrollLeft／scrollTop，會在重畫途中逼瀏覽器先排一次版（4× 下開賽多 60 ms）。
+    if (recentMoved) { recentMoved = false; els.recent.scrollLeft = 0; els.recent.scrollTop = 0; }
   }
+  let recentMoved = false;
+  els.recent.addEventListener('scroll', () => { if (els.recent.scrollLeft || els.recent.scrollTop) recentMoved = true; }, {passive: true});
   function renderField(g) {
     const inn = curHalf(g);
     const dots = weBat(g) && inn ? (inn.plateAppearances || []).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && p.trajectory !== 'none' && !isRunnerOutPlay(p))
@@ -500,7 +502,10 @@
     const pad = 12;
     return {left: r.left + pad, top: r.top + pad, right: Math.max(r.left + pad + 8, r.right - pad), bottom: Math.max(r.top + pad + 8, r.bottom - pad)};
   }
-  const insetOf = r => `inset(${Math.round(r.top)}px ${Math.round(window.innerWidth - r.right)}px ${Math.round(window.innerHeight - r.bottom)}px ${Math.round(r.left)}px round ${FX.radius}px)`;
+  // PO-57：視窗大小在 resize 時記下來。轉場起點在重畫之後才算，這時讀 innerWidth 會逼瀏覽器先排一次版（4× 下開賽多 60～70 ms）。
+  let viewW = window.innerWidth, viewH = window.innerHeight;
+  window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; }, {passive: true});
+  const insetOf = r => `inset(${Math.round(r.top)}px ${Math.round(viewW - r.right)}px ${Math.round(viewH - r.bottom)}px ${Math.round(r.left)}px round ${FX.radius}px)`;
   const FULL = 'inset(0px 0px 0px 0px round 0px)';
   function stopFx() {
     if (!fx) return;
@@ -630,6 +635,8 @@
     syncRoot();
   }
   function paint(g, want, wantSetup) {
+    // PO-57：捲動事件要到下一格才送，剛捲走就記一筆時旗標還沒立；在還沒寫任何東西之前讀一次（版面乾淨，讀起來不用重排）。
+    if (shown && !recentMoved && (els.recent.scrollLeft || els.recent.scrollTop)) recentMoved = true;
     document.body.classList.toggle('v2-live-on', want);
     document.body.classList.toggle('v2-setup-on', wantSetup);
     setupHost.hidden = !wantSetup;
@@ -679,10 +686,10 @@
       ui.flashTimer = setTimeout(() => { board.classList.remove('v2-fade'); delete board.dataset.flash; delete board.dataset.big; }, 120);
     }, 300);
   }
-  function setSnack(snack) {
+  function setSnack(snack, later) {
     clearTimeout(ui.snackTimer);
     ui.snack = snack;
-    renderSnack();
+    if (!later) renderSnack(); // later：呼叫端接著 render()，膠囊在那一次一起畫（PO-57：記一筆少畫一次）
     if (snack) ui.snackTimer = setTimeout(() => { ui.snack = null; renderSnack(); }, 6000);
   }
   function fail(reason, button) {
@@ -692,9 +699,9 @@
   }
   function done(kind, tone, text, undo, big) {
     haptics.fire(kind);
+    setSnack({text, tone, undo}, true);
     render();
     flash(tone, big);
-    setSnack({text, tone, undo});
   }
   const busy = () => performance.now() < ui.busyUntil;
   const hold = () => { ui.busyUntil = performance.now() + 400; };
@@ -1461,17 +1468,27 @@
   // 所以在根節點擋下（不改 ui-theme.js）。
   // WO-06：開賽設定搬到場記頁裡（setupHost），同一組事件也掛在它上面。
   const hosts = [root, setupHost];
+  // PO-57：每個可按的東西按下當下都有回饋（不只記分鍵）：記分鍵照 V1（.v2-down），選單、×、選人卡、開賽設定欄位鍵用輕量的 .v2-tap。
+  // 防連點只擋「寫入」（onClick 的 GUARDED），不擋回饋：手指按下去一定看得到。停用的鍵按了輕晃一下。
+  const PRESSABLE = '[data-v2-fb], button, [role="button"], [role="radio"], [role="switch"]';
+  function shake(el) {
+    if (typeof el.animate !== 'function') return;
+    // 時間照全站 1.75×（420 → 240 ms）；減少動態時改成淡一下。只動 transform／opacity。
+    const frames = reducedMotion.matches ? {opacity: [1, .55, 1]}
+      : {translate: ['0px 0px', '-5px 0px', '4px 0px', '-3px 0px', '2px 0px', '0px 0px']}; // 用 translate（不是 transform）：按鈕的 transform:none !important 會蓋過動畫
+    try { el.animate(frames, {duration: reducedMotion.matches ? 160 : 240, easing: 'ease-out', id: 'v2-shake'}); } catch (error) { /* 不支援就算了 */ }
+  }
   const onDown = event => {
     event.stopPropagation();
     if (event.button > 0) return;
-    const button = event.target.closest('[data-v2-fb]');
-    if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
-    if (busy()) return; // 防連點擋下的那一下不給任何回饋
+    const button = event.target.closest(PRESSABLE);
+    if (!button || !event.currentTarget.contains(button)) return;
+    if (button.disabled || button.getAttribute('aria-disabled') === 'true') { shake(button); return; }
     ui.downAt = event.timeStamp;
-    button.classList.add('v2-down');
+    button.classList.add(button.hasAttribute('data-v2-fb') ? 'v2-down' : 'v2-tap');
     if (probe) { const t0 = event.timeStamp; afterTwoFrames(() => probe.v1.push(performance.now() - t0)); }
   };
-  const release = () => hosts.forEach(host => host.querySelectorAll('.v2-down').forEach(el => el.classList.remove('v2-down')));
+  const release = () => hosts.forEach(host => host.querySelectorAll('.v2-down, .v2-tap').forEach(el => el.classList.remove('v2-down', 'v2-tap')));
   hosts.forEach(host => {
     host.addEventListener('pointerdown', onDown);
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => host.addEventListener(type, release));

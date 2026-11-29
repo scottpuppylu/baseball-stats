@@ -1153,3 +1153,16 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000 !important; 
 .v2-live:not(.hc) .v2l-rec { --fl-tint: var(--tone-rgb, 255, 255, 255); --v2-sh: var(--v2-cap-sh); position: relative; background: var(--v2-cap-face); border-color: transparent; box-shadow: var(--v2-sh); }
 .v2-live.hc .v2l-rec { border: 2px solid #fff; background: #000; }
 .v2-live.hc .v2l-recent::before { background: #000; color: #fff; }
+
+/* ===================== PO-57（WO-05B8）：按下回饋擴到所有可按的東西 ===================== */
+/* PO-57：按下回饋擴到每個可按的東西。
+   開賽設定的記分型按鍵（開始比賽）和比賽中一樣（變亮＋縮 .97）；其他按鈕（⋯、×、選單項、選人卡、名單列、守位、先後攻、DH、清空）
+   按下當下縮 .96、淡到 .8（.v2-tap，JS 加），只動 transform／opacity，不動框與內距（排版 0 變化）；放開 80 ms 回彈（同 R7）。
+   高對比：.v2-tap 用 3 px 內框（outline，不佔版面），實色不透明。 */
+.v2-setup-host:not(.hc) .v2-down:not(.v2-err) { filter: brightness(1.18) !important; transform: scale(.97) !important; transition: none !important; }
+:is(.v2-live, .v2-setup-host):not(.hc) .v2-tap { transform: scale(.96) !important; opacity: .8; transition: none !important; }
+:is(.v2-live, .v2-setup-host).hc .v2-tap { outline: 3px solid var(--v2-white) !important; outline-offset: -3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .v2-setup-host:not(.hc) [data-v2-fb]:not(.v2-down) { transition: transform 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)), filter 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)) !important; }
+  :is(.v2-live, .v2-setup-host):not(.hc) :is(button, [role="button"]):not([data-v2-fb]):not(.v2l-card):not(.v2-tap) { transition: transform 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)), opacity 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)) !important; }
+}
