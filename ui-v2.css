@@ -1047,12 +1047,12 @@ body.v2r-sheet-on { overflow: hidden; }
   --v2-lens-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 40px -18px rgba(0, 0, 0, .85);
   /* 頂列沒有面板：最上面一條（頂列高度）先壓暗，行星最亮處跑到頂列後面時字仍 ≥4.5:1（AC-3 第 1 輪）。 */
   --v2-scene-veil: linear-gradient(180deg, rgba(10, 11, 14, .74) 0, rgba(10, 11, 14, .74) 68px, rgba(10, 11, 14, 0) 120px), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, 0) 40%, rgba(10, 11, 14, .25) 62%, rgba(10, 11, 14, .6) 80%);
-  /* 直式：圖寬 = 螢幕寬，地平線（圖高 58% ≈ 108vw）放在 52vh，也就是球場一帶。 */
-  background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-orbit-portrait.webp") center calc(52vh - 108vw) / 100% auto no-repeat, var(--v2-bg);
+  /* 直式：PO-58 比賽中用自己的「進行中」場景（星光從右上放射），cover 填滿。 */
+  background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-scorebook-live-portrait.webp") center / cover no-repeat, var(--v2-bg);
 }
-/* 橫式、桌機：球場在左欄下半，橫圖地平線（圖高 70%）用 cover 剛好落在那一帶。 */
+/* 橫式、桌機：橫式「進行中」場景，cover。 */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
-  .v2-live:not(.hc) { background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-orbit.webp") center / cover no-repeat, var(--v2-bg); }
+  .v2-live:not(.hc) { background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-scorebook-live.webp") center / cover no-repeat, var(--v2-bg); }
 }
 .v2-live.v2l-setupmode:not(.hc) { background: transparent; }
 .v2-live:not(.hc) :is(.v2l-board:not(.v2-flash), .v2l-card, .v2l-recent) {
@@ -1074,15 +1074,15 @@ body.v2r-sheet-on { overflow: hidden; }
 /* 開賽設定（選球員）：同一張場景放在網站頁面底下。高對比由 JS 在 body 標 .v2-hc（不靠父層選擇器）。
    G-B6 PO 回饋（WO-05B8）：原本寫在 body 的 background 上，被全站主題 html.ui-flight body 的 !important 蓋掉，場景從沒出現。
    改用全站其他頁同一種做法：固定的全螢幕 ::before 圖層（不用 background-attachment: fixed，捲動不重畫）；
-   場景、暗幕和比賽中的畫面同一張（直式 bg-orbit-portrait、橫式／桌機 bg-orbit）。淡入照全站 1.75×（.8s → .46s）。 */
+   PO-58：場記不和封面共用 bg-orbit；開賽設定用「準備出發」（bg-scorebook-setup，逆光冰巨星弧），比賽中用「進行中」（bg-scorebook-live，星光放射）。暗幕不變。淡入照全站 1.75×（.8s → .46s）。 */
 html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   --v2-scene-stars: radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, .5), transparent 60%) 0 0 / 340px 340px, radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, .35), transparent 60%) 0 0 / 340px 340px, radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, .4), transparent 60%) 0 0 / 520px 520px;
-  background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit-portrait.webp") center 40% / cover no-repeat, #0a0b0e;
+  background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-scorebook-setup-portrait.webp") center / cover no-repeat, #0a0b0e;
   animation: fl-scene-scorebook .46s var(--fl-ease, ease) both;
 }
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
-  html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before { background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit.webp") center 70% / cover no-repeat, #0a0b0e; }
+  html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before { background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-scorebook-setup.webp") center / cover no-repeat, #0a0b0e; }
 }
 @keyframes fl-scene-scorebook { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html.ui-flight body[data-page="Scorebook"]::before { animation: none; } }
@@ -1165,4 +1165,33 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000 !important; 
 @media (prefers-reduced-motion: no-preference) {
   .v2-setup-host:not(.hc) [data-v2-fb]:not(.v2-down) { transition: transform 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)), filter 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)) !important; }
   :is(.v2-live, .v2-setup-host):not(.hc) :is(button, [role="button"]):not([data-v2-fb]):not(.v2l-card):not(.v2-tap) { transition: transform 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)), opacity 80ms var(--fl-ease, cubic-bezier(.2, .8, .2, 1)) !important; }
+}
+/* PO-57 B：高對比的記分鍵按下（取代 V1 的同色框＋白霧，原本在白鍵／色鍵上幾乎看不出來）：語意色框之內再畫一圈 3 px 實心白框，不加霧面。 */
+:is(.v2-live, .v2-setup-host).hc .v2-down { box-shadow: none !important; outline: 3px solid var(--v2-white) !important; outline-offset: -7px; }
+/* 白底的主要鍵（開始比賽等 tone-white）：白框在白底上看不見，改成 3 px 實心黑框。 */
+:is(.v2-live, .v2-setup-host).hc :is(.tone-white, .v2s-primary).v2-down { outline-color: #000 !important; }
+
+/* ---- 總監（B 段同一版）：平板橫向比賽中，結果鍵被拉太高、打者名字被截成「劉…」 ----
+   結果鍵列高設上限（最高 128 px，矮螢幕再照 17vh 縮），整組放右欄底部（拇指好按）。
+   右欄上方原本空著（1366×1024 超過一半），改放「本半局」清單，跟著剩下的高度伸縮。
+   左欄：記分盤、打者卡（整欄寬，名字完整）、球場（多分到寬度，變大）。.v2l-main 在這裡用 display: contents，
+   DOM 不變，只是三個子元素直接排進外層格線。手機、平板直向不受影響。 */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  .v2-live {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "board recent" "card recent" "field recent" "field pad";
+  }
+  .v2-live.v2l-warning {
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "warn warn" "board recent" "card recent" "field recent" "field pad";
+  }
+  .v2l-main { display: contents; }
+  .v2l-card { grid-area: card; align-self: start; }
+  /* 本半局清單的高度取到整列（框線 6+6、標題 20、間距 4、每列 48）：52N + 32，底邊不露出半列（ui-v2-po52）。
+     用 CSS round()，不在 JS 量版面；不支援的瀏覽器退回上面「填滿格子」的寫法。 */
+  .v2l-recent { grid-area: recent; align-self: start; min-height: 0; height: calc(round(down, 100% - 32px, 52px) + 32px); }
+  .v2l-field { grid-area: field; min-height: 0; }
+  .v2l-snack { grid-area: field; }
+  .v2l-pad { flex: 0 0 auto; grid-auto-rows: minmax(72px, min(128px, 17vh)); }
 }

@@ -38,12 +38,21 @@
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     // Read layout before writing anything, so the press costs no forced style recalculation.
     const rect = el.getBoundingClientRect(), radius = getComputedStyle(el).borderRadius;
+    el.classList.remove('ui-release');
     el.classList.add('ui-pressed');
     ripple(rect, radius, event);
     // A short tick where the browser supports it (Android). iOS Safari ignores vibrate.
     if (event.pointerType === 'touch' && navigator.vibrate && !reduceMotion.matches) { try { navigator.vibrate(6); } catch (e) { /* not allowed */ } }
   }, {passive: true});
-  const release = () => document.querySelectorAll('.ui-pressed').forEach(el => el.classList.remove('ui-pressed'));
+  // PO-57：放開時 80 ms 收回、不回彈過頭（.ui-release，ui-theme.css）；彈回完就拿掉，平常的過渡（選中狀態的滑動等）不受影響。
+  let releasing = [], releaseTimer = 0;
+  const release = () => {
+    const pressed = document.querySelectorAll('.ui-pressed');
+    if (!pressed.length) return;
+    pressed.forEach(el => { el.classList.add('ui-release'); el.classList.remove('ui-pressed'); releasing.push(el); });
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => { releasing.forEach(el => el.classList.remove('ui-release')); releasing = []; }, 160);
+  };
   ['pointerup', 'pointercancel', 'dragstart'].forEach(type => document.addEventListener(type, release, {passive: true}));
   window.addEventListener('blur', release);
   // Keyboard presses get the same compression.

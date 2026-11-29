@@ -2121,3 +2121,16 @@ html.ui-flight main #panelGlossary div.flex.items-start.justify-between > span.f
 html.ui-flight main div.flex.items-center.justify-between.border-b.pb-2 { flex-wrap: wrap; row-gap: 6px; }
 /* WO-03 G3 v2: 雙人比較 intro breaks only after 「、」, never inside a word such as 「雷達」. */
 html.ui-flight #panelCompare section p.text-xs.text-slate-400.mt-1 { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ===================== PO-57 B（WO-05B8）：全站共用的按下回饋層 ===================== */
+/* 放開：80 ms 收回、不回彈過頭（ui-theme.js 放開時加 .ui-release，160 ms 後拿掉）。顏色類過渡維持原本時間，選中狀態照常滑過去。
+   場記 v2 的按鍵有自己的 80 ms 規則（ui-v2.css PO-57 段，選擇器更具體，會蓋過這條）。 */
+html.ui-flight .ui-release { transition: transform .08s var(--fl-ease), background-color .22s var(--fl-ease), border-color .2s var(--fl-ease), color .2s var(--fl-ease) !important; }
+/* 高對比（場記的高對比開關會在 body 標 .v2-hc；系統的「增加對比」走 media query）：按下改成 3 px 實心白框（畫在內側，
+   不會被外層裁掉、不佔版面），不加亮、不放霧面光暈。 */
+html.ui-flight body.v2-hc .ui-pressed:not(#fl-x) { outline: 3px solid #fff !important; outline-offset: -3px; filter: none !important; }
+html.ui-flight body.v2-hc #flRipple { display: none; }
+@media (prefers-contrast: more) {
+  html.ui-flight .ui-pressed:not(#fl-x) { outline: 3px solid #fff !important; outline-offset: -3px; filter: none !important; }
+  html.ui-flight #flRipple { display: none; }
+}

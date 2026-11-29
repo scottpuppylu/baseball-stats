@@ -235,7 +235,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
             return [[200, 365], [278, 287.5], [200, 210], [122, 287.5], [200, 287.5], [241, 246], [159, 246], [241, 329], [159, 329]].every(([x, y]) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return dirt.isPointInFill(p); }); })()
         };
       });
-      assert.match(look.bg, /bg-orbit/, `${name}: R1 background is the planet scene (B8-2 PO-50 direction B)`);
+      assert.match(look.bg, /bg-scorebook-live/, `${name}: R1 background is the scorebook's own in-game scene (PO-58: not the cover's bg-orbit)`);
       for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '22px'], `${name}: R2 ${s} translucent material, radius 22 — actual ${JSON.stringify([glass, radius, seen])}`);
       assert.deepEqual(look.us, [true, '700'], `${name}: R4 score in Serif Flight 700`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);

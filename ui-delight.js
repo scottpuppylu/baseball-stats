@@ -661,11 +661,17 @@
       if (!target || target.closest('#flClawd')) return;
       const nav = target.closest('.ui-mobile-nav, #mainNavigation, .fl-subnav');
       const turn = Math.random() * 45;
+      const {clientX, clientY} = event;
+      // PO-57：火花等下一格才放進頁面。這個監聽在 capture 階段先跑；當下就插 8 個節點，ui-theme.js 接著讀按鍵位置時
+      // 版面已經髒了，每按一下都要整頁重算樣式＋重排版，按下的回饋就晚一拍。
+      requestAnimationFrame(() => spark(clientX, clientY, nav, turn));
+    }, {passive: true, capture: true});
+    function spark(clientX, clientY, nav, turn) {
       for (let i = 0; i < 8; i++) {
         const s = document.createElement('i');
         s.className = 'fl-click-spark';
         if (nav) s.classList.add('is-nav');
-        s.style.left = `${event.clientX}px`; s.style.top = `${event.clientY}px`;
+        s.style.left = `${clientX}px`; s.style.top = `${clientY}px`;
         document.body.append(s);
         const a = turn + i * 45;
         const run = play(s, [
@@ -674,7 +680,7 @@
         ], {duration: 460, easing: 'cubic-bezier(.2, .8, .3, 1)'});
         if (run) run.finished.then(() => s.remove(), () => s.remove()); else s.remove();
       }
-    }, {passive: true, capture: true});
+    }
   }
 
   // ---------- Home cards tilt toward the mouse (desktop) ----------

@@ -61,6 +61,17 @@
   dateControls.addEventListener('change', updateDateLabel);
   dateControls.addEventListener('click', () => queueMicrotask(updateDateLabel));
   updateDateLabel();
+  // PO-57：學年按鈕（index.html 的 setDateRange）會同步整頁重算（renderAll，4× 手機上百毫秒）。
+  // 在這裡包一層：先讓按下／放開那一格畫出來，下一格才真的換範圍＋重算；連按只算最後一次。index.html 本身不動（業務腳本雜湊不變）。
+  const applyDateRange = window.setDateRange;
+  if (typeof applyDateRange === 'function') {
+    let dateFrame = 0, dateRange = null;
+    window.setDateRange = range => {
+      dateRange = range;
+      if (dateFrame) return;
+      dateFrame = requestAnimationFrame(() => setTimeout(() => { dateFrame = 0; applyDateRange(dateRange); updateDateLabel(); }, 0));
+    };
+  }
   const pages = {
     Home: ['主頁', '球隊近況與常用功能。'],
     Changelog: ['版本紀錄', '每個版本更新了什麼。'],
@@ -137,7 +148,7 @@
   const afterPaint = fn => requestAnimationFrame(() => setTimeout(fn, 0));
   const soon = fn => (lastPointer === 'touch' || lastPointer === 'pen' ? afterPaint(fn) : fn());
   // Only these class changes matter to the layout passes; press feedback and lens bookkeeping do not.
-  const TRANSIENT = new Set(['ui-pressed', 'fl-lens-on', 'ui-open', 'is-visible', 'is-docked']); // ui-tab-hidden is not: a shown section needs its tables measured
+  const TRANSIENT = new Set(['ui-pressed', 'ui-release', 'fl-lens-on', 'ui-open', 'is-visible', 'is-docked']); // ui-tab-hidden is not: a shown section needs its tables measured
   const meaningful = records => records.some(r => {
     if (r.type !== 'attributes' || r.attributeName !== 'class') return true;
     const before = new Set((r.oldValue || '').split(/\s+/).filter(Boolean)), after = new Set(String(r.target.className?.baseVal ?? r.target.className ?? '').split(/\s+/).filter(Boolean));

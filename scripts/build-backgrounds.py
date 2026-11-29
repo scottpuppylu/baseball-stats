@@ -657,9 +657,71 @@ def aurora_v2(w, h, seed, portrait):
     img = np.where(inside[..., None], base + img * .15, img)
     return img, rng
 
+# ---------- 比賽場記（PO-58，2026/11/29）：開賽設定「準備出發」、比賽中「進行中」，和首頁封面（orbit）分開 ----------
+def scorebook_setup(w, h, seed, portrait):
+    """準備出發：天亮前的冰巨行星。太陽在行星正後方，只亮出一道細的青白色新月邊和光暈，畫面安靜、偏冷。
+    新月放在畫面上半部，平板橫向時從大卡旁邊和上方露出來。"""
+    rng = np.random.default_rng(seed)
+    img = space(rng, w, h)
+    if portrait:
+        cx, cy, r = w * .5, h * .66, w * .64
+    else:
+        cx, cy, r = w * .58, h * 1.02, h * .66
+    f = r / 300.0
+    def surface(px, py, pz):
+        bands = np.sin((py + (fbm3(px * f, py * f, pz * f, 5, 1.0, .5, seed) - .5) * .12) * 30) * .5 + .5
+        alb = np.stack([.13 + bands * .04, .27 + bands * .06, .36 + bands * .07], -1)
+        return alb, None
+    light = (.4, .62, -.62)  # 從行星背後、偏右上照過來
+    render_planet(img, cx, cy, r, light, surface, limb_dark=.3, atmosphere=((.45, .85, 1.0), max(10, r * .016), 1.25))
+    # 太陽快要從邊緣出來的那一點
+    ang = math.atan2(-.62, .4)
+    sx, sy = cx + math.cos(ang) * r * 1.002, cy + math.sin(ang) * r * 1.002
+    # 只用圓形柔光，不畫十字光芒：細的十字線在網頁上看起來像刮痕（PO-58 截圖審查）。
+    glow(img, sx, sy, min(w, h) * .02, (.85, .95, 1.0), .8)
+    glow(img, sx, sy, min(w, h) * .06, (.6, .85, 1.0), .18)
+    return img, rng
+
+
+def scorebook_live(w, h, seed, portrait):
+    """進行中：長曝光的星軌，從一個消失點往外拉成光線，像正在前進。中心一團暖光，外圈偏藍，畫面四周仍暗。"""
+    rng = np.random.default_rng(seed)
+    img = np.zeros((h, w, 3), np.float32) + np.array([0.010, 0.012, 0.020], np.float32)
+    vx, vy = (w * .64, h * .3) if not portrait else (w * .55, h * .24)
+    far = math.hypot(max(vx, w - vx), max(vy, h - vy))
+    ss = 2  # 先畫兩倍大再縮小（線條反鋸齒）
+    layers = []
+    for count, tint, width in [(int(w * h / 2600), (.55, .72, 1.0), 1), (int(w * h / 9000), (1.0, .78, .5), 2)]:
+        layer = Image.new('L', (w * ss, h * ss), 0)
+        from PIL import ImageDraw
+        draw = ImageDraw.Draw(layer)
+        for _ in range(count):
+            a = rng.random() * 2 * math.pi
+            d0 = (rng.random() ** .7) * far
+            length = d0 * (.08 + rng.random() * .22)
+            x0, y0 = vx + math.cos(a) * d0, vy + math.sin(a) * d0
+            x1, y1 = vx + math.cos(a) * (d0 + length), vy + math.sin(a) * (d0 + length)
+            bright = int(60 + 195 * min(1, (rng.pareto(2.4) * .25 + .15)) * min(1, d0 / far * 1.6 + .2))
+            draw.line([(x0 * ss, y0 * ss), (x1 * ss, y1 * ss)], fill=bright, width=width * ss)
+        layer = layer.resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(.6))
+        layers.append((np.asarray(layer, np.float32) / 255, np.array(tint, np.float32)))
+    # 下半部（球場、結果鍵一帶）星軌淡一點，不透進球場綠地（PO-58 截圖審查）。
+    fade = 1 - .6 * np.clip((np.arange(h, dtype=np.float32)[:, None] / h - .38) / .45, 0, 1)
+    for a, tint in layers:
+        img += (a * fade)[..., None] * tint * .5
+    stars(rng, w, h, int(w * h / 5000), img)
+    # 暖光核心放大、壓暗：從面板縫隙露出時不會變成一條亮光柱。
+    glow(img, vx, vy, min(w, h) * .09, (1.0, .82, .58), .2)
+    neb = fbm(rng, w, h, 5, 6)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dist = np.sqrt((xx - vx) ** 2 + (yy - vy) ** 2) / far
+    img += (np.exp(-dist * 3.2) * neb * .22)[..., None] * np.array([.35, .45, .9], np.float32)
+    return img, rng
+
 
 PAGE_SCENES = [('overview', milkyway), ('analytics', nebula), ('pitching', mars_v2), ('records', saturn_v2), ('leaderboard', moon_v2),
-               ('compare', binary), ('health', aurora_v2), ('lineup', jupiter_v2), ('glossary', galaxy), ('changelog', comet)]
+               ('compare', binary), ('health', aurora_v2), ('lineup', jupiter_v2), ('glossary', galaxy), ('changelog', comet),
+               ('scorebook-setup', scorebook_setup), ('scorebook-live', scorebook_live)]  # PO-58：加在最後，前面各頁的 seed 不變
 
 
 def build_pages(only=None):
