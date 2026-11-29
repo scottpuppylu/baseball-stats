@@ -437,11 +437,20 @@
         + '<button type="button" data-act="undo-last" data-v2-fb data-v2-hap>復原上一筆</button>'
         + '<button type="button" data-act="end" data-v2-fb data-v2-hap>結束比賽</button></div></div>';
     } else if (bat) {
-      els.pad.innerHTML = '<div class="v2l-pad v2l-pad5" role="group" aria-label="打擊結果">' + OFF_PAD.map(([code, big, small]) =>
-        `<button type="button" class="v2l-key tone-${RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" data-v2-fb data-v2-hap aria-label="${esc(RESULT_NAME[code])}"><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('') + '</div>';
+      // B8-5：已 2 出局時雙殺、犧飛鍵 disabled，鍵盤上方一行說明。
+      const outs = g.currentOuts || 0;
+      const off = OFF_PAD.filter(([code]) => blockedAtTwo('pa', code, outs)).map(([code]) => code);
+      els.pad.innerHTML = (off.length ? `<p class="v2l-padnote" data-v2-padnote>${esc(twoOutNote(off))}</p>` : '')
+        + '<div class="v2l-pad v2l-pad5" role="group" aria-label="打擊結果">' + OFF_PAD.map(([code, big, small]) => off.includes(code)
+          ? `<button type="button" class="v2l-key v2l-key-off tone-${RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" disabled aria-label="${esc(RESULT_NAME[code])}（${esc(twoOutNote([code]))}）"><b>${esc(big)}</b><small>不能記</small></button>`
+          : `<button type="button" class="v2l-key tone-${RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" data-v2-fb data-v2-hap aria-label="${esc(RESULT_NAME[code])}"><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('') + '</div>';
     } else {
-      els.pad.innerHTML = '<div class="v2l-pad v2l-pad4" role="group" aria-label="防守紀錄">' + DEF_PAD.map(([code, big, small]) =>
-        `<button type="button" class="v2l-key tone-${RESULT_TONE[code]}" data-act="def" data-code="${esc(code)}" data-v2-fb data-v2-hap><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('')
+      const outs = g.currentOuts || 0;
+      const off = DEF_PAD.filter(([code]) => blockedAtTwo('def', code, outs)).map(([code]) => code);
+      els.pad.innerHTML = (off.length ? `<p class="v2l-padnote" data-v2-padnote>${esc(twoOutNote(off))}</p>` : '')
+        + '<div class="v2l-pad v2l-pad4" role="group" aria-label="防守紀錄">' + DEF_PAD.map(([code, big, small]) => off.includes(code)
+          ? `<button type="button" class="v2l-key v2l-key-off tone-${RESULT_TONE[code]}" data-act="def" data-code="${esc(code)}" disabled aria-label="${esc(DEF_NAME[code])}（${esc(twoOutNote([code]))}）"><b>${esc(big)}</b><small>不能記</small></button>`
+          : `<button type="button" class="v2l-key tone-${RESULT_TONE[code]}" data-act="def" data-code="${esc(code)}" data-v2-fb data-v2-hap><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('')
         + '<button type="button" class="v2l-key v2l-key-wide tone-white" data-act="pitcher" data-v2-fb><b>換投</b><small>目前 ' + esc(g.pitcherName || '未選') + '</small></button></div>';
     }
     haptics.attach(els.pad);
@@ -957,6 +966,26 @@
   const DEF_DESC = {GO: '內野滾地刺殺 (+1 出局)', FO: '外野高飛/平飛接殺 (+1 出局)', K: '投手送出漂亮三振 K！(+1 出局)', '界外K': '投手好投逼出對手界外三振 (+1 出局)',
     DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打'};
   const HIT_SPOT = {'1H': ['2B', 240, 220], '2H': ['LF', 85, 165], '3H': ['RC', 245, 115], HR: ['SF', 155, 115]}; // selectOutcome 的自動落點
+  // B8-5（PO-55c）：已 2 出局不能記雙殺、犧飛（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
+  // 改一筆：看「那一筆之前的出局數」（照 recountHalfOuts 的算法），改了會讓這半局 outsAdded 加總超過 3 也不讓改。
+  // outsFor／DEF_OUTS 的算法與資料結構都不變。
+  const TWO_OUT_BLOCK = {DP: '雙殺', SF: '犧飛'};
+  const twoOutNote = codes => `已 2 出局，不能記${codes.map(c => TWO_OUT_BLOCK[c]).join('、')}`;
+  const blockedAtTwo = (kind, code, outs) => outs >= 2 && (kind === 'pa' ? code in TWO_OUT_BLOCK : code === 'DP');
+  function outsBeforeRecord(list, ref) {
+    let outs = 0;
+    for (const item of list) { if (item === ref) break; outs = Math.min(3, outs + (item.outsAdded || 0)); }
+    return outs;
+  }
+  // 改一筆改成 code 會不會被擋；擋下時回傳說明，否則 ''。
+  function recBlock(kind, ref, list, code) {
+    const name = kind === 'pa' ? RESULT_NAME[code] : DEF_NAME[code];
+    if (blockedAtTwo(kind, code, outsBeforeRecord(list, ref))) return `這一筆之前已 2 出局，不能記${name}`;
+    const next = kind === 'pa' ? outsFor(code) : DEF_OUTS(code);
+    const total = list.reduce((sum, item) => sum + (item === ref ? next : item.outsAdded || 0), 0);
+    if (total > 3 && next > (ref.outsAdded || 0)) return '這樣改會讓這半局超過 3 出局';
+    return '';
+  }
   function editRecord(kind, ref, code, button) {
     const g = live();
     if (!g) return;
@@ -1414,10 +1443,14 @@
       const label = kind === 'pa' ? RESULT_NAME[code] : (code === 'RUN' ? `失 ${ref.runs} 分` : DEF_NAME[code]);
       const who = kind === 'pa' ? ref.batterName : ref.pitcher;
       const choices = kind === 'pa' ? (ref.isRunnerOut ? [] : OFF_PAD.map(p => p[0]).filter(c => c !== 'RO')) : (code === 'RUN' ? [] : ['K', 'GO', 'FO', 'DP', '界外K', 'RUNNER_OUT', 'BB', 'HIT']);
-      const chips = choices.map(c => `<button type="button" class="v2s-chip tone-${RESULT_TONE[c]}" aria-pressed="${(pick || code) === c}" data-act="rec-pick" data-code="${esc(c)}">${esc(kind === 'pa' ? RESULT_NAME[c] : DEF_NAME[c])}</button>`).join('');
+      // B8-5：會被擋的選項 disabled，下面一行寫原因（目前這一筆的類型不擋）。
+      const at = findRecord(g, kind, ref);
+      const why = Object.fromEntries(choices.filter(c => c !== code).map(c => [c, recBlock(kind, ref, at.list, c)]).filter(([, w]) => w));
+      const chips = choices.map(c => `<button type="button" class="v2s-chip tone-${RESULT_TONE[c]}" aria-pressed="${(pick || code) === c}" data-act="rec-pick" data-code="${esc(c)}"${why[c] ? ` disabled aria-describedby="v2RecWhy"` : ''}>${esc(kind === 'pa' ? RESULT_NAME[c] : DEF_NAME[c])}</button>`).join('');
+      const whyNote = [...new Set(Object.values(why))].map(w => `<p class="v2s-hint v2s-why" data-v2-recwhy>${esc(w)}</p>`).join('');
       return sheetHead(`${esc(halfLabel(inn.inningNum, inn.topBottom))} · ${esc(label)} · ${esc(who || '')}`, RESULT_TONE[code])
         + back
-        + (chips ? `<p class="v2s-group">改成</p><div class="v2s-chips">${chips}</div>`
+        + (chips ? `<p class="v2s-group">改成</p><div class="v2s-chips">${chips}</div>${whyNote ? `<div id="v2RecWhy">${whyNote}</div>` : ''}`
           + `<button type="button" class="v2s-primary tone-white" data-act="rec-save" data-v2-fb data-v2-hap${pick && pick !== code ? '' : ' disabled'}>儲存</button>` : '<p class="v2s-hint">這一筆只能刪除。</p>')
         + '<button type="button" class="v2s-secondary v2s-danger" data-act="rec-del" data-v2-fb data-v2-hap>刪除這一筆</button>';
     }
@@ -1482,6 +1515,7 @@
       if (!g) return;
       if (finalizing()) { fail('正在結束比賽，請稍候', btn); return; }
       if ((g.currentOuts || 0) >= 3) { fail('已三出局，先換局', btn); return; }
+      if (blockedAtTwo('pa', code, g.currentOuts || 0)) { fail(twoOutNote([code]), btn); return; }
       if (QUICK.has(code)) { recordOffense(code, {}, btn); return; }
       haptics.fire('select');
       ui.pa = {code, pos: '', x: null, y: null, traj: trajDefault(code, HITS.includes(code) ? HIT_SPOT[code][0] : '2B'), trajPicked: false, runs: 0};
@@ -1493,6 +1527,7 @@
       if (finalizing()) { fail('正在結束比賽，請稍候', btn); return; }
       const def = DEF_PAD.find(d => d[0] === btn.dataset.code);
       if ((g.currentOuts || 0) >= 3 && def[3] !== 'RUN') { fail('已三出局，先換局', btn); return; }
+      if (blockedAtTwo('def', def[0], g.currentOuts || 0)) { fail(twoOutNote(['DP']), btn); return; }
       recordDefense(btn.dataset.code, btn);
     },
     traj(btn) {
@@ -1508,6 +1543,8 @@
     'pa-submit'(btn) {
       const pa = ui.pa;
       if (!pa) return;
+      const g = live();
+      if (g && blockedAtTwo('pa', pa.code, g.currentOuts || 0)) { fail(twoOutNote([pa.code]), btn); return; }
       const ok = recordOffense(pa.code, pa, btn);
       if (ok) closeSheet();
     },
@@ -1572,8 +1609,16 @@
       if (!ref) return;
       openSheet('rec');
     },
-    'rec-pick'(btn) { if (ui.rec) { ui.rec.pick = btn.dataset.code; drawSheet(); } },
-    'rec-save'(btn) { const r = ui.rec; if (r && r.pick) editRecord(r.kind, r.ref, r.pick, btn); },
+    'rec-pick'(btn) { if (ui.rec && !btn.disabled) { ui.rec.pick = btn.dataset.code; drawSheet(); } },
+    'rec-save'(btn) {
+      const r = ui.rec;
+      if (!r || !r.pick) return;
+      const g = live();
+      const at = g && findRecord(g, r.kind, r.ref);
+      const why = at ? recBlock(r.kind, r.ref, at.list, r.pick) : '';
+      if (why) { fail(why, btn); return; }
+      editRecord(r.kind, r.ref, r.pick, btn);
+    },
     'rec-del'(btn) {
       const r = ui.rec;
       if (!r) return;

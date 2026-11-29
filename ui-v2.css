@@ -293,6 +293,18 @@ body.v2-live-on { overflow: hidden; }
 .v2s-step { width: 56px; height: 52px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-key-edge); background: var(--v2-key); font-size: 26px; font-weight: 800; }
 .v2s-primary { min-height: 60px; border-radius: 16px; border: 3px solid var(--v2-white); background: var(--v2-tone, var(--v2-white)); color: var(--v2-dark); font-size: 20px; font-weight: 800; }
 .v2s-secondary { min-height: 52px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-key-edge); background: var(--v2-key); font-size: 16px; font-weight: 700; text-align: center; }
+/* B8-5（PO-55c）：已 2 出局不能記的鍵（雙殺、犧飛）與改一筆的選項：虛線框、變暗、沒有色條；旁邊一行說明。
+   高對比不靠變暗（會看不清），改用白色虛線框加斜線底紋，字維持白色。
+   一般模式的鍵帽規則（:is 內含 .v2s-base:not(.on)）特異度 0,4,0 且在後面，所以這裡加 [disabled] 提高到 0,5,0。 */
+.v2l-padnote { margin: 0 0 6px; padding: 0 4px; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--v2-ink-2); }
+.v2-live .v2l-padwrap .v2l-key.v2l-key-off[disabled] { opacity: .72; border: 2px dashed rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .06); box-shadow: none; }
+.v2-live .v2l-padwrap .v2l-key.v2l-key-off[disabled]::before { display: none; }
+.v2-live .v2l-sheet .v2s-chips .v2s-chip:disabled { opacity: .78; border: 2px dashed rgba(255, 255, 255, .75); background: transparent; box-shadow: none; }
+.v2-live.hc .v2l-padnote { color: #fff; font-size: 14px; }
+.v2-live.hc .v2l-padwrap .v2l-key.v2l-key-off, .v2-live.hc .v2l-sheet .v2s-chips .v2s-chip:disabled { opacity: 1; border: 3px dashed #fff; background: repeating-linear-gradient(135deg, #000 0 8px, #333 8px 10px); }
+.v2-live.hc .v2l-key.v2l-key-off :is(b, small), .v2-live.hc .v2s-chip:disabled { color: #fff; }
+.v2s-why { color: var(--v2-run); font-weight: 700; }
+.v2-live.hc .v2s-why { color: #ffd23f; }
 .v2s-danger { color: var(--v2-out); border-color: color-mix(in srgb, var(--v2-out) 50%, transparent); }
 .v2s-item { min-height: 54px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; padding: 6px 14px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-key-edge); background: var(--v2-key); box-shadow: none; text-align: left; }
 .v2s-item.on { border: 2px solid var(--v2-on); padding: 5px 13px; }
