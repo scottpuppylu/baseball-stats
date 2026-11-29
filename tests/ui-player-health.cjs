@@ -157,6 +157,9 @@ async function save(p,bats) {
       assert.equal(review.runs,1,'review edit saved');
       assert.equal(review.side,'R','review edit keeps the existing battingSide');
       assert.equal(review.second,false,'review edit does not add a side to other plays');
+      // WO-05B8 release: every games upload sends all of allGames, so the local-only copy (battingSide R) would ride along
+      // with the next successful write and reach the preview cloud, changing the next size's pull/oppo counts. Drop it.
+      await p.evaluate(id=>{allGames=window.allGames=allGames.filter(g=>g.id!==id);localCache.set('rebas_all_games',JSON.stringify(allGames));syncAllGamesToTeamLogs();},reviewId);
       if(engine==='chrome' && width===1440) {
         // An independent device loaded before A saves must preserve A's profile when saving another player.
         const other=await browser.newContext({viewport:{width:1440,height:900}});

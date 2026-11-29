@@ -26,6 +26,10 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
    const cancelledScript = watchCancelledScripts(page, 'webkit', base); page.on('pageerror',e=>{ if (!cancelledScript(e)) errors.push(e.message); });
    page.on('dialog',d=>d.accept());
    await page.goto(base + '/baseball-stats/?pwa'); await ready(page);
+   // WO-05B8 release: a first visit installs the worker; that is not an update, so no "新版本已完整下載" bar covers the page.
+   await page.waitForFunction(()=>navigator.serviceWorker.controller);
+   await page.evaluate(()=>new Promise(r=>setTimeout(r,1500)));
+   assert.equal(await page.locator('#uiUpdateBar').count(),0,`${width} first visit shows no update bar`);
    assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),'航太系壘');
    for (const tab of ['Overview','Profile','Leaderboard','Records','Analytics','Compare','Lineup','Scorebook','Pitching','Glossary']) {
     await page.evaluate(name=>switchMainTab('tab'+name),tab);

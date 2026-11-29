@@ -154,15 +154,18 @@
       // checks is retried by itself a few times before the person is told.
       const RETRY = [3000, 10000, 30000];
       let failures = 0;
-      const watch = worker => worker && worker.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) { failures = 0; bar('uiUpdateErrorBar', null); offerUpdate(worker); }
+      // An update is a worker that installs while an older one already controls the page. Decided when the install
+      // starts: on the very first visit WebKit can let the new worker take control (clients.claim) before the page sees
+      // its 'installed' event, which used to show "新版本已完整下載" on a first visit and cover the buttons under it.
+      const watch = worker => { if (!worker) return; const isUpdate = !!navigator.serviceWorker.controller; worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && isUpdate && registration.active !== worker) { failures = 0; bar('uiUpdateErrorBar', null); offerUpdate(worker); }
         if (worker.state === 'redundant') {
           if (registration.waiting || registration.active === worker) return; // replaced by a newer release, not a failure
           if (failures < RETRY.length) { setTimeout(() => registration.update().catch(() => {}), RETRY[failures++]); return; }
           const el = bar('uiUpdateErrorBar', '<span>更新未完整下載或驗證失敗，已保留原版本與本機資料。</span><button type="button">重試檢查</button>', 'warn');
           el.querySelector('button').onclick = () => { failures = 0; bar('uiUpdateErrorBar', null); registration.update().catch(() => {}); };
         }
-      });
+      }); };
       if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
       registration.addEventListener('updatefound', () => watch(registration.installing));
       let reloading = false;
