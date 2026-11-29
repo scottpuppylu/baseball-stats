@@ -1071,14 +1071,37 @@ body.v2r-sheet-on { overflow: hidden; }
 .v2-live:not(.hc) .v2l-vs::before { content: ""; display: inline-block; width: 2px; height: 18px; margin-right: 10px; vertical-align: -3px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, rgba(124, 192, 255, 0)); }
 .v2-live:not(.hc) .v2l-vs-sep { color: var(--v2-ink-2); }
 
-/* 開賽設定（選球員）：同一張場景放在網站頁面底下。高對比由 JS 在 body 標 .v2-hc（不靠父層選擇器）。 */
-html.ui-flight body[data-page="Scorebook"]:not(.v2-hc) {
-  background: linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit-portrait.webp") center 40% / cover no-repeat fixed, #0a0b0e;
+/* 開賽設定（選球員）：同一張場景放在網站頁面底下。高對比由 JS 在 body 標 .v2-hc（不靠父層選擇器）。
+   G-B6 PO 回饋（WO-05B8）：原本寫在 body 的 background 上，被全站主題 html.ui-flight body 的 !important 蓋掉，場景從沒出現。
+   改用全站其他頁同一種做法：固定的全螢幕 ::before 圖層（不用 background-attachment: fixed，捲動不重畫）；
+   場景、暗幕和比賽中的畫面同一張（直式 bg-orbit-portrait、橫式／桌機 bg-orbit）。淡入照全站 1.75×（.8s → .46s）。 */
+html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  --v2-scene-stars: radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, .5), transparent 60%) 0 0 / 340px 340px, radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, .35), transparent 60%) 0 0 / 340px 340px, radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, .4), transparent 60%) 0 0 / 520px 520px;
+  background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit-portrait.webp") center 40% / cover no-repeat, #0a0b0e;
+  animation: fl-scene-scorebook .46s var(--fl-ease, ease) both;
 }
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
-  html.ui-flight body[data-page="Scorebook"]:not(.v2-hc) { background: linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit.webp") center 70% / cover no-repeat fixed, #0a0b0e; }
+  html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before { background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-orbit.webp") center 70% / cover no-repeat, #0a0b0e; }
 }
-html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000; }
+@keyframes fl-scene-scorebook { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html.ui-flight body[data-page="Scorebook"]::before { animation: none; } }
+html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000 !important; }
+/* 開賽設定卡：比賽中資訊面板同一種鏡頭玻璃（底色＋上緣亮邊）。這張卡很長、會捲，捲動時模糊要每格重算，
+   所以不加 backdrop-filter（模糊仍只有 .v2-veil 和比賽中的資訊面板兩層）；底色比面板深一點（.62），字的對比照 AC-3 量。高對比不套。 */
+.v2-setup-host:not(.hc) .v2l-setup {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, .01) 54%, rgba(255, 255, 255, .035)), rgba(14, 17, 23, .62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 40px -18px rgba(0, 0, 0, .85);
+}
+/* 卡片裡的欄位、名單列、分段鍵：和比賽中記分盤的按鍵同一種實底鍵帽（玻璃只給外框），字不受後面行星亮處影響（AC-3 第 1 輪）。
+   卡片上直接壓在玻璃上的小灰字（棒次、上一場說明）提亮一階。 */
+.v2-setup-host:not(.hc) :is(.v2u-f, .v2u-seg, .v2u-dh:not([aria-checked="true"]), .v2u-name:not(.empty), .v2u-pos:not(.empty), .v2u-clear) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .035) 44%, rgba(255, 255, 255, .015) 56%, rgba(255, 255, 255, .05)), linear-gradient(180deg, #1b1f27, #13161c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .045), 0 1px 1px rgba(0, 0, 0, .4);
+}
+/* 輸入欄的小標籤貼著上緣（3px），會壓到上緣的高光線和細邊（AC-3 第 2、3 輪）：輸入欄和原版一樣不畫亮邊，只留實底和下方陰影；標籤也提亮一階。 */
+.v2-setup-host:not(.hc) .v2l-setup .v2u-f { box-shadow: 0 1px 1px rgba(0, 0, 0, .4); }
+.v2-setup-host:not(.hc) :is(.v2u-n, .v2u-lhead small, .v2u-f > span) { color: var(--v2-ink-2); }
 
 /* ===================== WO-05 B8-2（PO-52）主畫面本半局可直接改 =====================
    手機（<768）：橫向膠囊一排（高 60＝膠囊 48＋上下 6），左邊一行「本半局」標籤；球場吃剩下的高度（≥272，測試量）。
