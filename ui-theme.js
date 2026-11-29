@@ -32,21 +32,35 @@
     } catch (e) { /* older engines: the press compression still gives feedback */ }
   }
 
+  // WO-05B9（PO-61）：玻璃按鈕按下時不放白色霧面光暈，改在按鍵上蓋一片「按下透鏡」（真折射／假折射，見下方折射段）。
+  const GLASS_BTN = '.ui-mobile-nav > button, .fl-subnav button, .ui-section-bar button, #appHeader button, #mainNavigation button, #flTools button, .fl-lens, .fl-chip, .fl-version, .ui-date-toggle, #uiDrawerToggle, #panelScorebook [id^="btnScoreSub"]';
+  let pressLens = null, pressLensOff = null; // set by the refraction section
+  // 下方導覽列果凍跟手：按下那一格就壓扁（ui-theme.css），手指左右移動時鍵跟著偏一點（只動 transform 用的變數，不觸發 layout）。
+  let jelly = null;
   document.addEventListener('pointerdown', event => {
     if (event.button > 0) return;
     const el = event.target.closest && event.target.closest(PRESSABLE);
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     // Read layout before writing anything, so the press costs no forced style recalculation.
     const rect = el.getBoundingClientRect(), radius = getComputedStyle(el).borderRadius;
+    const lensed = Boolean(pressLens && el.matches(GLASS_BTN) && pressLens(el, rect, radius)); // before any class change: it may hit-test
     el.classList.remove('ui-release');
     el.classList.add('ui-pressed');
-    ripple(rect, radius, event);
+    jelly = event.pointerType !== 'mouse' && el.parentElement && el.parentElement.classList.contains('ui-mobile-nav') ? {el, cx: rect.left + rect.width / 2} : null;
+    if (!lensed) ripple(rect, radius, event);
     // A short tick where the browser supports it (Android). iOS Safari ignores vibrate.
     if (event.pointerType === 'touch' && navigator.vibrate && !reduceMotion.matches) { try { navigator.vibrate(6); } catch (e) { /* not allowed */ } }
   }, {passive: true});
   // PO-57：放開時 80 ms 收回、不回彈過頭（.ui-release，ui-theme.css）；彈回完就拿掉，平常的過渡（選中狀態的滑動等）不受影響。
   let releasing = [], releaseTimer = 0;
+  document.addEventListener('pointermove', event => {
+    if (!jelly || reduceMotion.matches) return;
+    const dx = Math.max(-6, Math.min(6, (event.clientX - jelly.cx) * .14));
+    jelly.el.style.setProperty('--fl-jx', `${dx.toFixed(1)}px`);
+  }, {passive: true});
   const release = () => {
+    if (pressLensOff) pressLensOff();
+    if (jelly) { const el = jelly.el; jelly = null; el.style.removeProperty('--fl-jx'); }
     const pressed = document.querySelectorAll('.ui-pressed');
     if (!pressed.length) return;
     pressed.forEach(el => { el.classList.add('ui-release'); el.classList.remove('ui-pressed'); releasing.push(el); });
@@ -95,11 +109,16 @@
     return play(el, from === 'none' ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: from}, {opacity: 1, transform: 'none'}], {duration: duration || (ENTER[kind] || ENTER.rise)[1], delay, easing, fill});
   }
   window.flMotion = {ENTER, SMOOTH, enterFrom, enter};
+  // WO-05B9 (PO-61 E7): the new page is on screen from its first frame. It used to rise from opacity 0 with its sections
+  // held invisible for 50 ms+, so for 100–150 ms (longer on a slow phone, whose first frame after the switch comes late)
+  // only the starfield and the title bar showed. Now the page itself settles by movement only and its sections brighten
+  // from 45 % one after another: the same cascade, never an empty frame.
+  const SETTLE_FROM = .45;
   function revealPage(panel) {
-    enter(panel, 'rise', {duration: 380, easing: EASE, lift: 10, fill: 'none'});
+    play(panel, [{transform: 'translateY(10px)'}, {transform: 'none'}], {duration: 380, easing: EASE});
     // The page's own sections follow one after another, like an Apple app settling in.
     [...panel.children].filter(el => !el.hidden && !el.classList.contains('hidden')).slice(0, 8).forEach((child, i) => { // no layout read: it would force one mid-switch
-      enter(child, 'rise', {duration: 420, delay: 50 + i * 45, easing: EASE, lift: 0});
+      play(child, [{opacity: SETTLE_FROM}, {opacity: 1}], {duration: 420, delay: i * 45, easing: EASE, fill: 'backwards'});
     });
   }
   function revealBlock(el) { enter(el, 'rise', {duration: 300, easing: EASE, lift: 6, fill: 'none'}); }
@@ -167,7 +186,7 @@
         if (r.attributeName === 'class' && hasClass(r.oldValue, 'hidden') && !hasClass(el.className, 'hidden') && (/^panel/.test(el.id) || /Modal$/.test(el.id) || el.matches('.fixed.inset-0'))) fadeIn(el);
         continue;
       }
-      if (r.attributeName === 'aria-current') { if (el.getAttribute('aria-current') && el.closest('.ui-mobile-nav, .ui-section-bar')) pop(el); continue; }
+      if (r.attributeName === 'aria-current') { if (el.getAttribute('aria-current') && el.closest('.ui-section-bar')) pop(el); continue; } // the tab bar's own press already deforms and settles without overshoot (WO-05B9 B3)
       const now = typeof el.className === 'string' ? el.className : '';
       if (hasClass(now, 'tab-active') && !hasClass(r.oldValue, 'tab-active')) { pop(el); continue; }
       if (r.attributeName === 'class' && !hasClass(r.oldValue, 'hidden') && hasClass(now, 'hidden')) {
@@ -258,16 +277,16 @@
   // a slight colour fringe (red/green/blue displaced by different amounts). Maps are cached by size, built when an
   // element appears or resizes, and set as an inline style, so nothing else in the page changes. Safari and Firefox do
   // not render SVG backdrop filters; they keep the clear glass from ui-theme.css (a touch of blur only). Off for
-  // "increase contrast" and "reduce motion" users. ui-app.js registers the pieces it creates via window.flRefract().
+  // "increase contrast" users (fully solid); "reduce motion" keeps it, since a lens is a still picture. ui-app.js registers the pieces it creates via window.flRefract().
   const chromium = Boolean(navigator.userAgentData && navigator.userAgentData.brands && navigator.userAgentData.brands.some(b => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand)));
   const contrastQuery = window.matchMedia('(prefers-contrast: more)');
   const NS = 'http://www.w3.org/2000/svg';
   let lensSvg = null;
   const lensCache = new Map(); // key -> Promise<filter id>
-  // Touch devices (phones, tablets) keep the stylesheet's plain glass blur: the SVG refraction filter costs most of a
-  // frame there whenever a bar or the drawer moves (measured: drawer animation p95 67 ms with it, 11 ms without).
+  // Touch devices get the lens too: while a bar or the drawer moves it stands in a plain blur (calmGlassWhile), which is
+  // what kept the drawer animation fast (measured: p95 67 ms with a live lens, 11 ms with the stand-in).
   const coarsePointer = window.matchMedia('(pointer: coarse)');
-  const lensEnabled = () => chromium && !contrastQuery.matches && !reduceMotion.matches;
+  const lensEnabled = () => chromium && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)'); // content-panel lenses: mouse devices only
   const channel = k => [0, 1, 2].map(row => [0, 1, 2, 3, 4].map(col => (row === k && col === k ? 1 : 0)).join(' ')).join(' ') + ' 0 0 0 1 0';
   function lensMap(w, h, r, bezel) {
@@ -280,31 +299,35 @@
     const buf = new ArrayBuffer(size), dv = new DataView(buf), bytes = new Uint8Array(buf);
     bytes[0] = 0x42; bytes[1] = 0x4d; dv.setUint32(2, size, true); dv.setUint32(10, 54, true); dv.setUint32(14, 40, true);
     dv.setInt32(18, mw, true); dv.setInt32(22, -mh, true); dv.setUint16(26, 1, true); dv.setUint16(28, 24, true); dv.setUint32(34, stride * mh, true);
-    const cx = w / 2, cy = h / 2;
+    const cx = w / 2, cy = h / 2, d = [0, 0];
     for (let my = 0; my < mh; my++) {
       for (let mx = 0; mx < mw; mx++) {
-        const px = (mx + .5) * w / mw - cx, py = (my + .5) * h / mh - cy;
-        const qx = Math.abs(px) - (cx - r), qy = Math.abs(py) - (cy - r);
-        let dist, nx = 0, ny = 0;
-        if (qx > 0 && qy > 0) { const len = Math.hypot(qx, qy) || 1; dist = r - len; nx = Math.sign(px) * qx / len; ny = Math.sign(py) * qy / len; }
-        else if (qx > qy) { dist = cx - Math.abs(px); nx = Math.sign(px); }
-        else { dist = cy - Math.abs(py); ny = Math.sign(py); }
-        const t = Math.max(0, Math.min(1, 1 - dist / bezel));
-        const m = t * t * (3 - 2 * t); // smooth rim curve
-        // The whole surface is curved, not only the rim: a gentle magnifying bulge (sample toward the centre, more so
-        // further out), with the rim bending hardest.
-        const u = px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
-        const dx = Math.max(-1, Math.min(1, u * bulge + nx * m)), dy = Math.max(-1, Math.min(1, v * bulge + ny * m));
+        lensVec((mx + .5) * w / mw - cx, (my + .5) * h / mh - cy, cx, cy, r, bezel, d);
         const i = 54 + my * stride + mx * 3; // B, G, R
         bytes[i] = 128;
-        bytes[i + 1] = Math.round(128 - dy * 127);
-        bytes[i + 2] = Math.round(128 - dx * 127);
+        bytes[i + 1] = Math.round(128 - d[1] * 127);
+        bytes[i + 2] = Math.round(128 - d[0] * 127);
       }
     }
     return Promise.resolve(new Blob([buf], {type: 'image/bmp'}));
   }
-  function lensFilter(w, h, r, bezel, defocus) {
-    const key = `${w}x${h}r${r}b${bezel}d${defocus}`;
+  // How far the lens bends the view at (px, py) from the centre of a w = 2cx by h = 2cy surface, as -1..1 per axis (into d).
+  // Shared by the SVG lens (Chromium) and the precomputed slices that stand in for it elsewhere (WO-05B9).
+  function lensVec(px, py, cx, cy, r, bezel, d) {
+    const qx = Math.abs(px) - (cx - r), qy = Math.abs(py) - (cy - r);
+    let dist, nx = 0, ny = 0;
+    if (qx > 0 && qy > 0) { const len = Math.hypot(qx, qy) || 1; dist = r - len; nx = Math.sign(px) * qx / len; ny = Math.sign(py) * qy / len; }
+    else if (qx > qy) { dist = cx - Math.abs(px); nx = Math.sign(px); }
+    else { dist = cy - Math.abs(py); ny = Math.sign(py); }
+    const t = Math.max(0, Math.min(1, 1 - dist / bezel));
+    const m = t * t * (3 - 2 * t); // smooth rim curve
+    // The whole surface is curved, not only the rim: a gentle magnifying bulge (sample toward the centre, more so
+    // further out), with the rim bending hardest.
+    const u = px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
+    d[0] = Math.max(-1, Math.min(1, u * bulge + nx * m)); d[1] = Math.max(-1, Math.min(1, v * bulge + ny * m));
+  }
+  function lensFilter(w, h, r, bezel, defocus, split = 2, bend = 0) {
+    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}`;
     if (!lensCache.has(key)) {
       lensCache.set(key, lensMap(w, h, r, bezel).then(blob => {
         if (!blob) return '';
@@ -321,10 +344,10 @@
         filter.id = id;
         for (const [a, v] of [['filterUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB'], ['x', '0'], ['y', '0'], ['width', w], ['height', h]]) filter.setAttribute(a, String(v));
         // Depth of field rather than frost: a clean defocus that keeps colour and contrast (no milky haze).
-        const scale = Math.round(Math.min(44, Math.max(bezel * 1.2, Math.min(w, h) * .2)));
+        const scale = bend || Math.round(Math.min(44, Math.max(bezel * 1.2, Math.min(w, h) * .2)));
         filter.innerHTML = `<feGaussianBlur in="SourceGraphic" stdDeviation="${defocus}" result="s"/>`
           + `<feImage href="${URL.createObjectURL(blob)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>`
-          + ['r', 'g', 'b'].map((c, k) => `<feDisplacementMap in="s" in2="m" scale="${scale + k * 2}" xChannelSelector="R" yChannelSelector="G" result="d${c}"/><feColorMatrix in="d${c}" type="matrix" values="${channel(k)}" result="${c}"/>`).join('')
+          + ['r', 'g', 'b'].map((c, k) => `<feDisplacementMap in="s" in2="m" scale="${scale + k * split}" xChannelSelector="R" yChannelSelector="G" result="d${c}"/><feColorMatrix in="d${c}" type="matrix" values="${channel(k)}" result="${c}"/>`).join('')
           + '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
         lensSvg.append(filter);
         return id;
@@ -379,6 +402,157 @@
     ['.ui-mobile-nav', '#mainNavigation', '#appHeader', '.fl-subnav', '.ui-section-bar'].forEach(sel => window.flRefract(document.querySelector(sel)));
     [contrastQuery, reduceMotion, coarsePointer].forEach(q => q.addEventListener('change', () => { tracked.forEach((v, el) => { if (!el.isConnected) { tracked.delete(el); return; } tracked.set(el, 'stale'); applyLens(el); }); }));
   }
+
+  // ---------- Press lens on every glass button (WO-05B9, PO-61) ----------
+  // A pressed glass button shows the view behind it bent and colour-split, with a bright rim, instead of a white haze.
+  // Chromium: one shared overlay over the button, its backdrop-filter set to an SVG lens built ahead of time for that
+  // button's size (filters are cached by size and built in idle time when a page shows, so a press only sets a style).
+  // WebKit / Firefox (no SVG backdrop filters): a slice of the page's scene under the button, bent and split the same
+  // way, computed ahead in idle time and shown behind the button's label; where page content scrolls under the button
+  // (not the scene), it stays frosted. Never for "increase contrast" or 場記's high contrast: those stay fully solid.
+  const glassBackdrop = window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'));
+  const fakeLens = !chromium && glassBackdrop;
+  // A pressed key bends gently: a small key with a bar-sized bend samples past its own edge (neighbouring colour bleeds in
+  // as a crescent) and a wide colour split tears the label apart (WO-05B9 screenshots).
+  const PRESS_DEFOCUS = .4, PRESS_SPLIT = 1, pressBend = (w, h) => Math.round(Math.max(6, Math.min(12, Math.min(w, h) * .22))), PRESS_TONE = 'saturate(185%) brightness(1.12) contrast(1.04)';
+  const PRESS_FROST = 'blur(8px) saturate(170%) brightness(1.08)';
+  const BARS = '.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar, #mainNavigation, #flTools';
+  const pressOn = () => (chromium || fakeLens) && !contrastQuery.matches && !document.body.classList.contains('v2-hc'); // 減少動態也開（只是不淡出，ui-theme.css）
+  const lensOverlay = document.createElement('div');
+  lensOverlay.id = 'flPressLens';
+  lensOverlay.setAttribute('aria-hidden', 'true');
+  document.body.append(lensOverlay);
+  if (fakeLens) root.classList.add('fl-fake-refract');
+  const pressGeom = (w, h, radius) => ({r: Math.round(Math.min(parseFloat(radius) || 0, h / 2, w / 2)), bezel: Math.round(Math.max(6, Math.min(14, Math.min(w, h) * .3)))});
+  const pressReady = new Map(); // `${w}x${h}r${r}` -> filter id ('' while it is built)
+  function warmLens(w, h, radius) {
+    const g = pressGeom(w, h, radius), key = `${w}x${h}r${g.r}`;
+    if (pressReady.has(key)) return pressReady.get(key);
+    pressReady.set(key, '');
+    lensFilter(w, h, g.r, g.bezel, PRESS_DEFOCUS, PRESS_SPLIT, pressBend(w, h)).then(id => pressReady.set(key, id || ''));
+    return '';
+  }
+  // --- precomputed slices (WebKit / Firefox) ---
+  const sceneImages = new Map(); // url -> Promise<HTMLImageElement|null>
+  const slices = new Map(); // key -> object URL ('' while it is built)
+  const urlOf = value => { const m = /url\(["']?([^"')]+\.(?:webp|png|jpe?g))["']?\)/.exec(value || ''); return m ? m[1] : ''; };
+  // The scene right under the middle of the button, past the bar it sits in: the page's fixed scene, or the home hero.
+  // Anything else (cards, tables) scrolls under the button, so there is nothing fixed to precompute: frosted.
+  function sceneUnder(el, rect) {
+    const bar = el.closest(BARS) || el;
+    const below = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2).find(n => !bar.contains(n) && n !== lensOverlay);
+    if (!below) return null;
+    if (below.classList.contains('fl-hero')) {
+      const r = below.getBoundingClientRect();
+      const url = urlOf(getComputedStyle(below).backgroundImage);
+      return url ? {url, box: [r.left, r.top, r.width, r.height], py: .68} : null;
+    }
+    if (below === document.body || below === document.documentElement || below.tagName === 'MAIN' || below.id === 'appWorkspace' || /^panel/.test(below.id)) {
+      const url = urlOf(getComputedStyle(document.body, '::before').backgroundImage);
+      return url ? {url, box: [0, 0, innerWidth, innerHeight], py: .5} : null;
+    }
+    return null;
+  }
+  const loadScene = url => {
+    if (!sceneImages.has(url)) sceneImages.set(url, new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = url; }));
+    return sceneImages.get(url);
+  };
+  async function buildSlice(key, scene, rect, radius) {
+    slices.set(key, '');
+    const img = await loadScene(scene.url);
+    if (!img || !img.naturalWidth) return;
+    const w = Math.round(rect.width), h = Math.round(rect.height), g = pressGeom(w, h, radius);
+    const [bx, by, bw, bh] = scene.box;
+    const s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight); // background-size: cover
+    const ox = bx + (bw - img.naturalWidth * s) * .5, oy = by + (bh - img.naturalHeight * s) * scene.py;
+    const k = Math.min(2, window.devicePixelRatio || 1), M = 16;
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)), sw = Math.round((w + 2 * M) * k), sh = Math.round((h + 2 * M) * k);
+    const src = document.createElement('canvas'); src.width = sw; src.height = sh;
+    const sx = src.getContext('2d', {willReadFrequently: true});
+    sx.drawImage(img, (rect.left - M - ox) / s, (rect.top - M - oy) / s, (w + 2 * M) / s, (h + 2 * M) / s, 0, 0, sw, sh);
+    const from = sx.getImageData(0, 0, sw, sh).data;
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    const ox2 = out.getContext('2d'), image = ox2.createImageData(cw, ch), px = image.data;
+    // The same bend as the SVG lens (feDisplacementMap moves a sample by scale × (map − ½)), each colour a little further.
+    const scale = pressBend(w, h), d = [0, 0];
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        lensVec(x / k - w / 2, y / k - h / 2, w / 2, h / 2, g.r, g.bezel, d);
+        const o = (y * cw + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const amt = (scale + c * PRESS_SPLIT) / 2;
+          const qx = Math.max(0, Math.min(sw - 1, Math.round((x / k + M - d[0] * amt) * k))), qy = Math.max(0, Math.min(sh - 1, Math.round((y / k + M - d[1] * amt) * k)));
+          px[o + c] = from[(qy * sw + qx) * 4 + c];
+        }
+        // the scene layer's dimming and the lens tone (saturate 1.6, brightness .86)
+        const l = .2126 * px[o] + .7152 * px[o + 1] + .0722 * px[o + 2];
+        for (let c = 0; c < 3; c++) px[o + c] = Math.max(0, Math.min(255, (l + (px[o + c] - l) * 1.6) * .86));
+        px[o + 3] = 255;
+      }
+    }
+    ox2.putImageData(image, 0, 0);
+    const blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
+    if (blob) slices.set(key, URL.createObjectURL(blob));
+  }
+  const sliceKey = (scene, rect) => `${scene.url}|${scene.box.map(Math.round).join(',')}|${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.width)}x${Math.round(rect.height)}`;
+  // --- ahead of time: lenses (and slices) for the glass buttons on screen, in idle time after a page or panel shows ---
+  const idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, {timeout: 2000}) : fn => setTimeout(fn, 300);
+  function warmAll() {
+    if (!pressOn()) return;
+    const work = [];
+    document.querySelectorAll(GLASS_BTN).forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 16 || rect.height < 16 || rect.bottom < 0 || rect.top > innerHeight) return;
+      work.push([el, rect, getComputedStyle(el).borderTopLeftRadius]);
+    });
+    // one button per idle slice, so warming never holds a frame
+    const next = () => {
+      const job = work.shift();
+      if (!job) return;
+      const [el, rect, radius] = job;
+      if (chromium) warmLens(Math.round(rect.width), Math.round(rect.height), radius);
+      else if (el.closest('.ui-mobile-nav, #appHeader')) { const scene = sceneUnder(el, rect); if (scene && !slices.has(sliceKey(scene, rect))) buildSlice(sliceKey(scene, rect), scene, rect, radius); }
+      idle(next);
+    };
+    idle(next);
+  }
+  let warmTimer = 0;
+  const scheduleWarm = () => { clearTimeout(warmTimer); warmTimer = setTimeout(warmAll, 700); };
+  if (chromium || fakeLens) {
+    scheduleWarm();
+    new MutationObserver(scheduleWarm).observe(document.body, {attributes: true, attributeFilter: ['data-page', 'class']});
+    window.addEventListener('resize', scheduleWarm, {passive: true});
+  }
+  let lensOwner = null, lensTimer = 0;
+  pressLens = (el, rect, radius) => {
+    if (!pressOn()) return false;
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    if (w < 16 || h < 16) return false;
+    const g = pressGeom(w, h, radius), st = lensOverlay.style;
+    clearTimeout(lensTimer);
+    st.transform = `translate(${rect.left}px, ${rect.top}px)`; st.width = `${w}px`; st.height = `${h}px`; st.borderRadius = `${g.r}px`;
+    // The tab bar's thumb is already the glass edge (and may still be gliding in): a second rim there reads as a ghost outline.
+    lensOverlay.classList.toggle('fl-on-tab', !!el.closest('.ui-mobile-nav'));
+    if (chromium) {
+      const id = warmLens(w, h, radius);
+      const value = id ? `url(#${id}) ${PRESS_TONE}` : PRESS_FROST; // not built yet (a size never seen): frosted this once
+      st.backdropFilter = value; st.webkitBackdropFilter = value;
+    } else {
+      const scene = sceneUnder(el, rect), key = scene && sliceKey(scene, rect), url = key && slices.get(key);
+      if (scene && url === undefined) buildSlice(key, scene, rect, radius);
+      st.backdropFilter = url ? 'none' : PRESS_FROST; st.webkitBackdropFilter = st.backdropFilter;
+      if (url) { el.style.setProperty('--fl-slice', `url("${url}")`); el.classList.add('fl-slice-on'); lensOwner = el; }
+    }
+    lensOverlay.classList.add('is-on');
+    return true;
+  };
+  pressLensOff = () => {
+    if (!lensOverlay.classList.contains('is-on')) return;
+    lensOverlay.classList.remove('is-on'); // fades out (ui-theme.css), then the filter is dropped so nothing is left to paint
+    if (lensOwner) { lensOwner.classList.remove('fl-slice-on'); lensOwner.style.removeProperty('--fl-slice'); lensOwner = null; }
+    clearTimeout(lensTimer);
+    lensTimer = setTimeout(() => { const st = lensOverlay.style; st.width = st.height = '0px'; st.backdropFilter = st.webkitBackdropFilter = ''; }, 260);
+  };
 
   // Charts follow the same type and quiet grid.
   if (window.Chart && Chart.defaults) {

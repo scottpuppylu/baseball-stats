@@ -34,4 +34,4 @@ node scripts/rollback-pwa.cjs --check
 
 原生 Android、Capacitor、APK/Gradle、Android CI、Release 簽章、Google OAuth、Cloud API 已取消。舊建置產物即使仍在本機，也只屬被忽略的歷史測試檔，不會進入正式程式或建置。接手成果保留於 checkpoint `8ec27b6`（tag `codex/checkpoint-phase6-before-pwa-only-20261016`）及歷史驗收文件。
 
-Apple 支援目標、實機待驗收清單：[APPLE_PWA_ACCEPTANCE.md](docs/APPLE_PWA_ACCEPTANCE.md)。自動版本、更新與遷移原理：[PWA_UPDATE_DESIGN.md](docs/PWA_UPDATE_DESIGN.md)。每次 main 程式發布由 CI 自動 build 與部署，不需手動改 VERSION；請勿直接發布未 build 的來源檔。
+Apple 支援目標、實機待驗收清單：[APPLE_PWA_ACCEPTANCE.md](docs/APPLE_PWA_ACCEPTANCE.md)。自動版本、更新與遷移原理：[PWA_UPDATE_DESIGN.md](docs/PWA_UPDATE_DESIGN.md)。每次 main 程式發布由 CI 自動 build 與部署；但每次發版仍要手動重蓋 `index.html` 標題列的版本徽章（格式 vYYMMDD.HHMM，台北時間），並在 `changelog.js` 最上方加一條同版號的中文更新說明，兩者一致才發版；請勿直接發布未 build 的來源檔。

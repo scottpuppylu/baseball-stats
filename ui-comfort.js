@@ -206,7 +206,8 @@
   navigation.addEventListener('click', event => {
     if (event.target.closest('button')) {
       closeNavigation();
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      // left: 0 too — with only top the browser must lay the new page out to keep the current scrollX (WO-05B9: ~400 ms at CPU 6x)
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   });
   document.addEventListener('keydown', event => {
@@ -278,16 +279,17 @@
   // A glass "thumb" glides to the selected item (the segmented control and the tab bar share it).
   const thumbBox = new WeakMap(); // thumb -> the box it was last given (WO-03 B4: played as a scale when the size changes)
   const thumbAt = new WeakMap(); // container -> the item its thumb already sits on (re-measured only when that changes or on resize)
-  function moveThumb(container, target, force = false) {
+  // box: the target's {w, h, x, y} when the caller already knows it (the tab bar's cached geometry), so no layout is read.
+  function moveThumb(container, target, force = false, box = null) {
     const thumb = container.querySelector(':scope > .fl-subnav-thumb, :scope > .fl-tab-thumb');
     if (!thumb) return;
     if (!force && target && thumbAt.get(container) === target && target.isConnected) return;
     thumbAt.set(container, target);
-    if (!target || !target.offsetWidth) { thumb.style.opacity = '0'; thumbAt.delete(container); return; }
+    if (!target || !(box ? box.w : target.offsetWidth)) { thumb.style.opacity = '0'; thumbAt.delete(container); return; }
     thumb.style.opacity = '1';
     // WO-03 B4 R-1: the size changes at once and is played as a scale (FLIP), so nothing is laid out per frame. Same
     // 0.5 s spring as the old width transition; the move itself stays the CSS transform transition.
-    const w = target.offsetWidth, h = target.offsetHeight, x = target.offsetLeft, y = target.offsetTop;
+    const {w, h, x, y} = box || {w: target.offsetWidth, h: target.offsetHeight, x: target.offsetLeft, y: target.offsetTop};
     const was = thumbBox.get(thumb);
     thumbBox.set(thumb, {w, h, x, y});
     thumb.style.width = `${w}px`;
@@ -306,6 +308,40 @@
   bottom.prepend(tabThumb);
   const placeTabThumb = () => moveThumb(bottom, bottom.querySelector('button[aria-current="page"]'));
   bottom.addEventListener('fl-tab-change', () => requestAnimationFrame(placeTabThumb));
+  // WO-05B9 (PO-61 E6): a finger on a tab starts the thumb gliding to it on that very frame, not when the click lands
+  // 100–170 ms later. The tap's click then finds the thumb already there (moveThumb does nothing twice). A press that
+  // does not end in that tab's click (slid away, cancelled, scrubbed elsewhere) sends the thumb back to the open page.
+  let thumbAhead = null, thumbBackTimer = 0;
+  bottom.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    const b = event.target.closest?.('button[data-group]');
+    if (!b || b.getAttribute('aria-current') === 'page') return;
+    clearTimeout(thumbBackTimer);
+    thumbAhead = b;
+    // Written in this frame's rAF from geometry measured ahead of time (tabGeo), so the press frame reads no layout at
+    // all; without a cached box it measures there, after every pointerdown handler has written (WO-05B9 B4).
+    requestAnimationFrame(() => { if (thumbAhead === b) moveThumb(bottom, b, false, tabGeo.get(b)); });
+  }, {passive: true});
+  // The tab bar's buttons only move when the bar or a button is resized: measure them in idle time, again after any resize.
+  const tabGeo = new WeakMap();
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  let geoQueued = false;
+  const measureTabs = () => {
+    if (geoQueued) return;
+    geoQueued = true;
+    idle(() => { geoQueued = false; bottom.querySelectorAll(':scope > button[data-group]').forEach(b => tabGeo.set(b, {w: b.offsetWidth, h: b.offsetHeight, x: b.offsetLeft, y: b.offsetTop})); });
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(measureTabs); ro.observe(bottom); bottom.querySelectorAll(':scope > button[data-group]').forEach(b => ro.observe(b)); } else measureTabs();
+  const thumbSettle = () => {
+    if (!thumbAhead) return;
+    clearTimeout(thumbBackTimer);
+    thumbBackTimer = setTimeout(() => {
+      const open = bottom.querySelector('button[aria-current="page"]');
+      thumbAhead = null;
+      if (thumbAt.get(bottom) !== open) moveThumb(bottom, open, true);
+    }, 400);
+  };
+  ['pointerup', 'pointercancel'].forEach(type => bottom.addEventListener(type, thumbSettle, {passive: true}));
   const refitThumbs = () => { moveThumb(bottom, bottom.querySelector('button[aria-current="page"]'), true); moveThumb(subnav, subnav.querySelector('[aria-current="page"]'), true); };
   onResize(refitThumbs);
   document.fonts?.ready.then(refitThumbs); // web fonts change the item widths

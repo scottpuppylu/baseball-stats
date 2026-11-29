@@ -378,7 +378,8 @@ html.ui-flight [class*="ring-sky-"] { --tw-ring-color: rgba(124, 192, 255, .55);
 
 /* ---------- Accessibility and preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html.ui-flight button:active:not(:disabled), html.ui-flight .ui-pressed { transform: none; }
+  /* 減少動態：按下照樣縮小，但直接切過去、放開直接回原狀，不播過渡（WO-05B9 總監決定）。 */
+  html.ui-flight button:active:not(:disabled), html.ui-flight .ui-pressed, html.ui-flight .ui-release { transition-property: background-color, border-color, color, opacity; }
   html.ui-flight #flRipple { display: none; }
 }
 /* Strong light / "increase contrast": lighter secondary ink, firmer edges, no translucency. */
@@ -2134,3 +2135,46 @@ html.ui-flight body.v2-hc #flRipple { display: none; }
   html.ui-flight .ui-pressed:not(#fl-x) { outline: 3px solid #fff !important; outline-offset: -3px; filter: none !important; }
   html.ui-flight #flRipple { display: none; }
 }
+
+/* ===================== WO-05B9（PO-61）：玻璃按鈕按下透鏡、下方導覽列果凍跟手 ===================== */
+/* 按下透鏡（ui-theme.js）：蓋在按下的玻璃鍵上。Chromium 用 SVG 折射當 backdrop-filter；WebKit／Firefox 在鍵的 ::after
+   放預先算好的彎曲＋分色場景切片（.fl-slice-on）。亮邊高光畫在透鏡自己的 inset 陰影上。按下當格出現，放開 180 ms 淡出。 */
+html.ui-flight #flPressLens {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2147482990; opacity: 0;
+  transition: opacity .18s var(--fl-ease);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62), inset 0 0 0 1px rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .16), inset 0 0 14px rgba(190, 215, 255, .14);
+}
+html.ui-flight #flPressLens.is-on { opacity: 1; transition: none; }
+html.ui-flight #flPressLens.fl-on-tab { box-shadow: none; } /* 下方導覽列：膠囊就是玻璃邊，不再疊一圈亮邊（鬼影） */
+html.fl-fake-refract .fl-slice-on { position: relative; isolation: isolate; }
+html.fl-fake-refract .fl-slice-on::after {
+  content: '' !important; position: absolute !important; inset: 0 !important; z-index: -1 !important; border-radius: inherit; pointer-events: none; opacity: 1 !important;
+  background: radial-gradient(120% 70% at 50% -18%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 62%), var(--fl-slice) center / 100% 100% no-repeat !important;
+}
+/* 高對比：全實心，不放任何折射。 */
+html.ui-flight body.v2-hc #flPressLens { display: none; }
+@media (prefers-contrast: more) { html.ui-flight #flPressLens { display: none; } }
+
+/* 下方導覽列果凍：pointerdown 那一格就開始壓扁（動畫從半壓扁開始，不從原狀開始），手指左右移動時跟著偏（--fl-jx，
+   ui-theme.js）；只動 transform。放開走 .ui-release 的 80 ms 收回、不回彈過頭。原本 .3s 彈簧過渡會蓋掉按下的 .08s，
+   第一格幾乎看不到變化（G-B6 量到 identity），這裡改掉。 */
+html.ui-flight .ui-mobile-nav > button.ui-pressed {
+  transform: translateX(var(--fl-jx, 0px)) scale(1.07, .9); transform-origin: 50% 65%;
+  transition: none; animation: fl-jelly-in .1s cubic-bezier(.2, .9, .3, 1);
+}
+@keyframes fl-jelly-in { from { transform: translateX(var(--fl-jx, 0px)) scale(1.035, .95); } }
+/* 側欄頁籤、區段列鍵也有同一條 .3s 彈簧過渡：按下改成當格開始縮。 */
+/* 側欄隊徽（.fl-side-brand）按下本來就不縮放，不套。 */
+html.ui-flight :is(#mainNavigation > button:not(.fl-side-brand), .ui-section-bar button).ui-pressed { animation: fl-press-in .08s var(--fl-ease); }
+@keyframes fl-press-in { from { transform: scale(.975); } }
+@media (prefers-reduced-motion: reduce) {
+  /* 減少動態：照樣形變，按下當格就是終點值，放開直接回原狀；透鏡直接出現、直接消失。 */
+  html.ui-flight .ui-mobile-nav > button.ui-pressed, html.ui-flight :is(#mainNavigation > button, .ui-section-bar button).ui-pressed { animation: none; }
+  html.ui-flight .ui-release:not(#fl-x) { transition: background-color .22s var(--fl-ease), border-color .2s var(--fl-ease), color .2s var(--fl-ease) !important; }
+  html.ui-flight #flPressLens { transition: none; }
+}
+
+/* 首頁「查看全部賽事 ›」：觸控高度到 44 px（原本 43.2），字和間距不變。 */
+html.ui-flight .fl-more-link { min-height: 44px; }
+/* 放開後瀏覽器的 :active 還會留一下（觸控約 100–200 ms），按鍵會卡在按下的縮放再彈回。放開那一格就照 .ui-release 收回。 */
+html.ui-flight .ui-release:active:not(#fl-x) { transform: none; }
