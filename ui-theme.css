@@ -1342,7 +1342,6 @@ html.ui-flight .transition { transition-property: opacity, transform; } /* WO-03
    card spotlight, search, previous/next player, pull to refresh, and Clawd (the little orange creature).
    Ideas from reactbits.dev, written for this site. All motion stops for "reduce motion".
    ===================================================================================================== */
-@property --fl-orbit { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 html.ui-flight .fl-hero > .fl-stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 html.ui-flight .fl-hero > :not(.fl-stars) { position: relative; z-index: 1; }
 html.ui-flight .fl-hero-title .fl-ch { display: inline-block; }
@@ -1365,18 +1364,22 @@ html.ui-flight .fl-shine-win::before { content: attr(data-text); display: block;
 html.ui-flight .fl-offscreen, html.ui-flight .fl-offscreen::before, html.ui-flight .fl-offscreen::after, html.ui-flight .fl-offscreen .fl-shine-win, html.ui-flight .fl-offscreen .fl-shine-win::before { animation-play-state: paused !important; }
 /* Star border: a point of light orbits the main button. */
 html.ui-flight .fl-cta.fl-star-border { position: relative; isolation: isolate; }
-html.ui-flight .fl-cta.fl-star-border::before {
-  content: ''; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
-  background: conic-gradient(from var(--fl-orbit), transparent 0 64%, rgba(150, 200, 255, .25) 74%, rgba(190, 220, 255, .95) 84%, #ffffff 87%, rgba(255, 210, 165, .85) 90%, transparent 97%);
+/* WO-05B9（PO-64）：光不再靠動畫自訂屬性（每格主執行緒重算＋重畫），改成轉一張比按鈕對角線大的正方形 conic（只動 transform，合成器跑）。
+   外框遮罩、光暈模糊、顏色、4.6 s 一圈都和原本一樣；--fl-orbit-d 由 ui-delight.js 量按鈕對角線填入。 */
+html.ui-flight .fl-cta.fl-star-border > .fl-orbit-ring, html.ui-flight .fl-cta.fl-star-border > .fl-orbit-glow { position: absolute; border-radius: inherit; pointer-events: none; overflow: hidden; }
+html.ui-flight .fl-cta.fl-star-border > .fl-orbit-ring {
+  inset: -2px; padding: 2px;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: fl-orbit 4.6s linear infinite;
 }
-html.ui-flight .fl-cta.fl-star-border::after {
-  content: ''; position: absolute; inset: -10px; z-index: -1; border-radius: inherit; pointer-events: none; filter: blur(14px); opacity: .55;
-  background: conic-gradient(from var(--fl-orbit), transparent 0 72%, rgba(150, 200, 255, .7) 84%, transparent 96%);
-  animation: fl-orbit 4.6s linear infinite;
+html.ui-flight .fl-cta.fl-star-border > .fl-orbit-glow { inset: -10px; z-index: -1; filter: blur(14px); opacity: .55; }
+html.ui-flight .fl-cta.fl-star-border > :is(.fl-orbit-ring, .fl-orbit-glow) > i {
+  position: absolute; left: 50%; top: 50%; width: var(--fl-orbit-d, 400px); height: var(--fl-orbit-d, 400px); margin: calc(var(--fl-orbit-d, 400px) / -2) 0 0 calc(var(--fl-orbit-d, 400px) / -2);
+  background: conic-gradient(transparent 0 64%, rgba(150, 200, 255, .25) 74%, rgba(190, 220, 255, .95) 84%, #ffffff 87%, rgba(255, 210, 165, .85) 90%, transparent 97%);
+  animation: fl-orbit 4.6s linear infinite; will-change: transform;
 }
-@keyframes fl-orbit { to { --fl-orbit: 360deg; } }
+html.ui-flight .fl-cta.fl-star-border > .fl-orbit-glow > i { background: conic-gradient(transparent 0 72%, rgba(150, 200, 255, .7) 84%, transparent 96%); }
+html.ui-flight .fl-offscreen > :is(.fl-orbit-ring, .fl-orbit-glow) > i { animation-play-state: paused !important; }
+@keyframes fl-orbit { to { transform: rotate(360deg); } }
 /* Spotlight that follows the mouse on home cards. */
 @media (hover: hover) and (pointer: fine) {
   html.ui-flight :is(.fl-card, .fl-tile) { position: relative; }
@@ -1841,9 +1844,9 @@ html.ui-flight .fl-clawd-confetti { width: 7px; height: 10px; border-radius: 1.5
 html.ui-flight .fl-clawd-poof { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 70%); }
 @media print { html.ui-flight #flClawd, html.ui-flight #flPull, html.ui-flight .fl-clawd-fx, html.ui-flight .fl-clawd-spark { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
-  html.ui-flight .fl-shine-win, html.ui-flight .fl-shine-win::before, html.ui-flight .fl-cta.fl-star-border::before, html.ui-flight .fl-cta.fl-star-border::after { animation: none; }
+  html.ui-flight .fl-shine-win, html.ui-flight .fl-shine-win::before, html.ui-flight .fl-cta.fl-star-border > :is(.fl-orbit-ring, .fl-orbit-glow) > i { animation: none; }
   html.ui-flight .fl-shine { display: none; }
-  html.ui-flight .fl-cta.fl-star-border::after { display: none; }
+  html.ui-flight .fl-cta.fl-star-border > .fl-orbit-glow { display: none; }
 }
 
 /* ---------- 球員檔案：身分頭部（WO-03 B1） ----------

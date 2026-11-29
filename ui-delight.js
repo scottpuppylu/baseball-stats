@@ -37,30 +37,19 @@
 
   // ---------- Star field (Galaxy / Particles): a canvas behind the hero, ~30 fps, only while the hero is on screen ----------
   let stars = null;
-  function starField(hero) {
-    if (stars && stars.hero === hero && hero.contains(stars.canvas)) return;
-    if (stars) stars.stop();
-    const canvas = document.createElement('canvas');
-    canvas.className = 'fl-stars';
-    canvas.setAttribute('aria-hidden', 'true'); canvas.setAttribute('role', 'presentation');
-    hero.prepend(canvas);
-    const ctx = canvas.getContext('2d');
-    let w = 0, h = 0, dpr = 1, list = [], shooting = null, nextShot = 0, raf = 0, last = 0, onScreen = true, px = 0, py = 0, tx = 0, ty = 0;
-    const resize = () => {
-      dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      w = hero.clientWidth; h = hero.clientHeight;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      const count = Math.round(Math.min(220, (w * h) / 5200));
-      list = Array.from({length: count}, () => ({x: Math.random(), y: Math.random() * .78, r: .35 + Math.random() * Math.random() * 1.25,
-        a: .25 + Math.random() * .6, s: .6 + Math.random() * 1.8, p: Math.random() * Math.PI * 2, d: .15 + Math.random() * .85,
-        tint: Math.random() < .14 ? (Math.random() < .5 ? '196,214,255' : '255,226,196') : '255,255,255'}));
-      draw(performance.now());
-    };
+  // WO-05B9（PO-64）：星空改在 Worker 的 OffscreenCanvas 上畫（web.dev「OffscreenCanvas—speed up your canvas operations
+  // with a web worker」、MDN HTMLCanvasElement.transferControlToOffscreen）。原本主執行緒每一格都要為它出一張畫面，
+  // 6× 降速下按鈕的 pointerdown 要排隊約 30 ms 才輪到；搬走後畫面一樣，主執行緒閒著，按下立刻處理。不支援時照舊在主執行緒畫。
+  function starPainter(post) {
+    const OUT_EXPO = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    let ctx = null, w = 0, h = 0, dpr = 1, list = [], shooting = null, nextShot = 0, still = false, on = false, timer = 0, last = 0, px = 0, py = 0, tx = 0, ty = 0;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(() => fn(performance.now()), 16);
+    const caf = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
     function draw(now) {
+      if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       px += (tx - px) * .06; py += (ty - py) * .06;
-      const still = reduce.matches;
       for (const s of list) {
         const twinkle = still ? 1 : .55 + .45 * Math.sin(now / 1000 * s.s + s.p);
         const x = s.x * w + px * s.d * 14, y = s.y * h + py * s.d * 10; // nearer stars drift more with the mouse (parallax)
@@ -96,23 +85,78 @@
       ctx.globalAlpha = 1;
     }
     const loop = now => {
-      raf = 0;
-      if (!running()) return;
+      timer = 0;
+      if (!on) return;
       if (now - last > 33) { last = now; draw(now); }
-      raf = requestAnimationFrame(loop);
+      timer = raf(loop);
     };
+    post(m => {
+      if (m.canvas) ctx = m.canvas.getContext('2d');
+      if ('still' in m) still = m.still;
+      if ('tx' in m) { tx = m.tx; ty = m.ty; }
+      if (m.w) {
+        dpr = m.dpr; w = m.w; h = m.h;
+        ctx.canvas.width = Math.round(w * dpr); ctx.canvas.height = Math.round(h * dpr);
+        const count = Math.round(Math.min(220, (w * h) / 5200));
+        list = Array.from({length: count}, () => ({x: Math.random(), y: Math.random() * .78, r: .35 + Math.random() * Math.random() * 1.25,
+          a: .25 + Math.random() * .6, s: .6 + Math.random() * 1.8, p: Math.random() * Math.PI * 2, d: .15 + Math.random() * .85,
+          tint: Math.random() < .14 ? (Math.random() < .5 ? '196,214,255' : '255,226,196') : '255,255,255'}));
+        draw(performance.now());
+      }
+      if ('run' in m && m.run !== on) { on = m.run; if (on && !timer) timer = raf(loop); else if (!on && timer) { caf(timer); timer = 0; } }
+    });
+  }
+  // 星環：原本用 @property --fl-orbit 轉 conic-gradient 的角度，每一格都要主執行緒重算樣式、重畫，按鈕按下要排隊。
+  // 改成同一張 conic 光放在比按鈕對角線大的正方形上，用 transform: rotate 轉（合成器跑，主執行緒不動）；
+  // 外框遮罩與光暈模糊不變，看起來一樣（web.dev「Animations and performance」、Chrome「High-performance CSS animations」）。
+  const orbitSize = new ('ResizeObserver' in window ? ResizeObserver : class { observe() {} })(entries => entries.forEach(e => {
+    const r = e.target.getBoundingClientRect();
+    e.target.style.setProperty('--fl-orbit-d', `${Math.ceil(Math.hypot(r.width + 20, r.height + 20))}px`);
+  }));
+  function starBorder(cta) {
+    if (!cta || cta.querySelector(':scope > .fl-orbit-ring')) return;
+    cta.classList.add('fl-star-border');
+    ['fl-orbit-ring', 'fl-orbit-glow'].forEach(c => { const s = document.createElement('span'); s.className = c; s.setAttribute('aria-hidden', 'true'); s.appendChild(document.createElement('i')); cta.prepend(s); });
+    orbitSize.observe(cta);
+    window.flPauseOffscreen?.(cta);
+  }
+  let starWorkerUrl = '';
+  function starField(hero) {
+    if (stars && stars.hero === hero && hero.contains(stars.canvas)) return;
+    if (stars) stars.stop();
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fl-stars';
+    canvas.setAttribute('aria-hidden', 'true'); canvas.setAttribute('role', 'presentation');
+    hero.prepend(canvas);
+    let send, worker = null;
+    if (typeof canvas.transferControlToOffscreen === 'function' && typeof Worker === 'function') {
+      try {
+        starWorkerUrl = starWorkerUrl || URL.createObjectURL(new Blob([`(${starPainter})(fn => { self.onmessage = e => fn(e.data); });`], {type: 'text/javascript'}));
+        worker = new Worker(starWorkerUrl);
+        const off = canvas.transferControlToOffscreen();
+        worker.postMessage({canvas: off}, [off]);
+        send = m => worker.postMessage(m);
+      } catch (e) { worker = null; }
+    }
+    if (!worker) { let fn = null; starPainter(f => { fn = f; }); fn({canvas}); send = fn; }
+    let onScreen = true, ran = null;
     const running = () => onScreen && !reduce.matches && document.visibilityState === 'visible' && page() === 'Home' && canvas.isConnected;
-    const kick = () => { if (!raf && running()) raf = requestAnimationFrame(loop); };
+    const kick = () => { const r = running(); if (r !== ran) { ran = r; send({run: r, still: reduce.matches}); } };
+    const resize = () => { send({w: hero.clientWidth, h: hero.clientHeight, dpr: Math.min(1.5, window.devicePixelRatio || 1), still: reduce.matches}); };
     const io = 'IntersectionObserver' in window ? new IntersectionObserver(e => { onScreen = e[0].isIntersecting; kick(); }) : null;
     io?.observe(hero);
     const ro = 'ResizeObserver' in window ? new ResizeObserver(() => resize()) : null;
     ro?.observe(hero);
-    const move = event => { const r = hero.getBoundingClientRect(); tx = (event.clientX - r.left) / r.width - .5; ty = (event.clientY - r.top) / r.height - .5; };
+    // 原本每一格檢查的「還在主頁嗎」改成看 body 的 data-page 變化（一次換頁才一次）。
+    const mo = new MutationObserver(kick);
+    mo.observe(document.body, {attributes: true, attributeFilter: ['data-page']});
+    reduce.addEventListener?.('change', kick);
+    const move = event => { const r = hero.getBoundingClientRect(); send({tx: (event.clientX - r.left) / r.width - .5, ty: (event.clientY - r.top) / r.height - .5}); };
     if (fine.matches) hero.addEventListener('pointermove', move, {passive: true});
     document.addEventListener('visibilitychange', kick);
     resize();
     kick();
-    stars = {hero, canvas, kick, stop() { cancelAnimationFrame(raf); io?.disconnect(); ro?.disconnect(); document.removeEventListener('visibilitychange', kick); canvas.remove(); stars = null; }};
+    stars = {hero, canvas, kick, stop() { send({run: false}); worker?.terminate(); io?.disconnect(); ro?.disconnect(); mo.disconnect(); reduce.removeEventListener?.('change', kick); document.removeEventListener('visibilitychange', kick); canvas.remove(); stars = null; }};
   }
 
   // ---------- The team name settles in from a blur (Blur Text) ----------
@@ -183,7 +227,7 @@
     if (!hero) return;
     if (!testLayout()) starField(hero);
     blurTitle(hero.querySelector('.fl-hero-title'), animate);
-    hero.querySelector('.fl-cta')?.classList.add('fl-star-border');
+    starBorder(hero.querySelector('.fl-cta'));
     const eyebrow = hero.querySelector('.fl-eyebrow');
     if (eyebrow && !eyebrow.querySelector('.fl-shine')) {
       // The shine is a copy of the text in an overlay that slides (transform only), instead of moving a background.
@@ -664,7 +708,9 @@
       const {clientX, clientY} = event;
       // PO-57：火花等下一格才放進頁面。這個監聽在 capture 階段先跑；當下就插 8 個節點，ui-theme.js 接著讀按鍵位置時
       // 版面已經髒了，每按一下都要整頁重算樣式＋重排版，按下的回饋就晚一拍。
-      requestAnimationFrame(() => spark(clientX, clientY, nav, turn));
+      // WO-05B9（PO-64）：rAF 其實跑在按下的同一格（事件之後、畫之前），火花和它觸發的 MutationObserver 會把按鍵回饋擠到
+      // 下一格。改成畫完那一格才放（web.dev「Optimize INP」：requestAnimationFrame → setTimeout），火花晚一格出現，樣子不變。
+      requestAnimationFrame(() => setTimeout(() => spark(clientX, clientY, nav, turn), 0));
     }, {passive: true, capture: true});
     function spark(clientX, clientY, nav, turn) {
       for (let i = 0; i < 8; i++) {
