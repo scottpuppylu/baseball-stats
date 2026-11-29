@@ -31,6 +31,7 @@ const browserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui
 
 // Windows can allocate port 2049 for listen(0); Fetch/Chrome reject it even when the preview is healthy.
 // Probe an unprivileged high port instead of a browser-restricted service port.
+// Windows also keeps excluded port ranges (netsh ... show excludedportrange); listen() there fails with EACCES, so treat it like a busy port.
 const reserved = new Set();
 async function freePort() {
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -38,7 +39,7 @@ async function freePort() {
     if (reserved.has(port)) continue;
     const available = await new Promise((resolve, reject) => {
       const server = net.createServer();
-      server.once('error', error => error.code === 'EADDRINUSE' ? resolve(false) : reject(error));
+      server.once('error', error => ['EADDRINUSE', 'EACCES'].includes(error.code) ? resolve(false) : reject(error));
       server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
     });
     if (available) { reserved.add(port); return port; }
