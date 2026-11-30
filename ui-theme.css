@@ -869,6 +869,8 @@ html.ui-flight #panelChangelog details[open] > summary > .changelog-caret { tran
 html.ui-flight #panelChangelog .changelog-version { border-color: var(--fl-line) !important; }
 html.ui-flight #panelChangelog .changelog-version summary { min-height: 44px; align-items: center; }
 html.ui-flight #panelChangelog li { color: var(--fl-ink-soft); font-size: 14px; }
+/* The count note above the history breaks only at punctuation, so a phone never leaves 「收起。」 alone on a line. */
+html.ui-flight #panelChangelog .fl-panel-note { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 /* 接下來要做的事 (WO-11): like every page section it floats on the starfield without a box ("Sections: no box" below);
    the status tags are small glass pills. It enters with the page's own cascade (ui-theme.js revealPage, 1.75x timings).
    Lines break only at punctuation (keep-all); a clause longer than the line still wraps (overflow-wrap). */

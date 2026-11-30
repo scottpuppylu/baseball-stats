@@ -33,15 +33,15 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
           wrappedTags: tags.filter(t => t.getClientRects().length !== 1 || t.getBoundingClientRect().height > 30).length,
           overflow: [box, ...box.querySelectorAll('*')].filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1).length,
           expected: ROADMAP.map(item => item.status),
-          // A sentence whose last line holds only one or two characters (e.g. a lone 。) reads as a bad break.
-          orphans: [...box.querySelectorAll('.fl-roadmap-text')].filter(el => {
+          // A line ending with only one to three characters (a lone 。, or 「收起。」) reads as a bad break.
+          orphans: [...box.querySelectorAll('.fl-roadmap-text'), document.querySelector('#panelChangelog .fl-panel-note')].filter(el => {
             const node = el.firstChild, tops = [];
             for (let i = 0; node && i < node.length; i++) {
               const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1);
               const rect = range.getClientRects()[0]; if (rect) tops.push(Math.round(rect.top));
             }
             const last = tops[tops.length - 1];
-            return new Set(tops).size > 1 && tops.filter(top => Math.abs(top - last) < 3).length <= 2;
+            return new Set(tops).size > 1 && tops.filter(top => Math.abs(top - last) < 3).length <= 3;
           }).map(el => el.textContent),
         };
       });
@@ -51,7 +51,7 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
       assert.deepEqual(roadmap.tags, roadmap.expected);
       assert.equal(roadmap.wrappedTags, 0, 'status tags stay on one line');
       assert.equal(roadmap.overflow, 0, 'nothing in the roadmap overflows');
-      assert.deepEqual(roadmap.orphans, [], 'no sentence ends with one or two characters alone on a line');
+      assert.deepEqual(roadmap.orphans, [], 'no roadmap sentence or count note ends with three characters or fewer alone on a line');
       const versions = page.locator('#panelChangelog .changelog-version');
       await versions.first().waitFor();
       assert.equal(await versions.count(), await page.evaluate(() => CHANGELOG.length));
