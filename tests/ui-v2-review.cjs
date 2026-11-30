@@ -325,6 +325,15 @@ function diffPaths(a, b, at = '') {
         spray3d.open = scope => rec('spray3d.open', [scope]);
         teamInsights.openImageModal = gid => rec('openImageModal', [gid]);
         gameVideo.gameVideoFor = async gid => { rec('gameVideoFor', [gid]); return null; };
+        // WO-07 KI-2: a GPU-backed canvas is not bit-stable (the same card drawn twice differed by 1–2 levels in a few
+        // pixels), so the PNG hash flipped between runs. Both sides still draw with the real drawGameImage and the same
+        // arguments; only the backing store is a CPU canvas, where the same drawing gives the same bytes.
+        const draw = teamInsights.drawGameImage;
+        teamInsights.drawGameImage = (game, options = {}) => {
+          if (options.canvas) return draw(game, options);
+          const canvas = document.createElement('canvas'); canvas.getContext('2d', {willReadFrequently: true});
+          return draw(game, {...options, canvas});
+        };
         gameVideo.download = async (blob, name) => {
           const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
           rec('download', [name, hash]);
@@ -371,6 +380,55 @@ function diffPaths(a, b, at = '') {
       await N.context.close();
       assert.deepEqual(v2Calls, legacyCalls, 'review outputs go through the same functions with the same arguments');
       passed.push('AC-3 3D／賽後圖／影片和舊版同函式同參數、賽後圖 PNG 相同');
+    }
+
+    // ---------- PO-56：比賽清單依日期搜尋（4 尺寸；寬螢幕在左欄、窄螢幕在選擇比賽 sheet）、清除後恢復 ----------
+    {
+      for (const [w, h] of SIZES) {
+        const {context, page} = await open(true, w, h);
+        const ui = v2(page);
+        const target = await page.evaluate(() => { const g = allGames.find(x => x.id === 'game_20260315_mech'); const [, m, d] = g.date.split('-'); return {id: g.id, date: g.date, md: `${m}/${d}`, total: allGames.length}; });
+        let scope = '.v2r';
+        if (!await page.locator('.v2r .v2r-find .v2r-q').first().isVisible()) {
+          await ui.tap('.v2r [data-r="picker"]'); await ui.sheet(); await ui.still();
+          scope = '.v2r-sheet';
+        }
+        const q = `${scope} .v2r-find .v2r-q`, list = () => page.evaluate(s => {
+          const box = document.querySelector(s + ' .v2r-find'), glist = box.nextElementSibling;
+          return {ids: [...glist.querySelectorAll('.v2r-gitem')].map(b => b.dataset.id), none: !!glist.querySelector('.v2r-qnone'), clear: !box.querySelector('.v2r-qx').hidden};
+        }, scope);
+        const all = await list();
+        assert.ok(all.ids.length > 1 && all.ids.includes(target.id) && !all.clear, `${w}x${h}: full list without a query`);
+        await page.locator(q).fill(target.md);
+        const hit = await list();
+        assert.ok(hit.ids.includes(target.id), `${w}x${h}: ${target.md} finds ${target.id}`);
+        assert.ok(hit.ids.length < all.ids.length && hit.clear, `${w}x${h}: query narrows the list and shows the clear key`);
+        const dates = await page.evaluate(ids => ids.map(id => allGames.find(g => g.id === id).date), hit.ids);
+        assert.ok(dates.every(d => d === target.date || d.slice(5) === target.date.slice(5)), `${w}x${h}: every hit is on ${target.md}`);
+        await page.locator(q).fill(target.date);
+        assert.ok((await list()).ids.includes(target.id), `${w}x${h}: full date ${target.date} finds the game`);
+        await page.locator(q).fill('12/32');
+        const none = await list();
+        assert.ok(none.ids.length === 0 && none.none, `${w}x${h}: no match shows the empty message`);
+        await ui.tap(`${scope} .v2r-find .v2r-qx`);
+        const back = await list();
+        assert.deepEqual(back.ids, all.ids, `${w}x${h}: clear restores the full list`);
+        assert.equal(back.clear, false, `${w}x${h}: clear key hides again`);
+        assert.equal(await page.locator(q).inputValue(), '', `${w}x${h}: input emptied`);
+        // 尺寸：搜尋框與清除鍵 ≥44 px、不溢出；Enter 直接開清單第一場。
+        await page.locator(q).fill(target.md);
+        const size = await page.evaluate(s => { const vw = innerWidth; const r = el => el.getBoundingClientRect();
+          const input = document.querySelector(s + ' .v2r-q'), x = document.querySelector(s + ' .v2r-qx'), box = document.querySelector(s + ' .v2r-find');
+          return {input: [r(input).width, r(input).height], x: [r(x).width, r(x).height], over: r(box).right > vw + 0.5 || r(box).left < -0.5 || box.scrollWidth > box.clientWidth + 1, page: document.scrollingElement.scrollWidth - vw}; }, scope);
+        assert.ok(size.input[1] >= 44 - 0.5 && size.x[0] >= 44 - 0.5 && size.x[1] >= 44 - 0.5, `${w}x${h}: search ${size.input} clear ${size.x} ≥44 px`);
+        assert.equal(size.over, false, `${w}x${h}: search box overflow`); assert.equal(size.page, 0, `${w}x${h}: page overflow`);
+        if (SHOTS) { fs.mkdirSync(SHOTS, {recursive: true}); await page.screenshot({path: path.join(SHOTS, `review-${w}x${h}-find.png`)}); }
+        const first = (await list()).ids[0];
+        await page.locator(q).press('Enter');
+        await page.waitForFunction(id => String(window.reviewV2.ui.id) === id, first);
+        await context.close();
+      }
+      passed.push('PO-56 依日期搜尋比賽（4 尺寸）：找得到、無結果訊息、清除恢復、≥44 px、不溢出');
     }
 
     // ---------- AC-8：4 個尺寸，各分段與編輯 sheet 不溢出、按鈕 ≥44 px ----------

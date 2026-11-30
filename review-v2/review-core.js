@@ -71,7 +71,7 @@
   }
 
   // ---------- 狀態 ----------
-  const ui = {id: null, tab: 'summary', page: false, sig: '', root: null, body: null, layer: null, sheet: null, snack: null, sheetName: null, snackTimer: 0};
+  const ui = {id: null, tab: 'summary', page: false, sig: '', root: null, body: null, layer: null, sheet: null, snack: null, sheetName: null, snackTimer: 0, q: ''};
 
   // ---------- 畫面片段 ----------
   const pill = (text, tone) => `<span class="v2r-pill tone-${tone}">${esc(text)}</span>`;
@@ -80,6 +80,34 @@
     const score = ['none', 'live'].includes(r) ? '' : `${s.us}:${s.opp}`;
     return `<span class="v2r-gdate">${esc(String(g.date || '').slice(5).replace('-', '/'))}</span><span class="v2r-gopp">vs ${esc(g.opponent || '對手')}</span>`
       + `<span class="v2r-gscore">${esc(score)}</span>${pill(RESULT[r][0], RESULT[r][1])}`;
+  }
+  // PO-56：依日期找比賽（舊版賽事分析「全部比賽」的搜尋補回 v2）。和舊版一樣比對日期、對手、賽事；日期另外接受
+  // 3/15、03/15、0315、2026/03/15、3月15日 等寫法；空白分開的多個條件要全部符合。清單在左欄和 sheet 共用同一個條件。
+  function dateKeys(date) {
+    const [y, m, d] = String(date || '').split('-');
+    if (!d) return String(date || '');
+    const M = Number(m), D = Number(d);
+    return [date, `${y}/${m}/${d}`, `${y}/${M}/${D}`, `${m}/${d}`, `${M}/${D}`, `${m}${d}`, `${M}月${D}日`].join(' ');
+  }
+  const terms = () => ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const findText = g => `${dateKeys(g.date)} ${g.opponent || ''} ${tagLabel(g.tag)}`.toLowerCase();
+  const found = list => { const t = terms(); return t.length ? list.filter(g => { const text = findText(g); return t.every(w => text.includes(w)); }) : list; };
+  const findBox = () => '<div class="v2r-find">'
+    + `<input type="search" class="v2r-input v2r-q" data-q value="${esc(ui.q)}" placeholder="搜尋日期或對手" aria-label="依日期、對手或賽事搜尋比賽（例如 10/31）" autocomplete="off" enterkeyhint="search">`
+    + `<button type="button" class="v2r-x v2r-qx" data-r="qclear" aria-label="清除搜尋條件"${ui.q ? '' : ' hidden'}>×</button></div>`;
+  function listBody(list) {
+    const hit = found(list);
+    return hit.length ? listMarkup(hit) : `<p class="v2r-empty v2r-qnone">沒有符合「${esc(ui.q.trim())}」的比賽。</p>`;
+  }
+  // 打字時只換清單，不重畫整頁（輸入框保持焦點）。
+  function refind() {
+    document.querySelectorAll('.v2r-find').forEach(box => {
+      const input = box.querySelector('.v2r-q');
+      if (input && input.value !== ui.q) input.value = ui.q;
+      box.querySelector('.v2r-qx').hidden = !ui.q;
+      const glist = box.nextElementSibling;
+      if (glist && glist.classList.contains('v2r-glist')) glist.innerHTML = listBody(newest());
+    });
   }
   function listMarkup(list) {
     return list.map(g => `<button type="button" class="v2r-gitem${String(g.id) === String(ui.id) ? ' on' : ''}" data-r="game" data-id="${esc(g.id)}"${String(g.id) === String(ui.id) ? ' aria-current="true"' : ''}>${gameLine(g)}</button>`).join('');
@@ -289,7 +317,7 @@
     const s = summaryOf(g);
     ui.sig = sig;
     body.innerHTML = `<div class="v2r${hc() ? ' hc' : ''}" data-v2r data-tab="${ui.tab}">`
-      + `<aside class="v2r-list" aria-label="選擇比賽"><h3 class="v2r-h">比賽</h3><div class="v2r-glist">${listMarkup(list)}</div></aside>`
+      + `<aside class="v2r-list" aria-label="選擇比賽"><h3 class="v2r-h">比賽</h3>${findBox()}<div class="v2r-glist">${listBody(list)}</div></aside>`
       + '<div class="v2r-main">'
       + `<div class="v2r-pick"><button type="button" class="v2r-step" data-r="step" data-d="1" aria-label="上一場（較早）"${list.findIndex(x => String(x.id) === String(ui.id)) >= list.length - 1 ? ' disabled' : ''}>‹</button>`
       + `<button type="button" class="v2r-cur" data-r="picker" aria-haspopup="dialog">${gameLine(g)}<span class="v2r-caret" aria-hidden="true">▾</span></button>`
@@ -355,6 +383,7 @@
     document.body.appendChild(snack);
     ui.layer = layer; ui.sheet = layer.querySelector('.v2r-sheet'); ui.snack = snack;
     layer.addEventListener('click', onClick);
+    layer.addEventListener('input', onFind);
     snack.addEventListener('click', onClick);
   }
   const sheetHead = (title, tone) => `<div class="v2s-head${tone ? ` tone-${tone}` : ''}"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-r="close" aria-label="關閉">×</button></div>`;
@@ -417,7 +446,7 @@
     ui.root?.querySelector('.v2r-pick')?.scrollIntoView?.({block: 'nearest'});
   }
   function pickerSheet() {
-    openSheet('picker', sheetHead('選擇比賽') + `<div class="v2r-glist v2r-glist-sheet">${listMarkup(newest())}</div>`);
+    openSheet('picker', sheetHead('選擇比賽') + findBox() + `<div class="v2r-glist v2r-glist-sheet">${listBody(newest())}</div>`);
     ui.sheet.querySelector('.v2r-gitem.on')?.scrollIntoView({block: 'nearest'});
   }
   function menuSheet() {
@@ -464,6 +493,11 @@
     } catch (error) { console.error('[review-v2]', kind, error); toast('這個功能暫時無法使用，請稍後再試。', 'error'); }
   }
 
+  function onFind(event) {
+    if (!event.target.matches('.v2r-q')) return;
+    ui.q = event.target.value;
+    refind();
+  }
   async function onClick(event) {
     const t = event.target.closest('[data-r]');
     if (!t || t.disabled) return;
@@ -475,6 +509,12 @@
       case 'undo': { const fn = ui.snackUndo; hideSnack(); if (fn) fn(); break; }
       case 'game': choose(t.dataset.id); break;
       case 'picker': pickerSheet(); break;
+      case 'qclear': {
+        ui.q = '';
+        refind();
+        t.closest('.v2r-find')?.querySelector('.v2r-q')?.focus({preventScroll: true});
+        break;
+      }
       case 'step': {
         const list = newest(), i = list.findIndex(x => String(x.id) === String(id)), next = list[i + Number(t.dataset.d)];
         if (next) choose(next.id);
@@ -501,7 +541,14 @@
   }
   const mainEl = document.querySelector('#appWorkspace main');
   if (mainEl) mainEl.addEventListener('click', event => { if (event.target.closest('.v2r')) onClick(event); });
+  if (mainEl) mainEl.addEventListener('input', event => { if (event.target.closest('.v2r')) onFind(event); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && ui.layer && !ui.layer.hidden) { event.preventDefault(); closeSheet(); } });
+  // 搜尋框按 Enter：直接打開清單裡第一場符合的比賽（手機鍵盤的「搜尋」鍵）。
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || !event.target.matches?.('.v2r-q')) return;
+    const first = event.target.closest('.v2r-find')?.nextElementSibling?.querySelector('.v2r-gitem');
+    if (first) { event.preventDefault(); choose(first.dataset.id); }
+  });
   // 離開覆盤頁就收起 sheet 與提示。
   new MutationObserver(() => { if (document.body.dataset.page !== 'Games') { closeSheet(); ui.page = false; } }).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
 

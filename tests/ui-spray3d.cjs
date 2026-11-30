@@ -64,8 +64,11 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 
     // The postgame card animates in and ends identical to the still image.
     const card = await page.evaluate(id => {
-      const g = allGames.find(x => x.id === id), still = teamInsights.drawGameImage(g);
-      const early = teamInsights.drawGameImage(g, {reveal: 0.2}), done = teamInsights.drawGameImage(g, {reveal: 60});
+      // WO-07 KI-1: GPU-backed canvases are not bit-stable (drawing the same still twice differed by 1–2 levels in
+      // 9–95 pixels), so compare on CPU canvases, where the same drawing is byte-identical. Still an exact comparison.
+      const cpu = () => { const c = document.createElement('canvas'); c.getContext('2d', {willReadFrequently: true}); return c; };
+      const g = allGames.find(x => x.id === id), still = teamInsights.drawGameImage(g, {canvas: cpu()});
+      const early = teamInsights.drawGameImage(g, {reveal: 0.2, canvas: cpu()}), done = teamInsights.drawGameImage(g, {reveal: 60, canvas: cpu()});
       return {end: still.revealEnd > 2, same: done.toDataURL() === still.toDataURL(), differs: early.toDataURL() !== still.toDataURL()};
     }, gameId);
     assert.deepEqual(card, {end: true, same: true, differs: true});

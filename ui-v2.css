@@ -628,6 +628,24 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 .v2r-pill { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; white-space: nowrap;
   color: rgb(var(--tone-rgb, 200, 205, 214)); box-shadow: inset 0 0 0 1px rgba(var(--tone-rgb, 200, 205, 214), .5); background: rgba(var(--tone-rgb, 200, 205, 214), .08); }
 .v2r-glist { display: grid; gap: 6px; }
+/* PO-56：比賽清單的依日期搜尋。清除鍵放在輸入框裡（不佔左欄寬度），≥44 px；用自己的清除鍵，藏掉瀏覽器內建的 ×。 */
+.v2r-find { position: relative; margin-bottom: 8px; }
+.v2r-find .v2r-q { padding-right: 52px; -webkit-appearance: none; appearance: none; }
+.v2r-q::-webkit-search-cancel-button, .v2r-q::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.v2r-find input.v2r-q::placeholder { color: var(--v2-ink-3); opacity: 1; }
+.v2r-q:focus-visible { outline: 2px solid var(--v2-on); outline-offset: 2px; }
+.v2r-qx { position: absolute; top: 50%; right: 2px; width: 44px; height: 44px; margin-top: -22px; font-size: 22px; background: transparent; box-shadow: none; color: var(--v2-ink-2); }
+.v2r-qx[hidden] { display: none; }
+/* 全站主題 ui-theme.css 用 !important 設輸入框背景與邊框：sheet 裡是 `html.ui-flight input:not(…)`（0,4,2），
+   左欄在 main 裡又多一條 `html.ui-flight body[data-page] main :is(input…)` 的玻璃漸層。
+   這裡只對這個搜尋框：左欄拉回和 sheet 相同的近黑凹槽；高對比兩處都改成黑底實心白框（權重需高過上面兩條）。 */
+#appWorkspace .v2r .v2r-find .v2r-q { background: var(--fl-well) !important; border: 1px solid var(--fl-line-2) !important; }
+#appWorkspace .v2r .v2r-find .v2r-q:focus { border-color: rgba(124, 192, 255, .75) !important; }
+#appWorkspace .v2r.hc .v2r-find .v2r-q, .v2r-layer.hc .v2r-find input.v2r-q.v2r-input { background: #000 !important; border: 2px solid #fff !important; box-shadow: none !important; }
+:is(.v2r, .v2r-layer).hc .v2r-find .v2r-q:focus-visible { outline-color: #fff; }
+/* 高對比：× 只畫實心白字，不加框，免得白圈壓到輸入框邊框。 */
+:is(.v2r, .v2r-layer).hc .v2r-find .v2r-qx { background: transparent; border: 0; color: #fff; }
+.v2r-qnone { padding: 12px 4px; text-align: center; }
 .v2r-gitem { min-height: 52px; width: 100%; border-radius: 14px; padding: 6px 12px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 14.5px; }
 .v2r-gitem.on { border-color: var(--v2-on); background: linear-gradient(rgba(124, 192, 255, .1), rgba(124, 192, 255, .1)), var(--v2-cap-face); }
 
