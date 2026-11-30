@@ -234,3 +234,17 @@ test('WO-05 B7: a recommendation computed later, on demand, is identical to one 
   assert.equal(deferred.order[0], 3, 'the lock still holds');
   assert.deepStrictEqual(deferred, eager);
 });
+
+test('B10: a lock beyond the hitters actually batting (9 present, 10-slot format, slot 10 locked) is dropped, never a crash', () => {
+  const nine = Array.from({length: 9}, (_, i) => hitter('打' + i, 40, [0.08 + i * 0.005, 0.1, 0.25 + i * 0.01, 0.06, 0.01, 0.02]));
+  const models = nine.map(p => M.batterModel(p, team));
+  const cfg = M.makeConfig({}, team, 10);
+  const locked = M.optimizeOrder(models, cfg, [], new Map([[9, 3]]));
+  assert.equal(locked.order.length, 9);
+  assert.deepEqual(locked.order.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const sim = M.simulateRecommendation({models, team, settings: {}, lineupSize: 10, history: {games: 0, average: 0}, lockEntries: [[9, 3], [2, 1]]});
+  assert.equal(sim.order.length, 9);
+  assert.equal(sim.order[2], 1); // the valid lock still applies
+  assert.ok(sim.order.every(i => Number.isInteger(i)));
+  assert.deepEqual([...M.validLocks(new Map([[9, 3], [2, 1], [4, 1], [-1, 0], [0, 12]]), 9)], [[2, 1]]);
+});

@@ -123,6 +123,19 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         // A lock beyond the lineup length is reported, not applied.
         setLineupLock('簡承均',11);
         out.ignored=calculateRecommendedLineup(getFullAgg().players).model.ignoredLocks.join('|');
+        // B10: only 9 hitters present in a 10/11-slot format, and the last slot locked: reported, never a crash.
+        clearLineupLocks();
+        const savedPresent=new Set(presentPlayersSet);selectAllAttendance();
+        const inAgg=[...presentPlayersSet].filter(n=>getFullAgg().players.some(p=>p.name===n));
+        inAgg.slice(9).forEach(n=>toggleAttendancePlayer(n));
+        const nine=calculateRecommendedLineup(getFullAgg().players).items.map(i=>i.player.name);
+        const lastSlot=isDhEnabled?11:10;
+        setLineupLock(nine[3],lastSlot);
+        try{const r=calculateRecommendedLineup(getFullAgg().players);out.nine={len:r.items.length,ignored:r.model.ignoredLocks.join('|'),slot:lastSlot,
+          shown:(renderLineupAnalysis(getFullAgg()),document.body.textContent.includes(`出席球員不足 ${lastSlot} 人`))};}catch(e){out.nine={error:String(e)};}
+        clearLineupLocks();
+        for(const n of [...presentPlayersSet])if(!savedPresent.has(n))toggleAttendancePlayer(n);
+        for(const n of savedPresent)if(!presentPlayersSet.has(n))toggleAttendancePlayer(n);
         clearLineupLocks();
         const cleared=calculateRecommendedLineup(getFullAgg().players);
         out.clearedRuns=cleared.model.runs;out.clearedLocked=cleared.model.lockedSlots.length;out.costAfterClear=!!document.getElementById('lineupLockCost');
@@ -137,6 +150,10 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.deepEqual(lock.stored,{'盧宣嘉':2});
       if(lock.bench) assert.equal(lock.benchSlot9,lock.bench);
       assert.ok(lock.ignored.includes('簡承均') && lock.ignored.includes('11'));
+      assert.ok(!lock.nine.error, `B10 crash: ${lock.nine.error}`);
+      assert.equal(lock.nine.len,9);
+      assert.ok(lock.nine.ignored.includes('只排得出 9 棒') && lock.nine.ignored.includes(`第 ${lock.nine.slot} 棒`), lock.nine.ignored);
+      assert.ok(lock.nine.shown,'the page renders and explains the short lineup');
       assert.ok(Math.abs(lock.clearedRuns-lock.freeRuns)<1e-9 && lock.clearedLocked===0 && !lock.costAfterClear);
       report[`${width}-lock`]={freeRuns:lock.freeRuns,lockedRuns:lock.lockedRuns,cost:lock.freeRuns-lock.lockedRuns};
       // Bench attendance changes refresh the lock controls without changing the starting lineup or score.

@@ -400,6 +400,19 @@
     };
   }
 
+  // Only locks that fit this lineup: slot and hitter inside 0..n-1, each hitter once. Anything else is dropped
+  // instead of leaving a hole in the order (the page explains unapplied locks before it gets here).
+  function validLocks(locks, n) {
+    if (!locks || !locks.size) return locks;
+    const out = new Map(), used = new Set();
+    for (const [slot, hitter] of locks) {
+      if (!Number.isInteger(slot) || !Number.isInteger(hitter) || slot < 0 || slot >= n || hitter < 0 || hitter >= n || used.has(hitter)) continue;
+      out.set(slot, hitter);
+      used.add(hitter);
+    }
+    return out;
+  }
+
   // Put locked hitters (Map: slot index -> model index) in their slots; others keep their relative order.
   function applyLocks(order, locks) {
     if (!locks || !locks.size) return order.slice();
@@ -411,6 +424,7 @@
   // Pair-swap hill climbing from several starts; exact evaluation keeps results deterministic.
   // Locked slots never move; only unlocked slots are searched.
   function optimizeOrder(models, cfg, extraStarts = [], locks = null) {
+    locks = validLocks(locks, models.length);
     const compiled = models.map(m => compileBatter(m, cfg.advance));
     const run = order => evaluateCompiled(order.map(i => compiled[i]), cfg).runs;
     const starts = [bookOrder(models), models.map((m, i) => i).sort((a, b) => models[b].woba - models[a].woba || a - b), ...extraStarts]
@@ -497,8 +511,8 @@
   // The whole recommendation search for one chosen lineup, from plain data to plain data (orders as indexes into
   // `models`), so it gives the same numbers on the page or in a background worker.
   function simulateRecommendation({models, team, settings, lineupSize, history, historyFormat, legacyStarts = [], lockEntries = [], legacyModels = null}) {
-    const locks = new Map(lockEntries);
     const n = models.length;
+    const locks = validLocks(new Map(lockEntries), n);
     const minutesPerPa = history.games >= 2
       ? calibrateMinutesPerPa(team, historyFormat, lineupSize, history.average)
       : DEFAULTS.minutesPerPa;
@@ -522,7 +536,7 @@
     EVENTS, PRIOR_PA, PRIOR_LIMITS, ADVANCE, DEFAULTS, MAX_PA_PER_INNING,
     teamRates, estimatePriorPa, batterModel, averageBatter, eventOutcomes, compileBatter, halfInning,
     makeConfig, calibrateMinutesPerPa, evaluateOrder, evaluateCompiled, bookOrder,
-    applyLocks, optimizeOrder, worstOrder, randomOrderMean, slotSensitivity, simulateRecommendation
+    applyLocks, validLocks, optimizeOrder, worstOrder, randomOrderMean, slotSensitivity, simulateRecommendation
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LineupModel = api;

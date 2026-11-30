@@ -119,6 +119,7 @@
       if (slot > targetSize) ignored.push(`${name}：本賽制只有 ${targetSize} 棒，未套用第 ${slot} 棒`);
       else if (!present.some(p => p.name === name)) ignored.push(`${name}：今日未出席，未套用`);
       else if (index < 0) ignored.push(`${name}：未能列入先發（投手規則優先），未套用`);
+      else if (slot > chosen.length) ignored.push(`${name}：今天只排得出 ${chosen.length} 棒，未套用第 ${slot} 棒`);
       else if (map.has(slot - 1)) ignored.push(`${name}：第 ${slot} 棒已有人鎖定，未套用`);
       else map.set(slot - 1, index);
     }
