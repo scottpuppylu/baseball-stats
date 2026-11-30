@@ -4,7 +4,8 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const {webcrypto} = require('node:crypto');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml();
 const expression = html.slice(html.indexOf('window.startNewGameFromSetup = function()')).match(/const gameId = ([^\r\n]+);/)[1];
 test('new game IDs remain distinct with a frozen clock on multiple devices', () => {
   const ids = new Set();

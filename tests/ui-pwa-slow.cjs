@@ -86,24 +86,42 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.ok(freshAsks.includes('worker'), 'the worker asked an uncached address');
     stale404 = false;
 
-    // WO-05 B8-4 (AC-12) 2: slow 4G (DevTools "Slow 4G": 562.5 ms latency, 1.6 Mbps × 0.9 down). The server answers at
-    // once but the page takes more than 3 s to arrive: this is not offline, the full page must open.
+    // WO-05 B8-4 (AC-12) 2: a slow connection (4G). The server answers within the worker's 3 s but the page takes more
+    // than 3 s to arrive: this is not offline, the full page must open (sw.js liveText: 3 s for the headers, 15 s in all).
+    // WO-07 G2: this used DevTools "Slow 4G" (562.5 ms latency, 1.6 Mbps × 0.9). After the app script moved out of
+    // index.html into app-*.js the page is ~208 KB instead of ~633 KB and arrived in ~2 s, so the case was no longer
+    // exercised. The profile now follows the size of what it throttles, so a page that grows or shrinks still tests the
+    // same path: headers after a fixed 1 s (2 s margin to the 3 s cut-off) and each body spread over ~5 s
+    // (bandwidth = body bytes ÷ 5 s), about 6 s in all. The measured sizes and times go into the result (slow4gProfile).
+    const SLOW_LATENCY_MS = 1000, SLOW_BODY_MS = 5000;
+    result.slow4gProfile = [];
     const throttle = http.createServer((req, res) => {
+      const asked = Date.now();
       setTimeout(() => {
         http.get(new URL(req.url, url), upstream => {
           res.writeHead(upstream.statusCode, {'Content-Type': upstream.headers['content-type'] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+          const headerMs = Date.now() - asked;
           const chunks = [];
           upstream.on('data', chunk => chunks.push(chunk));
           upstream.on('end', () => {
             const body = Buffer.concat(chunks);
             const step = 16384;
-            const perStep = step / (1.6e6 * 0.9 / 8) * 1000;
+            const bytesPerSecond = body.length / (SLOW_BODY_MS / 1000);
             let at = 0;
-            const send = () => { if (at >= body.length) return res.end(); res.write(body.subarray(at, at + step)); at += step; setTimeout(send, perStep); };
+            // Each piece waits for its own size at that rate, so a body of any size (even a tiny one) ends after ~5 s.
+            const send = () => {
+              if (at >= body.length) {
+                result.slow4gProfile.push({path: new URL(req.url, url).pathname, bytes: body.length, kbps: Math.round(bytesPerSecond * 8 / 1000), headerMs, totalMs: Date.now() - asked});
+                return res.end();
+              }
+              const piece = body.subarray(at, at + step);
+              at += piece.length;
+              setTimeout(() => { res.write(piece); send(); }, piece.length / bytesPerSecond * 1000);
+            };
             send();
           });
         }).on('error', () => res.destroy());
-      }, 562.5);
+      }, SLOW_LATENCY_MS);
     });
     await new Promise(resolve => throttle.listen(0, '127.0.0.1', resolve));
     const throttleOrigin = `http://127.0.0.1:${throttle.address().port}`;

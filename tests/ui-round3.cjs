@@ -151,7 +151,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     assert.deepEqual(hooks.after.switchMainTab, ['player-health', 'game-analysis', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app', 'ui-app-chip', 'ui-app-lens', 'ui-delight', 'ui-delight-search', 'lineup-recommender']); // lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, back button, chart card; ui-delight: home effects, search closes on page change
     assert.deepEqual(hooks.after.renderLineupAnalysis, ['lineup-recommender']);
     assert.deepEqual(hooks.replaced, {calculateRecommendedLineup: 'lineup-recommender', evaluateCustomLineup: 'lineup-recommender', renderLineupAnalysis: 'lineup-recommender', renderDiagnostics: 'player-diagnostics', switchScorebookSubTab: 'game-analysis'});
-    const source = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const source = require('./app-source.cjs').appHtml(); // index.html + app-*.js (WO-07 split)
     assert.doesNotMatch(source, /\brbi\b|selectRbi|currentSelectedRbi/, 'no RBI leftovers');
     assert.doesNotMatch(source, /\bprompt\(|\balert\(/, 'no prompt() or alert()');
     for (const file of ['team-insights.js', 'team-records.js', 'lineup-recommender.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /window\[name\] = function/, `${file} registers hooks`);

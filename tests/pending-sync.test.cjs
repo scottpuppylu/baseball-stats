@@ -6,7 +6,8 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
 
-const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml();
 const source = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1].replace(/\r\n/g, '\n');
 const block = (start, end) => {
   const a = source.indexOf(start), b = source.indexOf(end, a);

@@ -6,7 +6,8 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
 
-const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml().replace(/\r\n/g, '\n');
 const start = html.indexOf('    function csvCell(');
 assert.notEqual(start, -1);
 const source = html.slice(start, html.indexOf('\n    }\n', start) + 7);

@@ -547,7 +547,7 @@ const VIBRATE_MOCK = () => {
     // 3. AC-5：PO-37 換局／換投 6 秒復原、確認條件、PO-38 出局 ± 只改 currentOuts、復原鈕 6 秒後消失。
     {
       // B8-3（§8）：刪碼後行號會移動，改用 regex 搜整個 index.html（條件本身照舊）。
-      const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+      const indexHtml = require('./app-source.cjs').appHtml(); // index.html + app-*.js (WO-07 split)
       assert.match(indexHtml, /activeGame\.pitcherName && newPitcherName !== activeGame\.pitcherName && \(currentHalf\?\.defensiveEvents \|\| \[\]\)\.length/, 'index.html (changeDefensePitcher) still holds the confirm condition the v2 pitcherNeedsConfirm copies');
       assert.match(fs.readFileSync(path.join(root, 'scorebook-v2.js'), 'utf8'), /g\.pitcherName && name !== g\.pitcherName && \(inn\?\.defensiveEvents \|\| \[\]\)\.length/, 'v2 pitcherNeedsConfirm uses the same condition');
       const {context, page} = await startV2();

@@ -9,7 +9,8 @@ const vm = require('node:vm');
 
 const root = join(__dirname, '..');
 const read = file => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n');
-const html = read('index.html');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml().replace(/\r\n/g, '\n');
 const fn = (text, marker) => {
   const start = text.indexOf(marker);
   assert.notEqual(start, -1, marker);

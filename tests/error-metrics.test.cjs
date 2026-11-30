@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const M = require('../lineup-model.js');
-const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replace(/\r\n/g,'\n');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml().replace(/\r\n/g,'\n');
 const extract = name => {
   const start = html.indexOf(`    function ${name}(`);
   assert.ok(start >= 0,name);

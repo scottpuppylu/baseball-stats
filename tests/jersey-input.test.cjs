@@ -6,7 +6,8 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
 
-const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
+const html = appHtml().replace(/\r\n/g, '\n');
 function extract(marker, endMarker) {
   const start = html.indexOf(marker);
   assert.notEqual(start, -1, marker);
