@@ -1,0 +1,2454 @@
+// app-stats.js：打擊統計彙總、排行榜、球員比較、球員頁、診斷、圖表與表格。由 index.html 依序載入（第 4／7 個，接在內嵌腳本之後）；從 index.html 主內嵌腳本原樣搬出（WO-07／PO-54）。
+    window.setDateRange = function(range) {
+      currentLogsPage = 1;
+      const s = document.getElementById('filterStartDate');
+      const e = document.getElementById('filterEndDate');
+      if (range === 'all') {
+        s.value = ''; e.value = '';
+      } else if (range === '114' || range === '2025') {
+        s.value = '2025-09-01'; e.value = '2026-09-15';
+      } else if (range === '115' || range === '2026') {
+        s.value = '2026-09-16'; e.value = '2027-09-15';
+      } else if (range === '116') {
+        s.value = '2027-09-16'; e.value = '2028-09-15';
+      }
+      renderAll();
+    };
+
+
+    // ★★★ 核心保護架構：手動日誌庫 (data/logs.json) 與歷史場記 (data/games.json) 完全獨立，永不相互覆蓋！
+    
+    // 取得賽事正規棒次出賽打者清單 (包含先發 10/11 人與所有替補，依棒次順序排列)
+    window.getGameOrderedBatters = getGameOrderedBatters;
+    function getGameOrderedBatters(game) {
+      if (!game) return [];
+      const ordered = [];
+      const addedNames = new Set();
+      
+      const startLineup = (game.startingLineup && game.startingLineup.length > 0)
+        ? game.startingLineup
+        : (game.lineup || []);
+      
+      const targetSlotsCount = Math.max(startLineup.length, (game.lineup || []).length, 10);
+      
+      for (let s = 1; s <= targetSlotsCount; s++) {
+        let starter = startLineup[s - 1] || null;
+        if (!starter && game.innings) {
+          for (const inn of game.innings) {
+            for (const pa of (inn.plateAppearances || [])) {
+              if (pa.slot === s && pa.batterName) {
+                starter = pa.batterName;
+                break;
+              }
+            }
+            if (starter) break;
+          }
+        }
+        if (!starter && game.lineup && game.lineup[s - 1]) {
+          starter = game.lineup[s - 1];
+        }
+
+        if (starter && !addedNames.has(starter)) {
+          ordered.push({ slot: s, name: starter, isSub: false, subOrder: 0 });
+          addedNames.add(starter);
+        }
+
+        if (game.substitutions && Array.isArray(game.substitutions)) {
+          game.substitutions.forEach((sub, subIdx) => {
+            if (sub.slot === s && sub.inPlayer && !addedNames.has(sub.inPlayer)) {
+              ordered.push({ slot: s, name: sub.inPlayer, isSub: true, subOrder: subIdx + 1 });
+              addedNames.add(sub.inPlayer);
+            }
+          });
+        }
+        if (game.innings) {
+          game.innings.forEach(inn => {
+            (inn.plateAppearances || []).forEach(pa => {
+              if (pa.slot === s && pa.batterName && !addedNames.has(pa.batterName)) {
+                ordered.push({ slot: s, name: pa.batterName, isSub: true, subOrder: 99 });
+                addedNames.add(pa.batterName);
+              }
+            });
+          });
+        }
+        if (game.lineup && game.lineup[s - 1] && !addedNames.has(game.lineup[s - 1])) {
+          ordered.push({ slot: s, name: game.lineup[s - 1], isSub: true, subOrder: 100 });
+          addedNames.add(game.lineup[s - 1]);
+        }
+      }
+
+      if (game.innings) {
+        game.innings.forEach(inn => {
+          (inn.plateAppearances || []).forEach(pa => {
+            if (pa.batterName && !addedNames.has(pa.batterName)) {
+              ordered.push({ slot: pa.slot || targetSlotsCount, name: pa.batterName, isSub: true, subOrder: 999 });
+              addedNames.add(pa.batterName);
+            }
+          });
+        });
+      }
+
+      return ordered;
+    }
+
+    window.getGameAllBatters = getGameAllBatters;
+    function getGameAllBatters(game) {
+      const ordered = getGameOrderedBatters(game);
+      const uniqueNames = [];
+      ordered.forEach(b => {
+        if (!uniqueNames.includes(b.name)) uniqueNames.push(b.name);
+      });
+      return uniqueNames;
+    }
+
+    // Hit and total-base rates per batted-ball type, measured from this team's own scorebook (home runs
+    // counted separately) and regressed toward generic defaults with 10 balls of weight per type.
+    const XSTAT_DEFAULTS = {
+      line: { hit: 0.68, tb: 0.95 }, grounder: { hit: 0.28, tb: 0.30 }, fly: { hit: 0.38, tb: 0.75 }, popup: { hit: 0.02, tb: 0.02 }
+    };
+    function getBattedBallRates() {
+      const counts = {};
+      Object.keys(XSTAT_DEFAULTS).forEach(key => { counts[key] = { n: 0, hits: 0, tb: 0 }; });
+      (allGames || []).forEach(g => (g.innings || []).forEach(inn => (inn.plateAppearances || []).forEach(pa => {
+        const c = counts[pa.trajectory];
+        if (!c || isRunnerOutPlay(pa) || pa.result === 'HR') return;
+        c.n++;
+        const bases = { '1H': 1, '2H': 2, '3H': 3 }[pa.result] || 0;
+        if (bases) { c.hits++; c.tb += bases; }
+      })));
+      const rates = {};
+      Object.entries(XSTAT_DEFAULTS).forEach(([key, d]) => {
+        const c = counts[key];
+        rates[key] = { hit: (c.hits + 10 * d.hit) / (c.n + 10), tb: (c.tb + 10 * d.tb) / (c.n + 10), n: c.n };
+      });
+      return rates;
+    }
+
+    function getFilteredLogs() {
+      const s = document.getElementById('filterStartDate')?.value || '';
+      const e = document.getElementById('filterEndDate')?.value || '';
+      const rawLogs = (typeof window !== 'undefined' && Array.isArray(window.allLogs)) ? window.allLogs : (Array.isArray(allLogs) ? allLogs : []);
+      const targetLogs = Array.isArray(rawLogs) ? rawLogs : [];
+      return targetLogs.filter(item => {
+        if (!item || !item.name) return false;
+        // 嚴格隔離：臨時球員/非隊員支援選手之日誌絕不計入全隊戰況、個人檔案、排行榜與賽伯計量常模
+        if (isGuestPlayerName(item.name)) return false;
+        if (s && item.date < s) return false;
+        if (e && item.date > e) return false;
+        return true;
+      });
+    }
+
+    function getAnalysisLogs() {
+      const logs = getFilteredLogs();
+      const shouldInclude = (typeof window !== 'undefined' && window.includeChien !== undefined) ? window.includeChien : includeChien;
+      return shouldInclude ? logs : logs.filter(l => l.name !== '簡承均');
+    }
+
+    // 取得當前分析用聚合數據（用於：1.戰況日誌 2.球員個人檔案與診斷 3.數據排行榜 4.賽伯計量實驗室）
+    window.getAnalysisAgg = getAnalysisAgg;
+    function getAnalysisAgg() {
+      return getAggregatedStats(getAnalysisLogs());
+    }
+
+    // 取得全體完整聚合數據（用於：5.雙雄攻守對決 6.棒次分析與推薦 7.數位圖像場記）
+    window.getFullAgg = getFullAgg;
+    function getFullAgg() {
+      return getAggregatedStats(getFilteredLogs());
+    }
+
+
+    function getAggregatedStats(filteredLogs) {
+      const grouped = {};
+      filteredLogs.forEach(l => {
+        if (!grouped[l.name]) {
+          grouped[l.name] = {
+            name: l.name, pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0,
+            k_swing: 0, k_foul: 0,
+            bip: 0, ld: 0, gb: 0, fb: 0, pu: 0,
+            pull: 0, cent: 0, oppo: 0,
+            // Plate appearances from scorebook games that carry batted-ball types (the xStats sample)
+            t_pa: 0, t_ab: 0, t_h: 0, t_bb: 0, t_sf: 0, t_h2: 0, t_h3: 0, t_hr: 0
+          };
+        }
+        if (l.bip !== undefined) {
+          const g = grouped[l.name];
+          const th1 = Number(l.h1) || 0, th2 = Number(l.h2) || 0, th3 = Number(l.h3) || 0, thr = Number(l.hr) || 0;
+          g.t_pa += Number(l.pa) || 0;
+          g.t_bb += Number(l.bb) || 0;
+          g.t_sf += Number(l.sf) || 0;
+          g.t_h += th1 + th2 + th3 + thr;
+          g.t_h2 += th2; g.t_h3 += th3; g.t_hr += thr;
+          g.t_ab = Math.max(0, g.t_pa - g.t_bb - g.t_sf);
+        }
+        grouped[l.name].pa += Number(l.pa) || 0;
+        const h1 = Number(l.h1) || 0;
+        const h2 = Number(l.h2) || 0;
+        const h3 = Number(l.h3) || 0;
+        const hr = Number(l.hr) || 0;
+        const hitSum = h1 + h2 + h3 + hr;
+        const rawH = Number(l.h) || 0;
+
+        if (hitSum > 0) {
+          grouped[l.name].h1 += h1;
+          grouped[l.name].h2 += h2;
+          grouped[l.name].h3 += h3;
+          grouped[l.name].hr += hr;
+          grouped[l.name].h += hitSum;
+        } else if (rawH > 0) {
+          grouped[l.name].h1 += rawH;
+          grouped[l.name].h += rawH;
+        }
+
+        grouped[l.name].bb += Number(l.bb) || 0;
+        grouped[l.name].sf += Number(l.sf) || 0;
+        grouped[l.name].k += Number(l.k) || 0;
+        grouped[l.name].k_swing += Number(l.k_swing) || (l.k_swing === undefined ? (Number(l.k) || 0) : 0);
+        grouped[l.name].k_foul += Number(l.k_foul) || 0;
+
+        grouped[l.name].bip += Number(l.bip) || 0;
+        grouped[l.name].ld += Number(l.ld) || 0;
+        grouped[l.name].gb += Number(l.gb) || 0;
+        grouped[l.name].fb += Number(l.fb) || 0;
+        grouped[l.name].pu += Number(l.pu) || 0;
+        grouped[l.name].pull += Number(l.pull) || 0;
+        grouped[l.name].cent += Number(l.cent) || 0;
+        grouped[l.name].oppo += Number(l.oppo) || 0;
+
+        grouped[l.name].ab = Math.max(0, grouped[l.name].pa - grouped[l.name].bb - grouped[l.name].sf);
+      });
+
+      const list = Object.values(grouped);
+      const teamAb = list.reduce((a, b) => a + b.ab, 0);
+      const teamH = list.reduce((a, b) => a + b.h, 0);
+      const teamH1 = list.reduce((a, b) => a + b.h1, 0);
+      const teamH2 = list.reduce((a, b) => a + b.h2, 0);
+      const teamH3 = list.reduce((a, b) => a + b.h3, 0);
+      const teamHr = list.reduce((a, b) => a + b.hr, 0);
+      const teamBb = list.reduce((a, b) => a + b.bb, 0);
+      const teamSf = list.reduce((a, b) => a + b.sf, 0);
+      const teamAvg = teamAb > 0 ? teamH / teamAb : 0;
+      const teamObp = (teamAb + teamBb + teamSf) > 0 ? (teamH + teamBb) / (teamAb + teamBb + teamSf) : 0;
+      const teamSlg = teamAb > 0 ? (teamH1 + 2*teamH2 + 3*teamH3 + 4*teamHr) / teamAb : 0;
+      const teamOps = teamObp + teamSlg;
+      const teamPa = list.reduce((a, b) => a + b.pa, 0);
+      const teamBbVal = list.reduce((a, b) => a + b.bb, 0);
+      const teamH1Val = list.reduce((a, b) => a + b.h1, 0);
+      const teamH2Val = list.reduce((a, b) => a + b.h2, 0);
+      const teamH3Val = list.reduce((a, b) => a + b.h3, 0);
+      const teamHrVal = list.reduce((a, b) => a + b.hr, 0);
+      const teamWobaNum = 0.69 * teamBbVal + 0.89 * teamH1Val + 1.27 * teamH2Val + 1.62 * teamH3Val + 2.10 * teamHrVal;
+      const teamWoba = teamPa > 0 ? teamWobaNum / teamPa : 0;
+      const teamTbTotal = teamH1Val + 2*teamH2Val + 3*teamH3Val + 4*teamHrVal;
+      const teamOutsTotal = Math.max(1, teamAb - teamH + teamSf);
+      const teamRcTotal = (teamAb + teamBbVal) > 0 ? ((teamH + teamBbVal) * teamTbTotal) / (teamAb + teamBbVal) : 0;
+      const teamRcPer3 = (teamRcTotal * 3) / teamOutsTotal;
+
+      const xRates = getBattedBallRates();
+      list.forEach(p => {
+        p.avg = p.ab > 0 ? p.h / p.ab : 0;
+        p.obp = (p.ab + p.bb + p.sf) > 0 ? (p.h + p.bb) / (p.ab + p.bb + p.sf) : 0;
+        p.tb = p.h1 + 2 * p.h2 + 3 * p.h3 + 4 * p.hr;
+        p.slg = p.ab > 0 ? p.tb / p.ab : 0;
+        p.ops = p.obp + p.slg;
+        p.iso = p.slg - p.avg;
+        p.ops_plus = teamOps > 0 ? (p.ops / teamOps) * 100 : 100;
+        p.woba = p.pa > 0 ? (0.69 * p.bb + 0.89 * p.h1 + 1.27 * p.h2 + 1.62 * p.h3 + 2.10 * p.hr) / p.pa : 0;
+        p.wrc_plus = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
+
+        // ★★★ SDI 2.0 (慢壘好球帶紀律指數 2.0)：
+        // 慢壘特化加權：揮空/站立三振代表盲目追打壞球或完全被騙，代價最重 (-2.0)；
+        // 兩好球界外三振 (界外K) 代表打者已做出確實擊球並纏鬥，代價減半 (-1.0)；四壞保送 (+1.0)
+        p.sdi = p.pa > 0 ? (p.bb - p.k_foul - 2.0 * p.k_swing) / p.pa : 0;
+
+        const bipDenom = p.ab - p.k - p.hr + p.sf;
+        p.babip = bipDenom > 0 ? (p.h - p.hr) / bipDenom : 0;
+        p.rc = (p.ab + p.bb) > 0 ? ((p.h + p.bb) * p.tb) / (p.ab + p.bb) : 0;
+        // ★★★ RC/3出局（每局創造得分）：計時賽沒有固定局數，以 3 個出局（一個半局）為基準，而非棒球的 27 出局。
+        const playerOuts = Math.max(1, p.ab - p.h + p.sf);
+        p.outs = playerOuts;
+        p.rc_3 = (p.rc * 3) / playerOuts;
+        p.seca = p.ab > 0 ? (p.tb - p.h + p.bb) / p.ab : 0;
+        p.bb_pct = p.pa > 0 ? p.bb / p.pa : 0;
+        p.k_pct = p.pa > 0 ? p.k / p.pa : 0;
+        p.contact_pct = p.ab > 0 ? (p.ab - p.k) / p.ab : 1.0;
+        p.bb_k_ratio = p.k > 0 ? p.bb / p.k : p.bb;
+
+        // ★★★ Statcast 擊球型態與品質百分比：只有場記擊球型態的球員才有；沒有資料者標記 tracked=false，
+        // 畫面改顯示「無資料」，下列中性數值只為避免舊程式出錯，不作為真實數據呈現。
+        p.tracked = p.bip > 0 && p.t_ab > 0;
+        p.ld_pct = p.bip > 0 ? p.ld / p.bip : 0;
+        p.gb_pct = p.bip > 0 ? p.gb / p.bip : 0;
+        p.fb_pct = p.bip > 0 ? p.fb / p.bip : 0;
+        p.pu_pct = p.bip > 0 ? p.pu / p.bip : 0;
+
+        // ★★★ 廣角噴流方向指標
+        p.direction_n = p.pull + p.cent + p.oppo;
+        p.direction_unknown = Math.max(0,p.bip - p.direction_n);
+        p.directionTracked = p.direction_n > 0;
+        p.pull_pct = p.direction_n > 0 ? p.pull / p.direction_n : 0;
+        p.cent_pct = p.direction_n > 0 ? p.cent / p.direction_n : 0;
+        p.oppo_pct = p.direction_n > 0 ? p.oppo / p.direction_n : 0;
+
+        // ★★★ 預期數據 (xBA, xSLG, xwOBA)：分子分母都只用場記擊球樣本，安打率取自本隊各擊球型態的實際結果
+        if (p.tracked) {
+          const nonHrFly = Math.max(0, p.fb - p.t_hr);
+          const ldNonHr = Math.max(0, p.ld - Math.max(0, p.t_hr - p.fb));
+          const xHits = ldNonHr * xRates.line.hit + p.gb * xRates.grounder.hit + nonHrFly * xRates.fly.hit + p.pu * xRates.popup.hit + p.t_hr;
+          const xBases = ldNonHr * xRates.line.tb + p.gb * xRates.grounder.tb + nonHrFly * xRates.fly.tb + p.pu * xRates.popup.tb + 4 * p.t_hr;
+          p.xba = xHits / p.t_ab;
+          p.xslg = xBases / p.t_ab;
+          p.xwoba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * Math.max(0, xHits - (p.t_h2 + p.t_h3 + p.t_hr)) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
+          // Actual results over the same sample, so actual-vs-expected compares like with like.
+          p.t_avg = p.t_h / p.t_ab;
+          p.t_slg = (p.t_h - p.t_h2 - p.t_h3 - p.t_hr + 2 * p.t_h2 + 3 * p.t_h3 + 4 * p.t_hr) / p.t_ab;
+          p.t_woba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * (p.t_h - p.t_h2 - p.t_h3 - p.t_hr) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
+        } else {
+          p.xba = p.avg;
+          p.xslg = p.slg;
+          p.xwoba = p.woba;
+          p.t_avg = p.avg; p.t_slg = p.slg; p.t_woba = p.woba;
+        }
+        p.luck_factor = p.tracked ? p.t_avg - p.xba : 0; // 運氣因子 (同一樣本的實際打擊率 - 預期打擊率)
+      });
+
+      return {
+        players: list,
+        teamAvg, teamObp, teamSlg, teamOps, teamRcPer3,
+        totalPa: list.reduce((a, b) => a + b.pa, 0),
+        totalH: teamH,
+        totalHr: teamHr
+      };
+    }
+
+    // 區間比率類排行的打席門檻：該區間打席最多者的一半（至少 5 打席）。學年、單月或全部期間都適用，避免 1 打數 1 安打奪下打擊王。
+    function rateQualifyingPa(players) {
+      const maxPa = Math.max(0, ...(players || []).map(p => Number(p.pa) || 0));
+      return Math.max(5, Math.ceil(maxPa / 2));
+    }
+
+    // 指標數值的顯示格式（排行榜、自訂圖表共用）：百分比、三位小數的比率、一位小數的指數，計數不帶小數。
+    const RATE_KEYS = ['avg', 'obp', 'slg', 'iso', 'babip', 'woba', 'seca', 'ops', 'xba', 'xwoba', 'xslg', 't_avg'];
+    function formatMetric(key, value) {
+      const v = Number(value);
+      if (!Number.isFinite(v)) return '—';
+      if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
+      if (RATE_KEYS.includes(key)) return v.toFixed(3);
+      if (key === 'sdi') return (v >= 0 ? '+' : '') + v.toFixed(3);
+      if (['wrc_plus', 'ops_plus', 'rc'].includes(key)) return v.toFixed(1);
+      if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
+      return String(Math.round(v * 100) / 100);
+    }
+
+    function renderSummaryCards(agg) {
+      const pList = agg.players;
+      const minPa = rateQualifyingPa(pList);
+      const qualified = pList.filter(p => p.pa >= minPa);
+      const topAvg = [...qualified].sort((a,b) => b.avg - a.avg)[0];
+      const topHr = [...pList].sort((a,b) => b.hr - a.hr)[0];
+      const topWrc = [...qualified].sort((a,b) => b.wrc_plus - a.wrc_plus)[0];
+
+
+      const cards = [
+        { label: '團隊打擊率', val: agg.teamAvg.toFixed(3), sub: `安打: ${agg.totalH}`, player: null },
+        { label: '團隊攻擊指數', val: agg.teamOps.toFixed(3), sub: `OBP: ${agg.teamObp.toFixed(3)} | SLG: ${agg.teamSlg.toFixed(3)}`, player: null },
+        { label: '區間總打席', val: agg.totalPa, sub: `全壘打: ${agg.totalHr} 支`, player: null },
+        { label: '區間打擊王', val: topAvg ? topAvg.avg.toFixed(3) : '.000', sub: topAvg ? `#${NAME_TO_JERSEY[topAvg.name] ?? ''} ${topAvg.name}・≥${minPa} 打席` : `無人滿 ${minPa} 打席`, player: topAvg ? topAvg.name : null },
+        { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : '0 支', sub: topHr ? `#${NAME_TO_JERSEY[topHr.name] ?? ''} ${topHr.name}` : '-', player: topHr ? topHr.name : null },
+        { label: '進攻破壞王', val: topWrc ? topWrc.wrc_plus.toFixed(1) : '100', sub: topWrc ? `#${NAME_TO_JERSEY[topWrc.name] ?? ''} ${topWrc.name}・≥${minPa} 打席` : `無人滿 ${minPa} 打席`, player: topWrc ? topWrc.name : null }
+      ];
+
+
+      document.getElementById('teamSummaryCards').innerHTML = cards.map(c => `
+        <div class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2 sm:gap-3 shadow-lg hover:border-slate-700 transition">
+          <div class="flex-1 min-w-0">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block truncate">${c.label}</span>
+            <span class="text-xl sm:text-2xl font-black text-sky-400 my-0.5 block tracking-tight tabular-nums truncate">${c.val}</span>
+            <span class="text-[9px] sm:text-[10px] text-slate-500 font-mono block truncate">${c.sub}</span>
+          </div>
+          ${c.player ? `<div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(c.player)}; switchMainTab('tabProfile');" title="點擊檢視 ${c.player} 檔案">${renderAvatarElement(c.player, 'w-12 h-12 sm:w-16 sm:h-16 text-base sm:text-xl ring-2 ring-sky-400/80 shadow-md hover:scale-105 transition')}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+
+    function renderLeaderboard(agg) {
+      const metric = document.getElementById('leaderboardMetricSelect').value;
+      // 比率類指標預設套用區間打席門檻（打席最多者的一半）；累積類（打席、安打、全壘打、保送、創造得分）不設門檻。教練改過門檻就沿用教練的值。
+      const COUNTING_METRICS = ['pa', 'h', 'hr', 'bb', 'rc'];
+      const minPaInput = document.getElementById('leaderboardMinPa');
+      const autoMinPa = COUNTING_METRICS.includes(metric) ? 0 : rateQualifyingPa(agg.players);
+      if (!leaderboardMinPaEdited) minPaInput.value = autoMinPa;
+      const minPa = Number(minPaInput.value) || 0;
+
+
+      const info = leaderboardGlossary[metric] || { title: metric, formula: '', desc: '' };
+      document.getElementById('leaderboardMetricCard').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <span class="font-bold text-amber-300 text-xs">${info.title}</span>
+          ${info.formula ? `<span class="font-mono text-sky-400 text-[10px] sm:text-[11px] bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">${info.formula}</span>` : ''}
+        </div>
+        <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed">${info.desc}</p>
+        <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>最低打席門檻 ${minPa} 打席${leaderboardMinPaEdited ? '（自訂）' : COUNTING_METRICS.includes(metric) ? '（累積類指標不設門檻）' : '（比率類預設：本區間打席最多者的一半）'}</p>
+      `;
+
+
+      const isAscending = metric.endsWith('_asc');
+      const realKey = isAscending ? metric.replace('_asc', '') : metric;
+      // Batted-ball metrics rank only players with scorebook batted-ball types.
+      const needsTracking = ['xba', 'xwoba', 'ld_pct', 'pull_pct', 'oppo_pct'].includes(realKey);
+      let filtered = agg.players.filter(p => p.pa >= minPa && (!needsTracking || p.tracked) && (!['pull_pct','cent_pct','oppo_pct'].includes(realKey) || p.directionTracked));
+      if (needsTracking) {
+        document.getElementById('leaderboardMetricCard').insertAdjacentHTML('beforeend', '<p class="text-[10px] text-amber-300">此指標只列出有場記擊球型態紀錄的球員；只有手動補登日誌者不列入排名。</p>');
+      }
+
+
+      filtered.sort((a, b) => {
+        const valA = a[realKey] ?? 0;
+        const valB = b[realKey] ?? 0;
+        return isAscending ? valA - valB : valB - valA;
+      });
+
+
+      const formatVal = (val, key) => formatMetric(key, val);
+
+
+      const podium = document.getElementById('leaderboardPodium');
+      const top3 = filtered.slice(0, 3);
+      const podiumColors = [
+        { border: 'border-amber-400/70', bg: 'bg-gradient-to-br from-amber-950/30 to-slate-900', text: 'text-amber-300', title: '冠軍 / 1st', ring: 'ring-4 ring-amber-400 shadow-xl shadow-amber-500/30' },
+        { border: 'border-slate-300/60', bg: 'bg-gradient-to-br from-slate-800/40 to-slate-900', text: 'text-slate-200', title: '亞軍 / 2nd', ring: 'ring-4 ring-slate-300 shadow-xl shadow-slate-400/20' },
+        { border: 'border-amber-700/60', bg: 'bg-gradient-to-br from-amber-900/25 to-slate-900', text: 'text-amber-600', title: '季軍 / 3rd', ring: 'ring-4 ring-amber-700 shadow-xl shadow-amber-800/20' }
+      ];
+
+
+      podium.innerHTML = top3.map((p, idx) => `
+        <div class="border ${podiumColors[idx].border} ${podiumColors[idx].bg} rounded-2xl p-3.5 sm:p-4 flex items-center space-x-3.5 shadow-xl">
+          <div class="text-2xl sm:text-3xl font-black ${podiumColors[idx].text} w-5 sm:w-6 text-center tabular-nums">${idx + 1}</div>
+          <div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(p.name)}; switchMainTab('tabProfile');" title="點擊檢視 ${p.name} 檔案">
+            ${renderAvatarElement(p.name, 'w-16 h-16 sm:w-20 sm:h-20 text-2xl sm:text-3xl ' + podiumColors[idx].ring)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-center">
+              <span class="font-black text-white text-sm sm:text-base truncate">#${NAME_TO_JERSEY[p.name] ?? "--"} ${p.name}</span>
+              <span class="text-[9px] sm:text-[10px] font-mono ${podiumColors[idx].text} px-2 py-0.5 rounded-full bg-slate-950/80 border border-slate-800">${podiumColors[idx].title}</span>
+            </div>
+            <div class="flex justify-between items-baseline mt-1.5">
+              <span class="text-[11px] sm:text-xs text-slate-400">PA: ${p.pa}</span>
+              <span class="text-lg sm:text-xl font-black font-mono text-sky-400 tabular-nums">${formatVal(p[realKey], realKey)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+
+      const tbody = document.getElementById('leaderboardTableBody');
+      tbody.innerHTML = '';
+      filtered.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/60 transition cursor-pointer';
+        tr.onclick = () => {
+          selectedPlayerName = p.name;
+          switchMainTab('tabProfile');
+        };
+
+
+        const rankBadge = idx < 3
+          ? `<span class="px-2.5 py-0.5 rounded-full font-black text-xs ${idx === 0 ? 'bg-amber-500/20 text-amber-300' : idx === 1 ? 'bg-slate-300/20 text-slate-200' : 'bg-amber-700/20 text-amber-500'}">${idx + 1}</span>`
+          : `<span class="text-slate-500 font-mono">${idx + 1}</span>`;
+
+
+        tr.innerHTML = `
+          <td class="p-3 text-center tabular-nums">${rankBadge}</td>
+          <td class="p-3 font-bold text-white flex items-center space-x-3">
+            ${renderAvatarElement(p.name, 'w-10 h-10 sm:w-11 sm:h-11 text-sm ring-1 ring-slate-700')}
+            <span>${NAME_TO_JERSEY[p.name] !== undefined ? `<span class="text-slate-400 font-mono text-xs mr-1">#${NAME_TO_JERSEY[p.name]}</span>` : ''}${p.name}</span>
+          </td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.pa}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.ab}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.h}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.hr}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.avg.toFixed(3)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.obp.toFixed(3)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.slg.toFixed(3)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.ops.toFixed(3)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${p.wrc_plus.toFixed(1)}</td>
+          <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${formatVal(p[realKey], realKey)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+
+    function populateCompareSelect(players) {
+      const selA = document.getElementById('comparePlayerA');
+      const selB = document.getElementById('comparePlayerB');
+      if (!selA || !selB) return;
+      selA.disabled = selB.disabled = players.length === 0;
+      if (!players.length) {
+        selA.innerHTML = selB.innerHTML = '<option value="">此日期範圍內沒有打擊紀錄</option>';
+        return;
+      }
+
+
+      if (!comparePlayerAName || !players.find(p => p.name === comparePlayerAName)) {
+        comparePlayerAName = players[0].name;
+      }
+      if (!comparePlayerBName || !players.find(p => p.name === comparePlayerBName)) {
+        comparePlayerBName = players.length > 1 ? players[1].name : players[0].name;
+      }
+
+
+      selA.innerHTML = players.map(d => {
+        const j = NAME_TO_JERSEY[d.name] !== undefined ? `#${NAME_TO_JERSEY[d.name]} ` : '';
+        return `<option value="${d.name}" ${d.name === comparePlayerAName ? 'selected' : ''}>${j}${d.name}</option>`;
+      }).join('');
+      selB.innerHTML = players.map(d => {
+        const j = NAME_TO_JERSEY[d.name] !== undefined ? `#${NAME_TO_JERSEY[d.name]} ` : '';
+        return `<option value="${d.name}" ${d.name === comparePlayerBName ? 'selected' : ''}>${j}${d.name}</option>`;
+      }).join('');
+    }
+
+
+    function renderComparison(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const pList = agg.players;
+      if (pList.length === 0) {
+        populateCompareSelect([]);
+        for (const id of ['compareCardA', 'compareCardB', 'compareTableBody', 'compareSprayPointsA', 'compareSprayPointsB', 'compareSprayStatsA', 'compareSprayStatsB', 'compareSprayTacticalSummary']) {
+          const el = document.getElementById(id); if (el) el.innerHTML = '';
+        }
+        document.getElementById('compareCardA').textContent = '此日期範圍內沒有打擊紀錄';
+        document.getElementById('compareHeadA').textContent = '選手 A';
+        document.getElementById('compareHeadB').textContent = '選手 B';
+        document.getElementById('compareSprayTitleA').textContent = '選手 A 噴流落點';
+        document.getElementById('compareSprayTitleB').textContent = '選手 B 噴流落點';
+        document.getElementById('compareSprayCountA').textContent = document.getElementById('compareSprayCountB').textContent = '0 球';
+        if (compareRadarChartInst) { compareRadarChartInst.destroy(); compareRadarChartInst = null; }
+        return;
+      }
+
+
+      populateCompareSelect(pList);
+
+
+      const pA = pList.find(p => p.name === comparePlayerAName) || pList[0];
+      const pB = pList.find(p => p.name === comparePlayerBName) || (pList.length > 1 ? pList[1] : pList[0]);
+
+
+      document.getElementById('compareHeadA').innerHTML = `
+        <div class="flex items-center justify-center gap-2">
+          ${renderAvatarElement(pA.name, 'w-8 h-8 sm:w-9 sm:h-9 text-sm ring-2 ring-sky-400')}
+          <span>#${NAME_TO_JERSEY[pA.name] ?? ''} ${pA.name}</span>
+        </div>
+      `;
+      document.getElementById('compareHeadB').innerHTML = `
+        <div class="flex items-center justify-center gap-2">
+          ${renderAvatarElement(pB.name, 'w-8 h-8 sm:w-9 sm:h-9 text-sm ring-2 ring-amber-400')}
+          <span>#${NAME_TO_JERSEY[pB.name] ?? ''} ${pB.name}</span>
+        </div>
+      `;
+
+
+      const tagsA = (playerTags[pA.name] || []).map(t => `<span class="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">#${t}</span>`).join(' ');
+      const tagsB = (playerTags[pB.name] || []).map(t => `<span class="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">#${t}</span>`).join(' ');
+
+
+      document.getElementById('compareCardA').innerHTML = `
+        <div class="flex items-center space-x-3 sm:space-x-4">
+          <div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(pA.name)}; switchMainTab('tabProfile');" title="點擊檢視 ${pA.name} 檔案">
+            ${renderAvatarElement(pA.name, 'w-24 h-24 sm:w-28 sm:h-28 text-3xl sm:text-4xl ring-4 ring-sky-500/70 shadow-2xl')}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-baseline">
+              <span class="text-lg sm:text-xl font-black text-sky-400 truncate">#${NAME_TO_JERSEY[pA.name] ?? ""} ${pA.name}</span>
+              <span class="text-xs font-mono text-slate-400">PA: ${pA.pa}</span>
+            </div>
+            ${tagsA ? `<div class="flex flex-wrap gap-1 mt-1">${tagsA}</div>` : ''}
+            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${pA.avg.toFixed(3)} / ${pA.obp.toFixed(3)} / ${pA.slg.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${pA.ops.toFixed(3)} | wRC+: ${pA.wrc_plus.toFixed(1)} | SDI: ${(pA.sdi >= 0 ? '+' : '') + pA.sdi.toFixed(3)}</p>
+          </div>
+        </div>
+      `;
+
+
+      document.getElementById('compareCardB').innerHTML = `
+        <div class="flex items-center space-x-3 sm:space-x-4">
+          <div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(pB.name)}; switchMainTab('tabProfile');" title="點擊檢視 ${pB.name} 檔案">
+            ${renderAvatarElement(pB.name, 'w-24 h-24 sm:w-28 sm:h-28 text-3xl sm:text-4xl ring-4 ring-amber-500/70 shadow-2xl')}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-baseline">
+              <span class="text-lg sm:text-xl font-black text-amber-400 truncate">#${NAME_TO_JERSEY[pB.name] ?? ""} ${pB.name}</span>
+              <span class="text-xs font-mono text-slate-400">PA: ${pB.pa}</span>
+            </div>
+            ${tagsB ? `<div class="flex flex-wrap gap-1 mt-1">${tagsB}</div>` : ''}
+            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${pB.avg.toFixed(3)} / ${pB.obp.toFixed(3)} / ${pB.slg.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${pB.ops.toFixed(3)} | wRC+: ${pB.wrc_plus.toFixed(1)} | SDI: ${(pB.sdi >= 0 ? '+' : '') + pB.sdi.toFixed(3)}</p>
+          </div>
+        </div>
+      `;
+
+
+      // Same metric groups and order as the leaderboard and the custom chart (綜合產值 → 打擊三圍 → 紀律 → 擊球品質 → 基礎累積).
+      const metricsMeta = [
+        { group: '綜合產值' },
+        { key: 'wrc_plus', label: '加權得分創造 (wRC+)', fmt: v => v.toFixed(1) },
+        { key: 'ops_plus', label: '標準化攻擊指數 (OPS+)', fmt: v => v.toFixed(1) },
+        { key: 'woba', label: '加權上壘率 (wOBA)', fmt: v => v.toFixed(3) },
+        { key: 'ops', label: '整體攻擊指數 (OPS)', fmt: v => v.toFixed(3) },
+        { key: 'rc', label: '預估創造得分 (RC)', fmt: v => v.toFixed(1) },
+        { key: 'rc_3', label: '每局創造得分 (RC/3出局)', fmt: v => v.toFixed(2) },
+        { group: '打擊三圍與長打' },
+        { key: 'avg', label: '打擊率 (AVG)', fmt: v => v.toFixed(3) },
+        { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3) },
+        { key: 'slg', label: '長打率 (SLG)', fmt: v => v.toFixed(3) },
+        { key: 'iso', label: '純長打率 (ISO)', fmt: v => v.toFixed(3) },
+        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3) },
+        { group: '紀律與接觸' },
+        { key: 'bb_pct', label: '四壞率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'k_pct', label: '三振率 (K%) [低佳]', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true },
+        { key: 'bb_k_ratio', label: '保送三振比 (BB/K)', fmt: v => v.toFixed(2) },
+        { key: 'contact_pct', label: '擊球掌握率 (Contact%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'sdi', label: '慢壘好球帶紀律 2.0 (SDI)', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(3) },
+        { group: '擊球品質與方向（場記擊球型態）' },
+        { key: 'ld_pct', label: '平飛球率 (LD%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'gb_pct', label: '滾地球率 (GB%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'fb_pct', label: '高飛球率 (FB%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'pu_pct', label: '內野飛球率 (PU%) [低佳]', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true },
+        { key: 'pull_pct', label: '拉打率 (Pull%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'cent_pct', label: '中線率 (Center%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'oppo_pct', label: '反向推打率 (Oppo%)', fmt: v => (v * 100).toFixed(1) + '%' },
+        { key: 'xba', label: '預期打擊率 (xBA)', fmt: v => v.toFixed(3) },
+        { key: 'xslg', label: '預期長打率 (xSLG)', fmt: v => v.toFixed(3) },
+        { key: 'xwoba', label: '預期加權上壘率 (xwOBA)', fmt: v => v.toFixed(3) },
+        { key: 'luck_factor', label: '運氣差額 (AVG - xBA)', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(3) },
+        { group: '基礎累積' },
+        { key: 'pa', label: '打席數 (PA)', fmt: v => v },
+        { key: 'ab', label: '打數 (AB) [自算]', fmt: v => v },
+        { key: 'h', label: '安打數 (H) [自算]', fmt: v => v },
+        { key: 'hr', label: '全壘打 (HR)', fmt: v => v }
+      ];
+
+
+      const tbody = document.getElementById('compareTableBody');
+      tbody.innerHTML = '';
+
+
+      // Batted-ball metrics exist only for players with scorebook batted-ball types.
+      const STATCAST_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'xba', 'xslg', 'xwoba', 'luck_factor'];
+      metricsMeta.forEach(m => {
+        if (m.group) {
+          const tr = document.createElement('tr');
+          tr.className = 'ui-group-row';
+          tr.innerHTML = `<td colspan="4" class="px-3 pt-3 pb-1 text-[11px] font-bold text-sky-300 bg-slate-950/60">${m.group}</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+        const valA = Number(pA[m.key]) || 0;
+        const valB = Number(pB[m.key]) || 0;
+        const lower = m.lowerBetter || false;
+        const directionMetric = ['pull_pct','cent_pct','oppo_pct'].includes(m.key);
+        const availableA = directionMetric ? pA.directionTracked : pA.tracked, availableB = directionMetric ? pB.directionTracked : pB.tracked;
+        if (STATCAST_KEYS.includes(m.key) && (!availableA || !availableB)) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/50 transition';
+          tr.innerHTML = `
+            <td class="p-3 font-medium text-slate-200">${m.label}</td>
+            <td class="p-3 text-center font-mono text-slate-400 tabular-nums">${availableA ? m.fmt(valA) : '—'}</td>
+            <td class="p-3 text-center"><span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">資料不足</span></td>
+            <td class="p-3 text-center font-mono text-slate-400 tabular-nums">${availableB ? m.fmt(valB) : '—'}</td>
+          `;
+          tbody.appendChild(tr);
+          return;
+        }
+
+
+        let leadHtml = '';
+        let classA = 'font-mono text-slate-300 tabular-nums';
+        let classB = 'font-mono text-slate-300 tabular-nums';
+
+
+        if (valA === valB) {
+          leadHtml = '<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">平手</span>';
+        } else if (lower ? valA < valB : valA > valB) {
+          leadHtml = `<span class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60 font-mono font-bold">${pA.name} 領先</span>`;
+          classA = 'font-mono text-sky-400 font-bold tabular-nums';
+        } else {
+          leadHtml = `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800/60 font-mono font-bold">${pB.name} 領先</span>`;
+          classB = 'font-mono text-amber-400 font-bold tabular-nums';
+        }
+
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/50 transition';
+        tr.innerHTML = `
+          <td class="p-3 font-medium text-slate-200">${m.label}</td>
+          <td class="p-3 text-center ${classA}">${m.fmt(valA)}</td>
+          <td class="p-3 text-center">${leadHtml}</td>
+          <td class="p-3 text-center ${classB}">${m.fmt(valB)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+
+      const prContactA = getPercentile(pA.avg, 'avg', pList);
+      const prPowerA = getPercentile(pA.iso, 'iso', pList);
+      const prDisciplineA = getPercentile(pA.sdi, 'sdi', pList);
+      const prControlA = getPercentile(pA.k_pct, 'k_pct', pList, true);
+      const prWrcA = getPercentile(pA.wrc_plus, 'wrc_plus', pList);
+
+
+      const prContactB = getPercentile(pB.avg, 'avg', pList);
+      const prPowerB = getPercentile(pB.iso, 'iso', pList);
+      const prDisciplineB = getPercentile(pB.sdi, 'sdi', pList);
+      const prControlB = getPercentile(pB.k_pct, 'k_pct', pList, true);
+      const prWrcB = getPercentile(pB.wrc_plus, 'wrc_plus', pList);
+
+
+      const radarCanvas = document.getElementById('compareRadarChart');
+      if (radarCanvas && radarCanvas.getContext) {
+        const radarCtx = radarCanvas.getContext('2d');
+
+
+        compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
+          type: 'radar',
+          data: {
+            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wRC+)'],
+            datasets: [
+              {
+                label: `${pA.name} (藍方)`,
+                data: [prContactA, prPowerA, prDisciplineA, prControlA, prWrcA],
+                backgroundColor: 'rgba(56, 189, 248, 0.25)',
+                borderColor: '#38bdf8',
+                pointBackgroundColor: '#38bdf8',
+                borderWidth: 2
+              },
+              {
+                label: `${pB.name} (金方)`,
+                data: [prContactB, prPowerB, prDisciplineB, prControlB, prWrcB],
+                backgroundColor: 'rgba(245, 158, 11, 0.25)',
+                borderColor: '#f59e0b',
+                pointBackgroundColor: '#f59e0b',
+                borderWidth: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0, max: 100, ticks: { stepSize: 20, display: false },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                pointLabels: { color: '#94a3b8', font: { size: 10 } }
+              }
+            },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+                labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 }
+              }
+            }
+          }
+        });
+      }
+      // ★★★ 渲染雙雄球場擊球噴流圖對照 ★★★
+      renderDualSprayCharts(pA, pB);
+
+      } finally { siteHooks.run('renderComparison', arguments); }
+    }
+
+
+    
+    // 打擊方向傾向：全站同一組門檻（拉打比例 > 55% 為拉打型、推打比例 > 38% 為推打型，其餘為廣角均衡）。
+    const SPRAY_TENDENCY = { pull: 0.55, oppo: 0.38 };
+    function sprayTendency(pullShare, oppoShare) {
+      return pullShare > SPRAY_TENDENCY.pull ? 'pull' : oppoShare > SPRAY_TENDENCY.oppo ? 'oppo' : 'balanced';
+    }
+
+    // 落點球場底圖：五個落點圖共用（實況記分的互動球場另有自己的標示）。帶 data-field-base 的 svg 於載入時補上。
+    const FIELD_BASE_SVG = '<rect width="400" height="400" fill="#0d1712" />'
+      + '<path d="M 4.1 174.1 A 215 215 0 0 1 395.9 174.1 L 200 370 Z" fill="#14291c" stroke="#22c55e" stroke-width="2.5" />'
+      + '<line x1="200" y1="370" x2="4.1" y2="174.1" stroke="#f8fafc" stroke-width="2" stroke-dasharray="4,2" />'
+      + '<line x1="200" y1="370" x2="395.9" y2="174.1" stroke="#f8fafc" stroke-width="2" stroke-dasharray="4,2" />'
+      + '<path d="M 93.9 263.9 A 107.8 107.8 0 0 1 306.1 263.9 L 200 370 Z" fill="#2d1d17" stroke="#9a3412" stroke-width="1.5" />'
+      + '<circle cx="200" cy="287.5" r="40" fill="#38241c" opacity="0.6" />'
+      + '<polygon points="200,370 282.5,287.5 200,205 117.5,287.5" fill="none" stroke="#e2e8f0" stroke-width="2" />';
+    const FIELD_LABELS_SVG = '<g class="text-[9px] font-mono font-bold select-none pointer-events-none fill-slate-400">'
+      + '<text x="200" y="390" text-anchor="middle">C</text><text x="200" y="306" text-anchor="middle" fill="#f59e0b">P</text>'
+      + '<text x="297" y="291" text-anchor="start">1B</text><text x="245" y="215" text-anchor="start">2B</text>'
+      + '<text x="103" y="291" text-anchor="end">3B</text><text x="155" y="215" text-anchor="end">SS</text>'
+      + '<text x="85" y="165" text-anchor="middle" fill="#38bdf8">LF</text><text x="155" y="115" text-anchor="middle" fill="#34d399">SF</text>'
+      + '<text x="245" y="115" text-anchor="middle" fill="#34d399">RC</text><text x="315" y="165" text-anchor="middle" fill="#38bdf8">RF</text></g>';
+    document.querySelectorAll('svg[data-field-base]').forEach(svg => {
+      svg.insertAdjacentHTML('afterbegin', FIELD_BASE_SVG + (svg.hasAttribute('data-field-labels') ? FIELD_LABELS_SVG : ''));
+    });
+
+    // 落點圓點：五個落點圖共用同一套顏色與大小（scale 依圖的大小微調）。給 tooltipId 時，滑過圓點會在該處顯示詳情；
+    // 觸控裝置則由 ui-comfort.js 依 <title> 顯示。
+    const SPRAY_DOT_STYLE = { HR: ['#f59e0b', 8.5], '3H': ['#a855f7', 7], '2H': ['#38bdf8', 6.5], '1H': ['#22c55e', 6] };
+    function sprayDotsSvg(points, { scale = 1, tooltipId = '', opacity = 0.9, withInning = false } = {}) {
+      return points.map(p => {
+        const [color, radius] = SPRAY_DOT_STYLE[p.result] || ['#f43f5e', 5.5];
+        const title = [p.batterName, withInning && p.inningNum ? `第${p.inningNum}局` : '', p.result, p.trajectory, p.location].filter(Boolean).join(' | ');
+        const hover = tooltipId
+          ? ` class="hover:scale-150 transition cursor-pointer" onmouseenter="showSprayPointTooltip(${jsArg(tooltipId)}, ${jsArg(p.batterName)}, ${jsArg(p.gameDate)}, ${jsArg(p.opponent)}, ${jsArg(p.inningNum)}, ${jsArg(p.result)}, ${jsArg(p.trajectory)}, ${jsArg(p.location)})"`
+          : '';
+        return `<circle cx="${p.x * 400}" cy="${p.y * 400}" r="${+(radius * scale).toFixed(2)}" fill="${color}" stroke="#ffffff" stroke-width="1.5" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle>`;
+      }).join('');
+    }
+    window.showSprayPointTooltip = function(tooltipId, name, date, opp, inn, res, traj, loc) {
+      const tooltip = document.getElementById(tooltipId);
+      if (tooltip) {
+        tooltip.innerHTML = `<span>#${escHtml(NAME_TO_JERSEY[name] ?? '')} <b>${escHtml(name)}</b> | ${escHtml(date)} vs ${escHtml(opp)} (${escHtml(inn)}局) | <b class="text-white">${escHtml(res)}</b> | ${escHtml(traj)} | 落點守位: <b>${escHtml(loc)}</b></span>`;
+      }
+    };
+
+    window.renderDualSprayCharts = function(pA, pB) {
+      const titleA = document.getElementById('compareSprayTitleA');
+      const titleB = document.getElementById('compareSprayTitleB');
+      const countA = document.getElementById('compareSprayCountA');
+      const countB = document.getElementById('compareSprayCountB');
+      const ptsA = document.getElementById('compareSprayPointsA');
+      const ptsB = document.getElementById('compareSprayPointsB');
+      const statsA = document.getElementById('compareSprayStatsA');
+      const statsB = document.getElementById('compareSprayStatsB');
+      const summary = document.getElementById('compareSprayTacticalSummary');
+
+      if (!ptsA || !ptsB) return;
+
+      if (titleA) titleA.textContent = `#${NAME_TO_JERSEY[pA.name] ?? ''} ${pA.name} (藍方)`;
+      if (titleB) titleB.textContent = `#${NAME_TO_JERSEY[pB.name] ?? ''} ${pB.name} (金方)`;
+
+      const extractPoints = (name) => {
+        const pts = [];
+        (allGames || []).forEach(g => {
+          if (isSprayChartArchived(g)) return;
+          if (!isGameInDateRange(g)) return;
+          (g.innings || []).forEach(inn => {
+            (inn.plateAppearances || []).forEach(pa => {
+              if (pa.batterName === name && Number.isFinite(pa.x) && Number.isFinite(pa.y) && pa.trajectory !== 'none' && !isRunnerOutPlay(pa)) {
+                pts.push(pa);
+              }
+            });
+          });
+        });
+        return pts;
+      };
+
+      const ptsListA = extractPoints(pA.name);
+      const ptsListB = extractPoints(pB.name);
+
+      if (countA) countA.textContent = `${ptsListA.length} 球`;
+      if (countB) countB.textContent = `${ptsListB.length} 球`;
+
+      const renderSvgDots = (pts) => {
+        if (pts.length === 0) return '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="11">尚無場記落點</text>';
+        return sprayDotsSvg(pts);
+      };
+
+      ptsA.innerHTML = renderSvgDots(ptsListA);
+      ptsB.innerHTML = renderSvgDots(ptsListB);
+
+      if (statsA) {
+        statsA.innerHTML = `
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">拉打</span><b class="text-amber-400">${pA.directionTracked ? (pA.pull_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">中線</span><b class="text-sky-400">${pA.directionTracked ? (pA.cent_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">推打</span><b class="text-emerald-400">${pA.directionTracked ? (pA.oppo_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">平飛LD%</span><b class="text-purple-300">${pA.tracked ? (pA.ld_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+        `;
+      }
+      if (statsB) {
+        statsB.innerHTML = `
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">拉打</span><b class="text-amber-400">${pB.directionTracked ? (pB.pull_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">中線</span><b class="text-sky-400">${pB.directionTracked ? (pB.cent_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">推打</span><b class="text-emerald-400">${pB.directionTracked ? (pB.oppo_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+          <div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">平飛LD%</span><b class="text-purple-300">${pB.tracked ? (pB.ld_pct * 100).toFixed(0) + '%' : '—'}</b></div>
+        `;
+      }
+
+      if (summary) {
+        const sprayType = p => !p.directionTracked ? '打擊側或方向樣本待補' : ({ pull: '強力拉打型', oppo: '推打穿透型', balanced: '全方位廣角型' })[sprayTendency(p.pull_pct, p.oppo_pct)];
+        const typeA = sprayType(pA);
+        const typeB = sprayType(pB);
+        summary.innerHTML = `
+          <div class="flex items-center space-x-2 mb-1">
+            <span class="font-bold text-amber-300">💡 雙雄打擊型態空間對比：</span>
+            <span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
+            <span class="text-slate-500">VS</span>
+            <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>
+          </div>
+          <p class="text-slate-400 text-[11px] leading-relaxed">
+            【${pA.name}】：${pA.directionTracked ? `拉打 ${(pA.pull_pct*100).toFixed(0)}% / 推打 ${(pA.oppo_pct*100).toFixed(0)}%，平飛球率 ${(pA.ld_pct*100).toFixed(0)}%` : '打擊側或方向樣本待補'}，每局創造得分 (RC/3出局: <b class="text-white">${pA.rc_3.toFixed(2)}</b> 分)。<br>
+            【${pB.name}】：${pB.directionTracked ? `拉打 ${(pB.pull_pct*100).toFixed(0)}% / 推打 ${(pB.oppo_pct*100).toFixed(0)}%，平飛球率 ${(pB.ld_pct*100).toFixed(0)}%` : '打擊側或方向樣本待補'}，每局創造得分 (RC/3出局: <b class="text-white">${pB.rc_3.toFixed(2)}</b> 分)。
+            拉／推已依各打席打擊側判定；守備移位請參考球場實際左／右落點。
+          </p>
+        `;
+      }
+    };
+    // 隊內百分位 PR（0–100）：贏過多少比例的比較對象（同分算一半），與打擊診斷 3.0 同一算法。打者以滿 10 打席的隊員為比較對象
+    // （不足兩人時用全部）；比較對象少於 5 人時（例如投手），PR 依人數向 50 收斂，避免兩三人就出現 0 或 100 的極端值。
+    function getPercentile(val, key, pList, invert = false) {
+      const valueOf = d => {
+        if (key === 'bb_pct') return d.pa > 0 ? d.bb / d.pa : 0;
+        if (key === 'k_pct') return d.pa > 0 ? d.k / d.pa : 0;
+        return Number(d[key]) || 0;
+      };
+      const qualified = pList.filter(d => d.pa === undefined || d.pa >= 10);
+      const pool = (qualified.length >= 2 ? qualified : pList).map(valueOf);
+      const v = Number(val) || 0;
+      const n = pool.length;
+      if (n < 2) return 50;
+      const beaten = pool.filter(x => (invert ? x > v : x < v)).length;
+      const ties = pool.filter(x => x === v).length;
+      // The ranked value is normally one of the pool (then it is not compared with itself).
+      const raw = ties > 0 ? (beaten + (ties - 1) / 2) / (n - 1) : beaten / n;
+      const shrink = Math.min(1, (n - 1) / 4);
+      return Math.round(50 + (Math.min(1, raw) * 100 - 50) * shrink);
+    }
+
+
+        let profileSprayFilter = 'all'; // 'all', 'hits', 'extra', 'outs'
+    window.setProfileSprayFilter = function(filter) {
+      profileSprayFilter = filter;
+      ['all', 'hits', 'extra', 'outs'].forEach(t => {
+        const btn = document.getElementById(`prof_spray_${t}`);
+        if (btn) {
+          btn.className = (t === filter)
+            ? 'text-xs px-2.5 py-1 rounded bg-amber-600 text-white font-bold transition shadow'
+            : 'text-xs px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-700 transition';
+        }
+      });
+      renderPlayerStudioSprayChart(selectedPlayerName);
+    };
+
+    window.renderPlayerStudioSprayChart = function(playerName) {
+      const container = document.getElementById('profileSprayPointsContainer');
+      const metricsCard = document.getElementById('profileSprayMetricsCard');
+      const tooltip = document.getElementById('profileSprayPointTooltip');
+      const titleEl = document.getElementById('profileSprayTitle');
+      if (!container || !metricsCard) return;
+
+      if (titleEl) {
+        titleEl.innerHTML = `<span>🎯</span> 【${playerName}】個人場上記錄落點噴流`;
+      }
+
+      const points = [];
+      (allGames || []).forEach(game => {
+        if (isSprayChartArchived(game)) return;
+        if (!isGameInDateRange(game)) return;
+        (game.innings || []).forEach(inn => {
+          (inn.plateAppearances || []).forEach(pa => {
+            if (pa.batterName !== playerName) return;
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
+
+            const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
+            const isExtra = ['2H', '3H', 'HR'].includes(pa.result);
+            const isOut = !isHit && pa.result !== 'BB';
+
+            if (profileSprayFilter === 'hits' && !isHit) return;
+            if (profileSprayFilter === 'extra' && !isExtra) return;
+            if (profileSprayFilter === 'outs' && !isOut) return;
+
+            points.push({ ...pa, gameDate: game.date, opponent: game.opponent, inningNum: inn.inningNum });
+          });
+        });
+      });
+
+      if (points.length === 0) {
+        container.innerHTML = '';
+        metricsCard.innerHTML = `
+          <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-center space-y-2">
+            <span class="text-amber-400 font-bold block text-sm">此選手尚無符合篩選條件的場記擊球紀錄</span>
+            <p class="text-xs text-slate-500 font-mono">在「實況即時記分」完成比賽後，每顆落點將自動即時呈現在此！</p>
+          </div>
+        `;
+        if (tooltip) tooltip.textContent = '';
+        return;
+      }
+
+      container.innerHTML = sprayDotsSvg(points, { tooltipId: 'profileSprayPointTooltip' });
+
+      const directionStats = PlayerHealth.summarize(points,PlayerHealthStore.data());
+      let {pull:pullCount,cent:centerCount,oppo:oppoCount} = directionStats;
+      let gbCount = 0, fbCount = 0, ldCount = 0, puCount = 0;
+      points.forEach(p => {
+
+        if (p.trajectory === 'grounder') gbCount++;
+        else if (p.trajectory === 'fly') fbCount++;
+        else if (p.trajectory === 'line') ldCount++;
+        else if (p.trajectory === 'popup') puCount++;
+      });
+
+      const total = points.length;
+      const pullPct = (pullCount / (directionStats.known || 1) * 100).toFixed(1);
+      const centPct = (centerCount / (directionStats.known || 1) * 100).toFixed(1);
+      const oppoPct = (oppoCount / (directionStats.known || 1) * 100).toFixed(1);
+      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : gbCount.toFixed(2);
+
+      metricsCard.innerHTML = `
+        <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="text-xs font-bold text-amber-300 font-mono">噴流擊球型態與球探解讀</span>
+            <span class="text-[11px] font-mono text-slate-400">當前樣本: ${total} 球</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
+              <span class="text-slate-400 text-[10px] block">拉打率 (Pull%)</span>
+              <span class="text-amber-400 font-mono font-black text-lg block">${directionStats.known ? pullPct + '%' : '—'}</span>
+              <span class="text-[9px] text-slate-500">依本打席打擊側判定拉打方向</span>
+            </div>
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
+              <span class="text-slate-400 text-[10px] block">中線率 (Center%)</span>
+              <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? centPct + '%' : '—'}</span>
+              <span class="text-[9px] text-slate-500">二游中路 / 自由外野</span>
+            </div>
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
+              <span class="text-slate-400 text-[10px] block">推打率 (Oppo%)</span>
+              <span class="text-emerald-400 font-mono font-black text-lg block">${directionStats.known ? oppoPct + '%' : '—'}</span>
+              <span class="text-[9px] text-slate-500">依本打席打擊側判定反方向</span>
+            </div>
+            <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
+              <span class="text-slate-400 text-[10px] block">滾飛比 (GO / AO)</span>
+              <span class="text-purple-400 font-mono font-black text-lg block">${goAo}</span>
+              <span class="text-[9px] text-slate-500">滾地 ${gbCount} vs 飛球 ${fbCount}</span>
+            </div>
+          </div>
+          <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
+            <span class="font-bold text-amber-300">💡 慢壘球探實戰解析：</span>
+            ${PlayerHealth.tendencyText(directionStats)}<br>${PlayerHealth.sampleText(directionStats)}
+          </div>
+        </div>
+      `;
+    };
+
+function renderPlayerProfile(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const pList = agg.players;
+      let p = pList.find(d => d.name === selectedPlayerName);
+      if (!p && pList.length > 0) {
+        p = pList[0];
+        selectedPlayerName = p.name;
+      }
+      const bioEl = document.getElementById('playerProfileBio');
+      const cardEl = document.getElementById('playerProfileCard');
+      const pickName = document.getElementById('playerPickName'), pickNo = document.getElementById('playerPickJersey');
+      if (pickName) pickName.textContent = p ? p.name : '—';
+      if (pickNo) pickNo.textContent = p ? `#${NAME_TO_JERSEY[p.name] ?? '--'}` : '';
+      if (!p) {
+        if (bioEl) bioEl.textContent = '此日期範圍內沒有打擊紀錄';
+        if (cardEl) cardEl.innerHTML = '';
+        for (const id of ['playerSelectAvatarBadge', 'profileSprayPointsContainer', 'profileSprayMetricsCard']) {
+          const el = document.getElementById(id); if (el) el.innerHTML = '';
+        }
+        document.getElementById('profileSprayTitle').textContent = '此日期範圍內沒有擊球紀錄';
+        if (radarChartInst) { radarChartInst.destroy(); radarChartInst = null; }
+        if (donutChartInst) { donutChartInst.destroy(); donutChartInst = null; }
+        if (profileBattedBallChartInst) { profileBattedBallChartInst.destroy(); profileBattedBallChartInst = null; }
+        if (profileSprayPolarChartInst) { profileSprayPolarChartInst.destroy(); profileSprayPolarChartInst = null; }
+        if (profileExpectedChartInst) { profileExpectedChartInst.destroy(); profileExpectedChartInst = null; }
+        return;
+      }
+
+      const k_pct = p.pa > 0 ? p.k / p.pa : 0;
+      // 各擊球型態的安打率：本隊場記實際結果（樣本少時向一般值收斂），與 xBA 計算用的是同一組數字。
+      const typeRates = getBattedBallRates();
+      const ratePct = key => `本隊安打率 ${(typeRates[key].hit * 100).toFixed(0)}%`;
+      const prContact = getPercentile(p.avg, 'avg', pList);
+      const prPower = getPercentile(p.iso, 'iso', pList);
+      const prDiscipline = getPercentile(p.sdi, 'sdi', pList);
+      const prControl = getPercentile(k_pct, 'k_pct', pList, true);
+      const prWrc = getPercentile(p.wrc_plus, 'wrc_plus', pList);
+
+      const currentTags = playerTags[p.name] || [];
+
+      // 1. 渲染左側個人簡介卡片 (Bio)
+      if (bioEl) {
+        bioEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="pf-head flex items-start gap-4">
+              <div class="relative group cursor-pointer shrink-0" onclick="triggerAvatarUpload()" title="點頭像換照片（裁切完即時同步至雲端）">
+                ${renderAvatarElement(p.name, 'w-36 h-36 text-5xl ring-4 ring-sky-500/70 shadow-[0_0_35px_rgba(56,189,248,0.35)] hover:scale-105 transition duration-200')}
+                <div class="absolute inset-0 bg-slate-950/85 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition duration-200">
+                  <span class="text-sm text-sky-300 font-bold">更換頭像</span>
+                  <span class="text-xs text-slate-300 mt-0.5">即時同步</span>
+                </div>
+                <button type="button" class="pf-camera absolute bottom-0 right-0 bg-sky-600 hover:bg-sky-500 text-white p-2.5 rounded-full shadow-xl border-2 border-slate-950 flex items-center justify-center transition" aria-label="頭像選項：換照片或清除頭像" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation(); openAvatarMenu(this, ${jsArg(p.name)})">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+              </div>
+              <div class="pf-info flex-1 min-w-0 space-y-2">
+                <div class="pf-tags flex flex-wrap items-center gap-1.5">
+                  ${currentTags.map((t, idx) => `
+                    <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[11px] px-2.5 py-0.5 rounded-full font-medium shadow-sm group">
+                      <span>#${t}</span>
+                      <button onclick="removePlayerTag(${jsArg(p.name)}, ${idx})" class="text-amber-400/60 hover:text-rose-400 font-bold ml-0.5 transition" title="移除標籤" aria-label="移除標籤">&times;</button>
+                    </span>
+                  `).join('')}
+                  ${currentTags.length < 3 ? `
+                    <button onclick="addPlayerTag(${jsArg(p.name)})" class="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-300 border border-slate-700/80 hover:border-amber-500/40 text-[11px] px-2 py-0.5 rounded-full font-medium transition shadow-sm">
+                      <span>+ 標籤</span>
+                      <span class="text-[9px] text-slate-500 font-mono">(${currentTags.length}/3)</span>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+            <!-- 傳統累計數據網格 -->
+            <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono leading-relaxed space-y-1">
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
+                <span class="text-slate-400 text-[10px] font-sans">基礎打擊累積</span>
+                <span class="text-[10px] text-amber-400 font-bold">${p.pa} 打席 / ${p.ab} 打數</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1 text-center pt-0.5">
+                <div><span class="text-slate-500 block text-[9px] font-sans">安打</span><b class="text-emerald-400 text-sm">${p.h}</b></div>
+                <div><span class="text-slate-500 block text-[9px] font-sans">全壘打</span><b class="text-amber-400 text-sm">${p.hr}</b></div>
+                <div><span class="text-slate-500 block text-[9px] font-sans">四壞</span><b class="text-sky-400 text-sm">${p.bb}</b></div>
+                <div><span class="text-slate-500 block text-[9px] font-sans">三振</span><b class="text-rose-400 text-sm">${p.k}</b></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. 渲染下層全寬 5 大核心數據指標卡片 (微網格模組化自適應，徹底解決手機、橫向平板與電腦版文字溢出、字元擠壓與重疊問題)
+      if (cardEl) {
+        cardEl.innerHTML = `
+          <!-- 全寬 5 大核心賽伯計量指標卡片 (手機 1 欄 / 小平板 2 欄 / 橫向平板 3 欄 / 電腦版 5 欄自適應) -->
+          <div class="pf-metric-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
+            <!-- 卡片 1: 打擊三圍 (微網格排版，徹底解決電腦版單行過長溢出問題) -->
+            <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 text-xs font-semibold">打擊三圍 (Slash Line)</span>
+                <span class="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/50">AVG / OBP / SLG</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <div class="px-0.5">
+                  <span class="text-[10px] text-slate-400 block font-sans">打擊率</span>
+                  <span class="font-mono text-emerald-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.avg.toFixed(3)}</span>
+                </div>
+                <div class="px-0.5 border-x border-slate-800">
+                  <span class="text-[10px] text-slate-400 block font-sans">上壘率</span>
+                  <span class="font-mono text-sky-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.obp.toFixed(3)}</span>
+                </div>
+                <div class="px-0.5">
+                  <span class="text-[10px] text-slate-400 block font-sans">長打率</span>
+                  <span class="font-mono text-amber-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.slg.toFixed(3)}</span>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
+                <span>純長打: <b class="text-slate-300 font-bold">${p.iso.toFixed(3)}</b></span>
+                <span>場內率: <b class="text-slate-300 font-bold">${p.babip.toFixed(3)}</b></span>
+              </div>
+            </div>
+
+            <!-- 卡片 2: 攻擊指數 (OPS / OPS+) -->
+            <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 text-xs font-semibold">攻擊指數 (Production)</span>
+                <span class="text-[10px] text-sky-400 font-mono font-bold bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-800/50">OPS / OPS+</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <div>
+                  <span class="text-[10px] text-slate-400 block font-sans">整體 OPS</span>
+                  <span class="font-mono text-sky-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.ops.toFixed(3)}</span>
+                </div>
+                <div class="border-l border-slate-800">
+                  <span class="text-[10px] text-slate-400 block font-sans">標準化 OPS+</span>
+                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.ops_plus.toFixed(1)}</span>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
+                <span>標準化指數</span>
+                <span class="${p.ops >= agg.teamOps ? 'text-emerald-400' : 'text-rose-400'}">隊均: ${agg.teamOps.toFixed(3)}</span>
+              </div>
+            </div>
+
+            <!-- 卡片 3: 得分創造 (wRC+ / wOBA) -->
+            <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 text-xs font-semibold">得分創造 (Value)</span>
+                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">wRC+ / wOBA</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <div>
+                  <span class="text-[10px] text-slate-400 block font-sans">加權創造 wRC+</span>
+                  <span class="font-mono text-amber-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.wrc_plus.toFixed(1)}</span>
+                </div>
+                <div class="border-l border-slate-800">
+                  <span class="text-[10px] text-slate-400 block font-sans">加權上壘 wOBA</span>
+                  <span class="font-mono text-purple-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.woba.toFixed(3)}</span>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
+                <span>得分期望貢獻</span>
+                <span class="${p.wrc_plus >= 100 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${p.wrc_plus >= 100 ? '優於隊均' : '低於隊均'}</span>
+              </div>
+            </div>
+
+            <!-- 卡片 4: 慢壘好球帶紀律 2.0 (SDI) -->
+            <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-purple-900/50 shadow-md flex flex-col justify-between space-y-2 hover:border-purple-700/60 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-purple-300 text-xs font-semibold">好球帶紀律 2.0</span>
+                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">SDI 2.0</span>
+              </div>
+              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <span class="text-[10px] text-slate-400 block font-sans">慢壘淨紀律指標</span>
+                <span class="font-mono text-purple-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
+                <span>界外K: <b class="text-amber-300 font-bold">${p.k_foul ?? 0}</b></span>
+                <span>揮空K: <b class="text-rose-400 font-bold">${p.k_swing ?? p.k}</b></span>
+              </div>
+            </div>
+
+            <!-- 卡片 5: 每局創造得分 RC/3出局 -->
+            <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-amber-500/40 shadow-md flex flex-col justify-between space-y-2 hover:border-amber-400/60 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-amber-300 text-xs font-semibold">每局創造得分</span>
+                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">RC/3出局</span>
+              </div>
+              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <span class="text-[10px] text-slate-400 block font-sans">每 3 出局單兵產能（計時賽）</span>
+                <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.rc_3.toFixed(2)} 分</span>
+              </div>
+              <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
+                <span>總創造 RC: <b class="text-slate-300 font-bold">${p.rc.toFixed(1)}</b></span>
+                <span>出局數: <b class="text-slate-300 font-bold">${p.outs || Math.max(1, p.ab - p.h + p.sf)}</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ★★★ Statcast 現代擊球品質與落點深度解析面板 (全寬延展) ★★★ -->
+          ${p.tracked ? `
+          <div class="bg-slate-950/80 p-4 sm:p-5 rounded-2xl border border-sky-900/40 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div class="flex items-center space-x-2">
+                <span class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">STATCAST METRICS</span>
+                <h4 class="text-sm sm:text-base font-bold text-white tracking-tight">Statcast 擊球型態與品質深度解析</h4>
+              </div>
+              <span class="text-xs font-mono text-slate-400">有效擊球樣本: <b class="text-sky-400">${p.bip}</b> 球</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+              <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
+                <span class="text-[11px] text-slate-400 block font-sans">平飛球率 (LD%)</span>
+                <span class="text-emerald-400 font-black text-base sm:text-lg block">${(p.ld_pct * 100).toFixed(1)}%</span>
+                <span class="text-[10px] text-slate-500 font-sans">${ratePct('line')}</span>
+              </div>
+              <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
+                <span class="text-[11px] text-slate-400 block font-sans">滾地球率 (GB%)</span>
+                <span class="text-amber-400 font-black text-base sm:text-lg block">${(p.gb_pct * 100).toFixed(1)}%</span>
+                <span class="text-[10px] text-slate-500 font-sans">${ratePct('grounder')}</span>
+              </div>
+              <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
+                <span class="text-[11px] text-slate-400 block font-sans">高飛球率 (FB%)</span>
+                <span class="text-sky-400 font-black text-base sm:text-lg block">${(p.fb_pct * 100).toFixed(1)}%</span>
+                <span class="text-[10px] text-slate-500 font-sans">${ratePct('fly')}（不含全壘打）</span>
+              </div>
+              <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
+                <span class="text-[11px] text-slate-400 block font-sans">內野無效球 (PU%) [低佳]</span>
+                <span class="text-rose-400 font-black text-base sm:text-lg block">${(p.pu_pct * 100).toFixed(1)}%</span>
+                <span class="text-[10px] text-slate-500 font-sans">${ratePct('popup')}</span>
+              </div>
+            </div>
+
+            <!-- 期望打擊數據 (Expected Stats) & 廣角噴流 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-slate-800/80 font-mono text-xs">
+              <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">預期打擊數據 (Expected Stats)</span>
+                  <span class="text-slate-200">
+                    xBA: <b class="text-emerald-400">${p.xba.toFixed(3)}</b> | xSLG: <b class="text-sky-400">${p.xslg.toFixed(3)}</b> | xwOBA: <b class="text-purple-300">${p.xwoba.toFixed(3)}</b>
+                  </span>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-lg border font-sans font-bold self-start sm:self-auto ${p.luck_factor >= 0.05 ? 'bg-amber-950/60 text-amber-300 border-amber-700/60' : p.luck_factor <= -0.05 ? 'bg-sky-950/60 text-sky-300 border-sky-700/60' : 'bg-slate-950 text-slate-400 border-slate-800'}">
+                  ${p.luck_factor >= 0.05 ? '運氣極佳 (Luck+)' : p.luck_factor <= -0.05 ? '強擊運氣差 (Unlucky)' : '擊球表現吻合'}
+                </span>
+              </div>
+
+              <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">廣角打擊方向 (Spray Distribution)</span><span class="text-[10px] text-slate-400">已判定 ${p.direction_n} 球／待補 ${p.direction_unknown} 球</span>
+                  <span class="text-slate-200">
+                    拉打: <b class="text-amber-400">${p.directionTracked ? (p.pull_pct * 100).toFixed(0) + '%' : '—'}</b> | 中線: <b class="text-sky-400">${p.directionTracked ? (p.cent_pct * 100).toFixed(0) + '%' : '—'}</b> | 推打: <b class="text-emerald-400">${p.directionTracked ? (p.oppo_pct * 100).toFixed(0) + '%' : '—'}</b>
+                  </span>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-sans font-bold self-start sm:self-auto">
+                  ${!p.directionTracked ? '打擊側或方向樣本待補' : ({ pull: '強力拉打型', oppo: '反向推打型', balanced: '全方位廣角型' })[sprayTendency(p.pull_pct, p.oppo_pct)]}
+                </span>
+              </div>
+            </div>
+          </div>` : `
+          <div class="bg-slate-950/80 p-4 sm:p-5 rounded-2xl border border-slate-800 text-xs text-slate-400">
+            <span class="font-bold text-slate-300">Statcast 擊球型態：無資料</span>　此球員在目前日期範圍內沒有場記擊球型態紀錄（只有手動補登日誌），平飛／滾地／拉打比例與預期數據不予推估。
+          </div>`}
+        `;
+      }
+      
+      const radarCanvas = document.getElementById('radarChart'); if (!radarCanvas || !radarCanvas.getContext) return; const radarCtx = radarCanvas.getContext('2d');
+      radarChartInst = upsertChart(radarChartInst, radarCtx, {
+        type: 'radar',
+        data: {
+          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wRC+)'],
+          datasets: [{
+            label: `${p.name} 能力 PR 值`,
+            data: [prContact, prPower, prDiscipline, prControl, prWrc],
+            backgroundColor: 'rgba(56, 189, 248, 0.25)',
+            borderColor: '#38bdf8',
+            pointBackgroundColor: '#38bdf8',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0, max: 100, ticks: { stepSize: 20, display: false },
+              grid: { color: 'rgba(255, 255, 255, 0.08)' },
+              angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+              pointLabels: { color: '#94a3b8', font: { size: 10 } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+
+      const donutCanvas = document.getElementById('donutChart'); if (!donutCanvas || !donutCanvas.getContext) return; const donutCtx = donutCanvas.getContext('2d');
+      donutChartInst = upsertChart(donutChartInst, donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['1H', '2H', '3H', 'HR'],
+          datasets: [{
+            data: [p.h1, p.h2, p.h3, p.hr],
+            backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#f87171'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } } } },
+          cutout: '65%'
+        }
+      });
+      // ★★★ 1. 擊球型態品質對比圖 (Batted Ball Profile vs Team Average) ★★★
+      const bbCanvas = document.getElementById('profileBattedBallChart');
+      if (bbCanvas && bbCanvas.getContext) {
+        const bbCtx = bbCanvas.getContext('2d');
+        const teamBipTotal = agg.players.reduce((sum, pl) => sum + (pl.bip || 0), 0) || 1;
+        const teamLdRate = agg.players.reduce((sum, pl) => sum + (pl.ld || 0), 0) / teamBipTotal;
+        const teamGbRate = agg.players.reduce((sum, pl) => sum + (pl.gb || 0), 0) / teamBipTotal;
+        const teamFbRate = agg.players.reduce((sum, pl) => sum + (pl.fb || 0), 0) / teamBipTotal;
+        const teamPuRate = agg.players.reduce((sum, pl) => sum + (pl.pu || 0), 0) / teamBipTotal;
+
+        profileBattedBallChartInst = upsertChart(profileBattedBallChartInst, bbCtx, {
+          type: 'bar',
+          data: {
+            labels: ['平飛 (LD%)', '滾地 (GB%)', '高飛 (FB%)', '沖天 (PU%)'],
+            datasets: [
+              {
+                label: p.tracked ? `${p.name} 個人` : `${p.name}（無場記擊球資料）`,
+                data: p.tracked ? [p.ld_pct * 100, p.gb_pct * 100, p.fb_pct * 100, p.pu_pct * 100] : [null, null, null, null],
+                backgroundColor: ['rgba(52, 211, 153, 0.7)', 'rgba(251, 191, 36, 0.7)', 'rgba(56, 189, 248, 0.7)', 'rgba(248, 113, 113, 0.7)'],
+                borderColor: ['#34d399', '#fbbf24', '#38bdf8', '#f87171'],
+                borderWidth: 1.5,
+                borderRadius: 4
+              },
+              {
+                type: 'line',
+                label: '全隊平均',
+                data: [teamLdRate * 100, teamGbRate * 100, teamFbRate * 100, teamPuRate * 100],
+                borderColor: '#a78bfa',
+                borderDash: [4, 4],
+                borderWidth: 2,
+                pointRadius: 4,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              x: { grid: { display: false } }
+            },
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // ★★★ 2. 廣角方向分佈極座標圖 (Directional Spray Polar Chart) ★★★
+      const polarCanvas = document.getElementById('profileSprayPolarChart');
+      if (polarCanvas && polarCanvas.getContext) {
+        const polarCtx = polarCanvas.getContext('2d');
+        profileSprayPolarChartInst = upsertChart(profileSprayPolarChartInst, polarCtx, {
+          type: 'polarArea',
+          data: {
+            labels: ['拉打 (Pull)', '中線 (Center)', '推打 (Oppo)'],
+            datasets: [{
+              data: p.directionTracked ? [p.pull_pct * 100, p.cent_pct * 100, p.oppo_pct * 100] : [null, null, null],
+              backgroundColor: ['rgba(245, 158, 11, 0.65)', 'rgba(56, 189, 248, 0.65)', 'rgba(52, 211, 153, 0.65)'],
+              borderColor: ['#f59e0b', '#38bdf8', '#34d399'],
+              borderWidth: 1.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                ticks: { display: false },
+                grid: { color: 'rgba(255,255,255,0.08)' },
+                angleLines: { color: 'rgba(255,255,255,0.1)' }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // ★★★ 3. 真實成績 vs. 預期期望對比圖 (Actual vs. Expected xStats) ★★★
+      const expCanvas = document.getElementById('profileExpectedChart');
+      if (expCanvas && expCanvas.getContext) {
+        const expCtx = expCanvas.getContext('2d');
+        profileExpectedChartInst = upsertChart(profileExpectedChartInst, expCtx, {
+          type: 'bar',
+          data: {
+            labels: ['打擊率 (BA)', '長打率 (SLG)', '加權上壘 (wOBA)'],
+            datasets: [
+              {
+                label: '實績 (同一場記樣本)',
+                data: p.tracked ? [p.t_avg, p.t_slg, p.t_woba] : [null, null, null],
+                backgroundColor: 'rgba(56, 189, 248, 0.7)',
+                borderColor: '#38bdf8',
+                borderWidth: 1.5,
+                borderRadius: 4
+              },
+              {
+                label: p.tracked ? 'Statcast預期 (xStats)' : '無場記擊球資料',
+                data: p.tracked ? [p.xba, p.xslg, p.xwoba] : [null, null, null],
+                backgroundColor: 'rgba(167, 139, 250, 0.7)',
+                borderColor: '#a78bfa',
+                borderWidth: 1.5,
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+              x: { grid: { display: false } }
+            },
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // ★★★ 4. 渲染個人專屬球場落點噴流圖 (Interactive Spray Chart) ★★★
+      renderPlayerStudioSprayChart(p.name);
+    
+      } finally { siteHooks.run('renderPlayerProfile', arguments); }
+    }
+
+
+    // 打擊弱點診斷由 player-diagnostics.js（診斷 3.0）提供並取代此占位函式；模組載入前的第一次繪製不顯示內容。
+    function renderDiagnostics(agg) {}
+
+
+    function renderQuadrantChart(agg) {
+      const pList = agg.players;
+      let points = pList;
+      // Batted-ball presets use only players with scorebook batted-ball types; averages come from the same sample.
+      const tracked = pList.filter(p => p.tracked);
+      const trackedAb = tracked.reduce((s, p) => s + p.t_ab, 0) || 1;
+      const qCanvas = document.getElementById('quadrantChart');
+      if (!qCanvas || !qCanvas.getContext) return;
+      const ctx = qCanvas.getContext('2d');
+
+      const preset = document.getElementById('quadrantPresetSelect')?.value || 'obp_slg';
+      const descEl = document.getElementById('quadrantDescText');
+
+      let xKey = 'obp', yKey = 'slg';
+      let xLabel = '上壘率 (OBP)', yLabel = '長打率 (SLG)';
+      let xAvg = agg.teamObp, yAvg = agg.teamSlg;
+      let quadrantDesc = '十字虛線代表團隊平均基準線，點擊散佈圓點可切換該球員深度檔案';
+
+      if (preset === 'ld_xba') {
+        xKey = 'ld_pct'; yKey = 'xba';
+        xLabel = '平飛球率 (LD%)'; yLabel = '預期打擊率 (xBA)';
+        points = tracked;
+        const teamBipTotal = tracked.reduce((s, p) => s + (p.bip || 0), 0) || 1;
+        xAvg = tracked.reduce((s, p) => s + (p.ld || 0), 0) / teamBipTotal;
+        yAvg = tracked.reduce((s, p) => s + p.xba * p.t_ab, 0) / trackedAb;
+        quadrantDesc = 'Statcast 擊球品質象限：右上角為高品質平飛安打製造機，右上打者擊球初速與仰角最甜！';
+      } else if (preset === 'contact_sdi') {
+        xKey = 'contact_pct'; yKey = 'sdi';
+        xLabel = '擊球掌握率 (Contact%)'; yLabel = '好球帶紀律 2.0 (SDI)';
+        const totalAb = pList.reduce((s, p) => s + p.ab, 0) || 1;
+        const totalK = pList.reduce((s, p) => s + p.k, 0);
+        xAvg = Math.max(0, (totalAb - totalK) / totalAb);
+        yAvg = pList.reduce((s, p) => s + p.sdi, 0) / (pList.length || 1);
+        quadrantDesc = '紀律與掌握象限：右上角兼具頂級好球帶選球與高接觸率，慢壘極端抗三振打者！';
+      } else if (preset === 'wrc_iso') {
+        xKey = 'iso'; yKey = 'wrc_plus';
+        xLabel = '純長打率 (ISO)'; yLabel = '加權得分創造 (wRC+)';
+        xAvg = agg.teamSlg - agg.teamAvg;
+        yAvg = 100.0;
+        quadrantDesc = '綜合產能與長打象限：右上角為長打破壞力強且進攻產能卓越之核心清壘重砲！';
+      } else if (preset === 'babip_xba') {
+        // Actual average over the same scorebook sample as xBA, so the comparison is like for like.
+        xKey = 'xba'; yKey = 't_avg';
+        xLabel = '預期打擊率 (xBA)'; yLabel = '實際打擊率 (同一場記樣本)';
+        points = tracked;
+        xAvg = tracked.reduce((s, p) => s + p.xba * p.t_ab, 0) / trackedAb;
+        yAvg = tracked.reduce((s, p) => s + p.t_h, 0) / trackedAb;
+        quadrantDesc = '運氣偏差檢驗象限（只含有場記擊球型態的球員）：實際打擊率高於預期為運氣偏好，低於預期為強擊被沒收。';
+      }
+
+      if (descEl) descEl.textContent = quadrantDesc;
+
+      const formatVal = (v, k) => {
+        if (k.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
+        if (['wrc_plus', 'ops_plus'].includes(k)) return Number(v).toFixed(1);
+        return Number(v).toFixed(3);
+      };
+
+      quadrantChartInst = upsertChart(quadrantChartInst, ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            data: points.map(d => ({ x: d[xKey], y: d[yKey], name: d.name, rawObj: d })),
+            backgroundColor: points.map(d => (d[yKey] >= yAvg && d[xKey] >= xAvg) ? '#34d399' : '#38bdf8'),
+            pointRadius: 7,
+            hoverRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: c => `${c.raw.name}: (${xLabel}: ${formatVal(c.raw.x, xKey)}, ${yLabel}: ${formatVal(c.raw.y, yKey)})`
+              }
+            },
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: `${xLabel} - 均值: ${formatVal(xAvg, xKey)}`, color: '#64748b' },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            y: {
+              title: { display: true, text: `${yLabel} - 均值: ${formatVal(yAvg, yKey)}`, color: '#64748b' },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            }
+          },
+          onClick: (evt, elements) => {
+            if (elements && elements.length > 0) {
+              const el = elements[0];
+              const pData = quadrantChartInst.data.datasets[el.datasetIndex].data[el.index];
+              if (pData && pData.name) {
+                selectedPlayerName = pData.name;
+                switchMainTab('tabProfile');
+              }
+            }
+          }
+        },
+        plugins: [{
+          id: 'quadrantCrosshair',
+          afterDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            if (!chartArea || !scales.x || !scales.y) return;
+            const xPixel = scales.x.getPixelForValue(xAvg);
+            const yPixel = scales.y.getPixelForValue(yAvg);
+            ctx.save();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#34d399';
+            ctx.setLineDash([4, 4]);
+
+            if (xPixel >= chartArea.left && xPixel <= chartArea.right) {
+              ctx.beginPath();
+              ctx.moveTo(xPixel, chartArea.top);
+              ctx.lineTo(xPixel, chartArea.bottom);
+              ctx.stroke();
+              ctx.fillStyle = '#34d399';
+              ctx.font = 'bold 10px monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`隊均: ${formatVal(xAvg, xKey)}`, xPixel, chartArea.top + 12);
+            }
+            if (yPixel >= chartArea.top && yPixel <= chartArea.bottom) {
+              ctx.beginPath();
+              ctx.moveTo(chartArea.left, yPixel);
+              ctx.lineTo(chartArea.right, yPixel);
+              ctx.stroke();
+              ctx.fillStyle = '#34d399';
+              ctx.font = 'bold 10px monospace';
+              ctx.textAlign = 'left';
+              ctx.fillText(`隊均: ${formatVal(yAvg, yKey)}`, chartArea.left + 4, yPixel - 4);
+            }
+            ctx.restore();
+          }
+        }]
+      });
+    }
+
+    
+    
+    function renderLuckRegressionChart(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const pList = agg.players;
+      const canvas = document.getElementById('luckRegressionChart');
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
+
+      // Actual average over the same scorebook sample as xBA; players without batted-ball types are left out.
+      const trackedPlayers = pList.filter(p => p.tracked);
+      const sampleBadge = document.getElementById('luckSampleBadge');
+      if (sampleBadge) sampleBadge.textContent = `有場記擊球資料 ${trackedPlayers.length} 人`;
+      const scatterData = trackedPlayers.map(p => ({
+        x: p.xba,
+        y: p.t_avg,
+        name: p.name,
+        luck: p.luck_factor
+      }));
+
+      const values = scatterData.flatMap(d => [d.x, d.y]).filter(Number.isFinite);
+      const dataMin = Math.min(0, ...values);
+      const axisMin = dataMin < 0 ? Math.floor((dataMin - 0.025) / 0.05) * 0.05 : 0;
+      const axisMax = values.length ? Math.max(0.05, Math.ceil((Math.max(...values) + 0.025) / 0.05) * 0.05) : 1;
+      const lineData = [{ x: axisMin, y: axisMin }, { x: axisMax, y: axisMax }];
+
+      luckRegressionChartInst = upsertChart(luckRegressionChartInst, ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: '球員擊球分佈',
+              data: scatterData,
+              backgroundColor: scatterData.map(d => d.y >= d.x ? 'rgba(245, 158, 11, 0.8)' : 'rgba(56, 189, 248, 0.8)'),
+              pointRadius: 7,
+              hoverRadius: 10
+            },
+            {
+              type: 'line',
+              label: '45° 無偏差期望線 (y = x)',
+              data: lineData,
+              borderColor: '#34d399',
+              borderDash: [5, 5],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: c => {
+                  if (c.datasetIndex === 1) return '無偏差期望基準線 (y = x)';
+                  const d = c.raw;
+                  return `${d.name}: (預期xBA: ${d.x.toFixed(3)}, 實際AVG: ${d.y.toFixed(3)}, 運氣差額: ${(d.luck >= 0 ? '+' : '') + d.luck.toFixed(3)})`;
+                }
+              }
+            },
+            legend: {
+              labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: '預期打擊率 (xBA - Statcast)', color: '#a78bfa' },
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              min: axisMin, max: axisMax
+            },
+            y: {
+              title: { display: true, text: '實際打擊率 (同一場記樣本)', color: '#38bdf8' },
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              min: axisMin, max: axisMax
+            }
+          },
+          onClick: (evt, elements) => {
+            if (elements && elements.length > 0) {
+              const el = elements[0];
+              if (el.datasetIndex === 0) {
+                const pData = luckRegressionChartInst.data.datasets[0].data[el.index];
+                if (pData && pData.name) {
+                  selectedPlayerName = pData.name;
+                  switchMainTab('tabProfile');
+                }
+              }
+            }
+          }
+        }
+      });
+      } finally { siteHooks.run('renderLuckRegressionChart', arguments); }
+    }
+    // 本隊場記各擊球型態的實際安打率（全壘打另計；樣本少時向一般值收斂），取代沒有資料依據的固定說法。
+    function battedBallRatesText() {
+      const rates = getBattedBallRates();
+      const LABELS = { line: '平飛球', fly: '高飛球', grounder: '滾地球', popup: '內野飛球' };
+      const order = Object.keys(LABELS).sort((a, b) => rates[b].hit - rates[a].hit);
+      const total = order.reduce((n, key) => n + rates[key].n, 0);
+      return `依本隊場記實際結果（${total} 顆擊球，全壘打另計，樣本少時向一般值收斂）：${order.map(key => `${LABELS[key]} ${(rates[key].hit * 100).toFixed(0)}%`).join('、')} 成為安打；${LABELS[order[0]]}是目前最穩定的安打來源。`;
+    }
+function renderTeamSpatialLab(agg) {
+      const pList = agg.players;
+      const playerFilter = document.getElementById('teamSprayPlayerFilter');
+      const typeFilter = document.getElementById('teamSprayTypeFilter')?.value || 'all';
+      const ptsContainer = document.getElementById('teamSpatialPointsContainer');
+      const countEl = document.getElementById('teamSpatialSampleCount');
+      const advisoryCard = document.getElementById('teamSpatialShiftAdvisoryCard');
+      const tooltip = document.getElementById('teamSpatialPointTooltip');
+
+      if (!ptsContainer || !advisoryCard) return;
+
+      // 球員選單每次依目前名單重建（日期範圍或名單變了也跟著更新），保留原本選的人；那人不在名單時回到全隊。
+      if (playerFilter) {
+        const keep = playerFilter.value || 'all';
+        playerFilter.innerHTML = '<option value="all">全隊所有打者 (總體空間散佈)</option>'
+          + pList.map(p => `<option value="${escHtml(p.name)}">#${escHtml(NAME_TO_JERSEY[p.name] ?? '')} ${escHtml(p.name)}</option>`).join('');
+        playerFilter.value = pList.some(p => p.name === keep) ? keep : 'all';
+      }
+
+      const chosenPlayer = playerFilter ? playerFilter.value : 'all';
+
+      const points = [];
+      (allGames || []).forEach(g => {
+        if (isSprayChartArchived(g)) return;
+        if (!isGameInDateRange(g)) return;
+        (g.innings || []).forEach(inn => {
+          (inn.plateAppearances || []).forEach(pa => {
+            if (chosenPlayer !== 'all' && pa.batterName !== chosenPlayer) return;
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
+
+            const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
+            const isExtra = ['2H', '3H', 'HR'].includes(pa.result);
+            const isOut = !isHit && pa.result !== 'BB';
+
+            if (typeFilter === 'hits' && !isHit) return;
+            if (typeFilter === 'extra' && !isExtra) return;
+            if (typeFilter === 'outs' && !isOut) return;
+
+            points.push({ ...pa, gameDate: g.date, opponent: g.opponent, inningNum: inn.inningNum });
+          });
+        });
+      });
+
+      if (countEl) countEl.textContent = `當前樣本: ${points.length} 顆擊球`;
+
+      if (points.length === 0) {
+        ptsContainer.innerHTML = '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="11">尚無符合篩選之擊球落點</text>';
+        advisoryCard.innerHTML = `
+          <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-center space-y-2">
+            <span class="text-amber-400 font-bold block text-sm">此維度尚無落點數據</span>
+            <p class="text-xs text-slate-500 font-mono">在「實況即時記分」完成比賽後，空間落點將自動即時匯入實驗室推演！</p>
+          </div>
+          <p class="text-slate-400 text-[10px] leading-relaxed p-3 bg-slate-900/60 rounded-xl border border-slate-800 mt-3" data-batted-ball-rates>${battedBallRatesText()}</p>
+        `;
+        if (tooltip) tooltip.textContent = '';
+        return;
+      }
+
+      ptsContainer.innerHTML = sprayDotsSvg(points, { scale: 0.92, opacity: 0.85, tooltipId: 'teamSpatialPointTooltip' });
+
+      const directionStats = PlayerHealth.summarize(points,PlayerHealthStore.data());
+      let {pull,cent,oppo} = directionStats;
+      let ld = 0, gb = 0, fb = 0, pu = 0;
+      points.forEach(p => {
+
+        if (p.trajectory === 'line') ld++;
+        else if (p.trajectory === 'grounder') gb++;
+        else if (p.trajectory === 'fly') fb++;
+        else if (p.trajectory === 'popup') pu++;
+      });
+
+      const total = points.length;
+      const pullPct = (pull / (directionStats.known || 1) * 100).toFixed(1);
+      const centPct = (cent / (directionStats.known || 1) * 100).toFixed(1);
+      const oppoPct = (oppo / (directionStats.known || 1) * 100).toFixed(1);
+      const poRatio = !directionStats.known ? '—' : oppo > 0 ? (pull / oppo).toFixed(2) : pull > 0 ? '∞' : '—';
+
+      const shiftAdvice = PlayerHealth.fieldAdvice(directionStats);
+      const shiftClass = 'bg-sky-950/40 border-sky-700/60 text-sky-300';
+
+      advisoryCard.innerHTML = `
+        <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="text-xs font-bold text-emerald-300 font-mono">空間防禦與打擊推進分析指標</span>
+            <span class="text-[11px] font-mono text-slate-400">P/O 指數: ${poRatio}</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+              <span class="text-slate-400 block text-[10px] font-sans">拉打佔比 (Pull%)</span>
+              <span class="text-amber-400 font-black text-sm block">${directionStats.known ? pullPct + '%' : '—'}</span>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+              <span class="text-slate-400 block text-[10px] font-sans">中線穿透 (Cent%)</span>
+              <span class="text-sky-400 font-black text-sm block">${directionStats.known ? centPct + '%' : '—'}</span>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+              <span class="text-slate-400 block text-[10px] font-sans">推打佔比 (Oppo%)</span>
+              <span class="text-emerald-400 font-black text-sm block">${directionStats.known ? oppoPct + '%' : '—'}</span>
+            </div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+              <span class="text-slate-400 block text-[10px] font-sans">平飛球率 (LD%)</span>
+              <span class="text-purple-300 font-black text-sm block">${(ld / total * 100).toFixed(1)}%</span>
+            </div>
+          </div>
+
+          <!-- 防守佈陣戰術建議卡 -->
+          <div class="p-3.5 rounded-xl border ${shiftClass} space-y-1.5">
+            <span class="font-bold text-xs flex items-center gap-1.5">
+              <span>🛡️</span> 慢速壘球防守佈陣戰術推演：
+            </span>
+            <p class="text-[11px] leading-relaxed">${shiftAdvice}</p><p class="text-[11px]">${PlayerHealth.sampleText(directionStats)}</p>
+          </div>
+
+          <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
+            <span class="font-bold text-emerald-400">💡 本隊各擊球型態的安打率：</span>
+            <p class="text-slate-400 text-[10px] leading-relaxed" data-batted-ball-rates>
+              ${battedBallRatesText()}
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+function renderCustomChart(agg) {
+      const type = document.getElementById('customChartType').value;
+      const xKey = document.getElementById('customXVar').value;
+      const yKey = document.getElementById('customYVar').value;
+      const zKey = document.getElementById('customZVar').value;
+      // Batted-ball variables exist only for players with scorebook batted-ball types.
+      const BATTED_BALL_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'oppo_pct', 'xba', 'xslg', 'xwoba'];
+      const zSelect = document.getElementById('customZVar');
+      zSelect.disabled = type !== 'bubble';
+      zSelect.title = type === 'bubble' ? '氣泡大小' : '僅氣泡圖使用';
+      const zLabel = document.querySelector('label[for="customZVar"]') || zSelect.previousElementSibling;
+      if (zLabel) {
+        if (!zLabel.dataset.originalText) zLabel.dataset.originalText = zLabel.textContent;
+        zLabel.textContent = type === 'bubble' ? zLabel.dataset.originalText : `${zLabel.dataset.originalText}（僅氣泡圖使用）`;
+      }
+      const axisKeys = type === 'bubble' ? [xKey, yKey, zKey] : [xKey, yKey];
+      const pList = agg.players.filter(p => (!axisKeys.some(k => BATTED_BALL_KEYS.includes(k)) || p.tracked) && (!axisKeys.some(k => ['pull_pct','cent_pct','oppo_pct'].includes(k)) || p.directionTracked));
+      const cCanvas = document.getElementById('customChart'); if (!cCanvas || !cCanvas.getContext) return; const ctx = cCanvas.getContext('2d');
+      // 軸與圖例用選單上的中文名稱（例如「加權得分創造 (wRC+)」），不再顯示 WRC_PLUS 這類內部代號。
+      const labelOf = key => (document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim();
+      const point = c => `${c.raw.name}：${labelOf(xKey)} ${formatMetric(xKey, c.raw.x)}、${labelOf(yKey)} ${formatMetric(yKey, c.raw.y)}`;
+
+
+
+
+      const xVals = pList.map(d => Number(d[xKey]) || 0);
+      const yVals = pList.map(d => Number(d[yKey]) || 0);
+      const n = xVals.length;
+
+
+      let rText = 'r: --';
+      if (n > 1) {
+        const meanX = xVals.reduce((a, b) => a + b, 0) / n;
+        const meanY = yVals.reduce((a, b) => a + b, 0) / n;
+        let num = 0, denX = 0, denY = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = xVals[i] - meanX;
+          const dy = yVals[i] - meanY;
+          num += dx * dy;
+          denX += dx * dx;
+          denY += dy * dy;
+        }
+        const den = Math.sqrt(denX * denY);
+        if (den > 0) {
+          const r = num / den;
+          rText = `相關係數 r: ${r >= 0 ? '+' : ''}${r.toFixed(3)} (${Math.abs(r) > 0.7 ? '高度相關' : Math.abs(r) > 0.4 ? '中度相關' : '低度相關'})`;
+        }
+      }
+      document.getElementById('correlationIndicator').textContent = rText;
+
+
+      if (type === 'bubble') {
+        const zValue = d => d[zKey] !== null && d[zKey] !== undefined && Number.isFinite(Number(d[zKey])) ? Number(d[zKey]) : null;
+        const zVals = pList.map(zValue).filter(z => z !== null);
+        const minZ = zVals.length ? Math.min(...zVals) : 0;
+        const maxZ = zVals.length ? Math.max(...zVals) : 0;
+
+
+        customChartInst = upsertChart(customChartInst, ctx, {
+          type: 'bubble',
+          data: {
+            datasets: [{
+              label: '全隊球員分佈',
+              data: pList.map(d => {
+                const z = zValue(d);
+                const r = z === null || maxZ === minZ ? 5 : 5 + ((z - minZ) / (maxZ - minZ)) * 22;
+                return { x: d[xKey], y: d[yKey], r: Math.max(4, r), name: d.name, rawZ: z };
+              }),
+              backgroundColor: 'rgba(167, 139, 250, 0.45)',
+              borderColor: '#a78bfa',
+              borderWidth: 1.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  label: c => `${point(c)}、${labelOf(zKey)} ${c.raw.rawZ === null || c.raw.rawZ === undefined ? '—' : formatMetric(zKey, c.raw.rawZ)}`
+                }
+              },
+              legend: { display: false }
+            },
+            scales: {
+              x: { title: { display: true, text: `X 軸：${labelOf(xKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { title: { display: true, text: `Y 軸：${labelOf(yKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+          }
+        });
+      }
+      else if (type === 'dual_axis') {
+        customChartInst = upsertChart(customChartInst, ctx, {
+          type: 'bar',
+          data: {
+            labels: pList.map(d => d.name),
+            datasets: [
+              {
+                type: 'bar',
+                label: `左軸（長條）：${labelOf(xKey)}`,
+                data: pList.map(d => d[xKey]),
+                backgroundColor: 'rgba(56, 189, 248, 0.5)',
+                borderColor: '#38bdf8',
+                borderWidth: 1,
+                yAxisID: 'y'
+              },
+              {
+                type: 'line',
+                label: `右軸（折線）：${labelOf(yKey)}`,
+                data: pList.map(d => d[yKey]),
+                borderColor: '#f59e0b',
+                backgroundColor: '#f59e0b',
+                borderWidth: 2,
+                pointRadius: 4,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: { display: true, text: labelOf(xKey), color: '#38bdf8' },
+                grid: { color: 'rgba(255,255,255,0.05)' }
+              },
+              y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: { display: true, text: labelOf(yKey), color: '#f59e0b' },
+                grid: { drawOnChartArea: false }
+              },
+              x: { grid: { display: false } }
+            },
+            plugins: {
+              legend: { labels: { color: '#94a3b8', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+      else if (type === 'scatter') {
+        customChartInst = upsertChart(customChartInst, ctx, {
+          type: 'scatter',
+          data: {
+            datasets: [{
+              data: pList.map(d => ({ x: d[xKey], y: d[yKey], name: d.name })),
+              backgroundColor: '#a78bfa',
+              pointRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              tooltip: { callbacks: { label: point } },
+              legend: { display: false }
+            },
+            scales: {
+              x: { title: { display: true, text: labelOf(xKey), color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { title: { display: true, text: labelOf(yKey), color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+          }
+        });
+      }
+      else {
+        customChartInst = upsertChart(customChartInst, ctx, {
+          type: 'bar',
+          data: {
+            labels: pList.map(d => d.name),
+            datasets: [{
+              label: labelOf(yKey),
+              data: pList.map(d => d[yKey]),
+              backgroundColor: 'rgba(167, 139, 250, 0.6)',
+              borderColor: '#a78bfa',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+
+    function renderSummaryTable(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = '';
+      agg.players.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/60 transition cursor-pointer';
+        tr.onclick = () => {
+          selectedPlayerName = p.name;
+          switchMainTab('tabProfile');
+        };
+
+
+        tr.innerHTML = `
+          <td class="p-3 font-bold text-white flex items-center space-x-3">
+            ${renderAvatarElement(p.name, 'w-10 h-10 sm:w-11 sm:h-11 text-sm ring-2 ring-sky-500/40')}
+            <span>${NAME_TO_JERSEY[p.name] !== undefined ? `<span class="text-slate-400 font-mono text-xs mr-1">#${NAME_TO_JERSEY[p.name]}</span>` : ''}${p.name}</span>
+          </td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.pa}</td>
+          <td class="p-3 text-center font-mono font-bold text-slate-200 tabular-nums">${p.ab}</td>
+          <td class="p-3 text-center font-mono font-bold text-emerald-400 tabular-nums">${p.h}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.h1}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.h2}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.h3}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.hr}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.bb}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.sf}</td>
+          <td class="p-3 text-center font-mono text-slate-300 tabular-nums">${p.k}</td>
+          <td class="p-3 font-mono text-emerald-400 font-bold tabular-nums">${p.avg.toFixed(3)}</td>
+          <td class="p-3 font-mono text-slate-300 tabular-nums">${p.obp.toFixed(3)}</td>
+          <td class="p-3 font-mono text-slate-300 tabular-nums">${p.slg.toFixed(3)}</td>
+          <td class="p-3 font-mono text-sky-400 font-bold tabular-nums">${p.ops.toFixed(3)}</td>
+          <td class="p-3 font-mono tabular-nums">${p.ops_plus.toFixed(1)}</td>
+          <td class="p-3 font-mono text-purple-300 tabular-nums">${p.woba.toFixed(3)}</td>
+          <td class="p-3 font-mono font-bold text-amber-400 tabular-nums">${p.wrc_plus.toFixed(1)}</td>
+          <td class="p-3 font-mono tabular-nums">${p.iso.toFixed(3)}</td>
+          <td class="p-3 font-mono text-slate-400 tabular-nums">${p.babip.toFixed(3)}</td>
+          <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${p.rc.toFixed(1)}</td>
+          <td class="p-3 font-mono text-amber-300 font-bold tabular-nums">${p.rc_3.toFixed(2)}</td>
+          <td class="p-3 font-mono text-amber-400 tabular-nums">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      } finally { siteHooks.run('renderSummaryTable', arguments); }
+    }
+
+
+    window.changeLogsPage = function(targetPage) {
+      currentLogsPage = targetPage;
+      renderLogsTable(getAnalysisLogs());
+    };
+
+
+    function renderLogsTable(filteredLogs) {
+      const tbody = document.getElementById('logsTableBody');
+      const paginationEl = document.getElementById('logsPagination');
+      tbody.innerHTML = '';
+
+
+      const sortedLogs = [...filteredLogs].slice().reverse().sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        return 0;
+      });
+
+
+      const totalLogs = sortedLogs.length;
+      const totalPages = Math.max(1, Math.ceil(totalLogs / LOGS_PER_PAGE));
+      if (currentLogsPage > totalPages) currentLogsPage = totalPages;
+      if (currentLogsPage < 1) currentLogsPage = 1;
+
+
+      const startIndex = (currentLogsPage - 1) * LOGS_PER_PAGE;
+      const pageLogs = sortedLogs.slice(startIndex, startIndex + LOGS_PER_PAGE);
+
+
+      if (pageLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="p-6 text-center text-slate-500 font-mono">此統計區間內尚無賽事紀錄</td></tr>`;
+        if (paginationEl) paginationEl.innerHTML = '';
+        return;
+      }
+
+
+      pageLogs.forEach(l => {
+        const avg = l.ab > 0 ? (l.h / l.ab).toFixed(3) : '.000';
+        const tb = (Number(l.h1)||0) + 2*(Number(l.h2)||0) + 3*(Number(l.h3)||0) + 4*(Number(l.hr)||0);
+        const slg = l.ab > 0 ? (tb / l.ab) : 0;
+        const obp = (l.ab + l.bb + (l.sf||0)) > 0 ? ((l.h + l.bb) / (l.ab + l.bb + (l.sf||0))) : 0;
+        const ops = (obp + slg).toFixed(3);
+
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/60 transition';
+        const displayTag = (l.tag && l.tag.startsWith('場記賽事:'))
+          ? `<span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold whitespace-nowrap inline-flex items-center gap-1"><span>⚾</span><span>${l.tag.replace('場記賽事: ', '')}</span></span>`
+          : `<span class="text-slate-300">${l.tag}</span>`;
+        tr.innerHTML = `
+          <td class="p-3 font-mono text-sky-400 tabular-nums">${l.date}</td>
+          <td class="p-3">${displayTag}</td>
+          <td class="p-3 font-bold text-white flex items-center space-x-3">
+            ${renderAvatarElement(l.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
+            <span>${NAME_TO_JERSEY[l.name] !== undefined ? `<span class="text-slate-400 font-mono text-xs mr-1">#${NAME_TO_JERSEY[l.name]}</span>` : ''}${l.name}</span>
+          </td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.pa}</td>
+          <td class="p-3 text-center font-mono font-bold text-slate-200 tabular-nums">${l.ab}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.h}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.hr}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.bb}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.sf ?? 0}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${l.k}</td>
+          <td class="p-3 font-mono text-emerald-400 tabular-nums">${avg}</td>
+          <td class="p-3 font-mono text-sky-400 tabular-nums">${ops}</td>
+          <td class="p-3 text-center">
+            <button onclick="deleteSingleLog('${l.id}')" class="text-rose-400 hover:text-rose-200 text-xs px-2.5 py-1 rounded-md bg-rose-950/30 border border-rose-900/50 transition">刪除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+
+      if (paginationEl) {
+        const startNum = startIndex + 1;
+        const endNum = Math.min(startIndex + LOGS_PER_PAGE, totalLogs);
+
+
+        paginationEl.innerHTML = `
+          <div class="text-slate-400 font-mono">
+            顯示第 <span class="text-slate-200 font-bold tabular-nums">${startNum}</span> - <span class="text-slate-200 font-bold tabular-nums">${endNum}</span> 筆 / 共 <span class="text-sky-400 font-bold tabular-nums">${totalLogs}</span> 筆
+          </div>
+          <div class="flex items-center space-x-1.5 font-mono">
+            <button onclick="changeLogsPage(${currentLogsPage - 1})" ${currentLogsPage === 1 ? 'disabled class="opacity-40 cursor-not-allowed bg-slate-950 border border-slate-800 text-slate-500 px-2.5 py-1 rounded-md"' : 'class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-md transition"'}>
+              上一頁
+            </button>
+            <span class="px-2.5 py-1 bg-slate-950 border border-slate-800 rounded-md text-sky-400 font-bold tabular-nums">
+              ${currentLogsPage} / ${totalPages}
+            </span>
+            <button onclick="changeLogsPage(${currentLogsPage + 1})" ${currentLogsPage === totalPages ? 'disabled class="opacity-40 cursor-not-allowed bg-slate-950 border border-slate-800 text-slate-500 px-2.5 py-1 rounded-md"' : 'class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-md transition"'}>
+              下一頁
+            </button>
+          </div>
+        `;
+      }
+    }
+
+
+    window.deleteSingleLog = async (id) => {
+      const targetLog = allLogs.find(l => l.id === id);
+      if (!targetLog) return;
+
+      if (id.startsWith('log_game_')) {
+        const gameId = targetLog.gameId || id.replace('log_game_', '').split('_')[0];
+        const matchGame = allGames.find(g => g.id === gameId);
+        const gameDesc = matchGame ? `${matchGame.date} vs ${matchGame.opponent}` : '此場比賽';
+        if (!confirm(`此筆日誌源自【場記賽事 (${gameDesc})】。\n確認要徹底刪除該場比賽及其所有球員日誌？\n（刪除後賽事庫與全隊日誌將同步清除並推播至 GitHub）`)) return;
+
+        // 1. 自 allGames 中移除該比賽
+        allGames = allGames.filter(g => g.id !== gameId);
+        localCache.set('rebas_all_games', JSON.stringify(allGames));
+
+        // 2. 自 allLogs 中清除該場比賽所有球員日誌
+        allLogs = allLogs.filter(l => !(l.id.startsWith(`log_game_${gameId}_`) || l.gameId === gameId));
+        localCache.set('rebas_logs', JSON.stringify(allLogs));
+
+        // 3. 雙向同步推播至 GitHub。賽事上傳失敗就不送日誌（雲端會留下和賽事對不上的日誌），日誌改存成本機草稿。
+        const gamesSynced = await commitGamesToGitHub(allGames, `刪除賽事: ${gameDesc}`);
+        const logsSynced = gamesSynced ? await commitLogsToGitHub(allLogs, `連動清除賽事日誌: ${gameDesc}`) : (stagePendingChanges(DATA_FILE_PATH, allLogs), false);
+
+        renderAll();
+        showSyncResult(gamesSynced && logsSynced, `已徹底刪除【${gameDesc}】比賽紀錄與全隊對應日誌！`, gamesSynced ? undefined : '刪除尚未同步：賽事上傳失敗，日誌也先不送出；已保留本機刪除，請點「重新同步」重試。');
+      } else {
+        if (!confirm(`確認自 GitHub 雲端資料庫永久刪除此筆日誌（#${targetLog.jersey} ${targetLog.name} - ${targetLog.date}）？`)) return;
+        const updated = allLogs.filter(l => l.id !== id);
+        const success = await commitLogsToGitHub(updated, `delete: remove manual log ${id}`);
+        showSyncResult(success, '已自雲端資料庫刪除該筆日誌', '雲端刪除失敗，該筆日誌尚未刪除，請重試。');
+      }
+    };
+
+    document.getElementById('toggleAddLogBtn').addEventListener('click', () => {
+      document.getElementById('addLogForm').classList.toggle('hidden');
+      document.getElementById('addPlayerForm').classList.add('hidden');
+      const today = getTaipeiDateString();
+      if (!document.getElementById('new_date').value) document.getElementById('new_date').value = today;
+    });
+
+
+    document.getElementById('cancelAddLogBtn').addEventListener('click', () => {
+      document.getElementById('addLogForm').classList.add('hidden');
+      const hint = document.getElementById('jerseyMatchHint');
+      if (hint) hint.textContent = '';
+      const previewAbEl = document.getElementById('preview_ab');
+      if (previewAbEl) previewAbEl.value = '0';
+      const previewHEl = document.getElementById('preview_h');
+      if (previewHEl) previewHEl.value = '0';
+    });
+
+
+    document.getElementById('toggleAddPlayerBtn').addEventListener('click', () => {
+      document.getElementById('addPlayerForm').classList.toggle('hidden');
+      document.getElementById('addLogForm').classList.add('hidden');
+      const today = getTaipeiDateString();
+      if (!document.getElementById('reg_date').value) document.getElementById('reg_date').value = today;
+    });
+
+
+    document.getElementById('cancelAddPlayerBtn').addEventListener('click', () => {
+      document.getElementById('addPlayerForm').classList.add('hidden');
+    });
+
+
+    document.getElementById('new_jersey').addEventListener('input', (e) => {
+      const num = Number(e.target.value.trim());
+      const hint = document.getElementById('jerseyMatchHint');
+      if (!hint) return;
+      if (JERSEY_TO_NAME[num]) {
+        const pName = JERSEY_TO_NAME[num];
+        hint.innerHTML = `<span class="inline-flex items-center gap-1.5">${renderAvatarElement(pName, 'w-6 h-6 text-xs')}<span>鎖定：#${num} ${pName}</span></span>`;
+        hint.className = 'block text-xs text-emerald-400 mt-1 min-h-[20px] font-medium';
+      } else if (e.target.value.trim() !== '') {
+        hint.textContent = '查無此背號，若為新隊員請先新增球員';
+        hint.className = 'block text-[10px] text-rose-400 mt-0.5 min-h-[16px] font-medium';
+      } else {
+        hint.textContent = '';
+      }
+    });
+
+
+    function updateCalculatedPreviews() {
+      const pa = Number(document.getElementById('new_pa').value) || 0;
+      const bb = Number(document.getElementById('new_bb').value) || 0;
+      const sf = Number(document.getElementById('new_sf').value) || 0;
+      const previewAbEl = document.getElementById('preview_ab');
+      if (previewAbEl) previewAbEl.value = Math.max(0, pa - bb - sf);
+
+
+      const h1 = Number(document.getElementById('new_h1').value) || 0;
+      const h2 = Number(document.getElementById('new_h2').value) || 0;
+      const h3 = Number(document.getElementById('new_h3').value) || 0;
+      const hr = Number(document.getElementById('new_hr').value) || 0;
+      const previewHEl = document.getElementById('preview_h');
+      if (previewHEl) previewHEl.value = h1 + h2 + h3 + hr;
+    }
+
+
+    ['new_pa', 'new_bb', 'new_sf', 'new_h1', 'new_h2', 'new_h3', 'new_hr'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', updateCalculatedPreviews);
+        el.addEventListener('change', updateCalculatedPreviews);
+      }
+    });
+
+
+    // A jersey is a whole number 0–999; an empty field is no jersey, not #0 (V-41).
+    function parseJersey(text) {
+      const value = String(text ?? '').trim();
+      return /^\d{1,3}$/.test(value) ? Number(value) : null;
+    }
+
+    document.getElementById('addLogForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('new_date').value;
+      if (!date) {
+        showToast('請填寫比賽/記錄日期！', 'error');
+        return;
+      }
+
+
+      const jerseyNum = parseJersey(document.getElementById('new_jersey').value);
+      if (jerseyNum === null) {
+        showToast('請輸入背號：0–999 的整數。', 'error');
+        return;
+      }
+      const playerName = JERSEY_TO_NAME[jerseyNum];
+      if (!playerName) {
+        showToast(`查無背號 #${jerseyNum} 之球員！\n請先點擊「+ 新增球隊球員」建立檔案。`, 'error');
+        return;
+      }
+
+
+      const paVal = document.getElementById('new_pa').value;
+      if (!paVal) {
+        showToast('請選取打席數 (PA)！', 'error');
+        return;
+      }
+      const pa = Number(paVal);
+      const tag = document.getElementById('new_tag').value.trim() || '聯賽';
+      if (rejectUnsafeText(tag)) return;
+      const bb = Number(document.getElementById('new_bb').value);
+      const sf = Number(document.getElementById('new_sf').value);
+      const ab = Math.max(0, pa - bb - sf);
+
+
+      const h1 = Number(document.getElementById('new_h1').value);
+      const h2 = Number(document.getElementById('new_h2').value);
+      const h3 = Number(document.getElementById('new_h3').value);
+      const hr = Number(document.getElementById('new_hr').value);
+      const h = h1 + h2 + h3 + hr;
+      const k = Number(document.getElementById('new_k').value);
+      let inputError = '';
+      if (![pa, bb, sf, h1, h2, h3, hr, k].every(n => Number.isInteger(n) && n >= 0)) inputError = '所有數據必須是大於或等於 0 的整數。';
+      else if (bb + sf > pa) inputError = '保送與犧牲飛的合計不能超過打席。';
+      else if (h > ab) inputError = '安打合計不能超過打數。';
+      else if (k > ab - h) inputError = '三振不能超過打數扣除安打的次數。';
+      if (inputError) { showToast(inputError, 'error'); return; }
+
+
+      const newEntry = {
+        id: 'log_' + Date.now(),
+        date, tag, name: playerName, jersey: jerseyNum,
+        pa, ab, h, h1, h2, h3, hr, bb, sf, k
+      };
+
+
+      const updated = [...allLogs, newEntry];
+      selectedPlayerName = newEntry.name;
+      currentLogsPage = 1;
+
+
+      const success = await commitLogsToGitHub(updated, `feat: add match record for #${jerseyNum} ${newEntry.name} on ${newEntry.date}`);
+      if (success) {
+        document.getElementById('addLogForm').reset();
+        const hint = document.getElementById('jerseyMatchHint');
+        if (hint) hint.textContent = '';
+        const previewAbEl = document.getElementById('preview_ab');
+        if (previewAbEl) previewAbEl.value = '0';
+        const previewHEl = document.getElementById('preview_h');
+        if (previewHEl) previewHEl.value = '0';
+        document.getElementById('addLogForm').classList.add('hidden');
+      }
+    });
+
+
+    document.getElementById('addPlayerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const num = parseJersey(document.getElementById('reg_jersey').value);
+      const name = document.getElementById('reg_name').value.trim();
+      const date = document.getElementById('reg_date').value;
+      const tag = document.getElementById('reg_tag').value.trim() || '選手建檔';
+      if (rejectUnsafeText(name, tag)) return;
+
+
+      if (!name) {
+        showToast('請輸入球員姓名！', 'error');
+        return;
+      }
+      if (num === null) {
+        showToast('請輸入有效背號：0–999 的整數！', 'error');
+        return;
+      }
+      if (!date) {
+        showToast('請填寫建檔日期！', 'error');
+        return;
+      }
+      if (JERSEY_TO_NAME[num]) {
+        showToast(`背號 #${num} 已由「${JERSEY_TO_NAME[num]}」登記使用，無法重複指派！`, 'error');
+        return;
+      }
+      if (NAME_TO_JERSEY[name] !== undefined) {
+        showToast(`球員「${name}」已建檔過，目前背號為 #${NAME_TO_JERSEY[name]}！`, 'error');
+        return;
+      }
+
+
+
+
+      const regLog = {
+        id: 'reg_' + Date.now(),
+        date, tag, name, jersey: num,
+        pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0
+      };
+
+
+      const updated = [...allLogs, regLog];
+      selectedPlayerName = name;
+
+
+      const success = await commitLogsToGitHub(updated, `feat: register player #${num} ${name}`);
+      syncJerseyMaps();
+      if (success) {
+        document.getElementById('addPlayerForm').reset();
+        document.getElementById('addPlayerForm').classList.add('hidden');
+      }
+    });
+
+
+    function populatePlayerSelect(players) {
+      const sel = document.getElementById('playerSelect');
+      const officialPlayers = (players || []).filter(d => isOfficialTeamPlayer(d.name));
+      sel.innerHTML = officialPlayers.map(d => {
+        const j = NAME_TO_JERSEY[d.name] !== undefined ? `#${NAME_TO_JERSEY[d.name]} ` : '';
+        return `<option value="${d.name}" ${d.name === selectedPlayerName ? 'selected' : ''}>${j}${d.name}</option>`;
+      }).join('');
+      const badgeEl = document.getElementById('playerSelectAvatarBadge');
+      if (badgeEl && selectedPlayerName) {
+        badgeEl.innerHTML = renderAvatarElement(selectedPlayerName, 'w-9 h-9 sm:w-10 sm:h-10 text-sm ring-2 ring-sky-400/80 shadow');
+      }
+    }
+
+
+    // 簡承均超標數據納入/排除開關 (預設納入，儲存於 localStorage)
+    let includeChien = window.includeChien = readStoredJson('rebas_include_chien', true) !== false;
+
+    window.toggleChienFilter = function() {
+      includeChien = !includeChien;
+      window.includeChien = includeChien;
+      storeLocal('rebas_include_chien', JSON.stringify(includeChien));
+      updateChienFilterButton();
+      renderAll();
+      showToast(includeChien ? '⚡ 已將簡承均數據重新納入常模分析！' : '🚫 已成功將簡承均超標數據排除於分析之外！');
+    };
+
+    function updateChienFilterButton() {
+      const btn = document.getElementById('btnToggleChien');
+      if (!btn) return;
+      if (includeChien) {
+        btn.className = 'bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-600/70 text-[11px] sm:text-xs px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-medium whitespace-nowrap flex items-center gap-1 shadow-sm';
+        btn.innerHTML = '<span>⚡</span><span class="hidden sm:inline">簡承均：納入常模</span><span class="sm:hidden">簡承均</span>';
+        btn.title = '目前：已納入簡承均數據。點擊切換為【排除超標數值】（僅對全隊戰況、個人檔案、排行榜、實驗室生效）';
+      } else {
+        btn.className = 'bg-rose-950/70 hover:bg-rose-900/90 text-rose-300 border border-rose-600 text-[11px] sm:text-xs px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-bold whitespace-nowrap flex items-center gap-1 shadow-sm';
+        btn.innerHTML = '<span>🚫</span><span class="hidden sm:inline">簡承均：已排除</span><span class="sm:hidden">排除簡</span>';
+        btn.title = '目前：已排除簡承均數據。點擊切換為【重新納入】';
+      }
+    }
+

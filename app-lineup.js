@@ -1,0 +1,1216 @@
+// app-lineup.js：出席、DH 規則、排棒模型與自訂打序。由 index.html 依序載入（第 2／7 個，接在內嵌腳本之後）；從 index.html 主內嵌腳本原樣搬出（WO-07／PO-54）。
+    // 今日出賽名單過濾 (出席/未到剔除狀態)
+    let presentPlayersSet = new Set();
+    let attendanceInitialized = false;
+    // Default attendance and lineup priority threshold; set once the coach changes attendance by hand.
+    const MIN_ATTENDANCE_PA = 14;
+    let attendanceEdited = false;
+
+
+    function initAttendance(allNames, historicalPaMap) {
+      if (!attendanceInitialized && allNames.length > 0) {
+        // 預設選取歷史總 PA >= MIN_ATTENDANCE_PA 之選手；若人數小於 10 人則全選
+        const pa15 = allNames.filter(n => (historicalPaMap[n] || 0) >= MIN_ATTENDANCE_PA);
+        if (pa15.length >= 10) {
+          presentPlayersSet = new Set(pa15);
+        } else {
+          presentPlayersSet = new Set(allNames);
+        }
+        attendanceInitialized = true;
+      }
+    }
+
+
+    window.selectAllAttendance = function() {
+      attendanceEdited = true;
+      const allNames = Object.values(JERSEY_TO_NAME);
+      presentPlayersSet = new Set(allNames);
+      renderAll();
+    };
+
+
+    window.selectPa15Attendance = function() {
+      attendanceEdited = true;
+      const historicalPaMap = {};
+      allLogs.forEach(l => {
+        historicalPaMap[l.name] = (historicalPaMap[l.name] || 0) + (Number(l.pa) || 0);
+      });
+      const allNames = Object.values(JERSEY_TO_NAME);
+      presentPlayersSet = new Set(allNames.filter(n => (historicalPaMap[n] || 0) >= MIN_ATTENDANCE_PA));
+      renderAll();
+    };
+
+
+    window.clearAttendance = function() {
+      attendanceEdited = true;
+      presentPlayersSet = new Set();
+      renderAll();
+    };
+
+
+    window.toggleAttendancePlayer = function(name) {
+      attendanceEdited = true;
+      if (presentPlayersSet.has(name)) {
+        presentPlayersSet.delete(name);
+      } else {
+        presentPlayersSet.add(name);
+      }
+      renderAll();
+    };
+
+
+    function renderAttendanceGrid(historicalPaMap) {
+      const container = document.getElementById('attendanceGrid');
+      const countBadge = document.getElementById('attendanceCountBadge');
+      if (!container) return;
+
+
+      const count = presentPlayersSet.size;
+      if (countBadge) {
+        countBadge.textContent = `已出席: ${count} 人 ${count < 10 ? '(不足10人)' : '(陣容充足)'}`;
+        countBadge.className = count < 10
+          ? 'text-xs font-mono font-bold text-rose-400 bg-rose-950/60 border border-rose-800/60 px-2.5 py-1 rounded-lg'
+          : 'text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-1 rounded-lg';
+      }
+
+
+      const allNames = Object.values(JERSEY_TO_NAME).filter(n => isOfficialTeamPlayer(n));
+      container.innerHTML = allNames.map(name => {
+        const isPresent = presentPlayersSet.has(name);
+        const pa = historicalPaMap[name] || 0;
+        const jersey = NAME_TO_JERSEY[name] ?? '--';
+
+
+        return `
+          <div onclick="toggleAttendancePlayer(${jsArg(name)})" class="cursor-pointer select-none rounded-xl p-2 border transition duration-150 flex items-center space-x-2.5 ${
+            isPresent
+              ? 'bg-sky-950/60 border-sky-500/70 shadow-sm hover:border-sky-400'
+              : 'bg-slate-950/40 border-slate-800/80 opacity-40 hover:opacity-75'
+          }">
+            <div class="shrink-0 relative">
+              ${renderAvatarElement(name, 'w-10 h-10 text-sm ring-1 ' + (isPresent ? 'ring-sky-400' : 'ring-slate-700'))}
+              <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold ${
+                isPresent ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
+              }">
+                ${isPresent ? '✓' : '✕'}
+              </span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs truncate ${isPresent ? 'text-white' : 'text-slate-400 line-through'}">${name}</span>
+                <span class="text-[10px] font-mono text-slate-500">#${jersey}</span>
+              </div>
+              <span class="block text-[9px] font-mono ${pa >= MIN_ATTENDANCE_PA ? 'text-amber-400' : 'text-slate-500'}">歷史PA: ${pa}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+
+    // 核心棒次推薦演算法 (現代賽伯計量學 The Book + 慢速壘球得分期望值模型 + 出席名單篩選 + 5 順位守位媒合)
+    
+    // 指定打擊 (DH) 制度設定前置條件 (localStorage 持久化)
+    // 規則確認：有 DH 制時投手 (P) 依然要打，所以總共會變 11 棒 (10 位守備員全打 + 1 位純打擊 DH)
+    let isDhEnabled = window.isDhEnabled = readStoredJson('rebas_has_dh', false) === true;
+    let customDhSlot = Number(localStorage.getItem('rebas_custom_dh_slot')) || 4;
+
+    // 統一更新全系統 DH 賽制按鈕與說明標籤
+    window.updateDhRuleButtons = updateDhRuleButtons;
+    function updateDhRuleButtons() {
+      const btnNoDh = document.getElementById('btnRuleNoDh');
+      const btnWithDh = document.getElementById('btnRuleWithDh');
+      const explanationEl = document.getElementById('dhStatusExplanation');
+      const recTitleEl = document.getElementById('recLineupTitle');
+      const recSubtitleEl = document.getElementById('recLineupSubtitle');
+
+      const btnSetupDhOff = document.getElementById('btnSetupDhOff');
+      const btnSetupDhOn = document.getElementById('btnSetupDhOn');
+      const setupDhExpl = document.getElementById('setupDhExplanation');
+
+      if (!isDhEnabled) {
+        if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
+        if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
+        if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
+        if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
+        if (explanationEl) {
+          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="font-bold text-emerald-400">【無 DH 制 (10 棒打線)】</span><span class="text-slate-300">10 位打者全員下場防守（攻守合一），投手 (P) 親自打擊，場上無任何純指定打擊。</span></span>';
+        }
+        if (setupDhExpl) {
+          setupDhExpl.innerHTML = '<span class="text-emerald-400 font-bold">10 棒攻守合一</span>：全員防守，無純DH';
+        }
+        if (recTitleEl) recTitleEl.textContent = '賽伯計量最佳棒次推薦 (無 DH 制・10 棒全打全守)';
+        if (recSubtitleEl) recSubtitleEl.textContent = '融合慢壘得分期望值模型與各守位排名，推算 10 位攻守合一打者與守備位置 (歷史PA ≥ 14)';
+      } else {
+        if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
+        if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
+        if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
+        if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
+        if (explanationEl) {
+          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="font-bold text-amber-400">【有 DH 制 (11 棒打線)】</span><span class="text-slate-300">10 位守備員（含投手 P）全員打擊 + 1 位純打擊 DH，總共 11 棒打線！投手依然要打！</span></span>';
+        }
+        if (setupDhExpl) {
+          setupDhExpl.innerHTML = '<span class="text-amber-400 font-bold">11 棒特化打線</span>：10 守備員全打 + 1 純 DH';
+        }
+        if (recTitleEl) recTitleEl.textContent = '賽伯計量最佳棒次推薦 (有 DH 制・11 棒打線・投手含入打線)';
+        if (recSubtitleEl) recSubtitleEl.textContent = '10 位守備員 (含投手 P) 全員上場打擊 + 1 位純打擊 DH，共推算 11 位先發棒次與最佳守位配置 (歷史PA ≥ 14)';
+      }
+
+      const ruleBadge = document.getElementById('liveGameRuleBadge');
+      if (ruleBadge && activeGame) {
+        ruleBadge.textContent = activeGame.hasDh ? '11棒有DH (投手打擊)' : '10棒全打全守';
+        ruleBadge.className = activeGame.hasDh
+          ? 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      }
+    }
+
+    window.setDhRule = function(enableDh) {
+      isDhEnabled = window.isDhEnabled = enableDh;
+      localStorage.setItem('rebas_has_dh', JSON.stringify(isDhEnabled));
+
+      const { teamNames, guestNames } = getAllAvailablePlayerNames();
+      const officialNames = Object.values(JERSEY_TO_NAME);
+      const allSetupNames = [...teamNames, ...guestNames];
+
+      // 棒次分析嚴格只使用正式隊員名冊，絕不出現支援選手
+      if (isDhEnabled && customLineup.length < 11) {
+        const unused = officialNames.find(n => !customLineup.includes(n)) || officialNames[0];
+        customLineup.push(unused);
+      } else if (!isDhEnabled && customLineup.length > 10) {
+        customLineup = customLineup.slice(0, 10);
+      }
+
+      // 實況開賽設定打線長度同步更新 (允許包含支援選手)
+      if (setupLineupList.length === 0) {
+        loadLineupIntoGameSetup('custom');
+      } else if (isDhEnabled && setupLineupList.length < 11) {
+        const unused = allSetupNames.find(n => !setupLineupList.includes(n)) || allSetupNames[0];
+        setupLineupList.push(unused);
+      } else if (!isDhEnabled && setupLineupList.length > 10) {
+        setupLineupList = setupLineupList.slice(0, 10);
+      }
+      window.setupLineupList = setupLineupList;
+
+      if (customDhSlot > (isDhEnabled ? 11 : 10)) {
+        customDhSlot = 4;
+      }
+
+      updateDhRuleButtons();
+      const agg = getAggregatedStats(getFilteredLogs());
+      renderLineupAnalysis(agg);
+      showToast(isDhEnabled ? '已切換為【有 DH 制 (11 棒打線，投手兼打)】' : '已切換為【無 DH 制 (10 棒全打全守)】');
+    };
+
+    // 進行中實況比賽即時切換 DH 制 (10 棒 vs 11 棒)
+    window.toggleActiveGameDh = function() {
+      if (typeof window !== 'undefined' && window.activeGame) activeGame = window.activeGame;
+      if (!activeGame) return;
+      const targetHasDh = !activeGame.hasDh;
+      if (!confirm(`確定要將此場實況比賽切換為【${targetHasDh ? '11 棒有 DH 制' : '10 棒無 DH 制'}】？`)) return;
+      const beforeDefense = gameDefenseSnapshot();
+      activeGame.hasDh = targetHasDh;
+      const { teamNames, guestNames } = getAllAvailablePlayerNames();
+      const allNames = [...teamNames, ...guestNames];
+      if (targetHasDh) {
+        if (activeGame.lineup.length < 11) {
+          const unused = allNames.find(n => !activeGame.lineup.includes(n)) || (guestNames[0] || '支援選手');
+          activeGame.lineup.push(unused);
+        }
+        activeGame.dhSlot = activeGame.dhSlot || 4;
+      } else {
+        if (activeGame.lineup.length > 10) {
+          activeGame.lineup = activeGame.lineup.slice(0, 10);
+        }
+        activeGame.dhSlot = null;
+      }
+      ensureGameLineupPositions();
+      if (targetHasDh && !activeGame.lineupPositions.includes('DH')) activeGame.lineupPositions[activeGame.lineup.length - 1] = 'DH';
+      if (!targetHasDh) {
+        const removedPosition = beforeDefense.positions[10];
+        const formerDh = beforeDefense.positions.indexOf('DH');
+        if (formerDh >= 0 && formerDh < 10 && removedPosition && removedPosition !== 'DH' && removedPosition !== 'P') {
+          activeGame.lineupPositions[formerDh] = removedPosition;
+        }
+      }
+      saveLineupDefenseChange(beforeDefense, '切換 DH');
+      if (activeGame.currentBatterIdx >= activeGame.lineup.length) {
+        activeGame.currentBatterIdx = 0;
+      }
+      localStorage.setItem('rebas_active_game', JSON.stringify(activeGame));
+      if (typeof window !== 'undefined') window.activeGame = activeGame;
+      updateDhRuleButtons();
+      renderLiveScorer();
+      showToast(`已成功切換比賽為【${targetHasDh ? '11 棒有 DH 制' : '10 棒無 DH 制'}】！`);
+    };
+
+    window.setCustomDhSlot = function(slot) {
+      customDhSlot = Number(slot);
+      localStorage.setItem('rebas_custom_dh_slot', customDhSlot);
+      const agg = getAggregatedStats(getFilteredLogs());
+      renderCustomLineupPickers(agg.players);
+      evaluateCustomLineup(agg);
+    };
+
+    // 智能挑選 11 人中最適合擔任 DH 的選手 (讓其餘 10 人去守 10 個守備位置之順位加權分最高)
+    function findOptimalDhIn11(lineupBatters) {
+      const batterNames = lineupBatters.map(b => b.name);
+      let bestChoice = batterNames[0];
+      let bestScore = -99999;
+
+      for (const candidate of batterNames) {
+        const otherBatters = batterNames.filter(b => b !== candidate);
+        const unassignedB = new Set(otherBatters);
+        const unassignedP = new Set(POSITIONS.map(p => p.key));
+        let score = 0;
+
+        for (let r = 0; r < 5; r++) {
+          for (const pos of Array.from(unassignedP)) {
+            const ranks = defenseRankings[pos] || DEFAULT_DEFENSE_RANKINGS[pos] || [];
+            if (r < ranks.length) {
+              const c = ranks[r];
+              if (unassignedB.has(c)) {
+                score += (5 - r);
+                unassignedB.delete(c);
+                unassignedP.delete(pos);
+              }
+            }
+          }
+        }
+        score -= unassignedP.size * 6; // 未滿足之守位扣重分
+
+        // 打擊長打火力加成 (長打型強砲更適合專職 DH)
+        const pObj = lineupBatters.find(b => b.name === candidate);
+        const iso = pObj ? (pObj.iso || 0) : 0;
+        const wrc = pObj ? (pObj.wrc_plus || 100) : 100;
+        const totalScore = score * 10 + (iso * 15) + (wrc * 0.1);
+
+        if (totalScore > bestScore) {
+          bestScore = totalScore;
+          bestChoice = candidate;
+        }
+      }
+      return bestChoice;
+    }
+
+    // 依據守位順位進行守位媒合 (支援無 DH 10 棒全打全守，以及有 DH 11 棒含投手全打+1純DH)
+    function matchPositionsForLineup(lineupBatters, hasDh, designatedDhName = null) {
+      const batterNames = lineupBatters.map(b => b.name);
+      const result = {};
+      const rankLabels = ['第 1 順位', '第 2 順位', '第 3 順位', '第 4 順位', '第 5 順位'];
+
+      if (!hasDh) {
+        // 無 DH 制：10 名打者必須全數守備 10 個守備位置 (P ~ RF)，無任何人為 DH
+        const targetBatters = batterNames.slice(0, 10);
+        const unassignedBatters = new Set(targetBatters);
+        const unassignedPositions = new Set(POSITIONS.map(p => p.key));
+
+        for (let r = 0; r < 5; r++) {
+          for (const pos of Array.from(unassignedPositions)) {
+            const ranks = defenseRankings[pos] || DEFAULT_DEFENSE_RANKINGS[pos] || [];
+            if (r < ranks.length) {
+              const choice = ranks[r];
+              if (unassignedBatters.has(choice)) {
+                const pObj = POSITIONS.find(p => p.key === pos);
+                result[choice] = { posKey: pos, label: pObj ? pObj.label : pos, rankText: rankLabels[r], isDh: false };
+                unassignedBatters.delete(choice);
+                unassignedPositions.delete(pos);
+              }
+            }
+          }
+        }
+
+        const remainingBattersList = Array.from(unassignedBatters);
+        const remainingPosList = Array.from(unassignedPositions);
+        for (let i = 0; i < remainingBattersList.length; i++) {
+          const b = remainingBattersList[i];
+          const pos = remainingPosList[i] || '彈性支援';
+          const pObj = POSITIONS.find(p => p.key === pos);
+          result[b] = { posKey: pos, label: pObj ? pObj.label : '彈性支援', rankText: '彈性支援', isDh: false };
+        }
+
+        return result;
+      } else {
+        // 有 DH 制：11 名打者 (10 位守備員包含投手 P 全打 + 1 位純 DH)
+        let dhPlayer = designatedDhName;
+        if (!dhPlayer || !batterNames.includes(dhPlayer)) {
+          dhPlayer = findOptimalDhIn11(lineupBatters);
+        }
+
+        result[dhPlayer] = { posKey: 'DH', label: 'DH (指定打擊)', rankText: '純打擊不守備', isDh: true };
+
+        // 剩下 10 位打者去配對 10 個守備位置 (包含投手 P！)
+        const unassignedBatters = new Set(batterNames.filter(n => n !== dhPlayer));
+        const unassignedPositions = new Set(POSITIONS.map(p => p.key));
+
+        for (let r = 0; r < 5; r++) {
+          for (const pos of Array.from(unassignedPositions)) {
+            const ranks = defenseRankings[pos] || DEFAULT_DEFENSE_RANKINGS[pos] || [];
+            if (r < ranks.length) {
+              const choice = ranks[r];
+              if (unassignedBatters.has(choice)) {
+                const pObj = POSITIONS.find(p => p.key === pos);
+                result[choice] = { posKey: pos, label: pObj ? pObj.label : pos, rankText: rankLabels[r], isDh: false };
+                unassignedBatters.delete(choice);
+                unassignedPositions.delete(pos);
+              }
+            }
+          }
+        }
+
+        const remainingBattersList = Array.from(unassignedBatters);
+        const remainingPosList = Array.from(unassignedPositions);
+        for (let i = 0; i < remainingBattersList.length; i++) {
+          const b = remainingBattersList[i];
+          const pos = remainingPosList[i] || '彈性支援';
+          const pObj = POSITIONS.find(p => p.key === pos);
+          result[b] = { posKey: pos, label: pObj ? pObj.label : '彈性支援', rankText: '彈性支援', isDh: false };
+        }
+
+        return result;
+      }
+    }
+
+    // 核心棒次推薦演算法 (支援 10 棒無 DH 或 11 棒有 DH)
+    function calculateRecommendedLineup(players) {
+      const targetSize = isDhEnabled ? 11 : 10;
+      if (!players || players.length === 0) return { items: [], hasDh: isDhEnabled, targetSize };
+
+      const allPlayerNames = Object.values(JERSEY_TO_NAME);
+      const historicalPaMap = {};
+      allLogs.forEach(l => {
+        historicalPaMap[l.name] = (historicalPaMap[l.name] || 0) + (Number(l.pa) || 0);
+      });
+
+      // 初始化今日出席名單
+      initAttendance(allPlayerNames, historicalPaMap);
+
+      // 1. 出席名單過濾：僅保留今日出席之選手
+      let presentPool = players.filter(p => presentPlayersSet.has(p.name));
+      if (presentPool.length === 0) return { items: [], hasDh: isDhEnabled, targetSize };
+
+      // 2. 歷史總 PA >= MIN_ATTENDANCE_PA 優先順位分流 (兼顧大樣本與出席名單)
+      let primaryPool = presentPool.filter(p => (historicalPaMap[p.name] ?? p.pa) >= MIN_ATTENDANCE_PA);
+      let secondaryPool = presentPool.filter(p => (historicalPaMap[p.name] ?? p.pa) < MIN_ATTENDANCE_PA)
+        .sort((a, b) => (historicalPaMap[b.name] ?? b.pa) - (historicalPaMap[a.name] ?? a.pa));
+
+      let activePool = [...primaryPool];
+      if (activePool.length < targetSize) {
+        const needed = Math.min(targetSize - activePool.length, secondaryPool.length);
+        activePool = activePool.concat(secondaryPool.slice(0, needed));
+      }
+
+      // 投手 P 必保機制：慢壘投手必須親自打擊，若目前池中無人具備投手 P 順位，調入出席名單中最高順位之投手
+      const pitcherRanks = defenseRankings['P'] || DEFAULT_DEFENSE_RANKINGS['P'] || [];
+      const hasPitcher = activePool.some(p => pitcherRanks.includes(p.name));
+      if (!hasPitcher) {
+        const availablePitcher = presentPool.find(p => pitcherRanks.includes(p.name));
+        if (availablePitcher && !activePool.some(p => p.name === availablePitcher.name)) {
+          if (activePool.length >= targetSize) activePool.pop();
+          activePool.push(availablePitcher);
+        }
+      }
+
+      let pool = [...activePool];
+
+      // ========================================================
+      // ★★★ 現代賽伯計量學 (Tom Tango《The Book》) 最強二棒排兵模型 ★★★
+      // 慢壘環境核心考量：計時賽、局數不固定，整隊通常僅輪 2 輪多至 3 輪打席！
+      // 前 4~5 棒保證獲得 3~4 次打擊機會，後段 (8~11棒) 每場僅打 1~2 次！
+      // 打席價值前傾效應極端劇烈，全隊最強火力必須最前置，絕不隱藏於後段！
+      // ========================================================
+
+      // (A) 【第一順位首選】：第 2 棒【全隊最強 MVP・進攻大核 (The Core MVP)】
+      // 現代賽伯計量首要鐵律：第二棒第一局 100% 登場打擊，前有一棒上壘者，打席數比三四棒更多！
+      // 必須將全隊綜合進攻破壞力最高 (wRC+ 最高、OPS 最高、wOBA 最頂尖) 之 MVP 打者置於第 2 棒！
+      pool.sort((a, b) => {
+        const mvpA = ((a.wrc_plus || 100) * 0.45) + (a.ops * 38) + ((a.xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
+        const mvpB = ((b.wrc_plus || 100) * 0.45) + (b.ops * 38) + ((b.xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
+        return mvpB - mvpA;
+      });
+      const p2 = pool.shift(); // ★★★ 第 2 棒首選誕生！全隊最強棒！
+
+      // (B) 【第二順位選取】：第 4 棒【終極清道夫・長打重砲 (Clean-Up Slugger)】
+      // 統計上壘上累積跑者數量最多之棒次！全隊長打率 (SLG)、純長打率 (ISO) 與全壘打能力最強之清壘重砲！
+      pool.sort((a, b) => {
+        const scoreA = (a.iso * 3.5) + (a.slg * 2.5) + (a.hr * 0.3) + ((a.wrc_plus || 100) * 0.1);
+        const scoreB = (b.iso * 3.5) + (b.slg * 2.5) + (b.hr * 0.3) + ((b.wrc_plus || 100) * 0.1);
+        return scoreB - scoreA;
+      });
+      const p4 = pool.shift();
+
+      // (C) 【第三順位選取】：第 1 棒【開路先鋒・上壘機器 (Leadoff Table-Setter)】
+      // 任務純粹：絕不出局、極大化 OBP 與選球紀律 (SDI 2.0)，為最強第 2 棒與中心打線創造得分舞台！
+      pool.sort((a, b) => {
+        const scoreA = (a.obp * 4.0) + (Math.max(0, a.sdi) * 1.5) + (a.contact_pct * 1.5) - (a.k_pct * 3.0);
+        const scoreB = (b.obp * 4.0) + (Math.max(0, b.sdi) * 1.5) + (b.contact_pct * 1.5) - (b.k_pct * 3.0);
+        return scoreB - scoreA;
+      });
+      const p1 = pool.shift();
+
+      // (D) 【第四順位選取】：第 3 棒【全能軸心・得點圈推進 (All-Around Anchor)】
+      // 現代賽伯計量證實第 3 棒常遇兩出局無人上壘，需具備高安打率 (AVG) 與擊球掌握度 (Contact%)，有效銜接與推進！
+      pool.sort((a, b) => {
+        const scoreA = (a.avg * 3.0) + (a.ops * 1.8) + (a.contact_pct * 1.2);
+        const scoreB = (b.avg * 3.0) + (b.ops * 1.8) + (b.contact_pct * 1.2);
+        return scoreB - scoreA;
+      });
+      const p3 = pool.shift();
+
+      // (E) 【第五順位選取】：第 5 棒【長打保護傘・重砲護衛 (Protection Power)】
+      // 次佳長打能力者，保護第 4 棒迫使投手正面對決，並在得點圈持續清掃殘留壘包！
+      pool.sort((a, b) => {
+        const scoreA = (a.slg * 2.5) + (a.iso * 2.0) + ((a.wrc_plus || 100) * 0.1);
+        const scoreB = (b.slg * 2.5) + (b.iso * 2.0) + ((b.wrc_plus || 100) * 0.1);
+        return scoreB - scoreA;
+      });
+      const p5 = pool.shift();
+
+      // (F) 【末棒選取】：第 10 棒或第 11 棒【第二開路先鋒・輪轉伏兵 (Second Leadoff)】
+      // 慢壘僅輪 2~3 輪，後段輪回前段時，末棒若能上壘，能無縫串聯給 1 棒與【全隊最強第 2 棒】形成連鎖大局！
+      let pLast = null;
+      if (pool.length > 0) {
+        pool.sort((a, b) => {
+          const scoreA = (a.obp * 3.5) + (a.contact_pct * 1.5) - (a.k_pct * 2.0);
+          const scoreB = (b.obp * 3.5) + (b.contact_pct * 1.5) - (b.k_pct * 2.0);
+          return scoreB - scoreA;
+        });
+        pLast = pool.shift();
+      }
+
+      // (G) 【中段棒次排序 (6~8棒 或 6~9/10棒)】
+      // 依進攻產能 (wRC+) 與 Contact% 依序排列，避免出現連續高三振區間
+      pool.sort((a, b) => {
+        const ratingA = (a.wrc_plus * 0.6) + (a.ops * 40) + (a.contact_pct * 20);
+        const ratingB = (b.wrc_plus * 0.6) + (b.ops * 40) + (b.contact_pct * 20);
+        return ratingB - ratingA;
+      });
+
+      let rawBatters = [];
+      if (isDhEnabled) {
+        // 11 棒打線: p1, p2(最強棒), p3, p4(重砲), p5, p6, p7, p8, p9, p10, p11(pLast)
+        const p6 = pool.shift() || null;
+        const p7 = pool.shift() || null;
+        const p8 = pool.shift() || null;
+        const p9 = pool.shift() || null;
+        const p10 = pool.shift() || null;
+        const p11 = pLast;
+        rawBatters = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11].filter(Boolean);
+      } else {
+        // 10 棒打線: p1, p2(最強棒), p3, p4(重砲), p5, p6, p7, p8, p9, p10(pLast)
+        const p6 = pool.shift() || null;
+        const p7 = pool.shift() || null;
+        const p8 = pool.shift() || null;
+        const p9 = pool.shift() || null;
+        const p10 = pLast;
+        rawBatters = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10].filter(Boolean);
+      }
+
+      // 4. 守備位置媒合 (依據是否為有 DH 11 棒制)
+      const assignedPositions = matchPositionsForLineup(rawBatters, isDhEnabled);
+
+      const roles = isDhEnabled ? [
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI 2.0，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
+        { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
+        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
+        { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (wRC+)，擊破對方後段防線' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
+        { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
+        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
+        { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '【深層壘包堆積】：與十一棒形成後段雙伏兵，擴大前段重砲得分機會' },
+        { num: 11, title: '十一棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
+      ] : [
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI 2.0，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
+        { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
+        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
+        { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (wRC+)，擊破對方後段防線' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
+        { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
+        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
+        { num: 10, title: '十棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
+      ];
+
+      const items = rawBatters.map((p, idx) => {
+        const posInfo = assignedPositions[p.name] || { posKey: 'DH', label: 'DH/指定打擊', rankText: '純打擊', isDh: false };
+        let reason = roles[idx]?.desc || '打線戰術支援';
+        if (posInfo.isDh) {
+          reason = '【專職 DH 指定打擊】：純打擊不守備，免除守備奔波與體力消耗，極大化打線重砲輸出';
+        } else if (posInfo.posKey === 'P') {
+          reason += '【投手兼任打擊】：符合慢壘規程投手登板投球同時扛起進攻責任';
+        }
+        return {
+          slot: idx + 1,
+          player: p,
+          posInfo,
+          role: roles[idx]?.title || '後備輪替',
+          reason,
+          histPa: historicalPaMap[p.name] || p.pa
+        };
+      });
+
+      return {
+        items,
+        hasDh: isDhEnabled,
+        targetSize
+      };
+    }
+
+    function renderLineupAnalysis(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const pList = agg.players;
+      if (!pList || pList.length === 0) {
+        for (const id of ['recommendedLineupBody', 'customLineupTableBody', 'customLineupPickersContainer', 'recDedicatedFielderInfo', 'customDedicatedFielderInfo', 'customDhControlBar', 'lineupDiagnosticFeedback', 'attendanceGrid']) {
+          const el = document.getElementById(id); if (el) el.innerHTML = '';
+        }
+        const message = '此日期範圍內沒有打擊紀錄';
+        document.getElementById('recDedicatedFielderInfo').textContent = message;
+        document.getElementById('lineupEvalMetrics').textContent = message;
+        document.getElementById('attendanceCountBadge').textContent = '本期無資料';
+        if (lineupFlowChartInst) { lineupFlowChartInst.destroy(); lineupFlowChartInst = null; }
+        return;
+      }
+
+      const historicalPaMap = {};
+      allLogs.forEach(l => {
+        historicalPaMap[l.name] = (historicalPaMap[l.name] || 0) + (Number(l.pa) || 0);
+      });
+      initAttendance(Object.values(JERSEY_TO_NAME), historicalPaMap);
+      renderAttendanceGrid(historicalPaMap);
+
+      // 更新頂部 DH 賽制控制按鈕與說明
+      updateDhRuleButtons();
+
+      const rec = calculateRecommendedLineup(pList);
+      const tbody = document.getElementById('recommendedLineupBody');
+      const recDedInfo = document.getElementById('recDedicatedFielderInfo');
+      const targetSize = isDhEnabled ? 11 : 10;
+
+      if (!rec.items || rec.items.length < targetSize) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="p-8 text-center bg-slate-950/60 text-amber-400 font-mono space-y-2">
+              <div class="text-base font-bold">⚠️ 目前選取出席球員不足 ${targetSize} 人 (僅 ${rec.items ? rec.items.length : 0} 位)</div>
+              <div class="text-xs text-slate-400">${isDhEnabled ? '有 DH 制需 11 位打者 (10 守備員含投手 + 1 純 DH)。' : '無 DH 制需 10 位打者 (全打全守)。'}請在上方「今日出席陣容篩選」區塊勾選到場選手，或點擊「全選出席」。</div>
+            </td>
+          </tr>
+        `;
+        if (recDedInfo) recDedInfo.innerHTML = '';
+        renderCustomLineupPickers(pList);
+        evaluateCustomLineup(agg);
+        return;
+      }
+
+      tbody.innerHTML = rec.items.map(item => {
+        let posBadge = '';
+        if (item.posInfo.isDh) {
+          posBadge = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-bold font-mono"><span>DH (指定打擊)</span><span class="text-[9px] text-amber-400/80 font-normal">(純打擊)</span></span>`;
+        } else {
+          posBadge = `<span class="bg-amber-950/60 border border-amber-800/60 px-2 py-0.5 rounded-md inline-flex items-center gap-1"><span>${item.posInfo.label}</span><span class="text-[9px] text-amber-400/80 font-normal">(${item.posInfo.rankText})</span></span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/60 transition ${item.posInfo.isDh ? 'bg-amber-950/15' : ''}">
+            <td class="p-3 text-center font-mono font-black ${item.posInfo.isDh ? 'text-amber-400' : 'text-rose-400'} text-sm tabular-nums">${item.slot}</td>
+            <td class="p-3 font-bold text-white flex items-center space-x-3">
+              ${renderAvatarElement(item.player.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
+              <div>
+                <span>#${NAME_TO_JERSEY[item.player.name] ?? ''} ${item.player.name}</span>
+                <span class="block text-[10px] text-slate-500 font-mono">歷史 PA: ${item.histPa}</span>
+              </div>
+            </td>
+            <td class="p-3 text-center font-mono font-bold text-amber-300">
+              ${posBadge}
+            </td>
+            <td class="p-3 font-medium text-slate-200">${item.role}</td>
+            <td class="p-3 text-center font-mono text-emerald-400 font-bold tabular-nums">${item.player.obp.toFixed(3)}</td>
+            <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${item.player.slg.toFixed(3)}</td>
+            <td class="p-3 text-center font-mono font-bold tabular-nums">${item.player.ops.toFixed(3)}</td>
+            <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${item.player.wrc_plus.toFixed(1)}</td>
+            <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs truncate" title="${item.reason}">${item.reason}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 渲染推薦棒次之陣容配置說明卡
+      if (recDedInfo) {
+        if (isDhEnabled) {
+          const dhItem = rec.items.find(i => i.posInfo.isDh);
+          const pItem = rec.items.find(i => i.posInfo.posKey === 'P');
+          recDedInfo.innerHTML = `
+            <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-amber-400 font-bold flex items-center gap-1.5">
+                  <span>⚾</span> 11 棒打線編制：
+                </span>
+                <span class="text-white">
+                  ${dhItem ? `第 ${dhItem.slot} 棒 #${NAME_TO_JERSEY[dhItem.player.name] ?? ''} <b>${dhItem.player.name}</b> (純 DH)` : ''}
+                </span>
+                <span class="text-slate-400">|</span>
+                <span class="text-sky-300">
+                  ${pItem ? `投手 P 位於第 ${pItem.slot} 棒 #${NAME_TO_JERSEY[pItem.player.name] ?? ''} <b>${pItem.player.name}</b> (兼任打擊)` : '投手 P 兼任打擊'}
+                </span>
+                <span class="text-slate-400">|</span>
+                <span class="text-emerald-300">全隊 10 位守備員全數上場打擊</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono shrink-0">有 DH 制・11 棒打線</span>
+            </div>
+          `;
+        } else {
+          recDedInfo.innerHTML = `
+            <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
+              <span class="flex items-center gap-1.5">
+                <span>✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+              </span>
+              <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
+            </div>
+          `;
+        }
+      }
+
+      // 同步自訂打線長度 (10 棒 vs 11 棒)
+      if (customLineup.length !== targetSize) {
+        customLineup = rec.items.map(r => r.player.name);
+        while (customLineup.length < targetSize) {
+          const avail = pList.find(p => !customLineup.includes(p.name)) || pList[0];
+          customLineup.push(avail.name);
+        }
+        if (isDhEnabled) {
+          const dhIdx = rec.items.findIndex(r => r.posInfo.isDh);
+          if (dhIdx !== -1) customDhSlot = dhIdx + 1;
+        }
+      }
+
+      renderCustomLineupPickers(pList);
+      evaluateCustomLineup(agg);
+      } finally { siteHooks.run('renderLineupAnalysis', arguments); }
+    }
+
+    window.applyRecommendedToCustom = function() {
+      const agg = getAggregatedStats(getFilteredLogs());
+      const rec = calculateRecommendedLineup(agg.players);
+      customLineup = rec.items.map(r => r.player.name);
+      if (rec.hasDh) {
+        const dhIdx = rec.items.findIndex(r => r.posInfo.isDh);
+        if (dhIdx !== -1) {
+          customDhSlot = dhIdx + 1;
+          localStorage.setItem('rebas_custom_dh_slot', customDhSlot);
+        }
+      }
+      renderCustomLineupPickers(agg.players);
+      evaluateCustomLineup(agg);
+      showToast(`已成功將賽伯計量建議打線 (${rec.items.length} 棒) 與守位配置帶入自訂分析引擎！`);
+    };
+
+    window.resetCustomLineupToDefault = function() {
+      const agg = getAggregatedStats(getFilteredLogs());
+      const rec = calculateRecommendedLineup(agg.players);
+      customLineup = rec.items.map(r => r.player.name);
+      if (rec.hasDh) {
+        const dhIdx = rec.items.findIndex(r => r.posInfo.isDh);
+        if (dhIdx !== -1) customDhSlot = dhIdx + 1;
+      }
+      renderCustomLineupPickers(agg.players);
+      evaluateCustomLineup(agg);
+    };
+
+    function renderCustomLineupPickers(players) {
+      const container = document.getElementById('customLineupPickersContainer');
+      const controlBar = document.getElementById('customDhControlBar');
+      // 棒次分析嚴格只使用正式隊員名單，徹底排除任何支援選手
+      const allNames = Object.values(JERSEY_TO_NAME);
+      const targetSize = isDhEnabled ? 11 : 10;
+
+      // 清洗自訂打線：若先前存有支援選手，自動淨化替換為正式隊員
+      const guestNameSet = new Set((guestPlayers || []).map(g => g.name));
+      customLineup = (customLineup || []).map(name => {
+        if (guestNameSet.has(name) || name.includes('支援') || !allNames.includes(name)) {
+          return allNames.find(n => !customLineup.includes(n)) || allNames[0];
+        }
+        return name;
+      });
+
+      // 確保 customLineup 長度正確
+      while (customLineup.length < targetSize) {
+        const unused = allNames.find(n => !customLineup.includes(n)) || allNames[0];
+        customLineup.push(unused);
+      }
+      if (customLineup.length > targetSize) {
+        customLineup = customLineup.slice(0, targetSize);
+      }
+
+      if (controlBar) {
+        if (isDhEnabled) {
+          controlBar.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-amber-500/40 shadow-sm">
+              <div class="flex items-center space-x-2">
+                <span class="text-xs text-amber-300 font-bold flex items-center gap-1.5">
+                  <span>🎯</span> 指定打擊 (DH) 棒次指派：
+                </span>
+                <select onchange="setCustomDhSlot(this.value)" class="bg-slate-900 border border-amber-600/80 text-amber-300 text-xs rounded-lg px-2.5 py-1 font-mono focus:outline-none focus:border-amber-400 font-bold">
+                  ${Array.from({ length: 11 }, (_, i) => `
+                    <option value="${i + 1}" ${customDhSlot === (i + 1) ? 'selected' : ''}>第 ${i + 1} 棒 (#${NAME_TO_JERSEY[customLineup[i]] ?? ''} ${customLineup[i] || '未定'})</option>
+                  `).join('')}
+                </select>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono">
+                11 棒制：投手 (P) 依然要打擊！僅指派之 DH 棒次純打擊不守備，其餘 10 棒全數下場守備
+              </span>
+            </div>
+          `;
+        } else {
+          controlBar.innerHTML = `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300">
+              <span class="text-emerald-400 font-bold flex items-center gap-1.5">
+                <span>🛡️</span> 當前設定：無 DH 制 (10 棒全打全守，投手必須親自打擊)
+              </span>
+              <span class="text-[11px] text-slate-500 font-mono">全隊 10 位打者皆需負擔守備</span>
+            </div>
+          `;
+        }
+      }
+
+      container.className = isDhEnabled
+        ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3';
+
+      container.innerHTML = Array.from({ length: targetSize }, (_, i) => {
+        const slot = i + 1;
+        const currentName = customLineup[i] || allNames[0];
+        const isCurrentDh = isDhEnabled && slot === customDhSlot;
+
+        return `
+          <div class="p-3 rounded-xl border space-y-2 transition ${
+            isCurrentDh
+              ? 'bg-amber-950/20 border-amber-500/80 shadow-[0_0_15px_rgba(245,158,11,0.15)]'
+              : 'bg-slate-950 border-slate-800'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-black ${isCurrentDh ? 'text-amber-400' : 'text-rose-400'}">第 ${slot} 棒</span>
+              ${
+                isCurrentDh
+                  ? '<span class="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-600/70">DH (純打)</span>'
+                  : `<span class="text-[10px] text-slate-500 font-mono">BATTER ${slot}</span>`
+              }
+            </div>
+            <select onchange="updateCustomLineupSlot(${i}, this.value)" class="w-full bg-slate-900 border text-slate-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none font-medium ${
+              isCurrentDh ? 'border-amber-600/80 focus:border-amber-400' : 'border-slate-700 focus:border-rose-500'
+            }">
+              ${allNames.map(name => `
+                <option value="${name}" ${name === currentName ? 'selected' : ''}>#${NAME_TO_JERSEY[name] ?? ''} ${name}</option>
+              `).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.updateCustomLineupSlot = function(index, name) {
+      customLineup[index] = name;
+      const agg = getAggregatedStats(getFilteredLogs());
+      renderCustomLineupPickers(agg.players);
+      evaluateCustomLineup(agg);
+    };
+
+    // 自訂棒次戰力診斷引擎 (深度數據分析升級版，支援 10 棒或 11 棒)
+    function evaluateCustomLineup(agg) {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      const pList = agg.players;
+      const allNames = Object.values(JERSEY_TO_NAME);
+      const targetSize = isDhEnabled ? 11 : 10;
+
+      // 確保陣列長度吻合
+      while (customLineup.length < targetSize) {
+        const unused = allNames.find(n => !customLineup.includes(n)) || allNames[0];
+        customLineup.push(unused);
+      }
+      if (customLineup.length > targetSize) {
+        customLineup = customLineup.slice(0, targetSize);
+      }
+
+      const lineupPlayers = customLineup.map((name, idx) => {
+        return pList.find(p => p.name === name) || {
+          name, avg: 0, obp: 0, slg: 0, ops: 0, iso: 0, wrc_plus: 100, k_pct: 0, sdi: 0, contact_pct: 1.0, hr: 0, pa: 0, rc: 0
+        };
+      });
+
+      // 檢查是否有重複指派
+      const seen = new Set();
+      const duplicates = [];
+      lineupPlayers.forEach(p => {
+        if (seen.has(p.name)) duplicates.push(p.name);
+        seen.add(p.name);
+      });
+
+      // 區段深度指標計算
+      // 1. 前段發動區 (1~2棒)
+      const topObp = (lineupPlayers[0].obp + lineupPlayers[1].obp) / 2;
+      const topSdi = (lineupPlayers[0].sdi + lineupPlayers[1].sdi) / 2;
+      const topContact = (lineupPlayers[0].contact_pct + lineupPlayers[1].contact_pct) / 2;
+
+      // 2. 中心重砲區 (3~5棒)
+      const coreSlg = (lineupPlayers[2].slg + lineupPlayers[3].slg + lineupPlayers[4].slg) / 3;
+      const coreIso = (lineupPlayers[2].iso + lineupPlayers[3].iso + lineupPlayers[4].iso) / 3;
+      const coreHr = lineupPlayers[2].hr + lineupPlayers[3].hr + lineupPlayers[4].hr;
+
+      // 3. 中段銜接區 (6~8棒)
+      const midOps = (lineupPlayers[5].ops + lineupPlayers[6].ops + lineupPlayers[7].ops) / 3;
+      const midWrc = (lineupPlayers[5].wrc_plus + lineupPlayers[6].wrc_plus + lineupPlayers[7].wrc_plus) / 3;
+      const midK = (lineupPlayers[5].k_pct + lineupPlayers[6].k_pct + lineupPlayers[7].k_pct) / 3;
+
+      // 4. 末段伏兵與輪轉區 (10 棒為 9~10 棒；11 棒為 9~11 棒)
+      const pLast = lineupPlayers[targetSize - 1];
+      const pLastObp = pLast.obp;
+      const turnPlayers = lineupPlayers.slice(8);
+      const turnObp = turnPlayers.reduce((sum, p) => sum + p.obp, 0) / turnPlayers.length;
+
+      // 5. 全打線宏觀指標
+      const totalOps = lineupPlayers.reduce((a, b) => a + b.ops, 0) / targetSize;
+      const totalWrc = lineupPlayers.reduce((a, b) => a + b.wrc_plus, 0) / targetSize;
+
+      // 預估單場得分：與推薦打線使用同一個計時賽模型 (lineup-model.js)；模型尚未載入時顯示「—」
+      const analysis = typeof window.analyzeLineupOrder === 'function' ? window.analyzeLineupOrder(customLineup.slice(0, targetSize), pList) : null;
+      const projectedRuns = analysis ? analysis.runs.toFixed(2) : '—';
+
+      // 打線流暢係數 (斷層標準差)
+      const variance = lineupPlayers.reduce((sum, p) => sum + Math.pow(p.ops - totalOps, 2), 0) / targetSize;
+      const stdDevOps = Math.sqrt(variance);
+
+      // 渲染 8 大核心戰力指標卡片
+      document.getElementById('lineupEvalMetrics').innerHTML = `
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">前段上壘發動 (1~2棒 OBP)</span>
+          <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${topObp.toFixed(3)}</span>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>SDI: ${(topSdi >= 0 ? '+' : '') + topSdi.toFixed(3)}</span>
+            <span>Contact: ${(topContact * 100).toFixed(0)}%</span>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">中心長打火力 (3~5棒 SLG)</span>
+          <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${coreSlg.toFixed(3)}</span>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>ISO: ${coreIso.toFixed(3)}</span>
+            <span>HR: ${coreHr} 支</span>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">中段突穿銜接 (6~8棒 OPS)</span>
+          <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${midOps.toFixed(3)}</span>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>wRC+: ${midWrc.toFixed(1)}</span>
+            <span>K%: ${(midK * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">${isDhEnabled ? '十一棒伏兵 (11棒 OBP)' : '十棒伏兵 (10棒 OBP)'}</span>
+          <span class="font-mono text-rose-400 font-black text-lg block tabular-nums">${pLastObp.toFixed(3)}</span>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>伏兵區均值: ${turnObp.toFixed(3)}</span>
+            <span>${pLastObp >= 0.500 ? '頂級開路伏兵' : '堆疊一般'}</span>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">全打線平均 OPS (${targetSize}棒)</span>
+          <div class="flex items-baseline space-x-1.5">
+            <span class="font-mono text-white font-black text-lg block tabular-nums">${totalOps.toFixed(3)}</span>
+            <span class="text-[10px] font-mono ${totalOps >= agg.teamOps ? 'text-emerald-400' : 'text-rose-400'}">
+              (${totalOps >= agg.teamOps ? '+' : ''}${((totalOps - agg.teamOps) * 1000).toFixed(0)} vs隊均)
+            </span>
+          </div>
+          <span class="text-[10px] text-slate-500 block truncate">慢壘綜合攻擊基準</span>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">全打線平均 wRC+ (${targetSize}棒)</span>
+          <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${totalWrc.toFixed(1)}</span>
+          <span class="text-[10px] text-slate-500 block">${totalWrc >= 100 ? '優於團隊歷史平均' : '低於團隊歷史平均'}</span>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">模擬預期得分 (計時賽)</span>
+          <span class="font-mono text-cyan-400 font-black text-lg block tabular-nums">${projectedRuns} 分</span>
+          <span class="text-[10px] text-slate-500 block">${analysis ? `推薦打線 ${analysis.recommendedRuns.toFixed(2)} 分・約 ${analysis.innings.toFixed(1)} 局` : '與推薦打線同一模型'}</span>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">打線流暢係數 (斷層標準差)</span>
+          <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">σ ${stdDevOps.toFixed(3)}</span>
+          <span class="text-[10px] text-slate-500 block">${stdDevOps < 0.280 ? '非常平順・無顯著斷層' : stdDevOps < 0.400 ? '正常落差・中心棒次偏重' : '劇烈落差・攻勢易驟斷'}</span>
+        </div>
+      `;
+
+      // 守備位置媒合 (自訂打線)
+      const designatedDhName = isDhEnabled ? customLineup[customDhSlot - 1] : null;
+      const assignedPositions = matchPositionsForLineup(lineupPlayers, isDhEnabled, designatedDhName);
+
+      // 渲染逐棒深度數據與適配度檢驗表
+      const tableBody = document.getElementById('customLineupTableBody');
+      // 每棒的打席分布與換位建議都來自計時賽模型，不再套用固定的棒次角色。
+      const slotRole = idx => analysis
+        ? `每場 ${analysis.paBySlot[idx].toFixed(1)} 打席・打到第 3 次 ${Math.round(analysis.third[idx] * 100)}%`
+        : `第 ${idx + 1} 棒`;
+
+      tableBody.innerHTML = lineupPlayers.map((p, idx) => {
+        const slot = idx + 1;
+        const posInfo = assignedPositions[p.name] || { posKey: 'DH', label: 'DH/指定打擊', rankText: '彈性支援', isDh: false };
+
+        let fitGrade = '—';
+        let fitClass = 'bg-slate-800 text-slate-400 border-slate-700';
+        if (analysis) {
+          const swap = analysis.swaps[idx];
+          if (swap.gain >= 0.02) {
+            fitGrade = `與第 ${swap.partnerSlot} 棒互換 +${swap.gain.toFixed(2)} 分`;
+            fitClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+          } else {
+            fitGrade = '位置適當';
+            fitClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+          }
+        }
+
+        let posBadge = '';
+        if (posInfo.isDh) {
+          posBadge = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold font-mono">DH (指定打擊)</span>`;
+        } else {
+          posBadge = `<span class="text-slate-200 font-mono">${posInfo.label}</span> <span class="text-[9px] text-slate-500 font-mono">(${posInfo.rankText})</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/60 transition ${posInfo.isDh ? 'bg-amber-950/15' : ''}">
+            <td class="p-2.5 text-center font-bold ${posInfo.isDh ? 'text-amber-400' : 'text-rose-400'}">${slot}</td>
+            <td class="p-2.5 font-bold text-white flex items-center space-x-2 font-sans">
+              ${renderAvatarElement(p.name, 'w-8 h-8 text-xs ring-1 ring-slate-700')}
+              <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}</span>
+            </td>
+            <td class="p-2.5 text-center font-sans text-xs">
+              ${posBadge}
+            </td>
+            <td class="p-2.5 text-slate-300 font-sans text-[11px]">${slotRole(idx)}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${p.avg.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-emerald-400 font-bold tabular-nums">${p.obp.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-sky-400 font-bold tabular-nums">${p.slg.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-white font-bold tabular-nums">${p.ops.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${p.wrc_plus.toFixed(1)}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${p.iso.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${(p.contact_pct * 100).toFixed(1)}%</td>
+            <td class="p-2.5 text-center font-sans">
+              <span class="text-[10px] px-2 py-0.5 rounded-full border font-medium ${fitClass}">${fitGrade}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 專職守備組與打線配置提示
+      const customDedInfo = document.getElementById('customDedicatedFielderInfo');
+      if (customDedInfo) {
+        if (isDhEnabled) {
+          const dhP = lineupPlayers[customDhSlot - 1];
+          const pitcherP = lineupPlayers.find(p => assignedPositions[p.name]?.posKey === 'P');
+          customDedInfo.innerHTML = `
+            <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-amber-400 font-bold flex items-center gap-1.5">
+                  <span>⚾</span> 11 棒打線編制：
+                </span>
+                <span class="text-white">第 ${customDhSlot} 棒 #${NAME_TO_JERSEY[dhP.name] ?? ''} <b>${dhP.name}</b> (純 DH)</span>
+                <span class="text-slate-400">|</span>
+                <span class="text-sky-300">${pitcherP ? `投手 P：第 ${lineupPlayers.indexOf(pitcherP)+1} 棒 #${NAME_TO_JERSEY[pitcherP.name] ?? ''} <b>${pitcherP.name}</b> (兼任打擊)` : '投手 P 兼任打擊'}</span>
+                <span class="text-slate-400">|</span>
+                <span class="text-emerald-300">10 位防守球員全體打擊 + 1 純 DH = 11 棒</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono shrink-0">有 DH 制・11 棒打線</span>
+            </div>
+          `;
+        } else {
+          customDedInfo.innerHTML = `
+            <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
+              <span class="flex items-center gap-1.5">
+                <span>✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+              </span>
+              <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
+            </div>
+          `;
+        }
+      }
+
+      // 戰術診斷回饋
+      const feedbackEl = document.getElementById('lineupDiagnosticFeedback');
+      const notes = [];
+
+      if (duplicates.length > 0) {
+        notes.push({
+          type: 'danger',
+          title: '球員重複排入打線',
+          desc: `偵測到【${[...new Set(duplicates)].join('、')}】被重複指派至多個棒次，請確認先發 ${targetSize} 棒無重複球員。`
+        });
+      }
+
+      // 投手 P 必保檢驗：不論有無 DH 投手都要打擊！
+      const pitcherRanks = defenseRankings['P'] || DEFAULT_DEFENSE_RANKINGS['P'] || [];
+      // 與推薦打線一致：守位配對後實際守投手的人必須在投手排名中
+      const pitcherBatter = lineupPlayers.find(p => assignedPositions[p.name]?.posKey === 'P' && pitcherRanks.includes(p.name));
+      if (!pitcherBatter) {
+        notes.push({
+          type: 'danger',
+          title: '【致命防守漏洞】：沒有合格投手守投手位置',
+          desc: `守位配對後，投手 (P) 位置不是由投手排名中的球員擔任（排名內的投手可能被更優先的守位占走或不在打線中）。請把投手排名中的球員排入打線，或調整守位排名。`
+        });
+      } else {
+        notes.push({
+          type: 'success',
+          title: '【投手戰力就緒】：打線已包含合格投手',
+          desc: `先發打線中包含投手 #${NAME_TO_JERSEY[pitcherBatter.name] ?? ''} ${pitcherBatter.name}，符合慢壘規程投手登板投球同時扛起進攻責任之作戰需求。`
+        });
+      }
+
+      // 有 DH 制專屬 DH 火力檢驗
+      if (isDhEnabled) {
+        const dhPlayer = lineupPlayers[customDhSlot - 1];
+        if (dhPlayer.wrc_plus < 100 || dhPlayer.ops < agg.teamOps) {
+          notes.push({
+            type: 'warning',
+            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 打擊產能不足`,
+            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} 被指派為指定打擊 (DH)，但攻擊產出 (wRC+ ${dhPlayer.wrc_plus.toFixed(1)}) 低於隊均基準 100，未能發揮 DH 免除守備奔波、專注重砲清壘之核心戰術效益，建議更換長打或上壘率更頂尖之強打者！`
+          });
+        } else if (dhPlayer.wrc_plus >= 120 || dhPlayer.iso >= 0.250) {
+          notes.push({
+            type: 'success',
+            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 展現頂級重砲價值`,
+            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (wRC+ ${dhPlayer.wrc_plus.toFixed(1)} / OPS ${dhPlayer.ops.toFixed(3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
+          });
+        }
+      }
+
+      // 換位建議：與推薦打線同一模型，找出任兩棒互換後每場得分提升最多的組合。
+      if (analysis) {
+        let bestSlot = -1;
+        analysis.swaps.forEach((swap, i) => { if (bestSlot < 0 || swap.gain > analysis.swaps[bestSlot].gain) bestSlot = i; });
+        const best = analysis.swaps[bestSlot];
+        if (best && best.gain >= 0.02) {
+          notes.push({
+            type: 'warning',
+            title: `建議互換第 ${bestSlot + 1} 棒與第 ${best.partnerSlot} 棒`,
+            desc: `${lineupPlayers[bestSlot].name} 與 ${lineupPlayers[best.partnerSlot - 1].name} 互換後，計時賽模型預期每場多 ${best.gain.toFixed(2)} 分。`
+          });
+        }
+      }
+
+      // 相鄰棒次落差檢驗
+      for (let i = 0; i <= targetSize - 2; i++) {
+        const gap = lineupPlayers[i].ops - lineupPlayers[i + 1].ops;
+        if (gap >= 0.450) {
+          notes.push({
+            type: 'warning',
+            title: `第 ${i + 1} 棒至第 ${i + 2} 棒斷崖式斷層`,
+            desc: `${lineupPlayers[i].name} (OPS ${lineupPlayers[i].ops.toFixed(3)}) 到 ${lineupPlayers[i + 1].name} (OPS ${lineupPlayers[i + 1].ops.toFixed(3)}) 攻擊指數驟降，容易使該局進攻瞬間中斷。`
+          });
+          break;
+        }
+      }
+
+      // 連續高三振區間檢驗
+      for (let i = 0; i <= targetSize - 2; i++) {
+        if (lineupPlayers[i].k_pct >= 0.10 && lineupPlayers[i+1].k_pct >= 0.10) {
+          notes.push({
+            type: 'warning',
+            title: `第 ${i+1}～${i+2} 棒連續高三振區間`,
+            desc: `${lineupPlayers[i].name} 與 ${lineupPlayers[i+1].name} 三振率均偏高，慢壘中容易因追打壞球快速送出兩出局。`
+          });
+          break;
+        }
+      }
+
+      if (notes.filter(n => n.type !== 'success').length === 0) {
+        notes.push({
+          type: 'success',
+          title: '打線順序已接近最佳',
+          desc: analysis ? `任兩棒互換每場預期得分都提升不到 0.02 分（模擬 ${analysis.runs.toFixed(2)} 分）。` : `1~${targetSize} 棒無重複且投手已就位。`
+        });
+      }
+
+      feedbackEl.innerHTML = notes.map(n => `
+        <div class="p-2.5 rounded-lg border ${
+          n.type === 'danger'
+            ? 'bg-rose-950/30 border-rose-800/60 text-rose-300'
+            : n.type === 'warning'
+            ? 'bg-amber-950/30 border-amber-800/60 text-amber-300'
+            : 'bg-emerald-950/30 border-emerald-800/60 text-emerald-300'
+        }">
+          <span class="font-bold block text-xs mb-0.5">${n.title}</span>
+          <span class="text-[11px] text-slate-300 block leading-relaxed">${n.desc}</span>
+        </div>
+      `).join('');
+
+      // 繪製打線進攻威脅流暢圖
+      const canvas = document.getElementById('lineupFlowChart');
+      if (canvas && canvas.getContext) {
+        const ctx = canvas.getContext('2d');
+
+        lineupFlowChartInst = upsertChart(lineupFlowChartInst, ctx, {
+          type: 'bar',
+          data: {
+            labels: lineupPlayers.map((p, i) => `${i + 1}棒 ${p.name}${isDhEnabled && (i+1)===customDhSlot ? ' (DH)' : ''}`),
+            datasets: [
+              {
+                type: 'bar',
+                label: '個人攻擊指數 (OPS)',
+                data: lineupPlayers.map(p => p.ops),
+                backgroundColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? 'rgba(56, 189, 248, 0.45)' : 'rgba(244, 63, 94, 0.45)'),
+                borderColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? '#38bdf8' : '#f43f5e'),
+                borderWidth: 1.5,
+                yAxisID: 'y'
+              },
+              {
+                type: 'line',
+                label: '加權得分創造 (wRC+)',
+                data: lineupPlayers.map(p => p.wrc_plus),
+                borderColor: '#f59e0b',
+                backgroundColor: '#f59e0b',
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                yAxisID: 'y1'
+              },
+              {
+                type: 'line',
+                label: `全隊平均 OPS (${agg.teamOps.toFixed(3)})`,
+                data: Array(targetSize).fill(agg.teamOps),
+                borderColor: '#34d399',
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+                yAxisID: 'y'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                title: { display: true, text: 'OPS (綠虛線: 隊均)', color: '#38bdf8' },
+                grid: { color: 'rgba(255,255,255,0.05)' }
+              },
+              y1: {
+                position: 'right',
+                title: { display: true, text: 'wRC+', color: '#f59e0b' },
+                grid: { drawOnChartArea: false }
+              },
+              x: {
+                ticks: { color: '#94a3b8', font: { size: 10 } },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
+              }
+            }
+          }
+        });
+      }
+      } finally { siteHooks.run('evaluateCustomLineup', arguments); }
+    }

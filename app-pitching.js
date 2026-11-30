@@ -1,0 +1,606 @@
+// app-pitching.js：投手統計與投手工作室。由 index.html 依序載入（第 5／7 個，接在內嵌腳本之後）；從 index.html 主內嵌腳本原樣搬出（WO-07／PO-54）。
+    // ==========================================
+    // 慢速壘球投手賽伯計量進階分析引擎 (Pitching Sabermetrics Engine)
+    // ==========================================
+    // ★★★ 依據使用者指示：徹底刪除任何模擬數據，完全 100% 依據真實場記賽事與防守記錄動態計算！
+    const baselinePitchingStats = [];
+
+    // 各守備事件預設增加的出局數（覆盤編輯切換事件類別時也以此帶入）。
+    function defaultOutsForDefenseEvent(type) {
+      return type === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(type) ? 1 : 0;
+    }
+    window.defaultOutsForDefenseEvent = defaultOutsForDefenseEvent;
+
+    window.getAggregatedPitcherStats = getAggregatedPitcherStats;
+    function getAggregatedPitcherStats() {
+      // 1. 初始化聚合字典 (以基準數據打底)
+      const pMap = {};
+      baselinePitchingStats.forEach(bp => {
+        pMap[bp.name] = { ...bp, gameIds: new Set() };
+      });
+
+      // 2. 遍歷所有歷史賽事中的我方守備半局與防守事件
+      const targetGames = (typeof window !== 'undefined' && Array.isArray(window.allGames)) ? window.allGames : (Array.isArray(allGames) ? allGames : []);
+      const s = document.getElementById('filterStartDate')?.value || '';
+      const e = document.getElementById('filterEndDate')?.value || '';
+
+      (targetGames || []).forEach(g => {
+        if (s && g.date < s) return;
+        if (e && g.date > e) return;
+
+        // 沒有記錄登板投手的比賽，不自動算到任何人頭上。
+        const defaultP = g.pitcherName || '';
+        const entry = name => pMap[name] || (pMap[name] = {
+          name, games: 0, gameIds: new Set(), outs: 0, tbf: 0, bb: 0,
+          k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, runs: 0, untrackedHalves: 0
+        });
+        (g.innings || []).forEach(inn => {
+          const isOurDefense = !isInningOurBat(g.ourRole, inn.topBottom);
+          if (!isOurDefense) return;
+
+          const defEvents = inn.defensiveEvents || [];
+          if (defEvents.length > 0) {
+            defEvents.forEach(evt => {
+              const pName = evt.pitcher || defaultP;
+              // 未指定投手的事件不歸屬；臨時球員/外援選手不進入全隊投手賽伯計量常模
+              if (!pName || isGuestPlayerName(pName)) return;
+              const p = entry(pName);
+              p.gameIds.add(g.id); // appearances = distinct games pitched
+              const defaultOuts = defaultOutsForDefenseEvent(evt.type);
+              const recordedOuts = evt.outsAdded;
+              p.outs += recordedOuts !== null && recordedOuts !== undefined && recordedOuts !== '' && Number.isFinite(Number(recordedOuts)) && Number(recordedOuts) >= 0 && Number(recordedOuts) <= 3 ? Number(recordedOuts) : defaultOuts;
+              if (evt.type === 'GO') { p.go++; p.tbf++; }
+              else if (evt.type === 'FO') { p.fo++; p.tbf++; }
+              else if (evt.type === 'K') { p.k_swing++; p.tbf++; }
+              else if (evt.type === '界外K') { p.k_foul++; p.tbf++; }
+              else if (evt.type === 'DP') { p.dp++; p.tbf++; }
+              else if (evt.type === 'RUNNER_OUT') { p.runner_out++; }
+              else if (evt.type === 'BB') { p.bb++; p.tbf++; }
+              else if (evt.type === 'HIT') { p.hits++; p.tbf++; }
+              const runs = Number(evt.runs); // stored text "2" still adds as 2; invalid or negative counts as 0 (V-42)
+              if (Number.isFinite(runs) && runs > 0) p.runs += runs;
+            });
+          } else {
+            // 該半局沒有逐筆守備事件：只記出賽，不推估出局、保送與三振
+            // （原本假設 3 出局、0 保送、0 三振，會產生 ZCR 100%、sFIP 4.50 等不存在的數字）。
+            if (!defaultP || isGuestPlayerName(defaultP)) return;
+            const p = entry(defaultP);
+            p.gameIds.add(g.id);
+            p.untrackedHalves++;
+          }
+        });
+      });
+
+      // 3. 計算慢速壘球專屬賽伯計量指標：只用有逐筆守備事件的樣本；沒有樣本的指標為 null，畫面顯示「資料不足」。
+      const list = Object.values(pMap).map(p => {
+        p.games = (p.games || 0) + p.gameIds.size;
+        delete p.gameIds;
+        p.untrackedHalves = p.untrackedHalves || 0;
+        const tracked = p.tbf > 0 || p.outs > 0;
+        const ipFull = p.outs / 3;
+        const ipDisplay = tracked ? Math.floor(p.outs / 3) + '.' + (p.outs % 3) : '—';
+        const k_total = p.k_swing + p.k_foul;
+        const totalBipOuts = p.go + p.fo + (p.dp * 2);
+        const totalBip = totalBipOuts + p.hits;
+
+        // A. 好球帶好投率 (ZCR): (TBF - BB) / TBF (衡量拒絕自爆保送能力)
+        const zcr = p.tbf > 0 ? (p.tbf - p.bb) / p.tbf : null;
+        // B. 慢壘獨立防禦率 (sFIP): (3.0*BB - 2.0*K_swing - 1.5*K_foul)/IP + 4.5
+        const sFip = ipFull > 0 ? ((3.0 * p.bb - 2.0 * p.k_swing - 1.5 * p.k_foul) / ipFull) + 4.5 : null;
+        // C. 兩好球界外K誘陷率 (FKR): K_foul / K_total
+        const fkr = k_total > 0 ? p.k_foul / k_total : null;
+        // D. 場內擊球轉出局率 (BIP Out%): BIP_Outs / BIP
+        const bipOutPct = totalBip > 0 ? totalBipOuts / totalBip : null;
+        // E. 每局四壞保送數 (BB/3出局): (BB * 3) / Outs — 計時賽沒有固定局數，以 3 個出局（一局）為基準
+        const bbPer3 = p.outs > 0 ? (p.bb * 3) / p.outs : null;
+        // F. 每局失分 (R/3出局): (Runs * 3) / Outs (取代傳統 9 局 ERA)
+        const rPer3 = p.outs > 0 ? (p.runs * 3) / p.outs : null;
+        // G. 滾飛出局比 (GO/AO): GO / FO
+        const goAo = p.fo > 0 ? p.go / p.fo : (p.go > 0 ? p.go : null);
+        // H. 慢壘每局被上壘率 (sWHIP): (BB + Hits) / IP
+        const sWhip = ipFull > 0 ? (p.bb + p.hits) / ipFull : null;
+        // I. 三振率 (K%): K / TBF
+        const kPct = p.tbf > 0 ? k_total / p.tbf : null;
+
+        return {
+          ...p,
+          tracked,
+          ipFull,
+          ipDisplay,
+          k_total,
+          zcr,
+          sFip,
+          fkr,
+          bipOutPct,
+          bbPer3,
+          rPer3,
+          goAo,
+          sWhip,
+          kPct
+        };
+      });
+
+      // 有守備事件樣本的投手在前（依出局數），其餘依出賽的守備半局與場次
+      list.sort((a, b) => (b.tracked - a.tracked) || (b.outs - a.outs) || (b.untrackedHalves - a.untrackedHalves) || (b.games - a.games));
+      return list;
+    };
+
+    window.renderPitchingStudio = renderPitchingStudio;
+    function renderPitchingStudio() {
+      const pList = getAggregatedPitcherStats();
+      const heroCardsContainer = document.getElementById('pitchingHeroCards');
+      const tbody = document.getElementById('pitchingTableBody');
+      const advCard = document.getElementById('pitchingTacticalAdvisoryCard');
+      const countEl = document.getElementById('pitcherSampleCount');
+      const goAoEl = document.getElementById('pitcherGoAoIndicator');
+
+      if (!pList || pList.length === 0) {
+        if (heroCardsContainer) {
+          heroCardsContainer.innerHTML = `
+            <div class="col-span-full p-8 text-center text-slate-500 font-mono bg-slate-950/60 rounded-2xl border border-slate-800 space-y-2">
+              <div class="text-base font-bold text-teal-400">尚無慢壘投手出賽紀錄</div>
+              <div class="text-xs text-slate-400">請在「實況即時記分」中開始比賽並記錄守備事件，或於「歷史賽事覆盤」中點擊編輯補登投手數據！</div>
+            </div>
+          `;
+        }
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="14" class="p-8 text-center text-slate-500 font-mono">尚無投手出賽紀錄</td></tr>';
+        }
+        if (advCard) {
+          advCard.innerHTML = '<div class="p-4 text-center text-slate-500 font-mono">尚無出賽數據產出球探戰術診斷</div>';
+        }
+        if (countEl) countEl.textContent = '總投球局數: 0 局';
+        if (goAoEl) goAoEl.innerHTML = '<span>尚無投球數據</span>';
+        const emptySelect = document.getElementById('pitchingPlayerSelect');
+        if (emptySelect) emptySelect.innerHTML = '<option value="" disabled selected>此區間無投手紀錄</option>';
+        const emptyBadge = document.getElementById('pitcherSelectAvatarBadge');
+        if (emptyBadge) emptyBadge.innerHTML = '';
+        if (pitcherOutProfileChartInst) { pitcherOutProfileChartInst.destroy(); pitcherOutProfileChartInst = null; }
+        if (pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
+        return;
+      }
+
+      // 沒有樣本的指標顯示「—」，不顯示推估值。
+      const fmt = (value, format) => (value === null || value === undefined || !Number.isFinite(value) ? '—' : format(value));
+
+      // 檢查當前選取的投手是否存在
+      let currentP = pList.find(p => p.name === selectedPitcherName);
+      if (!currentP) {
+        currentP = pList[0];
+        selectedPitcherName = currentP.name;
+      }
+
+      // 1. 填充投手選單
+      const sel = document.getElementById('pitchingPlayerSelect');
+      const badge = document.getElementById('pitcherSelectAvatarBadge');
+      if (sel) {
+        sel.innerHTML = pList.map(p => `
+          <option value="${p.name}" ${p.name === selectedPitcherName ? 'selected' : ''}>
+            #${NAME_TO_JERSEY[p.name] ?? ''} ${p.name} ${p.tracked ? `(IP: ${p.ipDisplay} 局 | sFIP: ${fmt(p.sFip, v => v.toFixed(2))})` : '(資料不足)'}
+          </option>
+        `).join('');
+      }
+      if (badge && selectedPitcherName) {
+        badge.innerHTML = renderAvatarElement(selectedPitcherName, 'w-9 h-9 sm:w-10 sm:h-10 text-sm ring-2 ring-teal-400 shadow');
+      }
+
+      // 2. 渲染頂部 4 大慢壘投手進階核心指標看板（沒有逐筆守備事件時改為「資料不足」說明）
+      const untrackedNote = currentP.untrackedHalves
+        ? `另有 ${currentP.untrackedHalves} 個守備半局沒有逐筆守備事件（出局、保送、三振），未計入指標。` : '';
+      if (heroCardsContainer && !currentP.tracked) {
+        heroCardsContainer.innerHTML = `
+          <div class="col-span-full p-6 text-center bg-slate-950/60 rounded-2xl border border-amber-800/50 space-y-2" data-pitching-no-data>
+            <div class="text-base font-bold text-amber-300">資料不足：${currentP.name} 沒有逐筆守備事件</div>
+            <div class="text-xs text-slate-400">本期出賽 ${currentP.games} 場，但 ${currentP.untrackedHalves} 個守備半局都沒有記錄出局、保送或三振，無法計算 ZCR、sFIP、FKR 等投手指標。可在「實況即時記分」記錄守備事件，或於「歷史賽事覆盤」編輯補登。</div>
+          </div>
+        `;
+      } else if (heroCardsContainer) {
+        heroCardsContainer.innerHTML = `
+          <!-- 卡片 1: 好球帶好投率 (ZCR) -->
+          <div class="bg-slate-950 p-4 rounded-2xl border border-emerald-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">好球帶好投率 (ZCR)</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            </div>
+            <div>
+              <span class="font-mono text-emerald-400 font-black text-2xl tracking-tight block tabular-nums">
+                ${fmt(currentP.zcr, v => (v * 100).toFixed(1) + '%')}
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">拒絕自爆保送・逼出棒對決</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-emerald-300 font-mono flex justify-between">
+              <span>每局保送: <b>${fmt(currentP.bbPer3, v => v.toFixed(2) + ' 次')}</b></span>
+              <span>保送率: <b>${fmt(currentP.tbf ? currentP.bb / currentP.tbf : null, v => (v * 100).toFixed(1) + '%')}</b></span>
+            </div>
+          </div>
+
+          <!-- 卡片 2: 慢壘獨立防禦率 (sFIP) -->
+          <div class="bg-slate-950 p-4 rounded-2xl border border-purple-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">慢壘獨立防禦 (sFIP)</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse"></span>
+            </div>
+            <div>
+              <span class="font-mono text-purple-400 font-black text-2xl tracking-tight block tabular-nums">
+                ${fmt(currentP.sFip, v => v.toFixed(2))}
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">過濾守備失誤之純實力值</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-purple-300 font-mono flex justify-between">
+              <span>基準常數: 4.50</span>
+              <span>${currentP.sFip === null ? '資料不足' : currentP.sFip < 3.5 ? '🔥 神級壓制' : currentP.sFip < 4.5 ? '優質先發' : '穩定吃局'}</span>
+            </div>
+          </div>
+
+          <!-- 卡片 3: 兩好球界外K誘陷率 (FKR) -->
+          <div class="bg-slate-950 p-4 rounded-2xl border border-amber-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">界外K誘陷率 (FKR)</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            </div>
+            <div>
+              <span class="font-mono text-amber-300 font-black text-2xl tracking-tight block tabular-nums">
+                ${fmt(currentP.fkr, v => (v * 100).toFixed(1) + '%')}
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">高拋兩好球邊界誘殺神技</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-amber-400 font-mono flex justify-between">
+              <span>界外K: <b>${currentP.k_foul}</b> 次</span>
+              <span>揮空K: <b>${currentP.k_swing}</b> 次</span>
+            </div>
+          </div>
+
+          <!-- 卡片 4: 場內擊球轉出局率 (BIP Out%) -->
+          <div class="bg-slate-950 p-4 rounded-2xl border border-sky-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">場內出局轉化 (BIP Out%)</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            </div>
+            <div>
+              <span class="font-mono text-sky-400 font-black text-2xl tracking-tight block tabular-nums">
+                ${fmt(currentP.bipOutPct, v => (v * 100).toFixed(1) + '%')}
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">弱化擊球引導守備處理</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-sky-300 font-mono flex justify-between">
+              <span>滾飛比: <b>${fmt(currentP.goAo, v => v.toFixed(2))}</b></span>
+              <span>雙殺製造: <b>${currentP.dp} 次</b></span>
+            </div>
+          </div>
+          ${untrackedNote ? `<p class="col-span-full text-[11px] text-amber-300/90" data-pitching-untracked>${untrackedNote}</p>` : ''}
+        `;
+      }
+
+      // 3. 繪製出局型態分析圖 (Pitching Out Profile Chart)
+      if (countEl) countEl.textContent = currentP.tracked
+        ? `面對 ${currentP.tbf} 打席 | 投球 ${currentP.ipDisplay} 局 (${currentP.outs} 出局)`
+        : `出賽 ${currentP.games} 場 | 資料不足（未記錄守備事件）`;
+      if (goAoEl) {
+        const styleText = currentP.goAo === null ? '資料不足' : currentP.goAo > 1.5 ? '重度滾地球型 (內野封殺高、雙殺多)' : currentP.goAo > 0.9 ? '滾飛均衡型' : '高拋飛球型 (仰仗外野接殺)';
+        goAoEl.innerHTML = `
+          <span>出局型態風格: <b class="text-teal-300">${styleText}</b></span>
+          <span>滾飛比 (GO/AO): <b class="text-amber-400">${fmt(currentP.goAo, v => v.toFixed(2))}</b></span>
+        `;
+      }
+
+      const outCanvas = document.getElementById('pitcherOutProfileChart');
+      if (!currentP.tracked && pitcherOutProfileChartInst) { pitcherOutProfileChartInst.destroy(); pitcherOutProfileChartInst = null; }
+      if (currentP.tracked && outCanvas && outCanvas.getContext) {
+        const ctx = outCanvas.getContext('2d');
+        pitcherOutProfileChartInst = upsertChart(pitcherOutProfileChartInst, ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['內野滾地刺殺 (GO)', '外野高飛接殺 (FO)', '兩好界外K (Foul-K)', '揮空三振 (K)', '雙殺守備 (DP)', '跑壘刺殺 (Out)'],
+            datasets: [{
+              data: [currentP.go, currentP.fo, currentP.k_foul, currentP.k_swing, currentP.dp, currentP.runner_out],
+              backgroundColor: ['#22c55e', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#64748b'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: c => {
+                    const total = currentP.outs || 1;
+                    const val = c.raw;
+                    const pct = ((val / total) * 100).toFixed(1);
+                    return ` ${c.label}: ${val} 次 (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 4. 繪製慢壘投手五維能力 PR 百分位雷達 (Pitcher 5-Tool Radar)
+      // 只和同樣有守備事件樣本的投手比較；沒有樣本的投手不畫雷達。
+      const radarCanvas = document.getElementById('pitcherRadarChart');
+      if (!currentP.tracked && pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
+      if (currentP.tracked && radarCanvas && radarCanvas.getContext) {
+        const ctx = radarCanvas.getContext('2d');
+        const trackedPitchers = pList.filter(p => p.tracked);
+        const radarNote = document.getElementById('pitcherRadarNote');
+        if (radarNote) radarNote.textContent = trackedPitchers.length < 5 ? `與 ${trackedPitchers.length} 位投手比較・人數少，PR 向 50 收斂` : `與 ${trackedPitchers.length} 位投手比較 0–100 PR`;
+
+        const prZcr = getPercentile(currentP.zcr ?? 0, 'zcr', trackedPitchers);
+        const prK = getPercentile(currentP.kPct ?? 0, 'kPct', trackedPitchers);
+        const prFkr = getPercentile(currentP.fkr ?? 0, 'fkr', trackedPitchers);
+        const prBip = getPercentile(currentP.bipOutPct ?? 0, 'bipOutPct', trackedPitchers);
+        const prIp = getPercentile(currentP.outs, 'outs', trackedPitchers);
+
+        pitcherRadarChartInst = upsertChart(pitcherRadarChartInst, ctx, {
+          type: 'radar',
+          data: {
+            labels: ['好球好投率 (ZCR)', '奪三振能力 (K%)', '界外K誘陷 (FKR)', '弱化擊球 (BIP Out%)', '吃局耐力 (IP)'],
+            datasets: [{
+              label: `${currentP.name} 投手 PR 值`,
+              data: [prZcr, prK, prFkr, prBip, prIp],
+              backgroundColor: 'rgba(20, 184, 166, 0.25)',
+              borderColor: '#14b8a6',
+              pointBackgroundColor: '#14b8a6',
+              pointBorderColor: '#ffffff',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0, max: 100, ticks: { stepSize: 20, display: false },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                pointLabels: { color: '#94a3b8', font: { size: 10 } }
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      // 5. 渲染全隊投手數據總表
+      if (tbody) {
+        tbody.innerHTML = pList.map(p => {
+          const isSelected = p.name === selectedPitcherName;
+          return `
+            <tr class="hover:bg-slate-800/60 transition cursor-pointer ${isSelected ? 'bg-teal-950/20 border-l-4 border-teal-400' : ''}" onclick="selectPitcherRow(${jsArg(p.name)})">
+              <td class="p-3 font-bold text-white flex items-center space-x-2.5">
+                ${renderAvatarElement(p.name, 'w-9 h-9 text-xs ring-1 ring-teal-400/80')}
+                <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}</span>
+              </td>
+              <td class="p-3 text-center">${p.games}</td>
+              <td class="p-3 text-center text-teal-300 font-bold">${p.tracked ? p.ipDisplay : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
+              <td class="p-3 text-center text-slate-400">${p.outs}</td>
+              <td class="p-3 text-center text-slate-300">${p.tbf}</td>
+              <td class="p-3 text-center font-bold text-emerald-400">${fmt(p.zcr, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="p-3 text-center font-bold text-purple-300">${fmt(p.sFip, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-amber-300 font-bold">${fmt(p.bbPer3, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-sky-400 font-bold">${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="p-3 text-center text-amber-400 font-bold">${fmt(p.fkr, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="p-3 text-center text-slate-300">${p.k_total} <span class="text-[9px] text-slate-500">(${p.k_swing}/${p.k_foul})</span></td>
+              <td class="p-3 text-center text-slate-300">${fmt(p.goAo, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-slate-300">${p.dp}</td>
+              <td class="p-3 text-center text-rose-400 font-bold">${fmt(p.rPer3, v => v.toFixed(2))}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 6. 渲染慢壘投手戰術診斷與改善方針
+      if (advCard && !currentP.tracked) {
+        advCard.innerHTML = `<div class="p-3.5 rounded-xl border bg-slate-950/80 border-amber-800/50 text-amber-200 text-[11px] leading-relaxed" data-pitching-no-data>資料不足：${currentP.name} 在此期間沒有逐筆守備事件，無法產生投手診斷。記錄守備事件（出局、保送、三振、失分）後會自動產生。</div>`;
+      } else if (advCard) {
+        const notes = [];
+        if (untrackedNote) notes.push({ type: 'info', title: '【部分場次未記錄守備事件】', desc: untrackedNote });
+        if (currentP.zcr !== null && currentP.zcr >= 0.93) {
+          notes.push({
+            type: 'success',
+            title: `【極限好球帶控制】：保送壓制力卓越 (ZCR ${(currentP.zcr * 100).toFixed(1)}%)`,
+            desc: `面對打席的好球帶好投率高達 ${(currentP.zcr * 100).toFixed(1)}%，平均每局（3 個出局）僅送出 ${fmt(currentP.bbPer3, v => v.toFixed(2))} 次保送！完全杜絕自爆，逼迫對手必須靠實體安打串聯，為球隊提供最穩固的防守基石。`
+          });
+        } else {
+          notes.push({
+            type: 'warning',
+            title: `【警戒！四壞保送偏高】：每局保送 ${fmt(currentP.bbPer3, v => v.toFixed(2))} 次`,
+            desc: `慢速壘球中保送等同於大局的催化劑。建議練習穩定高拋放球點與落點甜蜜區，寧可讓打者擊出場內交給身後 9 位防守隊友，也絕不能輕易奉送打者免費上壘！`
+          });
+        }
+
+        if (currentP.fkr >= 0.50 && currentP.k_total >= 3) {
+          notes.push({
+            type: 'success',
+            title: `【慢壘界外K誘殺大師】：FKR 佔比高達 ${(currentP.fkr * 100).toFixed(1)}%`,
+            desc: `在兩好球後擅長利用慢壘「界外即出局」特有規則，以極高拋物線外角球或深沉進壘點，引誘打者急躁出棒削成界外球強行奪K，具備頂尖的慢壘心理戰技術！`
+          });
+        }
+
+        if (currentP.goAo !== null && currentP.goAo >= 1.5) {
+          notes.push({
+            type: 'info',
+            title: `【重度下沉滾地球型】：滾飛比 ${currentP.goAo.toFixed(2)}`,
+            desc: `出棒多形成滾地球。戰術建議：內野二游防線（2B/SS）與自由手（SF）站位可稍微前趨封殺穿越球，並隨時準備啟動雙殺（DP）戰術！`
+          });
+        } else if (currentP.goAo !== null && currentP.goAo <= 0.8) {
+          notes.push({
+            type: 'info',
+            title: `【高拋深遠飛球型】：滾飛比 ${currentP.goAo.toFixed(2)}`,
+            desc: `打者多擊成高飛球。戰術建議：外野四人防線（LF/SF/RC/RF）站位必須適度後退，嚴防被深遠長打擊穿全壘打牆，依靠四外野廣闊覆蓋率接殺出局。`
+          });
+        }
+
+        advCard.innerHTML = notes.map(n => `
+          <div class="p-3.5 rounded-xl border ${
+            n.type === 'success' ? 'bg-emerald-950/30 border-emerald-800/60 text-emerald-300' :
+            n.type === 'warning' ? 'bg-rose-950/30 border-rose-800/60 text-rose-300' :
+            'bg-slate-950/80 border-slate-800 text-slate-300'
+          }">
+            <h4 class="text-xs font-black mb-1 ${
+              n.type === 'success' ? 'text-emerald-300' : n.type === 'warning' ? 'text-rose-300' : 'text-teal-300'
+            }">${n.title}</h4>
+            <p class="text-[11px] leading-relaxed text-slate-300">${n.desc}</p>
+          </div>
+        `).join('');
+      }
+    };
+
+    window.selectPitcherRow = selectPitcherRow;
+    function selectPitcherRow(pName) {
+      selectedPitcherName = pName;
+      renderPitchingStudio();
+    };
+
+    function renderAll() {
+      try { // 結束後執行各模組登記的後續繪製（siteHooks）
+      updateChienFilterButton();
+      const filteredLogs = getFilteredLogs();
+      const fullAgg = getAggregatedStats(filteredLogs);
+
+      // 簡承均超標過濾：僅對 1.全隊戰況與日誌 2.球員深度檔案 3.數據排行榜 4.賽伯計量實驗室 生效
+      const analysisLogs = includeChien ? filteredLogs : filteredLogs.filter(l => l.name !== '簡承均');
+      const analysisAgg = getAggregatedStats(analysisLogs);
+
+      // 球員深度能力檔案：若簡承均被排除且當前選取為他（或選到支援選手），自動退回可用的選手
+      if (!includeChien && selectedPlayerName === '簡承均' && analysisAgg.players.length > 0) {
+        selectedPlayerName = analysisAgg.players[0].name;
+      }
+      if (isGuestPlayerName(selectedPlayerName) && analysisAgg.players.length > 0) {
+        const firstOfficial = analysisAgg.players.find(p => isOfficialTeamPlayer(p.name));
+        selectedPlayerName = firstOfficial ? firstOfficial.name : analysisAgg.players[0].name;
+      }
+      populatePlayerSelect(analysisAgg.players);
+
+      // Every page is out of date now; only the shown one is redrawn here (the others when they are opened).
+      dataVersion++;
+      // 棒次分析與推薦 (不受排除影響，使用 fullAgg)：出席名單與自訂打線在這裡建立，其他頁面與場記會用到，所以照常執行。
+      renderLineupAnalysis(fullAgg);
+      pageDrawnAt.tabLineup = `${dataVersion}|${pageStateKey('tabLineup')}`;
+      renderPage(currentTabId, {analysisAgg, fullAgg, analysisLogs});
+      } finally { siteHooks.run('renderAll', arguments); }
+    }
+
+
+    document.getElementById('filterStartDate').addEventListener('change', () => {
+      currentLogsPage = 1;
+      renderAll();
+    });
+    document.getElementById('filterEndDate').addEventListener('change', () => {
+      currentLogsPage = 1;
+      renderAll();
+    });
+    document.getElementById('playerSelect').addEventListener('change', (e) => {
+      selectedPlayerName = e.target.value;
+      const badgeEl = document.getElementById('playerSelectAvatarBadge');
+      if (badgeEl) {
+        badgeEl.innerHTML = renderAvatarElement(selectedPlayerName, 'w-9 h-9 sm:w-10 sm:h-10 text-sm ring-2 ring-sky-400/80 shadow');
+      }
+      const anaAgg = getAnalysisAgg();
+      renderPlayerProfile(anaAgg);
+      renderDiagnostics(anaAgg);
+    });
+
+
+    document.getElementById('leaderboardMetricSelect').addEventListener('change', () => {
+      renderLeaderboard(getAnalysisAgg());
+    });
+    let leaderboardMinPaEdited = false;
+    document.getElementById('leaderboardMinPa').addEventListener('input', () => {
+      leaderboardMinPaEdited = true;
+      renderLeaderboard(getAnalysisAgg());
+    });
+
+
+    document.getElementById('comparePlayerA').addEventListener('change', (e) => {
+      comparePlayerAName = e.target.value;
+      renderComparison(getAggregatedStats(getFilteredLogs()));
+    });
+    document.getElementById('comparePlayerB').addEventListener('change', (e) => {
+      comparePlayerBName = e.target.value;
+      renderComparison(getAggregatedStats(getFilteredLogs()));
+    });
+
+
+    ['customChartType', 'customXVar', 'customYVar', 'customZVar'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        renderCustomChart(getAnalysisAgg());
+      });
+    });
+
+
+    document.getElementById('tabSummaryBtn').addEventListener('click', () => {
+      document.getElementById('viewSummary').classList.remove('hidden');
+      document.getElementById('viewLogs').classList.add('hidden');
+      document.getElementById('tabSummaryBtn').className = 'bg-sky-600 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-bold shadow';
+      document.getElementById('tabLogsBtn').className = 'bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-medium';
+    });
+
+
+    document.getElementById('tabLogsBtn').addEventListener('click', () => {
+      document.getElementById('viewSummary').classList.add('hidden');
+      document.getElementById('viewLogs').classList.remove('hidden');
+      document.getElementById('tabLogsBtn').className = 'bg-sky-600 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-bold shadow';
+      document.getElementById('tabSummaryBtn').className = 'bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-medium';
+    });
+
+
+    function downloadFile(content, type, filename) {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // 成績匯總 CSV：中文欄名、數值四捨五入（比率三位、指數一位），含 wOBA 與預期數據（沒有場記擊球型態的球員留空）。
+    const CSV_COLUMNS = [
+      ['name', '選手'], ['pa', '打席'], ['ab', '打數'], ['h', '安打'], ['h1', '一壘安打'], ['h2', '二壘安打'], ['h3', '三壘安打'], ['hr', '全壘打'],
+      ['bb', '保送'], ['sf', '高飛犧牲打'], ['k', '三振'], ['avg', '打擊率'], ['obp', '上壘率'], ['slg', '長打率'], ['ops', 'OPS'], ['ops_plus', 'OPS+'],
+      ['woba', 'wOBA'], ['wrc_plus', 'wRC+'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局'], ['sdi', 'SDI'],
+      ['xba', 'xBA'], ['xslg', 'xSLG'], ['xwoba', 'xwOBA']
+    ];
+    function csvCell(p, key) {
+      // A name starting with = + - @ would be read as a formula by Excel or Sheets; a leading ' keeps it text (V-59).
+      if (key === 'name') return `"${String(p.name).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+      if (['xba', 'xslg', 'xwoba'].includes(key) && !p.tracked) return '';
+      const v = Number(p[key]);
+      if (!Number.isFinite(v)) return '';
+      if (RATE_KEYS.includes(key) || key === 'sdi') return v.toFixed(3);
+      if (['wrc_plus', 'ops_plus', 'rc'].includes(key)) return v.toFixed(1);
+      if (key === 'rc_3') return v.toFixed(2);
+      return String(v);
+    }
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const agg = getAggregatedStats(getFilteredLogs());
+      const rows = [CSV_COLUMNS.map(([, label]) => label).join(',')]
+        .concat(agg.players.map(p => CSV_COLUMNS.map(([key]) => csvCell(p, key)).join(',')));
+      downloadFile('\uFEFF' + rows.join('\n') + '\n', 'text/csv;charset=utf-8;', `淡江航太系壘成績匯總_${getTaipeiDateString()}.csv`);
+    });
+
+    // 完整備份：這台裝置目前的全部資料（日誌、賽事、頭像、標籤、守位排名、支援名冊，以及進行中的比賽）存成一個 JSON 檔。
+    document.getElementById('downloadBackupBtn').addEventListener('click', () => {
+      const backup = {
+        app: '淡江航太系壘數據中心',
+        exportedAt: new Date().toISOString(),
+        note: '各欄位即雲端 data/ 資料夾中同名檔案的內容；activeGame 為這台裝置上尚未完賽的比賽。',
+        files: {
+          'data/logs.json': allLogs, 'data/games.json': allGames, 'data/avatars.json': playerAvatars,
+          'data/tags.json': playerTags, 'data/defense.json': defenseRankings, 'data/guests.json': guestPlayers,
+          'data/health.json': PlayerHealthStore.data()
+        },
+        activeGame: activeGame || null
+      };
+      downloadFile(JSON.stringify(backup, null, 2), 'application/json', `淡江航太系壘_完整備份_${getTaipeiDateString()}.json`);
+      showToast('已下載完整備份（JSON）');
+    });
+
+
+    
