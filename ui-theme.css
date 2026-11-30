@@ -1143,45 +1143,6 @@ html.ui-flight :is(.ui-section-bar button, .fl-subnav, #appHeader button):not(#f
 html.ui-flight .fl-subnav:not(#fl-x) { --fl-lens-tone: saturate(140%) brightness(.94); --fl-lens-defocus: 2; }
 html.ui-flight .ui-section-bar:not(#fl-x) { background: transparent !important; border-bottom-color: transparent !important; --fl-lens-tone: saturate(140%) brightness(.94); }
 
-/* ---------- Scorebook: defense quick-entry pad (practical first: big grouped buttons, full width on phones and tablets) ---------- */
-html.ui-flight .fl-def-pad { padding: 16px; border-radius: 22px; background: rgba(12, 14, 19, .72); border: 1px solid var(--fl-line); }
-/* Phones: the pad comes first, full width. Tablets and up: field on the left, pad on the right, same height. */
-html.ui-flight .fl-def-row { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; align-items: stretch !important; }
-html.ui-flight .fl-def-row > * { grid-column: auto !important; }
-html.ui-flight .fl-def-row > .fl-def-pad { order: -1; }
-@media (min-width: 768px) {
-  html.ui-flight .fl-def-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
-  html.ui-flight .fl-def-row > .fl-def-pad { order: 2; display: flex; flex-direction: column; }
-  html.ui-flight .fl-def-pad .fl-def-grid { flex: 1 1 auto; grid-auto-rows: 1fr; }
-  html.ui-flight .fl-def-pad .fl-def-outs { flex-grow: 3; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  html.ui-flight .fl-def-pad .fl-def-onbase { flex-grow: 2; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-}
-html.ui-flight .fl-def-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--fl-line); }
-html.ui-flight .fl-def-head h3 { margin: 0; font-size: 17px; font-weight: 700; color: #fcd58a; letter-spacing: .04em; }
-html.ui-flight .fl-def-head span { font-size: 13px; color: var(--fl-ink-3); }
-html.ui-flight .fl-def-label { margin: 14px 2px 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .22em; color: var(--fl-ink-3); }
-html.ui-flight .fl-def-grid { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html.ui-flight .fl-def-onbase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html.ui-flight .fl-def-btn {
-  --tone: 148, 163, 184; position: relative; min-height: 78px; padding: 12px 8px; border-radius: 18px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
-  color: #f1f4f8; background: linear-gradient(180deg, rgba(var(--tone), .2), rgba(var(--tone), .08)) !important;
-  border: 1px solid rgba(var(--tone), .45) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 6px 16px rgba(0, 0, 0, .3) !important;
-  touch-action: manipulation; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  transition: transform .12s var(--fl-spring, ease), background-color .12s;
-}
-html.ui-flight .fl-def-btn b { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; letter-spacing: .02em; }
-html.ui-flight .fl-def-btn small { font-size: 13px; font-weight: 600; line-height: 1.2; color: rgb(var(--tone)); font-variant-numeric: tabular-nums; }
-html.ui-flight .fl-def-btn.ui-pressed, html.ui-flight .fl-def-btn:active { transform: scale(.95); }
-@media (min-width: 768px) { html.ui-flight .fl-def-btn { min-height: 86px; } html.ui-flight .fl-def-btn b { font-size: 18px; } }
-@media (max-width: 359px) { html.ui-flight .fl-def-btn b { font-size: 15px; } }
-html.ui-flight .fl-def-btn[data-tone="out"] { --tone: 125, 211, 252; }
-html.ui-flight .fl-def-btn[data-tone="k"] { --tone: 251, 113, 133; }
-html.ui-flight .fl-def-btn[data-tone="dp"] { --tone: 196, 181, 253; }
-html.ui-flight .fl-def-btn[data-tone="bb"] { --tone: 252, 211, 77; }
-html.ui-flight .fl-def-btn[data-tone="hit"] { --tone: 253, 186, 116; }
-html.ui-flight .fl-def-btn[data-tone="run"] { --tone: 248, 113, 113; }
-
 /* ---------- Liquid glass controls v2: the segmented control, section chips and top-bar buttons ----------
    High transparency rather than shine: a near-clear fill that lets the scene through, a fine hairline rim, and the
    selection shown as slightly denser glass. No specular blobs or glow. Gradients and shadows only (compositor-cheap). */
@@ -1225,7 +1186,7 @@ html.ui-flight {
   --fl-display: var(--fl-font);
   --fl-mincho: "TK Mincho", "Noto Serif TC", "Noto Serif CJK TC", "Songti TC", serif;
 }
-html.ui-flight :is(h1, h2, h3, .ui-page-heading h1, [id$="Modal"] h3, .fl-hero-title, .fl-band-head h2, .fl-tile h3, .fl-top-title, #mainNavigation > .fl-side-brand, .fl-def-head h3, .fl-tools-head h2) {
+html.ui-flight :is(h1, h2, h3, .ui-page-heading h1, [id$="Modal"] h3, .fl-hero-title, .fl-band-head h2, .fl-tile h3, .fl-top-title, #mainNavigation > .fl-side-brand, .fl-tools-head h2) {
   font-family: var(--fl-mincho) !important; font-weight: 900 !important; font-feature-settings: "palt" 1; text-wrap: balance;
 }
 html.ui-flight .fl-hero-title { letter-spacing: .1em !important; text-indent: .1em; }

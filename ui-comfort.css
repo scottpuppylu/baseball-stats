@@ -471,7 +471,6 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 #panelPitching section > .flex { flex-wrap: wrap; }
 
 /* One batting slot per row, with explicit numbers and thumb-sized controls. */
-.lineup-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lineup-row { display: grid; grid-template-columns: 48px 44px minmax(0, 1fr) minmax(125px, 180px); gap: 12px; align-items: center; border: 1px solid #334155; border-radius: 14px; background: #0f172a; padding: 12px; min-width: 0; }
 .lineup-row .lineup-order { display: flex; align-items: baseline; justify-content: center; gap: 3px; color: #fcd34d; font-variant-numeric: tabular-nums; }
 .lineup-order strong { font-size: 30px; font-weight: 900; line-height: 1; }
@@ -482,25 +481,13 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .lineup-player small, .lineup-player > span { font-size: 12px; color: #cbd5e1; }
 .lineup-row select { width: 100%; min-width: 0; min-height: 44px; border-radius: 8px; padding: 8px; border: 1px solid #64748b; background: #020617; color: #f1f5f9; font-size: 16px; }
 .lineup-row select:focus-visible, .lineup-row button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
-.lineup-help { margin: 8px 0 12px; color: #cbd5e1; font-size: 13px; line-height: 1.6; }
 .lineup-field { display: block; width: 100%; max-width: 520px; margin: 12px auto 0; border-radius: 12px; background: #0d1712; }
 .lineup-field-note { color: #fde68a; text-align: center; font-size: 13px; margin-top: 10px; }
-.lineup-card { padding: 16px; border: 1px solid #b45309; border-radius: 18px; background: #020617; }
-.lineup-card-heading { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; }
-.lineup-card-heading h3 { font-size: 22px; font-weight: 900; color: #fef3c7; }
-.lineup-card-heading > strong { font-size: 14px; color: #fcd34d; }
-.lineup-card > summary { cursor: pointer; min-height: 44px; list-style: none; }
-.lineup-card > summary::-webkit-details-marker { display: none; }
-.lineup-card > summary:focus-visible { outline: 3px solid #38bdf8; outline-offset: 4px; border-radius: 8px; }
-.lineup-disclosure-label { color: #cbd5e1; font-size: 13px; white-space: nowrap; }
-.lineup-disclosure-label::after { content: '＋ 展開'; }
-.lineup-card[open] .lineup-disclosure-label::after { content: '− 收起'; }
 .live-lineup-row { grid-template-columns: 48px 44px minmax(0, 1fr) minmax(125px, 180px) 100px; }
 .lineup-substitute { min-height: 44px; padding: 8px; border: 1px solid #a78bfa; border-radius: 8px; background: #2e1065; color: #ede9fe; font-size: 13px; font-weight: 700; }
 .lineup-row.lineup-current { border: 3px solid #fbbf24; padding: 10px; background: #30230c; box-shadow: 0 0 0 2px #fbbf2426; }
 .lineup-current .lineup-player small { color: #fde68a; }
 @media (max-width: 639px) {
-  .lineup-card { padding: 10px; }
   .lineup-row, .live-lineup-row { grid-template-columns: 36px 36px minmax(0, 1fr); gap: 8px; padding: 10px; }
   .lineup-row.lineup-current { padding: 8px; }
   .lineup-order strong { font-size: 28px; }
