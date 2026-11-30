@@ -889,7 +889,7 @@ html.ui-flight #panelChangelog .fl-roadmap-text { flex: 1 1 auto; min-width: 0; 
 /* 高對比全實心（系統「增加對比」與場記的高對比開關 body.v2-hc）：標籤改實心底、白框。 */
 html.ui-flight body.v2-hc #panelChangelog .fl-roadmap-tag { background: #1a1d23; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
 @media (prefers-contrast: more) {
-  html.ui-flight #panelChangelog .fl-roadmap-tag { background: #1a1d23; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
+  html.ui-flight #panelChangelog :is(.fl-roadmap-tag, .fl-roadmap-tag.is-now) { background: #1a1d23; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
