@@ -7,13 +7,17 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '把網站程式整理成好維護的小檔案，畫面、數據和記錄方式都不會變。'},
-    {status: '接下來', text: '全站更順：換頁、捲動和按鈕，在舊手機和省電模式下也不卡。'},
+    {status: '進行中', text: '全站更順：換頁、捲動和按鈕，在舊手機和省電模式下也不卡。'},
     {status: '接下來', text: '新手更好上手：首頁直接查自己的成績，數據旁邊就有白話說明，第一次記場記也有引導。'},
     {status: '接下來', text: '整理說明文件，讓之後接手的學弟妹也能順利維護網站。'},
     {status: '接下來', text: '重新檢查打線推薦和各項數據的算法，讓建議更準、更好懂。'},
+    {status: '接下來', text: '規劃網站整體改版，讓操作和外觀更一致。'},
   ];
   const CHANGELOG = [
+    {v: 'v261130.1219', items: [
+      '版本紀錄頁最上方新增「接下來要做的事」，可以看到網站接下來的計畫。',
+      '網站程式整理成幾個小檔案，之後比較好維護；畫面、數據和記錄方式都沒有改變。',
+    ]},
     {v: 'v261130.0804', items: [
       '比賽覆盤的「選擇比賽」可以用日期搜尋：輸入 09/20、9/20、0920、9月20日、對手或賽事都找得到，按 × 清除。',
       '修好兩個不穩定的自動測試，現在全部 48 項都通過。',
