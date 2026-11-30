@@ -132,7 +132,13 @@
   // ---------- 版本紀錄 ----------
   addPage('Changelog', '版本紀錄', svg('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'), panel => {
     if (panel.querySelector('[data-changelog-list]')) return;
-    panel.innerHTML = `<div class="fl-panel"><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，最新在最上面；點版本號展開或收起。</p><div data-changelog-list></div></div>`;
+    // 接下來要做的事 (changelog.js ROADMAP): a plain list of what is being built now and what comes next, above the history.
+    const roadmap = (window.ROADMAP || []).filter(item => item && item.text);
+    const plan = roadmap.length ? `<section class="fl-roadmap" aria-labelledby="flRoadmapTitle">
+        <h2 id="flRoadmapTitle" class="fl-roadmap-title">接下來要做的事</h2>
+        <ul class="fl-roadmap-list">${roadmap.map(item => `<li class="fl-roadmap-item"><span class="fl-roadmap-tag${item.status === '進行中' ? ' is-now' : ''}">${esc(item.status)}</span><span class="fl-roadmap-text">${esc(item.text)}</span></li>`).join('')}</ul>
+      </section>` : '';
+    panel.innerHTML = `${plan}<div class="fl-panel"><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，最新在最上面；點版本號展開或收起。</p><div data-changelog-list></div></div>`;
     if (typeof window.renderChangelog === 'function') window.renderChangelog(panel.querySelector('[data-changelog-list]'));
   });
 

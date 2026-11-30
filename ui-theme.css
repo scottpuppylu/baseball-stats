@@ -869,6 +869,30 @@ html.ui-flight #panelChangelog details[open] > summary > .changelog-caret { tran
 html.ui-flight #panelChangelog .changelog-version { border-color: var(--fl-line) !important; }
 html.ui-flight #panelChangelog .changelog-version summary { min-height: 44px; align-items: center; }
 html.ui-flight #panelChangelog li { color: var(--fl-ink-soft); font-size: 14px; }
+/* The count note above the history breaks only at punctuation, so a phone never leaves 「收起。」 alone on a line. */
+html.ui-flight #panelChangelog .fl-panel-note { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+/* 接下來要做的事 (WO-11): like every page section it floats on the starfield without a box ("Sections: no box" below);
+   the status tags are small glass pills. It enters with the page's own cascade (ui-theme.js revealPage, 1.75x timings).
+   Lines break only at punctuation (keep-all); a clause longer than the line still wraps (overflow-wrap). */
+html.ui-flight #panelChangelog .fl-roadmap-title { margin: 0 0 14px; font-family: var(--fl-mincho); font-size: 22px; font-weight: 700; letter-spacing: .06em; color: var(--fl-ink); }
+html.ui-flight #panelChangelog .fl-roadmap-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+html.ui-flight #panelChangelog .fl-roadmap-item { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+html.ui-flight #panelChangelog .fl-roadmap-tag {
+  flex: 0 0 auto; margin-top: 1px; padding: 2px 10px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .06em; line-height: 1.6; white-space: nowrap; color: var(--fl-ink-2); text-shadow: none;
+  background: var(--fl-glass) padding-box, var(--fl-glass-base) padding-box, var(--fl-edge) border-box; box-shadow: var(--fl-glass-shadow);
+}
+html.ui-flight #panelChangelog .fl-roadmap-tag.is-now {
+  color: var(--fl-accent);
+  background: var(--fl-glass) padding-box, linear-gradient(180deg, rgba(124, 192, 255, .22), rgba(124, 192, 255, .1)) padding-box, var(--fl-glass-base) padding-box,
+    linear-gradient(160deg, rgba(255, 255, 255, .5), rgba(124, 192, 255, .6) 26%, rgba(124, 192, 255, .14) 58%, rgba(124, 192, 255, .38)) border-box;
+}
+html.ui-flight #panelChangelog .fl-roadmap-text { flex: 1 1 auto; min-width: 0; color: var(--fl-ink-soft); font-size: 15px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+/* 高對比全實心（系統「增加對比」與場記的高對比開關 body.v2-hc）：標籤改實心底、白框。 */
+html.ui-flight body.v2-hc #panelChangelog .fl-roadmap-tag { background: #1a1d23; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
+@media (prefers-contrast: more) {
+  html.ui-flight #panelChangelog :is(.fl-roadmap-tag, .fl-roadmap-tag.is-now) { background: #1a1d23; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html.ui-flight :is(.fl-tab-thumb, .fl-subnav-thumb), html.ui-flight .ui-mobile-nav button svg { transition: none; }
