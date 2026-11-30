@@ -2,6 +2,17 @@
 // the header badge (tests/changelog.test.cjs checks this). The page builds the list only while it is open.
 (function(root) {
   'use strict';
+  // 接下來要做的事 (top of the 版本紀錄 page). Update it with every release: 3–6 plain sentences for team members, each
+  // marked 進行中 (being built now) or 接下來 (next). No internal ticket numbers, process names or personal details
+  // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
+  // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
+  const ROADMAP = [
+    {status: '進行中', text: '把網站程式整理成好維護的小檔案，畫面、數據和記錄方式都不會變。'},
+    {status: '接下來', text: '全站更順：換頁、捲動和按鈕，在舊手機和省電模式下也不卡。'},
+    {status: '接下來', text: '新手更好上手：首頁直接查自己的成績，數據旁邊就有白話說明，第一次記場記也有引導。'},
+    {status: '接下來', text: '整理說明文件，讓之後接手的學弟妹也能順利維護網站。'},
+    {status: '接下來', text: '重新檢查打線推薦和各項數據的算法，讓建議更準、更好懂。'},
+  ];
   const CHANGELOG = [
     {v: 'v261130.0804', items: [
       '比賽覆盤的「選擇比賽」可以用日期搜尋：輸入 09/20、9/20、0920、9月20日、對手或賽事都找得到，按 × 清除。',
@@ -383,6 +394,7 @@
   }
 
   root.CHANGELOG = CHANGELOG;
+  root.ROADMAP = ROADMAP;
   root.renderChangelog = render; // ui-app.js shows it on its own page (參考 › 版本紀錄)
-  if (typeof module !== 'undefined' && module.exports) module.exports = {CHANGELOG, dateOf};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {CHANGELOG, ROADMAP, dateOf};
 })(typeof window !== 'undefined' ? window : globalThis);
