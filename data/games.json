@@ -1030,7 +1030,7 @@
       {
         "inningNum": 1,
         "topBottom": "top",
-        "runs": 1,
+        "runs": 2,
         "hits": 4,
         "plateAppearances": [
           {
@@ -1126,7 +1126,7 @@
             "location": "SS",
             "x": 0.386,
             "y": 0.533,
-            "runsScored": 0,
+            "runsScored": 1,
             "outsAdded": 0,
             "outsAtEnd": 2,
             "desc": "陳柏翰 擊出 SS 方向一壘安打"
