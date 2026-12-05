@@ -593,6 +593,18 @@
             "outsAdded": 1,
             "outsAtEnd": 3,
             "desc": "吳侑宸 擊出 SS 方向 GO"
+          },
+          {
+            "playId": "play_1796469810120",
+            "batterName": "陳威騏",
+            "slot": 1,
+            "result": "OUT",
+            "trajectory": "line",
+            "location": "LF",
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "陳泓銘 擊出一壘安打"
           }
         ],
         "defensiveEvents": []
