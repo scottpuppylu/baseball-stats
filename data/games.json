@@ -1343,7 +1343,7 @@
         "inningNum": 3,
         "topBottom": "top",
         "runs": 1,
-        "hits": 2,
+        "hits": 3,
         "plateAppearances": [
           {
             "playId": "play_1796429823127",
@@ -1391,7 +1391,7 @@
             "playId": "play_1796429983979",
             "batterName": "陳威騏",
             "slot": 6,
-            "result": "E",
+            "result": "1H",
             "trajectory": "fly",
             "location": "2B",
             "x": 0.576,
