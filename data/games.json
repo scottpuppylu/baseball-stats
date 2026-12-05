@@ -1,5 +1,1054 @@
 [
   {
+    "id": "game_20261205_c5e2e67180095bf59da0e3f6f1c4b942",
+    "date": "2026-12-05",
+    "opponent": "友隊選手",
+    "tag": "系壘例行賽",
+    "hasDh": false,
+    "dhSlot": null,
+    "lineupPositions": [
+      "1B",
+      "P",
+      "SS",
+      "LF",
+      "SF",
+      "RC",
+      "2B",
+      "3B",
+      "C",
+      "RF"
+    ],
+    "startingPositions": [
+      "1B",
+      "P",
+      "SS",
+      "LF",
+      "SF",
+      "RC",
+      "2B",
+      "3B",
+      "C",
+      "RF"
+    ],
+    "positionChanges": [],
+    "ourRole": "先攻",
+    "lineup": [
+      "陳泓銘",
+      "盧宣嘉",
+      "簡承均",
+      "謝承祐",
+      "廖仲毅",
+      "陳威騏",
+      "陳柏翰",
+      "洪銘駿",
+      "林志豪",
+      "吳侑宸"
+    ],
+    "startingLineup": [
+      "陳泓銘",
+      "盧宣嘉",
+      "簡承均",
+      "謝承祐",
+      "廖仲毅",
+      "陳威騏",
+      "陳柏翰",
+      "洪銘駿",
+      "林志豪",
+      "吳侑宸"
+    ],
+    "substitutions": [],
+    "pitcherName": "盧宣嘉",
+    "currentInning": 6,
+    "currentHalf": "bottom",
+    "currentOuts": 3,
+    "currentBases": {
+      "first": null,
+      "second": null,
+      "third": null
+    },
+    "currentBatterIdx": 8,
+    "status": "finished",
+    "finalScore": {
+      "us": 6,
+      "opp": 5
+    },
+    "innings": [
+      {
+        "inningNum": 1,
+        "topBottom": "top",
+        "runs": 1,
+        "hits": 4,
+        "plateAppearances": [
+          {
+            "playId": "play_1796429125859",
+            "batterName": "陳泓銘",
+            "slot": 1,
+            "result": "界外K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "陳泓銘 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+          },
+          {
+            "playId": "play_1796429145087",
+            "batterName": "盧宣嘉",
+            "slot": 2,
+            "result": "3H",
+            "trajectory": "line",
+            "location": "RC",
+            "x": 0.613,
+            "y": 0.287,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "盧宣嘉 擊出深遠三壘安打"
+          },
+          {
+            "playId": "play_1796429159996",
+            "batterName": "簡承均",
+            "slot": 3,
+            "result": "SF",
+            "trajectory": "fly",
+            "location": "2B",
+            "x": 0.6,
+            "y": 0.55,
+            "runsScored": 1,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "簡承均 擊出 2B 方向 SF"
+          },
+          {
+            "playId": "play_1796429199219",
+            "batterName": "謝承祐",
+            "slot": 4,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "2B",
+            "x": 0.6,
+            "y": 0.55,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "謝承祐 擊出 2B 方向一壘安打"
+          },
+          {
+            "playId": "play_1796429243738",
+            "batterName": "廖仲毅",
+            "slot": 5,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "2B",
+            "x": 0.6,
+            "y": 0.55,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "廖仲毅 擊出 2B 方向一壘安打"
+          },
+          {
+            "playId": "play_1796429261841",
+            "batterName": "陳威騏",
+            "slot": 6,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "陳威騏 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796429283346",
+            "batterName": "陳柏翰",
+            "slot": 7,
+            "result": "1H",
+            "trajectory": "line",
+            "location": "SS",
+            "x": 0.386,
+            "y": 0.533,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "陳柏翰 擊出 SS 方向一壘安打"
+          },
+          {
+            "playId": "play_1796429302833",
+            "batterName": "洪銘駿",
+            "slot": 8,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "P",
+            "x": 0.595,
+            "y": 0.576,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "洪銘駿 擊出 P 方向 FO"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 1,
+        "topBottom": "bottom",
+        "runs": 0,
+        "hits": 1,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796429311455_7zlz",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796429315364_9yi5",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796429319508_vyy5",
+            "pitcher": "盧宣嘉",
+            "type": "BB",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "投手投出四壞保送"
+          },
+          {
+            "id": "def_1796429324451_cboo",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796429328162_55ek",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          }
+        ]
+      },
+      {
+        "inningNum": 2,
+        "topBottom": "top",
+        "runs": 0,
+        "hits": 1,
+        "plateAppearances": [
+          {
+            "playId": "play_1796429363114",
+            "batterName": "林志豪",
+            "slot": 9,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "2B",
+            "x": 0.576,
+            "y": 0.488,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "林志豪 擊出 2B 方向 FO"
+          },
+          {
+            "playId": "play_1796429407524",
+            "batterName": "吳侑宸",
+            "slot": 10,
+            "result": "界外K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "吳侑宸 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+          },
+          {
+            "playId": "play_1796429429876",
+            "batterName": "陳泓銘",
+            "slot": 1,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "2B",
+            "x": 0.542,
+            "y": 0.509,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "陳泓銘 擊出 2B 方向一壘安打"
+          },
+          {
+            "playId": "play_1796429468629",
+            "batterName": "盧宣嘉",
+            "slot": 2,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "P",
+            "x": 0.574,
+            "y": 0.697,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "盧宣嘉 擊出 P 方向 FO"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 2,
+        "topBottom": "bottom",
+        "runs": 1,
+        "hits": 3,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796429529497_icmy",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796429570768_8gba",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796429607181_kay5",
+            "pitcher": "盧宣嘉",
+            "type": "RUNNER_OUT",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+          },
+          {
+            "id": "def_1796429636139_9vpn",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796429680233_rcup",
+            "pitcher": "盧宣嘉",
+            "type": "RUN",
+            "runs": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "對方進攻得分 (+1 分)"
+          },
+          {
+            "id": "def_1796429682159_pd7s",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796429707755_9agx",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          }
+        ]
+      },
+      {
+        "inningNum": 3,
+        "topBottom": "top",
+        "runs": 1,
+        "hits": 2,
+        "plateAppearances": [
+          {
+            "playId": "play_1796429823127",
+            "batterName": "簡承均",
+            "slot": 3,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "簡承均 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796429873088",
+            "batterName": "謝承祐",
+            "slot": 4,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "P",
+            "x": 0.568,
+            "y": 0.576,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "謝承祐 擊出 P 方向 FO"
+          },
+          {
+            "playId": "play_1796429943226",
+            "batterName": "廖仲毅",
+            "slot": 5,
+            "result": "1H",
+            "trajectory": "line",
+            "location": "SF",
+            "x": 0.335,
+            "y": 0.389,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "廖仲毅 擊出 SF 方向一壘安打"
+          },
+          {
+            "playId": "play_1796429983979",
+            "batterName": "陳威騏",
+            "slot": 6,
+            "result": "E",
+            "trajectory": "fly",
+            "location": "2B",
+            "x": 0.576,
+            "y": 0.531,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "陳威騏 擊出 2B 方向 E"
+          },
+          {
+            "playId": "play_1796430023713",
+            "batterName": "陳柏翰",
+            "slot": 7,
+            "result": "SF",
+            "trajectory": "fly",
+            "location": "2B",
+            "x": 0.592,
+            "y": 0.45,
+            "runsScored": 1,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "陳柏翰 擊出 2B 方向 SF"
+          },
+          {
+            "playId": "play_1796430048029",
+            "batterName": "洪銘駿",
+            "slot": 8,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "2B",
+            "x": 0.601,
+            "y": 0.464,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "洪銘駿 擊出 2B 方向一壘安打"
+          },
+          {
+            "playId": "play_1796430088082",
+            "batterName": "林志豪",
+            "slot": 9,
+            "result": "K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "林志豪 揮棒落空遭三振 (+1 出局)"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 3,
+        "topBottom": "bottom",
+        "runs": 4,
+        "hits": 4,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796430180477_9tsz",
+            "pitcher": "盧宣嘉",
+            "type": "BB",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "投手投出四壞保送"
+          },
+          {
+            "id": "def_1796430226372_erk2",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796430280398_ghux",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796430325356_mhjn",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796430325905_h42x",
+            "pitcher": "盧宣嘉",
+            "type": "RUN",
+            "runs": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "對方進攻得分 (+1 分)"
+          },
+          {
+            "id": "def_1796430352614_sqlu",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796430355009_jov9",
+            "pitcher": "盧宣嘉",
+            "type": "RUN",
+            "runs": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "對方進攻得分 (+1 分)"
+          },
+          {
+            "id": "def_1796430383574_8jpa",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796430384581_ntfq",
+            "pitcher": "盧宣嘉",
+            "type": "RUN",
+            "runs": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "對方進攻得分 (+1 分)"
+          },
+          {
+            "id": "def_1796430425803_jjvo",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796430426285_mixy",
+            "pitcher": "盧宣嘉",
+            "type": "RUN",
+            "runs": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "對方進攻得分 (+1 分)"
+          },
+          {
+            "id": "def_1796430462734_h3q8",
+            "pitcher": "盧宣嘉",
+            "type": "界外K",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "投手好投逼出對手界外三振 (+1 出局)"
+          }
+        ]
+      },
+      {
+        "inningNum": 4,
+        "topBottom": "top",
+        "runs": 0,
+        "hits": 1,
+        "plateAppearances": [
+          {
+            "playId": "play_1796430597061",
+            "batterName": "吳侑宸",
+            "slot": 10,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "吳侑宸 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796430631624",
+            "batterName": "陳泓銘",
+            "slot": 1,
+            "result": "FC",
+            "trajectory": "grounder",
+            "location": "2B",
+            "x": 0.537,
+            "y": 0.558,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "陳泓銘 野手選擇上壘，壘上跑者出局 (+1 出局)"
+          },
+          {
+            "playId": "play_1796430686260",
+            "batterName": "盧宣嘉",
+            "slot": 2,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "SF",
+            "x": 0.312,
+            "y": 0.401,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "盧宣嘉 擊出 SF 方向 FO"
+          },
+          {
+            "playId": "play_1796430727902",
+            "batterName": "簡承均",
+            "slot": 3,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "SS",
+            "x": 0.328,
+            "y": 0.45,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "簡承均 擊出 SS 方向一壘安打"
+          },
+          {
+            "playId": "play_1796430776097",
+            "batterName": "謝承祐",
+            "slot": 4,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "2B",
+            "x": 0.721,
+            "y": 0.485,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "謝承祐 擊出 2B 方向 FO"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 4,
+        "topBottom": "bottom",
+        "runs": 0,
+        "hits": 1,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796430858976_azug",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796430905322_zbem",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796430940200_cozo",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796431000336_mp5a",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          }
+        ]
+      },
+      {
+        "inningNum": 5,
+        "topBottom": "top",
+        "runs": 0,
+        "hits": 0,
+        "plateAppearances": [
+          {
+            "playId": "play_1796431091183",
+            "batterName": "廖仲毅",
+            "slot": 5,
+            "result": "GO",
+            "trajectory": "grounder",
+            "location": "SS",
+            "x": 0.295,
+            "y": 0.561,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "廖仲毅 擊出 SS 方向 GO"
+          },
+          {
+            "playId": "play_1796431147669",
+            "batterName": "陳威騏",
+            "slot": 6,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "P",
+            "x": 0.466,
+            "y": 0.699,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "陳威騏 擊出 P 方向 FO"
+          },
+          {
+            "playId": "play_1796431220319",
+            "batterName": "陳柏翰",
+            "slot": 7,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 2,
+            "desc": "陳柏翰 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796431264720",
+            "batterName": "洪銘駿",
+            "slot": 8,
+            "result": "界外K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "洪銘駿 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 5,
+        "topBottom": "bottom",
+        "runs": 0,
+        "hits": 1,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796431360079_1ahw",
+            "pitcher": "盧宣嘉",
+            "type": "BB",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "投手投出四壞保送"
+          },
+          {
+            "id": "def_1796431444824_jqit",
+            "pitcher": "盧宣嘉",
+            "type": "HIT",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "被擊出安打"
+          },
+          {
+            "id": "def_1796431477901_qche",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796431505129_pgo0",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796431546537_rntp",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          }
+        ]
+      },
+      {
+        "inningNum": 6,
+        "topBottom": "top",
+        "runs": 4,
+        "hits": 4,
+        "plateAppearances": [
+          {
+            "playId": "play_1796431654859",
+            "batterName": "林志豪",
+            "slot": 9,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "林志豪 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796431718530",
+            "batterName": "吳侑宸",
+            "slot": 10,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "吳侑宸 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796431774257",
+            "batterName": "陳泓銘",
+            "slot": 1,
+            "result": "3H",
+            "trajectory": "line",
+            "location": "LF",
+            "x": 0.247,
+            "y": 0.258,
+            "runsScored": 2,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "陳泓銘 擊出深遠三壘安打"
+          },
+          {
+            "playId": "play_1796431821424",
+            "batterName": "盧宣嘉",
+            "slot": 2,
+            "result": "1H",
+            "trajectory": "line",
+            "location": "SS",
+            "x": 0.187,
+            "y": 0.51,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "盧宣嘉 擊出 SS 方向一壘安打"
+          },
+          {
+            "playId": "play_1796431882693",
+            "batterName": "簡承均",
+            "slot": 3,
+            "result": "HR",
+            "trajectory": "line",
+            "location": "SF",
+            "x": 0.388,
+            "y": 0.287,
+            "runsScored": 2,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "簡承均 掃出中外野強勁大號全壘打！(+2 分)"
+          },
+          {
+            "playId": "play_1796431940494",
+            "batterName": "謝承祐",
+            "slot": 4,
+            "result": "K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "謝承祐 揮棒落空遭三振 (+1 出局)"
+          },
+          {
+            "playId": "play_1796432015310",
+            "batterName": "廖仲毅",
+            "slot": 5,
+            "result": "1H",
+            "trajectory": "grounder",
+            "location": "RC",
+            "x": 0.566,
+            "y": 0.423,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "廖仲毅 擊出 RC 方向一壘安打"
+          },
+          {
+            "playId": "play_1796432050714",
+            "batterName": "陳威騏",
+            "slot": 6,
+            "result": "BB",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 1,
+            "desc": "陳威騏 選到四壞球保送上壘"
+          },
+          {
+            "playId": "play_1796432142207",
+            "batterName": "陳柏翰",
+            "slot": 7,
+            "result": "界外K",
+            "trajectory": "none",
+            "location": "C",
+            "x": 0.5,
+            "y": 0.93,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "陳柏翰 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+          },
+          {
+            "playId": "play_1796432175323",
+            "batterName": "洪銘駿",
+            "slot": 8,
+            "result": "FO",
+            "trajectory": "fly",
+            "location": "3B",
+            "x": 0.201,
+            "y": 0.751,
+            "runsScored": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "洪銘駿 擊出 3B 方向 FO"
+          }
+        ],
+        "defensiveEvents": []
+      },
+      {
+        "inningNum": 6,
+        "topBottom": "bottom",
+        "runs": 0,
+        "hits": 0,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796432271993_6vhr",
+            "pitcher": "盧宣嘉",
+            "type": "BB",
+            "runs": 0,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
+            "desc": "投手投出四壞保送"
+          },
+          {
+            "id": "def_1796432313491_5i97",
+            "pitcher": "盧宣嘉",
+            "type": "K",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "投手送出漂亮三振 K！(+1 出局)"
+          },
+          {
+            "id": "def_1796432359355_vmcx",
+            "pitcher": "盧宣嘉",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796432396276_l03u",
+            "pitcher": "盧宣嘉",
+            "type": "GO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "內野滾地刺殺 (+1 出局)"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa",
     "date": "2026-10-31",
     "opponent": "友隊選手",
