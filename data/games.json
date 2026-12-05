@@ -1,5 +1,117 @@
 [
   {
+    "id": "game_20261205_dd450080ecd9ae8a08a207923cfbe14c",
+    "date": "2026-12-05",
+    "opponent": "友隊選手",
+    "tag": "系壘例行賽",
+    "hasDh": false,
+    "dhSlot": null,
+    "lineupPositions": [
+      "1B",
+      "2B",
+      "SS",
+      "P",
+      "LF",
+      "RC",
+      "C",
+      "RF",
+      "SF",
+      "3B"
+    ],
+    "startingPositions": [
+      "1B",
+      "2B",
+      "SS",
+      "P",
+      "LF",
+      "RC",
+      "C",
+      "RF",
+      "SF",
+      "3B"
+    ],
+    "positionChanges": [],
+    "ourRole": "後攻",
+    "lineup": [
+      "陳泓銘",
+      "盧宣嘉",
+      "簡承均",
+      "謝承祐",
+      "廖仲毅",
+      "陳威騏",
+      "陳柏翰",
+      "吳侑宸",
+      "劉憬翰",
+      "洪銘駿"
+    ],
+    "startingLineup": [
+      "陳泓銘",
+      "盧宣嘉",
+      "簡承均",
+      "謝承祐",
+      "廖仲毅",
+      "陳威騏",
+      "陳柏翰",
+      "吳侑宸",
+      "劉憬翰",
+      "洪銘駿"
+    ],
+    "substitutions": [],
+    "pitcherName": "謝承祐",
+    "currentInning": 1,
+    "currentHalf": "top",
+    "currentOuts": 3,
+    "currentBases": {
+      "first": null,
+      "second": null,
+      "third": null
+    },
+    "currentBatterIdx": 0,
+    "status": "in_progress",
+    "finalScore": {
+      "us": 0,
+      "opp": 0
+    },
+    "innings": [
+      {
+        "inningNum": 1,
+        "topBottom": "top",
+        "runs": 0,
+        "hits": 0,
+        "plateAppearances": [],
+        "defensiveEvents": [
+          {
+            "id": "def_1796433505688_a8si",
+            "pitcher": "謝承祐",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796433512476_2zib",
+            "pitcher": "謝承祐",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 2,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          },
+          {
+            "id": "def_1796433515273_99uo",
+            "pitcher": "謝承祐",
+            "type": "FO",
+            "runs": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "外野高飛/平飛接殺 (+1 出局)"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "game_20261205_c5e2e67180095bf59da0e3f6f1c4b942",
     "date": "2026-12-05",
     "opponent": "友隊選手",
