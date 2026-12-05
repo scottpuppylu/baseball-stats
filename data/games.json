@@ -1809,7 +1809,7 @@
       {
         "inningNum": 6,
         "topBottom": "top",
-        "runs": 4,
+        "runs": 5,
         "hits": 4,
         "plateAppearances": [
           {
@@ -1849,7 +1849,7 @@
             "location": "LF",
             "x": 0.247,
             "y": 0.258,
-            "runsScored": 2,
+            "runsScored": 3,
             "outsAdded": 0,
             "outsAtEnd": 0,
             "desc": "陳泓銘 擊出深遠三壘安打"
