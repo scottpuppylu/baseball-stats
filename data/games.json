@@ -609,7 +609,7 @@
       {
         "inningNum": 4,
         "topBottom": "bottom",
-        "runs": 0,
+        "runs": 4,
         "hits": 4,
         "plateAppearances": [
           {
@@ -705,7 +705,7 @@
             "location": "RF",
             "x": 0.73,
             "y": 0.287,
-            "runsScored": 0,
+            "runsScored": 4,
             "outsAdded": 0,
             "outsAtEnd": 1,
             "desc": "謝承祐 掃出 RF 平飛二壘安打"
