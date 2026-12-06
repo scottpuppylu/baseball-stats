@@ -1172,6 +1172,8 @@
         A.addRow(last, r, StatsCore); games++;
       }
       const last20 = {pa: last.pa, ab: last.ab, h: last.h, hr: last.hr, bb: last.bb, k: last.k, games};
+      // Slots for WO-24 (綜合打擊／創造分／投手可控表現). Kept in the data only, never drawn: the page shows no internal codes and no
+      // "coming soon" text until WO-24 fills them (director G3 ruling).
       const placeholders = ['綜合打擊', '創造分', '投手可控表現'].map(label => ({label, text: 'WO-24 補'}));
       return {name, pa: span.pa, isNew, season: current, items, rankText, selfCompare, last20, placeholders};
     }
@@ -1251,6 +1253,7 @@
         </div>`;
       const toggle = el.querySelector('.ab-toggle');
       // Details are drawn on first open (G3 perf): the collapsed card stays light on every profile switch.
+      // card.placeholders (WO-24 slots) are not drawn here; WO-24 adds its rows after data-ability-last20.
       const detailsHtml = () => `
           <div class="pt-3 text-xs text-slate-400 font-mono tabular-nums" data-ability-rank>隊內排名 ${escHtml(card.rankText)}</div>
           <p class="text-[11px] text-slate-500 leading-relaxed">分數 50＝隊平均、每 10 分＝隊員間差距一個標準差（20～80）；只有樣本夠穩的項目才給分，其他項目寫出隊內差異有多少來自實力。區間是 95% 可能範圍。</p>
@@ -1260,7 +1263,6 @@
             ${changed.map(s => `<div class="flex flex-wrap justify-between gap-x-2"><span>${escHtml(s.label)}</span><span class="font-mono tabular-nums">${escHtml(s.span)}／生涯 ${escHtml(s.career)}・${s.changed ? (s.direction === 'better' ? '變好' : '變差') : '沒有明顯變化'}</span></div>`).join('') || '<div>無資料</div>'}
           </div>
           <div class="text-[11px] text-slate-400" data-ability-last20>近 ${card.last20.games} 場（${card.last20.pa} 打席）：${card.last20.h} 安、${card.last20.hr} 全壘打、${card.last20.bb} 保送、${card.last20.k} 三振（只列原始數字）</div>
-          <div class="flex flex-wrap gap-1.5">${card.placeholders.map(p => `<span class="text-[10px] px-2 py-0.5 rounded-full border border-slate-700 text-slate-500">${escHtml(p.label)}：${escHtml(p.text)}</span>`).join('')}</div>
 `;
       const inner = el.querySelector('.ab-details-inner');
       if (toggle) toggle.addEventListener('click', () => {
@@ -1412,21 +1414,15 @@ function renderPlayerProfile(agg) {
               </div>
             </div>
 
-            <!-- 卡片 3: 得分創造 (綜合打擊 WO-24 補 / wOBA) -->
+            <!-- 卡片 3: 得分創造 (wOBA)；綜合打擊格之後接回（見 buildAbilityCard 的 placeholders 註解） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">得分創造 (Value)</span>
-                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">綜合打擊 / wOBA</span>
+                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">wOBA</span>
               </div>
-              <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <div>
-                  <span class="text-[10px] text-slate-400 block font-sans">綜合打擊</span>
-                  <span class="font-mono text-slate-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">WO-24 補</span>
-                </div>
-                <div class="border-l border-slate-800">
-                  <span class="text-[10px] text-slate-400 block font-sans">加權上壘 wOBA</span>
-                  <span class="font-mono text-purple-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.woba.toFixed(3)}</span>
-                </div>
+              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
+                <span class="text-[10px] text-slate-400 block font-sans">加權上壘 wOBA</span>
+                <span class="font-mono text-purple-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.woba.toFixed(3)}</span>
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
                 <span>得分期望貢獻</span>

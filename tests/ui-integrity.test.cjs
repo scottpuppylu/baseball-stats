@@ -95,8 +95,9 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // target of the toggle's aria-controls). Without it the id list hashes to the G2 value 925abd0e... exactly. The toggle is
 // bound with addEventListener, so the handlers hash is still the 13315bd value.
 // The details are drawn on first open (G3 perf), so the script hash moved again; ids and handlers did not.
+// Director G3 ruling: the WO-24 slots (綜合打擊 cell, placeholder chips) are no longer drawn; script hash only.
 const BASELINE = {
-  "script": "934e3c973f2c19387466c9045a60eec37eca74e575ad5bab562464c7e6350135",
+  "script": "a0c05f407935e391117b50d149b0c54556c91bc008014eefa6b0b474ae168e67",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 230,
   "ids": "03ddfdf22ca1cfa356a22fc13ba651b2c62120fd1f469c60334b86509c159425"
