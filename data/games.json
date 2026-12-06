@@ -609,7 +609,7 @@
       {
         "inningNum": 4,
         "topBottom": "bottom",
-        "runs": 4,
+        "runs": 5,
         "hits": 4,
         "plateAppearances": [
           {
@@ -677,7 +677,7 @@
             "location": "SF",
             "x": 0.326,
             "y": 0.335,
-            "runsScored": 0,
+            "runsScored": 1,
             "outsAdded": 0,
             "outsAtEnd": 1,
             "desc": "廖仲毅 掃出 SF 平飛二壘安打"
