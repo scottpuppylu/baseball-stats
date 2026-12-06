@@ -52,8 +52,10 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       await page.screenshot({path: path.join(output, `delight-${tag}-peek.png`)});
       // A tap: a bounce with sparks and big eyes; it stays a moment, then ducks back and is gone.
       await page.locator('#flClawd').click({force: true});
-      assert.ok(await page.locator('.fl-clawd-spark').count() > 0, 'sparks on a tap');
-      assert.equal(await page.locator('#flClawd').getAttribute('data-face'), 'wide', 'big eyes on a tap');
+      // WO-24 item 21 (R72): poll instead of reading once right after the click; on a slow CI runner the tap handler
+      // can land a frame later (CI 8eac6d1 failed here). Same assertions, bounded wait.
+      assert.ok(await page.waitForFunction(() => document.querySelectorAll('.fl-clawd-spark').length > 0, null, {timeout: 3000}).then(() => true, () => false), 'sparks on a tap');
+      assert.ok(await page.waitForFunction(() => document.getElementById('flClawd')?.getAttribute('data-face') === 'wide', null, {timeout: 3000}).then(() => true, () => false), 'big eyes on a tap');
       await page.waitForFunction(() => !document.getElementById('flClawd'), null, {timeout: 9000});
       assert.equal(await page.evaluate(() => window.__clawd), true);
       // Press and hold: petting (hearts, blush).
