@@ -676,11 +676,11 @@
     if (!p) return '';
     const s = situation(play, shown.t);
     const where = state.single ? '' : `${p.gameDate ? escape(p.gameDate.slice(5)) : ''} vs ${escape(p.opponent || '')}`;
-    const dots = [0, 1, 2].map(i => `<i class="s3-out${i < s.outs ? ' s3-out-on' : ''}"></i>`).join('');
+    const dots = [0, 1, 2].map(i => `<i class="s3-out${s.outs != null && i < s.outs ? ' s3-out-on' : ''}"></i>`).join('');
     const color = colorOf(p.result);
     return `<div class="flex items-center justify-between gap-2">
         <span class="s3-tag">${escape(s.inning)}${where ? ` · ${where}` : ''}</span>
-        <span class="s3-tag">${dots}<span class="ml-1">${s.outs} 出局</span></span>
+        <span class="s3-tag">${dots}<span class="ml-1">${s.outs == null ? '— 出局' : `${s.outs} 出局`}</span></span>
       </div>
       <div class="mt-1 flex items-center justify-between gap-2">
         <span class="s3-tag" style="border-color:${color}">${escape(p.batterName)} · ${escape(s.hit)}${s.decided ? ` · <b style="color:${color}">${escape(s.result)}</b>` : ''}</span>
@@ -693,7 +693,8 @@
     const p = play.pa, decided = t > play.decided;
     const after = Number.isFinite(p.outsAtEnd) ? p.outsAtEnd : null;
     const before = after == null ? null : Math.max(0, after - (Number(p.outsAdded) || 0));
-    const outs = Math.min(3, (decided ? after : before) ?? 0);
+    const known = decided ? after : before; // C16: missing outsAtEnd shows '—', never '0 出局'
+    const outs = known == null ? null : Math.min(3, known);
     const hit = p.trajectory && p.trajectory !== 'none'
       ? `${TRAJ[p.trajectory] || ''}${PLACE[p.location] ? `・${PLACE[p.location]}方向` : ''}`
       : p.result === 'BB' ? '選到保送' : ['K', '界外K', 'K_FOUL'].includes(p.result) ? '未擊出' : '打擊';

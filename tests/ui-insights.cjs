@@ -338,22 +338,29 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       }
       // MVP: independent recalculation, tie rules, no MVP without a positive contribution, and the card in the corner.
       const mvp=await page.evaluate(()=>{
-        let num=0,pa=0;
-        for(const l of allLogs){if(!(Number(l.pa)>0)||isGuestPlayerName(l.name))continue;const h=+l.h||0,h2=+l.h2||0,h3=+l.h3||0,hr=+l.hr||0;num+=0.69*(+l.bb||0)+0.89*(h-h2-h3-hr)+1.27*h2+1.62*h3+2.10*hr;pa+=+l.pa;}
-        const base=num/pa;
+        // R72: the oracle used one all-season baseline and gave every game an MVP. G48: the baseline is that game's rows
+        // plus logs dated before it (undated logs stay in); G49: no MVP when the score is not recorded; G114 A19: SF +0.15.
+        const baseFor=g=>{let num=0,pa=0;
+          for(const l of allLogs){if(!(Number(l.pa)>0)||isGuestPlayerName(l.name))continue;if(l.gameId!==g.id&&l.date&&!(String(l.date)<String(g.date)))continue;const h=+l.h||0,h2=+l.h2||0,h3=+l.h3||0,hr=+l.hr||0;num+=0.69*(+l.bb||0)+0.89*(h-h2-h3-hr)+1.27*h2+1.62*h3+2.10*hr;pa+=+l.pa;}
+          return pa?num/pa:0.45;};
         const games=allGames.map(g=>{
+          const base=baseFor(g),recorded=isGameScoreRecorded(g);
           const rows=teamInsights.gameSummary(g).rows.filter(r=>r.pa>0&&!isGuestPlayerName(r.name));
-          const score=r=>((0.69*r.bb+0.89*(r.h-r.h2-r.h3-r.hr)+1.27*r.h2+1.62*r.h3+2.10*r.hr)-base*r.pa)/1.2-0.1*r.k;
+          const score=r=>((0.69*r.bb+0.89*(r.h-r.h2-r.h3-r.hr)+1.27*r.h2+1.62*r.h3+2.10*r.hr)-base*(r.pa-(r.sf||0)))/1.2+0.15*(r.sf||0)-0.1*r.k;
           const tb=r=>r.h+r.h2+2*r.h3+3*r.hr;
           const best=rows.slice().sort((a,b)=>score(b)-score(a)||tb(b)-tb(a)||b.h-a.h||a.k-b.k||(a.slot||99)-(b.slot||99))[0];
           const m=teamInsights.gameMvp(g,teamInsights.gameSummary(g).rows);
-          return {expected:best&&score(best)>0?best.name:null,got:m&&m.name,score:m?Math.abs(m.score-score(best)):0,tags:m?m.tags.length:0,line:m?/打數 \d+ 安打/.test(m.line):true,
+          return {expected:recorded&&best&&score(best)>0?best.name:null,got:m&&m.name,score:m?Math.abs(m.score-score(best)):0,tags:m?m.tags.length:0,line:m?/打數 \d+ 安打/.test(m.line):true,
             guest:m?!isGuestPlayerName(m.name):true};
         });
         // Nobody above average: no MVP.
         const flat=teamInsights.gameMvp(allGames[0],[{name:'測試甲',slot:1,pa:3,ab:3,h:0,h2:0,h3:0,hr:0,bb:0,k:2}]);
         // Photo-less MVP still gets a card; gold card border in the bottom-right corner of the image.
-        const canvas=teamInsights.drawGameImage(allGames[0]);
+        // R72: was allGames[0]. Since G49 an unkept 0:0 gets no MVP, and every preview game is one; a copy flagged as a real
+        // 0:0 (scoreTracked:true, as the live scorebook writes) keeps the card check.
+        const mvpGame={...allGames[0],scoreTracked:true};
+        if(!teamInsights.gameMvp(mvpGame,teamInsights.gameSummary(mvpGame).rows)) throw new Error('card check needs a game with an MVP');
+        const canvas=teamInsights.drawGameImage(mvpGame);
         const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
         const region=ctx.getImageData(W-56-420,H-90-460,420,460).data;let gold=0;
         for(let i=0;i<region.length;i+=4) if(region[i]>230&&region[i+1]>170&&region[i+1]<210&&region[i+2]<80) gold++;

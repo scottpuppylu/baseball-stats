@@ -36,6 +36,8 @@ PWA 只快取必要靜態檔與移除憑證的離線 HTML，不快取 GitHub/API
 - `scripts/build-pwa.cjs` 會自動掃描所有 `<script src>`，新檔會自動加上 `?v=雜湊` 並列入預先快取，不必手動列。
 - 拆分紀錄與驗證方法：[APP_SPLIT.md](docs/APP_SPLIT.md)。
 
+統計共用層（WO-22）：`stats-core.js`（`StatsCore`：分母為 0、PR、出局、RC/3、比分核對、三振分項、逐局一致性檢查等純函式）與 `stats-thresholds.js`（樣本門檻表）在主程式之前用外部 `<script>` 載入，不在 `SPLIT` 清單；改統計口徑只改這兩個檔。口徑：[STATS_FORMULAS.md](docs/STATS_FORMULAS.md)；刻意未改的問題：[KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。固定資料快照與對照：`tests/fixtures/stats-snapshot/`（`scripts/make-stats-snapshot.py` 重建）、`scripts/stats_oracle.py`（Python 獨立實作）、`tests/helpers/stats-harness.cjs`；逐半局一致性檢查（只讀）：`node scripts/check-half-innings.cjs`。
+
 ## 既有風險接受
 
 **RISK_ACCEPTED，並非 SECURITY_PASS。** Product Owner 於 2026/10/16 明確選擇保留正式站現有 Token 直接讀寫模式，接受公開憑證可還原及濫用的風險。Token 值與權限不變，未輪替或撤銷；沒有把它增加到其他程式、文件、APK 或 PWA 快取。原本的字元陣列不是安全保護。GitHub 安全保護若拒絕推送／發布，必須停止，不能略過或關閉。

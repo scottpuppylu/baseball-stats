@@ -70,8 +70,23 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // the previous ones with lines removed and none added or changed (checked as a subsequence of b4b66d2); 62 ids removed,
 // none added (list: out/WO-05B8/b83-removed-ids.txt). setupLineupGrid, interactiveFieldSvg, trajectoryButtonGroup and
 // runsScoredButtonGroup move from must-exist to must-not-exist below. v2 behavior: ui-v2-* and the rewritten scorebook tests.
+// 2026/12/06 (WO-22 G2, R63/G49, authorized by 總監 G2 ruling 6): one business-script function changes. isGameScoreRecorded
+// now returns StatsCore.scoreCheck(game, ourBat).tracked (final score, half-inning runs and play-by-play runs must agree;
+// 0:0 only with scoreTracked:true) instead of "either side > 0"; its comment is rewritten. Nothing else in the script,
+// no handler and no id changes. stats-core.js and stats-thresholds.js are added as external scripts. Covered by
+// stats-core / score-check unit tests and ui-round3.
+// R72 (WO-22 G112/G113): re-hashed after the RC/3 help text (combined outs, 樣本少 under 6) and the pitcher-table K
+// header (三振（合計・界外／揮空）); text only, no handler and no id changes.
+// R72 (WO-22 G113/G114): re-hashed again after the box-score K split in app-review.js (合計／界外／揮空, G113) and the
+// app-stats.js K aggregation (a missing k_swing goes to k_unc 未分類K instead of being imputed as swinging, G114 A10;
+// SDI weights 未分類K like 揮空K, so its numbers are unchanged). Logic named above only; no handler and no id changes.
+// R72 (WO-22 G2, PO-103 b): re-hashed after app-review.js adds one small line under the legacy line score,
+// 「逐局得分可能不準，終場為準。」, shown only when the score is recorded. Text only; no handler and no id changes.
+// R72 (WO-22 G2 supplement, rulings 1/2/4): re-hashed after (1) index.html's isGameScoreRecorded comment and app-review.js's
+// missing-score hint (PO-103: a filled-in final score counts, mismatches are only reported), (2) K-04: the legacy line
+// score adds half-inning runs with Number(). Comment, text and number coercion only; no handler and no id changes.
 const BASELINE = {
-  "script": "2aef45a3185639351deca3612268ab3a8749c3bb24abafd748cff44978b43a87",
+  "script": "84b66b7c6981fddc5e972609783a2e158663c78ad660bd8ebd539a24ccf68f9b",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "6dde4e8232ed9c6c8fccce232e4bedc92fb4ff975a70fcae09edbdb50794f9b8"

@@ -80,7 +80,7 @@
   function recount(g, inn) {
     const ours = R.ourBat(g, inn);
     const list = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
-    const runs = ours ? list.reduce((t, p) => t + (p.runsScored || 0), 0) : list.reduce((t, e) => t + (e.runs || 0), 0);
+    const runs = ours ? list.reduce((t, p) => t + (Number(p.runsScored) || 0), 0) : list.reduce((t, e) => t + (Number(e.runs) || 0), 0); // B154: never concatenate text
     const hits = ours ? list.filter(p => HITS.includes(p.result)).length : list.filter(e => e.type === 'HIT').length;
     if ((Number(inn.runs) || 0) !== runs || inn.runs === undefined) inn.runs = runs;
     if ((Number(inn.hits) || 0) !== hits || inn.hits === undefined) inn.hits = hits;
@@ -165,11 +165,11 @@
     const state = adding
       ? {type: 'GO', outsAdded: 1, runs: 0, pitcher: g.pitcherName || '', desc: '內野滾地刺殺 (+1 出局)'}
       : {type: d.type, outsAdded: Number(d.outsAdded) || 0, runs: Number(d.runs) || 0, pitcher: d.pitcher || '', desc: d.desc || ''};
-    state.outsAddedMax = 2;
+    state.outsAddedMax = 3; // B155: a triple play can be recorded
     const render = () => R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${adding ? '新增防守事件' : `編輯防守第 ${i + 1} 筆`}`)
       + '<div class="v2r-form">'
       + chips('type', DEF_TYPES.map(v => [v, DEF_NAME[v] || v]), state.type, '類型', v => TONE[v] || 'neutral')
-      + stepper('outsAdded', state.outsAdded, 2, '出局')
+      + stepper('outsAdded', state.outsAdded, 3, '出局')
       + stepper('runs', state.runs, 4, '失分')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">投手</span><select class="v2r-select" data-f="pitcher"><option value=""${state.pitcher ? '' : ' selected'}>—</option>${options(names(g, state.pitcher), state.pitcher)}</select></label>`
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">說明</span><input class="v2r-input" data-f="desc" maxlength="60" value="${esc(state.desc)}"></label>`
@@ -212,13 +212,15 @@
     const g = R.findGame(id);
     if (!g) return;
     const fs = g.finalScore || null;
-    const state = {opponent: g.opponent || '', date: g.date || '', tag: g.tag || '', pitcherName: g.pitcherName || '', us: fs ? String(fs.us ?? '') : '', opp: fs ? String(fs.opp ?? '') : ''};
+    // R63: an unrecorded score opens as empty boxes (placeholder 「未記錄」), never as 0:0.
+    const recorded = typeof isGameScoreRecorded === 'function' ? isGameScoreRecorded(g) : !!fs;
+    const state = {opponent: g.opponent || '', date: g.date || '', tag: g.tag || '', pitcherName: g.pitcherName || '', us: fs && recorded ? String(fs.us ?? '') : '', opp: fs && recorded ? String(fs.opp ?? '') : ''};
     const input = (f, label, type, extra) => `<label class="v2s-group v2r-field-row"><span class="v2s-label">${label}</span><input class="v2r-input" data-f="${f}" type="${type}" value="${esc(state[f])}"${extra || ''}></label>`;
     const render = () => R.sheet.head('比賽資訊')
       + '<div class="v2r-form">'
       + input('opponent', '對手', 'text', ' maxlength="30"') + input('date', '日期', 'date', '') + input('tag', '標籤', 'text', ' maxlength="40"')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">先發投手</span><select class="v2r-select" data-f="pitcherName"><option value=""${state.pitcherName ? '' : ' selected'}>—</option>${options(names(g, state.pitcherName), state.pitcherName)}</select></label>`
-      + `<div class="v2s-group v2r-score-row"><span class="v2s-label">比分</span><input class="v2r-input" data-f="us" type="number" inputmode="numeric" min="0" max="99" aria-label="${R.US}得分" value="${esc(state.us)}"><span>:</span><input class="v2r-input" data-f="opp" type="number" inputmode="numeric" min="0" max="99" aria-label="對手得分" value="${esc(state.opp)}"></div>`
+      + `<div class="v2s-group v2r-score-row"><span class="v2s-label">比分</span><input class="v2r-input" data-f="us" type="number" inputmode="numeric" min="0" max="99" aria-label="${R.US}得分" placeholder="未記錄" value="${esc(state.us)}"><span>:</span><input class="v2r-input" data-f="opp" type="number" inputmode="numeric" min="0" max="99" aria-label="對手得分" placeholder="未記錄" value="${esc(state.opp)}"></div>`
       + '</div>' + foot(false, false);
     const h = form(state, render, {
       save: () => {
@@ -231,6 +233,8 @@
           setIf(game, 'tag', tag);
           if ((game.pitcherName || '') !== state.pitcherName) game.pitcherName = state.pitcherName;
           const us = parseInt(state.us, 10), opp = parseInt(state.opp, 10);
+          // R63: both scores typed in for a game whose score was not recorded -> a real score (0:0 included).
+          if (!recorded && Number.isFinite(us) && Number.isFinite(opp)) { game.finalScore = {us, opp}; game.scoreTracked = true; return true; }
           if (game.finalScore) {
             const nu = Number.isFinite(us) ? us : 0, no = Number.isFinite(opp) ? opp : 0;
             if ((Number(game.finalScore.us) || 0) !== nu || game.finalScore.us === undefined) game.finalScore.us = nu;

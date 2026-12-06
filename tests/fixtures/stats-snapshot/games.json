@@ -1,0 +1,7853 @@
+[
+ {
+  "id": "game_20261206_35e51b49c1a34f4789d1607e69e8861a",
+  "date": "2026-12-06",
+  "opponent": "OPP03",
+  "tag": "TAG01",
+  "hasDh": false,
+  "dhSlot": null,
+  "lineupPositions": [
+   "1B",
+   "P",
+   "2B",
+   "LF",
+   "SS",
+   "C",
+   "RF",
+   "3B",
+   "RC",
+   "SF"
+  ],
+  "startingPositions": [
+   "1B",
+   "P",
+   "2B",
+   "LF",
+   "SS",
+   "C",
+   "RF",
+   "3B",
+   "RC",
+   "SF"
+  ],
+  "positionChanges": [],
+  "ourRole": "先攻",
+  "lineup": [
+   "P06",
+   "P12",
+   "P09",
+   "P11",
+   "P02",
+   "P14",
+   "P16",
+   "P01",
+   "P05",
+   "P04"
+  ],
+  "startingLineup": [
+   "P06",
+   "P12",
+   "P09",
+   "P11",
+   "P02",
+   "P14",
+   "P16",
+   "P01",
+   "P05",
+   "P04"
+  ],
+  "substitutions": [],
+  "pitcherName": "P12",
+  "currentInning": 5,
+  "currentHalf": "bottom",
+  "currentOuts": 1,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 2,
+  "status": "finished",
+  "finalScore": {
+   "us": 1,
+   "opp": 3
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1796534697422",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.366,
+      "y": 0.335,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1796534735139",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.255,
+      "y": 0.573,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P12 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796534805189",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "E",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.525,
+      "y": 0.51,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 擊出 2B 方向 E"
+     },
+     {
+      "playId": "play_1796534864556",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RF",
+      "x": 0.707,
+      "y": 0.274,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 RF 方向 FO"
+     },
+     {
+      "playId": "play_1796534912756",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.46,
+      "y": 0.745,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1796534967127",
+      "batterName": "P14",
+      "slot": 6,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.47,
+      "y": 0.409,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P14 擊出 SF 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796535090939_ms4r",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796535139355_ypmq",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796535167173_tbw5",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796535211437_cor5",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796535254938_6hxx",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796535374371",
+      "batterName": "P16",
+      "slot": 7,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "2B",
+      "x": 0.611,
+      "y": 0.451,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P16 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_runner_1796535376905",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "OUT",
+      "isRunnerOut": true,
+      "runnerBase": null,
+      "trajectory": "none",
+      "location": "Bases",
+      "x": 0.5,
+      "y": 0.7,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P01 仍在打擊區)"
+     },
+     {
+      "playId": "play_1796535392122",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.459,
+      "y": 0.479,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P01 擊出 SS 方向 FO"
+     },
+     {
+      "playId": "play_1796535430306",
+      "batterName": "P05",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "1B",
+      "x": 0.672,
+      "y": 0.77,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P05 擊出 1B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 1,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796535543508_qr9z",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796535566243_21jz",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796535633292_xlg4",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796535695293_mgq2",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796535739076_p2f8",
+      "pitcher": "P12",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796535741878_b2pm",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796535782376_7r2a",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1796535892327",
+      "batterName": "P04",
+      "slot": 10,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.467,
+      "y": 0.613,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P04 擊出 P 方向一壘安打"
+     },
+     {
+      "playId": "play_1796535916010",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.515,
+      "y": 0.366,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出 RC 方向一壘安打"
+     },
+     {
+      "playId": "play_1796535978744",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.277,
+      "y": 0.73,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 3B 方向 FO"
+     },
+     {
+      "playId": "play_1796536001610",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "LO",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.434,
+      "y": 0.547,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SS 方向 LO"
+     },
+     {
+      "playId": "play_1796536042144",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.556,
+      "y": 0.535,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P11 擊出 2B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796536154292_7irw",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796536187742_9nc8",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796536234509_layb",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796536258459_pno2",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796536346224_5ap5",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 1,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796536417745",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P02 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796536449722",
+      "batterName": "P14",
+      "slot": 6,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.364,
+      "y": 0.649,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796536503707",
+      "batterName": "P16",
+      "slot": 7,
+      "result": "HR",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.616,
+      "y": 0.155,
+      "runsScored": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P16 掃出中外野強勁大號全壘打！(+0 分)"
+     },
+     {
+      "playId": "play_1796536531790",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "LF",
+      "x": 0.282,
+      "y": 0.251,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P01 擊出 LF 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796536615704_ut6s",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796536655239_8vln",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796536686971_9ymm",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796536687673_f5en",
+      "pitcher": "P12",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796536754804_osi2",
+      "pitcher": "P12",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796536841490",
+      "batterName": "P05",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.274,
+      "y": 0.497,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 SS 方向 FO"
+     },
+     {
+      "playId": "play_1796536887938",
+      "batterName": "P04",
+      "slot": 10,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P04 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1796536914606",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.275,
+      "y": 0.482,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796536965656",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.356,
+      "y": 0.343,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P12 擊出 SF 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "bottom",
+    "runs": 2,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796537071389_knde",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796537113038_ppoj",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796537172222_bc96",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796537197470_49zl",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796537232421_g5ci",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796537247139_q63a",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796537306004_h6hg",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "game_20261206_ecceb3a335f737d3c21f4abbb2255d96",
+  "date": "2026-12-06",
+  "opponent": "OPP02",
+  "tag": "TAG01",
+  "hasDh": false,
+  "dhSlot": null,
+  "lineupPositions": [
+   "1B",
+   "P",
+   "2B",
+   "LF",
+   "SS",
+   "C",
+   "RF",
+   "3B",
+   "RC",
+   "SF"
+  ],
+  "startingPositions": [
+   "1B",
+   "P",
+   "2B",
+   "LF",
+   "SS",
+   "C",
+   "RF",
+   "3B",
+   "RC",
+   "SF"
+  ],
+  "positionChanges": [],
+  "ourRole": "後攻",
+  "lineup": [
+   "P06",
+   "P12",
+   "P09",
+   "P11",
+   "P02",
+   "P14",
+   "P16",
+   "P01",
+   "P05",
+   "P04"
+  ],
+  "startingLineup": [
+   "P06",
+   "P12",
+   "P09",
+   "P11",
+   "P02",
+   "P14",
+   "P16",
+   "P01",
+   "P05",
+   "P04"
+  ],
+  "substitutions": [],
+  "pitcherName": "P12",
+  "currentInning": 5,
+  "currentHalf": "top",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 6,
+  "status": "finished",
+  "finalScore": {
+   "us": 5,
+   "opp": 4
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796531509858_l8ql",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796531525275_e19q",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796531584757_agn1",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796531628493_anyu",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796531648710_ckch",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1796531750412",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.409,
+      "y": 0.472,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796531808844",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.556,
+      "y": 0.388,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 RC 方向 FO"
+     },
+     {
+      "playId": "play_1796531827361",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.307,
+      "y": 0.457,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796531855911",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.604,
+      "y": 0.365,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 RC 方向 FO"
+     },
+     {
+      "playId": "play_1796531897828",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.226,
+      "y": 0.7,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P02 擊出 3B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796532005277_352h",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796532074113_30al",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796532074929_l65t",
+      "pitcher": "P12",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796532148529_opm2",
+      "pitcher": "P12",
+      "type": "界外K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "投手好投逼出對手界外三振 (+1 出局)"
+     },
+     {
+      "id": "def_1796532177261_0sgb",
+      "pitcher": "P12",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1796532282063",
+      "batterName": "P14",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.384,
+      "y": 0.571,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P14 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796532304763",
+      "batterName": "P16",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.398,
+      "y": 0.585,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P16 擊出 3B 方向 FO"
+     },
+     {
+      "playId": "play_1796532360698",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "2B",
+      "x": 0.513,
+      "y": 0.454,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P01 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796532379097",
+      "batterName": "P05",
+      "slot": 9,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.439,
+      "y": 0.49,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_runner_1796532393430",
+      "batterName": "P04",
+      "slot": 10,
+      "result": "OUT",
+      "isRunnerOut": true,
+      "runnerBase": null,
+      "trajectory": "none",
+      "location": "Bases",
+      "x": 0.5,
+      "y": 0.7,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P04 仍在打擊區)"
+     },
+     {
+      "playId": "play_1796532425313",
+      "batterName": "P04",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P04 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796532472947",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.391,
+      "y": 0.55,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P06 擊出 SS 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 1,
+    "hits": 3,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796532580413_o1dq",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796532634396_sto8",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796532694329_641p",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796532696513_c4ss",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796532697381_b1vq",
+      "pitcher": "P12",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796532741080_osdl",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796532767712_dxs5",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796532817062_vbvy",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1796532992247",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "LF",
+      "x": 0.264,
+      "y": 0.429,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 LF 方向 FO"
+     },
+     {
+      "playId": "play_1796533031129",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796533086579",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.616,
+      "y": 0.591,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 1B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796533114198",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.436,
+      "y": 0.543,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 SS 方向 FO"
+     },
+     {
+      "playId": "play_1796533142080",
+      "batterName": "P14",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.272,
+      "y": 0.575,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796533186965",
+      "batterName": "P16",
+      "slot": 7,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.498,
+      "y": 0.745,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P16 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 1,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796533281546_j1ne",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796533350296_nw0h",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796533356898_ob2c",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796533456196_yo2q",
+      "pitcher": "P12",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796533479748_1pll",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796533547229_i15o",
+      "pitcher": "P12",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 5,
+    "hits": 4,
+    "plateAppearances": [
+     {
+      "playId": "play_1796533649632",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.33,
+      "y": 0.568,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P01 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796533691296",
+      "batterName": "P05",
+      "slot": 9,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P05 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796533734082",
+      "batterName": "P04",
+      "slot": 10,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P04 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1796533780149",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.328,
+      "y": 0.558,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P06 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796533855115",
+      "batterName": "P12",
+      "slot": 2,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.326,
+      "y": 0.335,
+      "runsScored": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 掃出 SF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1796533897913",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796533942266",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "2H",
+      "trajectory": "fly",
+      "location": "RF",
+      "x": 0.73,
+      "y": 0.287,
+      "runsScored": 4,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P11 掃出 RF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1796533985549",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "SF",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.546,
+      "y": 0.302,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 RC 方向 SF"
+     },
+     {
+      "playId": "play_1796534006616",
+      "batterName": "P14",
+      "slot": 6,
+      "result": "LO",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.454,
+      "y": 0.479,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P14 擊出 SS 方向 LO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 2,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796534122895_kp0w",
+      "pitcher": "P12",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     },
+     {
+      "id": "def_1796534148065_m9hc",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796534206481_m5mg",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796534238248_ywsj",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796534245199_el2l",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796534277298_3uxk",
+      "pitcher": "P12",
+      "type": "界外K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手好投逼出對手界外三振 (+1 出局)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "game_20261205_dd450080ecd9ae8a08a207923cfbe14c",
+  "date": "2026-12-05",
+  "opponent": "OPP01",
+  "tag": "系壘例行賽",
+  "hasDh": false,
+  "dhSlot": null,
+  "lineupPositions": [
+   "1B",
+   "2B",
+   "SS",
+   "C",
+   "P",
+   "RC",
+   "LF",
+   "RF",
+   "SF",
+   "3B"
+  ],
+  "startingPositions": [
+   "1B",
+   "2B",
+   "SS",
+   "P",
+   "LF",
+   "RC",
+   "C",
+   "RF",
+   "SF",
+   "3B"
+  ],
+  "positionChanges": [
+   {
+    "inning": 2,
+    "half": "top",
+    "timestamp": 1796433602486,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "P",
+      "LF",
+      "RC",
+      "C",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P11"
+    },
+    "after": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "C",
+      "LF",
+      "RC",
+      "P",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P14"
+    }
+   },
+   {
+    "inning": 3,
+    "half": "top",
+    "timestamp": 1796433889959,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "C",
+      "LF",
+      "RC",
+      "P",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P14"
+    },
+    "after": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "P",
+      "LF",
+      "RC",
+      "C",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P11"
+    }
+   },
+   {
+    "inning": 3,
+    "half": "top",
+    "timestamp": 1796434226032,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "P",
+      "LF",
+      "RC",
+      "C",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P11"
+    },
+    "after": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "C",
+      "LF",
+      "RC",
+      "P",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P14"
+    }
+   },
+   {
+    "inning": 3,
+    "half": "top",
+    "timestamp": 1796434447151,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "C",
+      "LF",
+      "RC",
+      "P",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P14"
+    },
+    "after": {
+     "lineup": [
+      "P06",
+      "P09",
+      "P10",
+      "P11",
+      "P12",
+      "P02",
+      "P14",
+      "P13",
+      "P05",
+      "P01"
+     ],
+     "positions": [
+      "1B",
+      "2B",
+      "SS",
+      "C",
+      "P",
+      "RC",
+      "LF",
+      "RF",
+      "SF",
+      "3B"
+     ],
+     "pitcherName": "P12"
+    }
+   }
+  ],
+  "ourRole": "後攻",
+  "lineup": [
+   "P06",
+   "P09",
+   "P10",
+   "P11",
+   "P12",
+   "P02",
+   "P14",
+   "P13",
+   "P05",
+   "P01"
+  ],
+  "startingLineup": [
+   "P06",
+   "P09",
+   "P10",
+   "P11",
+   "P12",
+   "P02",
+   "P14",
+   "P13",
+   "P05",
+   "P01"
+  ],
+  "substitutions": [],
+  "pitcherName": "P12",
+  "currentInning": 5,
+  "currentHalf": "top",
+  "currentOuts": 0,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 6,
+  "status": "finished",
+  "finalScore": {
+   "us": 0,
+   "opp": 12
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796433505688_a8si",
+      "pitcher": "P11",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796433512476_2zib",
+      "pitcher": "P11",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796433515273_99uo",
+      "pitcher": "P11",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1796433538169",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.39,
+      "y": 0.287,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P06 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1796433543410",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.355,
+      "y": 0.279,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1796433548283",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.404,
+      "y": 0.279,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P10 擊出 SF 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 3,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796433591686_ytwt",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796433592834_rkb9",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796433593950_s0w1",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796433616449_lnvi",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796433617346_uxsw",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796433621425_k1f2",
+      "pitcher": "P14",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796433626501_bhql",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796433654195_xybk",
+      "pitcher": "P14",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796433655144_4e98",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796433659604_sfri",
+      "pitcher": "P14",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796433660352_xi4v",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796433675112_ipmz",
+      "pitcher": "P14",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1796433703118",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.707,
+      "y": 0.594,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P11 擊出 1B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796433717464",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.363,
+      "y": 0.607,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P12 擊出 3B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796433771100",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "2B",
+      "x": 0.518,
+      "y": 0.466,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P02 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796433796611",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.417,
+      "y": 0.529,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 SS 方向 FO"
+     },
+     {
+      "playId": "play_1796433833009",
+      "batterName": "P13",
+      "slot": 8,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.42,
+      "y": 0.52,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P13 擊出 SS 方向 GO"
+     },
+     {
+      "playId": "play_1796469810120",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "OUT",
+      "trajectory": "line",
+      "location": "LF",
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出一壘安打"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 9,
+    "hits": 4,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796433946825_rent",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434041428_8eb2",
+      "pitcher": "P11",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796434041950_o6ua",
+      "pitcher": "P11",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796434110800_2lts",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434150790_8eia",
+      "pitcher": "P11",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796434194563_bw9k",
+      "pitcher": "P11",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434272747_nsu6",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434273364_cnwa",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796434311344_3m3c",
+      "pitcher": "P14",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796434313440_txwa",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+2 分)"
+     },
+     {
+      "id": "def_1796434351399_yz97",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434405526_vudf",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796434411233_4lhr",
+      "pitcher": "P14",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796434516457_m7tg",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796434518737_6nt5",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+2 分)"
+     },
+     {
+      "id": "def_1796434519486_3v45",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796434552571_1o72",
+      "pitcher": "P12",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796434553301_qj5g",
+      "pitcher": "P12",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+2 分)"
+     },
+     {
+      "id": "def_1796434599322_pgid",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796434703618",
+      "batterName": "P05",
+      "slot": 9,
+      "result": "LO",
+      "trajectory": "line",
+      "location": "3B",
+      "x": 0.293,
+      "y": 0.729,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 3B 方向 LO"
+     },
+     {
+      "playId": "play_1796434738582",
+      "batterName": "P01",
+      "slot": 10,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.301,
+      "y": 0.699,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P01 擊出 3B 方向 GO"
+     },
+     {
+      "playId": "play_1796434778062",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.304,
+      "y": 0.477,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796434802642",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "E",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.407,
+      "y": 0.534,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SS 方向 E"
+     },
+     {
+      "playId": "play_1796434845964",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.558,
+      "y": 0.298,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P10 擊出 RC 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796434940614_ew25",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796434977911_54ae",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796435024458_3gz6",
+      "pitcher": "P12",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1796435134069",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.509,
+      "y": 0.759,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 P 方向 GO"
+     },
+     {
+      "playId": "play_1796435176711",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796435206199",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "DP",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.382,
+      "y": 0.515,
+      "runsScored": 0,
+      "outsAdded": 2,
+      "outsAtEnd": 3,
+      "desc": "P02 擊出雙殺打 (+2 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   }
+  ]
+ },
+ {
+  "id": "game_20261205_c5e2e67180095bf59da0e3f6f1c4b942",
+  "date": "2026-12-05",
+  "opponent": "OPP01",
+  "tag": "系壘例行賽",
+  "hasDh": false,
+  "dhSlot": null,
+  "lineupPositions": [
+   "1B",
+   "P",
+   "SS",
+   "LF",
+   "SF",
+   "RC",
+   "2B",
+   "3B",
+   "C",
+   "RF"
+  ],
+  "startingPositions": [
+   "1B",
+   "P",
+   "SS",
+   "LF",
+   "SF",
+   "RC",
+   "2B",
+   "3B",
+   "C",
+   "RF"
+  ],
+  "positionChanges": [],
+  "ourRole": "先攻",
+  "lineup": [
+   "P06",
+   "P09",
+   "P10",
+   "P11",
+   "P12",
+   "P02",
+   "P14",
+   "P01",
+   "P16",
+   "P13"
+  ],
+  "startingLineup": [
+   "P06",
+   "P09",
+   "P10",
+   "P11",
+   "P12",
+   "P02",
+   "P14",
+   "P01",
+   "P16",
+   "P13"
+  ],
+  "substitutions": [],
+  "pitcherName": "P09",
+  "currentInning": 6,
+  "currentHalf": "bottom",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 8,
+  "status": "finished",
+  "finalScore": {
+   "us": 8,
+   "opp": 5
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 2,
+    "hits": 4,
+    "plateAppearances": [
+     {
+      "playId": "play_1796429125859",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P06 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796429145087",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "3H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.613,
+      "y": 0.287,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 擊出深遠三壘安打"
+     },
+     {
+      "playId": "play_1796429159996",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "SF",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.6,
+      "y": 0.55,
+      "runsScored": 1,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P10 擊出 2B 方向 SF"
+     },
+     {
+      "playId": "play_1796429199219",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.6,
+      "y": 0.55,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796429243738",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.6,
+      "y": 0.55,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P12 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796429261841",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P02 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796429283346",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.386,
+      "y": 0.533,
+      "runsScored": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796429302833",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.595,
+      "y": 0.576,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P01 擊出 P 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796429311455_7zlz",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796429315364_9yi5",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796429319508_vyy5",
+      "pitcher": "P09",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796429324451_cboo",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796429328162_55ek",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796429363114",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.576,
+      "y": 0.488,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P16 擊出 2B 方向 FO"
+     },
+     {
+      "playId": "play_1796429407524",
+      "batterName": "P13",
+      "slot": 10,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P13 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796429429876",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.542,
+      "y": 0.509,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796429468629",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.574,
+      "y": 0.697,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P09 擊出 P 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 1,
+    "hits": 3,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796429529497_icmy",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796429570768_8gba",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796429607181_kay5",
+      "pitcher": "P09",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1796429636139_9vpn",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796429680233_rcup",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796429682159_pd7s",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796429707755_9agx",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 1,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1796429823127",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796429873088",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.568,
+      "y": 0.576,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1796429943226",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.335,
+      "y": 0.389,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1796429983979",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.576,
+      "y": 0.531,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P02 擊出 2B 方向 E"
+     },
+     {
+      "playId": "play_1796430023713",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "SF",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.592,
+      "y": 0.45,
+      "runsScored": 1,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 2B 方向 SF"
+     },
+     {
+      "playId": "play_1796430048029",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.601,
+      "y": 0.464,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P01 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1796430088082",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P16 揮棒落空遭三振 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 4,
+    "hits": 4,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796430180477_9tsz",
+      "pitcher": "P09",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796430226372_erk2",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796430280398_ghux",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796430325356_mhjn",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796430325905_h42x",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796430352614_sqlu",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796430355009_jov9",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796430383574_8jpa",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796430384581_ntfq",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796430425803_jjvo",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796430426285_mixy",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1796430462734_h3q8",
+      "pitcher": "P09",
+      "type": "界外K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手好投逼出對手界外三振 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1796430597061",
+      "batterName": "P13",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P13 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796430631624",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.537,
+      "y": 0.558,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P06 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796430686260",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.312,
+      "y": 0.401,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1796430727902",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.328,
+      "y": 0.45,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P10 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796430776097",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.721,
+      "y": 0.485,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P11 擊出 2B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796430858976_azug",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796430905322_zbem",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796430940200_cozo",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796431000336_mp5a",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1796431091183",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.295,
+      "y": 0.561,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 SS 方向 GO"
+     },
+     {
+      "playId": "play_1796431147669",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.466,
+      "y": 0.699,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1796431220319",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P14 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796431264720",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P01 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796431360079_1ahw",
+      "pitcher": "P09",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796431444824_jqit",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1796431477901_qche",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796431505129_pgo0",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796431546537_rntp",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 6,
+    "topBottom": "top",
+    "runs": 5,
+    "hits": 4,
+    "plateAppearances": [
+     {
+      "playId": "play_1796431654859",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P16 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796431718530",
+      "batterName": "P13",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P13 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796431774257",
+      "batterName": "P06",
+      "slot": 1,
+      "result": "3H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.247,
+      "y": 0.258,
+      "runsScored": 3,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出深遠三壘安打"
+     },
+     {
+      "playId": "play_1796431821424",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.187,
+      "y": 0.51,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1796431882693",
+      "batterName": "P10",
+      "slot": 3,
+      "result": "HR",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.388,
+      "y": 0.287,
+      "runsScored": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 掃出中外野強勁大號全壘打！(+2 分)"
+     },
+     {
+      "playId": "play_1796431940494",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1796432015310",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "RC",
+      "x": 0.566,
+      "y": 0.423,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 RC 方向一壘安打"
+     },
+     {
+      "playId": "play_1796432050714",
+      "batterName": "P02",
+      "slot": 6,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P02 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1796432142207",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1796432175323",
+      "batterName": "P01",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.201,
+      "y": 0.751,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P01 擊出 3B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 6,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1796432271993_6vhr",
+      "pitcher": "P09",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1796432313491_5i97",
+      "pitcher": "P09",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     },
+     {
+      "id": "def_1796432359355_vmcx",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1796432396276_l03u",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa",
+  "date": "2026-10-31",
+  "opponent": "OPP01",
+  "tag": "系壘例行賽",
+  "hasDh": false,
+  "dhSlot": null,
+  "lineupPositions": [
+   "LF",
+   "SF",
+   "P",
+   "SS",
+   "2B",
+   "3B",
+   "RC",
+   "1B",
+   "RF",
+   "C"
+  ],
+  "startingPositions": [
+   "LF",
+   "SF",
+   "C",
+   "2B",
+   "SS",
+   "3B",
+   "RC",
+   "1B",
+   "RF",
+   "P"
+  ],
+  "positionChanges": [
+   {
+    "inning": 1,
+    "half": "top",
+    "timestamp": 1793414938766,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "C",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "P"
+     ],
+     "pitcherName": "P14"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 1,
+    "half": "top",
+    "timestamp": 1793414954949,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "C",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "P"
+     ],
+     "pitcherName": "P14"
+    }
+   },
+   {
+    "inning": 1,
+    "half": "top",
+    "timestamp": 1793414960165,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "C",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "P"
+     ],
+     "pitcherName": "P14"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416421744,
+    "reason": "代打／換人",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P14"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416436088,
+    "reason": "代打／換人",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P16",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416499738,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "SS",
+      "2B",
+      "P",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P02"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416509220,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "SS",
+      "2B",
+      "P",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P02"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416574133,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "2B",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "2B",
+      "P",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P11"
+    }
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "timestamp": 1793416585298,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "2B",
+      "P",
+      "SS",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P11"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "2B",
+      "SS",
+      "P",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P02"
+    }
+   },
+   {
+    "inning": 5,
+    "half": "top",
+    "timestamp": 1793416899612,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "2B",
+      "SS",
+      "P",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P02"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 5,
+    "half": "top",
+    "timestamp": 1793416943077,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "P",
+      "SF",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P10"
+    }
+   },
+   {
+    "inning": 5,
+    "half": "top",
+    "timestamp": 1793416962475,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "P",
+      "SF",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P10"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   },
+   {
+    "inning": 5,
+    "half": "top",
+    "timestamp": 1793417107150,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "RC",
+      "SS",
+      "2B",
+      "3B",
+      "P",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P08"
+    }
+   },
+   {
+    "inning": 5,
+    "half": "top",
+    "timestamp": 1793417111066,
+    "reason": "換投",
+    "before": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "RC",
+      "SS",
+      "2B",
+      "3B",
+      "P",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P08"
+    },
+    "after": {
+     "lineup": [
+      "P05",
+      "P10",
+      "P09",
+      "P11",
+      "P02",
+      "P01",
+      "P08",
+      "P06",
+      "P13",
+      "P15"
+     ],
+     "positions": [
+      "LF",
+      "SF",
+      "P",
+      "SS",
+      "2B",
+      "3B",
+      "RC",
+      "1B",
+      "RF",
+      "C"
+     ],
+     "pitcherName": "P09"
+    }
+   }
+  ],
+  "ourRole": "後攻",
+  "lineup": [
+   "P05",
+   "P10",
+   "P09",
+   "P11",
+   "P02",
+   "P01",
+   "P08",
+   "P06",
+   "P13",
+   "P15"
+  ],
+  "startingLineup": [
+   "P05",
+   "P10",
+   "P09",
+   "P11",
+   "P02",
+   "P01",
+   "P08",
+   "P06",
+   "P16",
+   "P14"
+  ],
+  "substitutions": [
+   {
+    "inning": 4,
+    "half": "top",
+    "slot": 10,
+    "outPlayer": "P14",
+    "inPlayer": "P15",
+    "timestamp": 1793416421744
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "slot": 9,
+    "outPlayer": "P16",
+    "inPlayer": "P13",
+    "timestamp": 1793416436088
+   }
+  ],
+  "pitcherName": "P09",
+  "currentInning": 5,
+  "currentHalf": "bottom",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 5,
+  "status": "finished",
+  "finalScore": {
+   "us": 1,
+   "opp": 8
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 4,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1793414902434_kv2c",
+      "pitcher": "P14",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793414905800_ey2n",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1793414906631_c7u8",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1793414956030_1gh6",
+      "pitcher": "P14",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1793414962013_hvsz",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793415038758_9jq2",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+2 分)"
+     },
+     {
+      "id": "def_1793415038905_vltz",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+2 分)"
+     }
+    ]
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1793415123369",
+      "batterName": "P05",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.381,
+      "y": 0.568,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P05 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1793415159698",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.369,
+      "y": 0.61,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P10 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1793415231877",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.341,
+      "y": 0.601,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 3B 方向 FO"
+     },
+     {
+      "playId": "play_1793415263793",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "E",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.532,
+      "y": 0.689,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 P 方向 E"
+     },
+     {
+      "playId": "play_1793415316822",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "C",
+      "x": 0.502,
+      "y": 0.931,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P02 擊出 C 方向 SF"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1793415590660_wwef",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793415594023_ik7d",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793415596573_ywrh",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793415597890_1bi5",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793415605239_0dp8",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1793415645837",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SF",
+      "x": 0.48,
+      "y": 0.387,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P01 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1793415680167",
+      "batterName": "P08",
+      "slot": 7,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P08 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1793415748713",
+      "batterName": "P06",
+      "slot": 8,
+      "result": "DP",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.474,
+      "y": 0.52,
+      "runsScored": 0,
+      "outsAdded": 2,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出雙殺打 (+2 出局)"
+     },
+     {
+      "playId": "play_1793415767846",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "popup",
+      "location": "C",
+      "x": 0.502,
+      "y": 0.909,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P16 擊出 C 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1793415880607_jqeb",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793415932087_xqwm",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793415973783_f3za",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793416011596_qxvj",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793416063576_ms0g",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1793416186885",
+      "batterName": "P14",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P14 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1793416221050",
+      "batterName": "P05",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.556,
+      "y": 0.529,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 2B 方向 FO"
+     },
+     {
+      "playId": "play_1793416258665",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.438,
+      "y": 0.48,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P10 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1793416310495",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.489,
+      "y": 0.686,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1793416347759",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.456,
+      "y": 0.541,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1793416400122",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.341,
+      "y": 0.568,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P02 擊出 SS 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1793416506133_uur2",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793416512035_8ux7",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793416564597_pdc7",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793416575346_x8y6",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793416590314_hrjh",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1793416694788",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.293,
+      "y": 0.71,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P01 擊出 3B 方向 FO"
+     },
+     {
+      "playId": "play_1793416757450",
+      "batterName": "P08",
+      "slot": 7,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.644,
+      "y": 0.653,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P08 擊出 1B 方向一壘安打"
+     },
+     {
+      "playId": "play_1793416788132",
+      "batterName": "P06",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.495,
+      "y": 0.381,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1793416819380",
+      "batterName": "P13",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.6,
+      "y": 0.55,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P13 擊出 2B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 3,
+    "hits": 4,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1793416900244_apvd",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793416944741_ki3m",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793416963406_dxyl",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793417032901_41kp",
+      "pitcher": "P09",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1793417075515_o4yk",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793417077867_ykdv",
+      "pitcher": "P09",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1793417078584_9pue",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 2,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "對方進攻得分 (+2 分)"
+     },
+     {
+      "id": "def_1793417108215_ycce",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1793417112846_ls5t",
+      "pitcher": "P09",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1793417162995_rnqd",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "bottom",
+    "runs": 1,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1793417258470",
+      "batterName": "P15",
+      "slot": 10,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.432,
+      "y": 0.674,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P15 擊出 P 方向一壘安打"
+     },
+     {
+      "playId": "play_1793417288084",
+      "batterName": "P05",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.387,
+      "y": 0.535,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 SS 方向 FO"
+     },
+     {
+      "playId": "play_1793417302900",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.287,
+      "y": 0.505,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P10 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1793417324782",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.335,
+      "y": 0.634,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 擊出 3B 方向一壘安打"
+     },
+     {
+      "playId": "play_1793417354830",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.511,
+      "y": 0.499,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P11 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1793417377380",
+      "batterName": "P02",
+      "slot": 5,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.486,
+      "y": 0.674,
+      "runsScored": 1,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P02 擊出 P 方向 GO"
+     }
+    ],
+    "defensiveEvents": []
+   }
+  ]
+ },
+ {
+  "id": "game_20261016_4140a5bd43ad9cd245311a4133c8d2d4",
+  "date": "2026-10-16",
+  "opponent": "OPP02",
+  "tag": "練球",
+  "hasDh": false,
+  "dhSlot": null,
+  "ourRole": "先攻",
+  "lineup": [
+   "P02",
+   "P09",
+   "P06",
+   "P14",
+   "P11",
+   "P12",
+   "P13",
+   "P16",
+   "P04",
+   "P08"
+  ],
+  "startingLineup": [
+   "P02",
+   "P09",
+   "P06",
+   "P14",
+   "P11",
+   "P05",
+   "P13",
+   "P16",
+   "P15",
+   "P08"
+  ],
+  "substitutions": [
+   {
+    "inning": 2,
+    "half": "top",
+    "slot": 9,
+    "outPlayer": "P15",
+    "inPlayer": "P04",
+    "timestamp": 1792153391719
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "slot": 6,
+    "outPlayer": "P05",
+    "inPlayer": "P12",
+    "timestamp": 1792155923588
+   }
+  ],
+  "pitcherName": "P02",
+  "currentInning": 5,
+  "currentHalf": "top",
+  "currentOuts": 0,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 7,
+  "status": "finished",
+  "finalScore": {
+   "us": 2,
+   "opp": 2
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1792152874477",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.296,
+      "y": 0.692,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P02 擊出 3B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1792152911527_xobd",
+      "pitcher": "P08",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1792152950740_3owd",
+      "pitcher": "P09",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 2,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1792153096242",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153160357",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P06 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1792153216982",
+      "batterName": "P14",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.307,
+      "y": 0.411,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P14 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1792153265399",
+      "batterName": "P11",
+      "slot": 5,
+      "result": "SF",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.607,
+      "y": 0.505,
+      "runsScored": 1,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 2B 方向 SF"
+     },
+     {
+      "playId": "play_1792153358389",
+      "batterName": "P13",
+      "slot": 7,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P13 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153382819",
+      "batterName": "P16",
+      "slot": 8,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P16 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153432082",
+      "batterName": "P04",
+      "slot": 9,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P04 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153545122",
+      "batterName": "P08",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P08 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153576939",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.443,
+      "y": 0.503,
+      "runsScored": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1792153712777",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153752762",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153833960",
+      "batterName": "P14",
+      "slot": 4,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P14 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792153931937",
+      "batterName": "P11",
+      "slot": 5,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.654,
+      "y": 0.621,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P11 擊出 1B 方向 GO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 2,
+    "hits": 1,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1792154107011_y2ll",
+      "pitcher": "P08",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1792154220201_afse",
+      "pitcher": "P08",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1792154245462_w128",
+      "pitcher": "P08",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1792154278176_9yaa",
+      "pitcher": "P08",
+      "type": "RUN",
+      "runs": 1,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "對方進攻得分 (+1 分)"
+     },
+     {
+      "id": "def_1792154335041_ieoi",
+      "pitcher": "P09",
+      "type": "GO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "內野滾地刺殺 (+1 出局)"
+     },
+     {
+      "id": "def_1792154396887_w9gm",
+      "pitcher": "P08",
+      "type": "RUNNER_OUT",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)"
+     },
+     {
+      "id": "def_1792154438782_ridc",
+      "pitcher": "P08",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1792154524523_mawa",
+      "pitcher": "P08",
+      "type": "界外K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "投手好投逼出對手界外三振 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1792154697672",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.549,
+      "y": 0.387,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P05 掃出 RC 平飛二壘安打"
+     },
+     {
+      "playId": "play_1792154795518",
+      "batterName": "P13",
+      "slot": 7,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.346,
+      "y": 0.666,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P13 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1792154864628",
+      "batterName": "P16",
+      "slot": 8,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P16 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792154939652",
+      "batterName": "P04",
+      "slot": 9,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P04 揮棒落空遭三振 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1792155099812_v5q9",
+      "pitcher": "P13",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     },
+     {
+      "id": "def_1792155140141_zl0t",
+      "pitcher": "P13",
+      "type": "BB",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "投手投出四壞保送"
+     },
+     {
+      "id": "def_1792155240049_sdb3",
+      "pitcher": "P09",
+      "type": "界外K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "投手好投逼出對手界外三振 (+1 出局)"
+     },
+     {
+      "id": "def_1792155278411_80ye",
+      "pitcher": "P02",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1792155516454",
+      "batterName": "P08",
+      "slot": 10,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P08 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792155600414",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P02 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792155648910",
+      "batterName": "P09",
+      "slot": 2,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792155710705",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.423,
+      "y": 0.535,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P06 野手選擇上壘，壘上跑者出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1792155772196",
+      "batterName": "P14",
+      "slot": 4,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P14 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1792155900788",
+      "batterName": "P11",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.492,
+      "y": 0.559,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1792156002910",
+      "batterName": "P12",
+      "slot": 6,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "C",
+      "x": 0.52,
+      "y": 0.858,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P12 擊出 C 方向 GO"
+     },
+     {
+      "playId": "play_1792156013942",
+      "batterName": "P13",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.302,
+      "y": 0.713,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P13 擊出 3B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [],
+    "defensiveEvents": [
+     {
+      "id": "def_1792156136637_sk84",
+      "pitcher": "P14",
+      "type": "K",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "投手送出漂亮三振 K！(+1 出局)"
+     },
+     {
+      "id": "def_1792156204730_omoj",
+      "pitcher": "P14",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1792156207779_cfsd",
+      "pitcher": "P12",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     },
+     {
+      "id": "def_1792156241747_dlqm",
+      "pitcher": "P14",
+      "type": "HIT",
+      "runs": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "被擊出安打"
+     },
+     {
+      "id": "def_1792156292506_qdu1",
+      "pitcher": "P02",
+      "type": "FO",
+      "runs": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "外野高飛/平飛接殺 (+1 出局)"
+     }
+    ]
+   },
+   {
+    "inningNum": 5,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   }
+  ],
+  "excludedFromLogs": true
+ },
+ {
+  "id": "game_20260919_3276",
+  "date": "2026-09-19",
+  "sprayChartArchive": {
+   "excluded": true,
+   "reason": "守位紀錄正確，實際落點座標為推估；保留原始資料，不納入擊球落點噴流圖。",
+   "archivedAt": "2026-10-07"
+  },
+  "opponent": "OPP01",
+  "tag": "總統盃",
+  "hasDh": false,
+  "dhSlot": null,
+  "ourRole": "後攻",
+  "lineup": [
+   "P12",
+   "P10",
+   "P06",
+   "P11",
+   "P14",
+   "P01",
+   "P05",
+   "P09",
+   "P03",
+   "P08"
+  ],
+  "startingLineup": [
+   "P12",
+   "P10",
+   "P06",
+   "P11",
+   "P14",
+   "P01",
+   "P05",
+   "P09",
+   "P03",
+   "P08"
+  ],
+  "substitutions": [],
+  "pitcherName": "P17",
+  "currentInning": 3,
+  "currentHalf": "bottom",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 3,
+  "status": "finished",
+  "finalScore": {
+   "us": 0,
+   "opp": 0
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933958569",
+      "batterName": "P12",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.443,
+      "y": 0.411,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1790933965421",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "HR",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.138,
+      "y": 0.342,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P10 掃出中外野強勁大號全壘打！(+0 分)"
+     },
+     {
+      "playId": "play_1790933990127",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.496,
+      "y": 0.484,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P06 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933994178",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "HR",
+      "trajectory": "line",
+      "location": "RF",
+      "x": 0.738,
+      "y": 0.3,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P11 掃出中外野強勁大號全壘打！(+0 分)"
+     },
+     {
+      "playId": "play_1790933999722",
+      "batterName": "P14",
+      "slot": 5,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1790934004694",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SS",
+      "x": 0.369,
+      "y": 0.54,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P01 擊出 SS 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1790934020484",
+      "batterName": "P05",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "2B",
+      "x": 0.6,
+      "y": 0.55,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 2B 方向 FO"
+     },
+     {
+      "playId": "play_1790934027411",
+      "batterName": "P09",
+      "slot": 8,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.396,
+      "y": 0.268,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1790934028694",
+      "batterName": "P03",
+      "slot": 9,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P03 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790934041290",
+      "batterName": "P02",
+      "slot": 10,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "3B",
+      "x": 0.314,
+      "y": 0.634,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P08 擊出 3B 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 9,
+    "plateAppearances": [
+     {
+      "playId": "play_1790934059509",
+      "batterName": "P12",
+      "slot": 1,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.459,
+      "y": 0.308,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P12 掃出 SF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934063987",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.204,
+      "y": 0.481,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 掃出 SS 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934069001",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.446,
+      "y": 0.379,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790934070739",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.617,
+      "y": 0.442,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P11 擊出 RC 方向一壘安打"
+     },
+     {
+      "playId": "play_1790934076262",
+      "batterName": "P14",
+      "slot": 5,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P14 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1790934083212",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.227,
+      "y": 0.316,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P01 掃出 LF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934085427",
+      "batterName": "P05",
+      "slot": 7,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.269,
+      "y": 0.297,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P05 掃出 LF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934094255",
+      "batterName": "P09",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.498,
+      "y": 0.371,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790934095247",
+      "batterName": "P03",
+      "slot": 9,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P03 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790934114185",
+      "batterName": "P02",
+      "slot": 10,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "C",
+      "x": 0.491,
+      "y": 0.908,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P08 擊出 C 方向 FO"
+     },
+     {
+      "playId": "play_1790934120851",
+      "batterName": "P12",
+      "slot": 1,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.559,
+      "y": 0.437,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P12 掃出 RC 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934123794",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.133,
+      "y": 0.402,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P10 掃出 LF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790934132978",
+      "batterName": "P06",
+      "slot": 3,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.591,
+      "y": 0.513,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P06 擊出 2B 方向 GO"
+     }
+    ],
+    "defensiveEvents": []
+   }
+  ]
+ },
+ {
+  "id": "game_20260919_4002",
+  "date": "2026-09-19",
+  "sprayChartArchive": {
+   "excluded": true,
+   "reason": "守位紀錄正確，實際落點座標為推估；保留原始資料，不納入擊球落點噴流圖。",
+   "archivedAt": "2026-10-07"
+  },
+  "opponent": "OPP01",
+  "tag": "總統盃",
+  "hasDh": false,
+  "dhSlot": null,
+  "ourRole": "後攻",
+  "lineup": [
+   "P02",
+   "P10",
+   "P09",
+   "P11",
+   "P12",
+   "P01",
+   "P14",
+   "P06",
+   "P13",
+   "P08"
+  ],
+  "startingLineup": [
+   "P02",
+   "P10",
+   "P09",
+   "P11",
+   "P12",
+   "P01",
+   "P14",
+   "P06",
+   "P13",
+   "P08"
+  ],
+  "substitutions": [],
+  "pitcherName": "P17",
+  "currentInning": 4,
+  "currentHalf": "bottom",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 1,
+  "status": "finished",
+  "finalScore": {
+   "us": 0,
+   "opp": 0
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933689331",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "C",
+      "x": 0.496,
+      "y": 0.911,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P02 擊出 C 方向 FO"
+     },
+     {
+      "playId": "play_1790933698655",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "HR",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.117,
+      "y": 0.379,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P10 掃出中外野強勁大號全壘打！(+0 分)"
+     },
+     {
+      "playId": "play_1790933699415",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933712008",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "P",
+      "x": 0.509,
+      "y": 0.674,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 P 方向 GO"
+     },
+     {
+      "playId": "play_runner_1790933712896",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "OUT",
+      "trajectory": "none",
+      "location": "Bases",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P12 仍在打擊區)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933726374",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1790933733281",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.269,
+      "y": 0.527,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P01 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933745137",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.498,
+      "y": 0.663,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1790933753311",
+      "batterName": "P06",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.464,
+      "y": 0.387,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933760470",
+      "batterName": "P13",
+      "slot": 9,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.291,
+      "y": 0.545,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P13 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933768912",
+      "batterName": "P08",
+      "slot": 10,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RF",
+      "x": 0.78,
+      "y": 0.411,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P08 擊出 RF 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933783152",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "2B",
+      "x": 0.551,
+      "y": 0.522,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P02 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933788953",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.285,
+      "y": 0.543,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933791599",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.341,
+      "y": 0.436,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933803147",
+      "batterName": "P11",
+      "slot": 4,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.491,
+      "y": 0.654,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1790933809695",
+      "batterName": "P12",
+      "slot": 5,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P12 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1790933810189",
+      "batterName": "P01",
+      "slot": 6,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P01 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933818541",
+      "batterName": "P14",
+      "slot": 7,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.485,
+      "y": 0.68,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P14 擊出 P 方向 FO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 1,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933838245",
+      "batterName": "P06",
+      "slot": 8,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.427,
+      "y": 0.364,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 掃出 SF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790933840867",
+      "batterName": "P13",
+      "slot": 9,
+      "result": "界外K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P13 兩好球後擊出界外球，界外三振出局 (+1 出局)"
+     },
+     {
+      "playId": "play_1790933851691",
+      "batterName": "P08",
+      "slot": 10,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "1B",
+      "x": 0.683,
+      "y": 0.699,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P08 擊出 1B 方向 FO"
+     },
+     {
+      "playId": "play_1790933855412",
+      "batterName": "P02",
+      "slot": 1,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P02 揮棒落空遭三振 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   }
+  ]
+ },
+ {
+  "id": "game_20260920_4922",
+  "date": "2026-09-20",
+  "sprayChartArchive": {
+   "excluded": true,
+   "reason": "守位紀錄正確，實際落點座標為推估；保留原始資料，不納入擊球落點噴流圖。",
+   "archivedAt": "2026-10-07"
+  },
+  "opponent": "OPP01",
+  "tag": "聯賽",
+  "hasDh": true,
+  "dhSlot": 5,
+  "ourRole": "先攻",
+  "lineup": [
+   "P11",
+   "P10",
+   "P09",
+   "P06",
+   "P01",
+   "P05",
+   "P12",
+   "P14",
+   "P16",
+   "P08",
+   "P02"
+  ],
+  "startingLineup": [
+   "P11",
+   "P10",
+   "P09",
+   "P06",
+   "P01",
+   "P05",
+   "P12",
+   "P14",
+   "P16",
+   "P03",
+   "P02"
+  ],
+  "substitutions": [
+   {
+    "inning": 3,
+    "half": "top",
+    "slot": 2,
+    "outPlayer": "P10",
+    "inPlayer": "P04",
+    "timestamp": 1790933305924
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "slot": 10,
+    "outPlayer": "P03",
+    "inPlayer": "P08",
+    "timestamp": 1790933433386
+   },
+   {
+    "inning": 4,
+    "half": "top",
+    "slot": 2,
+    "outPlayer": "P04",
+    "inPlayer": "P10",
+    "timestamp": 1790933470055
+   }
+  ],
+  "pitcherName": "P17",
+  "currentInning": 4,
+  "currentHalf": "top",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 2,
+  "status": "finished",
+  "finalScore": {
+   "us": 0,
+   "opp": 0
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 6,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933197857",
+      "batterName": "P11",
+      "slot": 1,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P11 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933199672",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933200430",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933204787",
+      "batterName": "P06",
+      "slot": 4,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.475,
+      "y": 0.407,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 掃出 SF 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790933213185",
+      "batterName": "P01",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.398,
+      "y": 0.409,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P01 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_runner_1790933220618",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P05 仍在打擊區)"
+     },
+     {
+      "playId": "play_1790933221303",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P05 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790933228052",
+      "batterName": "P12",
+      "slot": 7,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.506,
+      "y": 0.379,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 掃出 RC 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790933233334",
+      "batterName": "P14",
+      "slot": 8,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P14 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1790933247820",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.48,
+      "y": 0.421,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P16 掃出 SF 平飛二壘安打"
+     },
+     {
+      "playId": "play_runner_1790933249244",
+      "batterName": "P03",
+      "slot": 10,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P03 仍在打擊區)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933268696",
+      "batterName": "P03",
+      "slot": 10,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.675,
+      "y": 0.724,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P03 擊出 1B 方向 GO"
+     },
+     {
+      "playId": "play_1790933277657",
+      "batterName": "P02",
+      "slot": 11,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.496,
+      "y": 0.669,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1790933287718",
+      "batterName": "P11",
+      "slot": 1,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.375,
+      "y": 0.636,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P11 擊出 3B 方向 GO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 7,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933327307",
+      "batterName": "P04",
+      "slot": 2,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "1B",
+      "x": 0.667,
+      "y": 0.724,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P04 擊出 1B 方向 GO"
+     },
+     {
+      "playId": "play_1790933332567",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.38,
+      "y": 0.442,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P09 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933337990",
+      "batterName": "P06",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.446,
+      "y": 0.413,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P06 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933346381",
+      "batterName": "P01",
+      "slot": 5,
+      "result": "3H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.125,
+      "y": 0.358,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P01 擊出深遠三壘安打"
+     },
+     {
+      "playId": "play_1790933352765",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.509,
+      "y": 0.442,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P05 擊出 RC 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933358670",
+      "batterName": "P12",
+      "slot": 7,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.533,
+      "y": 0.421,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 1,
+      "desc": "P12 擊出 RC 方向一壘安打"
+     },
+     {
+      "playId": "play_runner_1790933359264",
+      "batterName": "P14",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P14 仍在打擊區)"
+     },
+     {
+      "playId": "play_1790933376652",
+      "batterName": "P14",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "2B",
+      "x": 0.514,
+      "y": 0.461,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P14 擊出 2B 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933393713",
+      "batterName": "P16",
+      "slot": 9,
+      "result": "GO",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.375,
+      "y": 0.672,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P16 擊出 3B 方向 GO"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790933448986",
+      "batterName": "P08",
+      "slot": 10,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "RC",
+      "x": 0.619,
+      "y": 0.424,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P08 擊出 RC 方向 FO"
+     },
+     {
+      "playId": "play_1790933455451",
+      "batterName": "P02",
+      "slot": 11,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "SF",
+      "x": 0.319,
+      "y": 0.392,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P02 擊出 SF 方向 FO"
+     },
+     {
+      "playId": "play_1790933463160",
+      "batterName": "P11",
+      "slot": 1,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.422,
+      "y": 0.434,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P11 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790933475763",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "3H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.093,
+      "y": 0.35,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P10 擊出深遠三壘安打"
+     },
+     {
+      "playId": "play_runner_1790933479437",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P09 仍在打擊區)"
+     }
+    ],
+    "defensiveEvents": []
+   }
+  ]
+ },
+ {
+  "id": "game_20260920_2378",
+  "date": "2026-09-20",
+  "sprayChartArchive": {
+   "excluded": true,
+   "reason": "守位紀錄正確，實際落點座標為推估；保留原始資料，不納入擊球落點噴流圖。",
+   "archivedAt": "2026-10-07"
+  },
+  "opponent": "OPP01",
+  "tag": "聯賽",
+  "hasDh": true,
+  "dhSlot": 3,
+  "ourRole": "先攻",
+  "lineup": [
+   "P11",
+   "P10",
+   "P09",
+   "P06",
+   "P01",
+   "P05",
+   "P12",
+   "P16",
+   "P15",
+   "P03",
+   "P17"
+  ],
+  "startingLineup": [
+   "P11",
+   "P10",
+   "P09",
+   "P06",
+   "P01",
+   "P05",
+   "P12",
+   "P16",
+   "P15",
+   "P03",
+   "P17"
+  ],
+  "substitutions": [],
+  "pitcherName": "P17",
+  "currentInning": 4,
+  "currentHalf": "top",
+  "currentOuts": 3,
+  "currentBases": {
+   "first": null,
+   "second": null,
+   "third": null
+  },
+  "currentBatterIdx": 10,
+  "status": "finished",
+  "finalScore": {
+   "us": 0,
+   "opp": 0
+  },
+  "innings": [
+   {
+    "inningNum": 1,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790925413129",
+      "batterName": "P11",
+      "slot": 1,
+      "result": "LO",
+      "trajectory": "line",
+      "location": "P",
+      "x": 0.477,
+      "y": 0.679,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P11 擊出 P 方向 LO"
+     },
+     {
+      "playId": "play_1790925422556",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "LF",
+      "x": 0.19,
+      "y": 0.392,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P10 擊出 LF 方向 FO"
+     },
+     {
+      "playId": "play_1790925433248",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.348,
+      "y": 0.455,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P09 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925441340",
+      "batterName": "P06",
+      "slot": 4,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.445,
+      "y": 0.444,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P06 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925448966",
+      "batterName": "P01",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.177,
+      "y": 0.471,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 2,
+      "desc": "P01 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925457313",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "P05 揮棒落空遭三振 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 1,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 3,
+    "plateAppearances": [
+     {
+      "playId": "play_1790925473550",
+      "batterName": "P12",
+      "slot": 7,
+      "result": "2H",
+      "trajectory": "line",
+      "location": "RC",
+      "x": 0.503,
+      "y": 0.361,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P12 掃出 RC 平飛二壘安打"
+     },
+     {
+      "playId": "play_1790925483884",
+      "batterName": "P16",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.39,
+      "y": 0.463,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P16 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925503426",
+      "batterName": "P15",
+      "slot": 9,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P15 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_1790925504074",
+      "batterName": "P03",
+      "slot": 10,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P03 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_runner_1790925511179",
+      "batterName": "P17",
+      "slot": 11,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P17 仍在打擊區)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 2,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 4,
+    "plateAppearances": [
+     {
+      "playId": "play_1790925712227",
+      "batterName": "P17",
+      "slot": 11,
+      "result": "BB",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P17 選到四壞球保送上壘"
+     },
+     {
+      "playId": "play_1790925723784",
+      "batterName": "P11",
+      "slot": 1,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "SS",
+      "x": 0.369,
+      "y": 0.567,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P11 擊出 SS 方向 FC"
+     },
+     {
+      "playId": "play_1790925733458",
+      "batterName": "P10",
+      "slot": 2,
+      "result": "3H",
+      "trajectory": "line",
+      "location": "LF",
+      "x": 0.119,
+      "y": 0.338,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P10 擊出深遠三壘安打"
+     },
+     {
+      "playId": "play_1790925749806",
+      "batterName": "P09",
+      "slot": 3,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.393,
+      "y": 0.396,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P09 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925761567",
+      "batterName": "P06",
+      "slot": 4,
+      "result": "FC",
+      "trajectory": "grounder",
+      "location": "2B",
+      "x": 0.643,
+      "y": 0.554,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P06 擊出 2B 方向 FC"
+     },
+     {
+      "playId": "play_1790925775569",
+      "batterName": "P01",
+      "slot": 5,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SS",
+      "x": 0.227,
+      "y": 0.506,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P01 擊出 SS 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925780556",
+      "batterName": "P05",
+      "slot": 6,
+      "result": "1H",
+      "trajectory": "grounder",
+      "location": "3B",
+      "x": 0.29,
+      "y": 0.632,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P05 擊出 3B 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925781948",
+      "batterName": "P12",
+      "slot": 7,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P12 揮棒落空遭三振 (+1 出局)"
+     }
+    ],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 3,
+    "topBottom": "bottom",
+    "runs": 0,
+    "hits": 0,
+    "plateAppearances": [],
+    "defensiveEvents": []
+   },
+   {
+    "inningNum": 4,
+    "topBottom": "top",
+    "runs": 0,
+    "hits": 2,
+    "plateAppearances": [
+     {
+      "playId": "play_1790925806370",
+      "batterName": "P16",
+      "slot": 8,
+      "result": "1H",
+      "trajectory": "line",
+      "location": "SF",
+      "x": 0.466,
+      "y": 0.428,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 0,
+      "outsAtEnd": 0,
+      "desc": "P16 擊出 SF 方向一壘安打"
+     },
+     {
+      "playId": "play_1790925824155",
+      "batterName": "P15",
+      "slot": 9,
+      "result": "FO",
+      "trajectory": "fly",
+      "location": "P",
+      "x": 0.519,
+      "y": 0.67,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 1,
+      "desc": "P15 擊出 P 方向 FO"
+     },
+     {
+      "playId": "play_1790925830883",
+      "batterName": "P03",
+      "slot": 10,
+      "result": "K",
+      "trajectory": "none",
+      "location": "C",
+      "x": 0.5,
+      "y": 0.93,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 2,
+      "desc": "P03 揮棒落空遭三振 (+1 出局)"
+     },
+     {
+      "playId": "play_runner_1790925832713",
+      "batterName": "P17",
+      "slot": 11,
+      "result": "1H",
+      "trajectory": "none",
+      "location": "P",
+      "x": 0.5,
+      "y": 0.7,
+      "rbi": 0,
+      "runsScored": 0,
+      "outsAdded": 1,
+      "outsAtEnd": 3,
+      "desc": "壘上跑者 遭觸殺/刺殺出局 (+1 出局，P17 仍在打擊區)"
+     }
+    ],
+    "defensiveEvents": []
+   }
+  ]
+ }
+]

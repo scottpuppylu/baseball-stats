@@ -11,6 +11,7 @@
     "test:mobile": "npm run test:pwa"
   },
   "devDependencies": {
+    "fast-check": "^3.23.2",
     "playwright": "1.62.1"
   }
 }

@@ -1213,3 +1213,5 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: #000 !important; 
   .v2l-snack { grid-area: field; }
   .v2l-pad { flex: 0 0 auto; grid-auto-rows: minmax(72px, min(128px, 17vh)); }
 }
+/* G113：三振一律同時列出界外K、揮空K。 */
+.v2r-ksplit { display: block; font-size: 11px; line-height: 1.2; color: var(--v2-ink-3, #8a8f98); font-weight: 400; white-space: normal; word-break: keep-all; } /* G113: on phones the split wraps after ／ instead of widening the table */

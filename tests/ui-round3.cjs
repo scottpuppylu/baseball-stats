@@ -75,24 +75,31 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     checks.push('8-qualifying-pa');
 
     // ---------- 9. One percentile rank ----------
+    // R72 (WO-22 G112 A3): PR is now the Hazen mid-rank 100 × (worse + 0.5 × same) ÷ n over the 40-PA pool, the player
+    // must be in that pool (inPool), and a pool under 6 gives no PR. The old 20-PA list of 5 gave 100/0/50/100 by the
+    // old "share beaten" rule; under A3 it is too small, so the list is now 6 qualified players (40 PA) plus a 2-PA one.
     const pr = await page.evaluate(() => {
-      const list = [{pa: 20, v: 1}, {pa: 20, v: 2}, {pa: 20, v: 3}, {pa: 20, v: 4}, {pa: 20, v: 5}, {pa: 2, v: 99}];
-      const pitchers = [{v: 1}, {v: 2}];
+      const list = [1, 2, 3, 4, 5, 6].map(v => ({pa: 40, v})).concat([{pa: 2, v: 99}]);
+      const r = x => (x === null ? null : Math.round(x * 100) / 100);
+      const P = (v, inv = false, inPool = true, l = list) => r(getPercentile(v, 'v', l, inv, {inPool}));
+      const wl = [10, 20, 30, 40, 50, 60].map(w => ({pa: 40, wrc_plus: w}));
       return {
-        top: getPercentile(5, 'v', list), bottom: getPercentile(1, 'v', list), middle: getPercentile(3, 'v', list),
-        unqualifiedIgnored: getPercentile(5, 'v', list) === 100, invert: getPercentile(1, 'v', list, true),
-        twoPitchers: [getPercentile(1, 'v', pitchers), getPercentile(2, 'v', pitchers)],
-        sameAsDiagnostics: (() => { const agg = getAnalysisAgg(); const p = agg.players.find(x => x.pa >= 10); const q = agg.players.filter(x => x.pa >= 10);
-          return getPercentile(p.wrc_plus, 'wrc_plus', agg.players) === Math.round(PlayerDiagnostics.percentile(p.wrc_plus, q, 'wrc_plus') * 100); })()
+        top: P(6), bottom: P(1), middle: P(3), invert: P(1, true),
+        outOfPool: P(99, false, false), smallPool: P(5, false, true, list.slice(0, 5)),
+        twoPitchers: [P(1, false, true, [{v: 1}, {v: 2}]), P(2, false, true, [{v: 1}, {v: 2}])],
+        sameAsDiagnostics: wl.every(p => getPercentile(p.wrc_plus, 'wrc_plus', wl, false, {inPool: true}) === PlayerDiagnostics.percentile(p.wrc_plus, wl, 'wrc_plus', false, true))
       };
     });
-    assert.deepEqual([pr.top, pr.bottom, pr.middle, pr.invert], [100, 0, 50, 100], 'share of qualified teammates beaten');
-    assert.ok(pr.unqualifiedIgnored, 'a 2-PA player is not part of the comparison');
-    assert.deepEqual(pr.twoPitchers, [38, 63], 'two pitchers: pulled toward 50 instead of 0 / 100');
+    assert.deepEqual([pr.top, pr.bottom, pr.middle, pr.invert], [91.67, 8.33, 41.67, 91.67], 'Hazen mid-rank over the qualified pool');
+    assert.equal(pr.outOfPool, null, 'a 2-PA player is outside the pool: no PR (未排名)');
+    assert.equal(pr.smallPool, null, 'a pool of 5 gives no PR');
+    assert.deepEqual(pr.twoPitchers, [null, null], 'two pitchers: too small a pool, no PR');
     assert.ok(pr.sameAsDiagnostics, 'radar PR equals the diagnostics PR');
     checks.push('9-percentile');
 
     // ---------- 10. Thresholds, per-3-out rates, data-based wording ----------
+    // R72 (WO-22 G112 A1a): RC/3 divides by rc_outs (scorebook confirmed outs + paper AB - H + SF), not p.outs, which is now
+    // the scorebook confirmed outs only; 0 PA gives null (無資料). Old: rc_3 === rc*3/outs for every player.
     const wording = await page.evaluate(() => {
       const text = () => document.body.innerText;
       const pages = {};
@@ -100,15 +107,19 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       for (const t of ['Overview', 'Profile', 'Leaderboard', 'Analytics', 'Compare', 'Pitching', 'Glossary']) { switchMainTab('tab' + t); pages[t] = text(); }
       const agg = getAnalysisAgg();
       const tracked = agg.players.filter(p => p.tracked);
-      const expected = p => ({pull: '強力拉打型', oppo: '反向推打型', balanced: '全方位廣角型'})[sprayTendency(p.pull_pct, p.oppo_pct)];
-      selectedPlayerName = tracked[0].name; switchMainTab('tabProfile');
-      const profileType = playerProfileCard.innerText.includes(expected(tracked[0]));
+      // R72 (WO-22 A12): archived (estimated) spray points no longer count toward pull/centre/oppo, and every spray point in
+      // the preview fixture is archived, so no player has a direction sample and the card says 打擊側或方向樣本待補.
+      // Old: tracked[0] always expected a spray-type label. New: a player with direction data if any, and the label the card's rule gives.
+      const expected = p => !p.directionTracked ? '打擊側或方向樣本待補' : ({pull: '強力拉打型', oppo: '反向推打型', balanced: '全方位廣角型'})[sprayTendency(p.pull_pct, p.oppo_pct)];
+      const shown = tracked.find(p => p.directionTracked) || tracked[0];
+      selectedPlayerName = shown.name; switchMainTab('tabProfile');
+      const profileType = playerProfileCard.innerText.includes(expected(shown));
       return {
         rc27: Object.values(pages).some(t => /RC\/27|27出局|9局單兵/.test(t)), per7: Object.values(pages).some(t => /每7局|BB\/7|R\/7|7 局 \(21/.test(t)),
         rcPer3: pages.Leaderboard.includes('每局創造得分') && pages.Glossary.includes('RC/3出局'), pitchingHeader: pages.Pitching.includes('每局保送 (BB/3出局)') && pages.Pitching.includes('每局失分 (R/3出局)'),
         claim: Object.values(pages).some(t => /統計證實|\+0\.42|\.700\+|\(\.680\)/.test(t)),
         ownRates: pages.Analytics.includes('依本隊場記實際結果') && playerProfileCard.innerText.includes('本隊安打率'),
-        rc3: agg.players.every(p => Math.abs(p.rc_3 - p.rc * 3 / p.outs) < 1e-9), profileType
+        rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), profileType
       };
     });
     assert.deepEqual(wording, {rc27: false, per7: false, rcPer3: true, pitchingHeader: true, claim: false, ownRates: true, rc3: true, profileType: true});

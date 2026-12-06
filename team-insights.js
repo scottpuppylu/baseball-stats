@@ -145,7 +145,10 @@
     const played = games.filter(g => !g.summary);
     const recentCount = Math.min(RECENT_GAMES, played.length);
     const recent = recentCount ? statsFor(played.slice(-RECENT_GAMES).flatMap(g => g.logs)) : null;
-    const diff = recent ? recent.ops - season.ops : 0;
+    // G112 A11a: the baseline for 近況 reads the same kind of rows as the recent window (single games only), so a
+    // season summary row (e.g. 114年度總數據) no longer moves it.
+    const base = played.length ? statsFor(played.flatMap(g => g.logs)) : season;
+    const diff = recent && recent.ops !== null && base.ops !== null ? recent.ops - base.ops : 0;
     const trend = played.length <= RECENT_GAMES ? '<span class="text-slate-400">場數不足以比較近況</span>'
       : Math.abs(diff) < 0.05 ? '<span class="text-slate-300">與本期相近</span>'
         : diff > 0 ? `<span class="text-emerald-400">▲ 近況較佳（OPS +${rate(diff)}）</span>`
@@ -183,7 +186,7 @@
         <td class="p-2 text-center font-mono">${g.stats.h3}</td>
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
-        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}</td>
+        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
         <td class="p-2 text-center font-mono text-emerald-300">${rate(g.toDate.avg)}</td>
         <td class="p-2 text-center font-mono text-sky-300">${rate(g.toDate.ops)}</td>
       </tr>`).join('');
@@ -299,7 +302,7 @@
     return `<td class="p-2 text-center font-mono font-bold text-white">${s.h}-${s.ab}</td>
       <td class="p-2 text-center font-mono text-amber-300">${s.hr}</td>
       <td class="p-2 text-center font-mono">${s.bb}</td>
-      <td class="p-2 text-center font-mono text-rose-300">${s.k}</td>
+      <td class="p-2 text-center font-mono text-rose-300">${s.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(s.k, s.k_foul, s.k_swing, false) : '')}</span></td>
       <td class="p-2 text-center font-mono ${win ? 'text-emerald-300 font-black' : 'text-slate-300'}">${game.summary ? '—' : rate(s.ops)}${win ? ' ▲' : ''}</td>`;
   }
 
@@ -355,7 +358,7 @@
       const st = game.stats;
       const win = other && !game.summary && st.ops > other.stats.ops;
       return `<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span style="color:${color}" class="font-bold">● ${esc(name)}</span>
-        <span class="font-mono text-slate-200"><b class="text-white">${st.h}-${st.ab}</b>　HR ${st.hr}　BB ${st.bb}　K ${st.k}　OPS <b class="${win ? 'text-emerald-300' : ''}">${game.summary ? '—' : rate(st.ops)}${win ? ' ▲' : ''}</b></span></div>`;
+        <span class="font-mono text-slate-200"><b class="text-white">${st.h}-${st.ab}</b>　HR ${st.hr}　BB ${st.bb}　K ${st.k}（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(st.k, st.k_foul, st.k_swing, false) : '')}）　OPS <b class="${win ? 'text-emerald-300' : ''}">${game.summary ? '—' : rate(st.ops)}${win ? ' ▲' : ''}</b></span></div>`;
     };
     const phoneList = keys.slice().reverse().map(k => {
       const g = all.get(k), ga = byKeyA.get(k), gb = byKeyB.get(k);
@@ -505,7 +508,7 @@
         <td class="p-2 text-center font-mono font-bold text-white">${g.stats.h}-${g.stats.ab}</td>
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.h2 + g.stats.h3 + g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
-        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}</td>
+        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
         <td class="p-2 text-center font-mono">${line(g.stats)}</td>
         <td class="p-2 text-center font-mono text-sky-300">${rate(g.stats.ops)}</td>
         <td class="p-2 text-center font-mono text-emerald-300">${rate(g.toDate.ops)}</td>
@@ -660,13 +663,13 @@
       }
     }
     const batters = getGameOrderedBatters(game).map(b => ({...b}));
-    const box = new Map(batters.map(b => [b.name, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, k: 0}]));
+    const box = new Map(batters.map(b => [b.name, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0}]));
     // Mirrors the review box score: runner outs never count as the batter's plate appearance.
     for (const inn of game.innings || []) {
       for (const pa of inn.plateAppearances || []) {
         if (isRunnerOutPlay(pa)) continue;
         if (!box.has(pa.batterName)) {
-          box.set(pa.batterName, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, k: 0});
+          box.set(pa.batterName, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0});
           batters.push({slot: pa.slot || 99, name: pa.batterName, isSub: true});
         }
         const p = box.get(pa.batterName);
@@ -677,7 +680,9 @@
         if (pa.result === '3H') p.h3++;
         if (pa.result === 'HR') p.hr++;
         if (pa.result === 'BB') p.bb++;
+        if (pa.result === 'SF') p.sf++;
         if (['K', 'K_FOUL', '界外K'].includes(pa.result)) p.k++;
+        if (['K_FOUL', '界外K'].includes(pa.result)) p.kf++;
       }
     }
     const maxInning = Math.max(7, ...(game.innings || []).map(i => i.inningNum));
@@ -710,10 +715,20 @@
   // so they play no part. Ties: more total bases, more hits, fewer strikeouts, earlier in the order.
   const EVENT_RUNS = {bb: 0.69, h1: 0.89, h2: 1.27, h3: 1.62, hr: 2.10};
   const WOBA_SCALE = 1.2, K_COST = 0.1;
-  function teamWobaBaseline() {
+  // G114 A19: a sacrifice fly is worth a little more than an average plate appearance, not an out. RE24 puts it at
+  // about +0.15 to +0.23 runs above average (FanGraphs RE matrix: 1 out, runner on 3rd -> 2 outs, empty, +1 run = +0.148;
+  // The Data Jocks: +0.23). The low end is used. The regression value 0.73 (Albert & Bennett) is not used: it credits
+  // the SF with the plays that put the runner on third.
+  const SF_RUNS = 0.15;
+  // G48: the baseline for one game uses only what was known by then: that game's own rows and logs dated before it.
+  // Other games on the same date are left out both ways (a doubleheader's order is not recorded). Undated logs are
+  // historical season totals and stay in. Without a game every log counts (season-level use).
+  function teamWobaBaseline(game) {
     let num = 0, pa = 0;
+    const asOf = game && game.date ? String(game.date) : null;
     for (const l of (typeof allLogs !== 'undefined' ? allLogs : [])) {
       if (!(Number(l.pa) > 0) || isGuestPlayerName(l.name)) continue;
+      if (asOf && l.gameId !== game.id && l.date && !(String(l.date) < asOf)) continue;
       const h = +l.h || 0, h2 = +l.h2 || 0, h3 = +l.h3 || 0, hr = +l.hr || 0;
       num += EVENT_RUNS.bb * (+l.bb || 0) + EVENT_RUNS.h1 * (h - h2 - h3 - hr) + EVENT_RUNS.h2 * h2 + EVENT_RUNS.h3 * h3 + EVENT_RUNS.hr * hr;
       pa += +l.pa;
@@ -723,10 +738,13 @@
   function mvpScore(r, base) {
     const h1 = r.h - r.h2 - r.h3 - r.hr;
     const produced = EVENT_RUNS.bb * r.bb + EVENT_RUNS.h1 * h1 + EVENT_RUNS.h2 * r.h2 + EVENT_RUNS.h3 * r.h3 + EVENT_RUNS.hr * r.hr;
-    return (produced - base * r.pa) / WOBA_SCALE - K_COST * r.k;
+    const sf = Math.max(0, Number(r.sf) || 0); // rows without the field (older callers) have no SF
+    return (produced - base * (r.pa - sf)) / WOBA_SCALE + SF_RUNS * sf - K_COST * r.k;
   }
   function gameMvp(game, rows) {
-    const base = teamWobaBaseline();
+    // G49: no MVP for a game whose score is not recorded (the score and the plays disagree, or an unkept 0:0).
+    if (typeof isGameScoreRecorded === 'function' && !isGameScoreRecorded(game)) return null;
+    const base = teamWobaBaseline(game);
     const ranked = rows.filter(r => r.pa > 0 && !isGuestPlayerName(r.name))
       .map(r => ({...r, tb: r.h + r.h2 + 2 * r.h3 + 3 * r.hr, xbh: r.h2 + r.h3 + r.hr, score: mvpScore(r, base)}))
       .sort((a, b) => b.score - a.score || b.tb - a.tb || b.h - a.h || a.k - b.k || (a.slot || 99) - (b.slot || 99));

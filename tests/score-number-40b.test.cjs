@@ -34,3 +34,20 @@ test('V-40b: the postgame image reads a text score as a number (team-insights.js
   assert.strictEqual(out.score.us, 10);
   assert.strictEqual(out.score.opp, 9);
 });
+
+test('K-04: the score trend adds half-inning runs stored as text as numbers (game-analysis.js analyse)', () => {
+  const source = read('game-analysis.js');
+  const window = {siteHooks: {after() {}}};
+  const ctx = vm.createContext({window, document: {getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}}, console,
+    isGameScoreRecorded: () => true, isInningOurBat: (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom')});
+  vm.runInContext(source, ctx);
+  const game = {id: 'g', ourRole: '先攻', finalScore: {us: 5, opp: 3}, innings: [
+    {inningNum: 1, topBottom: 'top', runs: '2', hits: '1', plateAppearances: [], defensiveEvents: []},
+    {inningNum: 1, topBottom: 'bottom', runs: '3', plateAppearances: [], defensiveEvents: []},
+    {inningNum: 2, topBottom: 'top', runs: '3', plateAppearances: [], defensiveEvents: []},
+    {inningNum: 2, topBottom: 'bottom', runs: 'x', plateAppearances: [], defensiveEvents: []}]};
+  const a = window.gameAnalysis.analyse(game);
+  assert.equal(JSON.stringify(a.halves.map(h => h.after)), JSON.stringify([{us: 2, opp: 0}, {us: 2, opp: 3}, {us: 5, opp: 3}, {us: 5, opp: 3}]));
+  assert.strictEqual(a.halves[0].runs, 2);
+  assert.strictEqual(a.halves[0].hits, 1);
+});

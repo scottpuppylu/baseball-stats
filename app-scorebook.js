@@ -194,6 +194,7 @@
         currentBatterIdx: 0,
         status: 'in_progress',
         finalScore: { us: 0, opp: 0 },
+        scoreTracked: true, // R63: live scorekeeping records every run, so a 0:0 here is a real score
         innings: [
           {
             inningNum: 1,

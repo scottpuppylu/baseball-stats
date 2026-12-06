@@ -44,7 +44,9 @@
   }
   const shortDate = d => esc(String(d || '').slice(5).replace('-', '/'));
   function gameCard(game) {
-    const pa = (game.innings || []).reduce((n, inn) => n + (inn.plateAppearances || []).length, 0);
+    // C14: a runner out is not a plate appearance (same count as the stats pages).
+    const isRunnerOut = pa => (typeof isRunnerOutPlay === 'function' ? isRunnerOutPlay(pa) : !!(pa && (pa.isRunnerOut === true || pa.result === 'OUT' || pa.result === 'RUNNER_OUT')));
+    const pa = (game.innings || []).reduce((n, inn) => n + (inn.plateAppearances || []).filter(x => !isRunnerOut(x)).length, 0);
     const recorded = typeof isGameScoreRecorded === 'function' ? isGameScoreRecorded(game) : !!game.finalScore;
     const us = Number(game.finalScore?.us) || 0, opp = Number(game.finalScore?.opp) || 0; // stored text "10" still compares as 10 (V-40)
     const result = !recorded ? '<span class="fl-tag">未記比分</span>'
@@ -52,7 +54,11 @@
     return `<button type="button" class="fl-card" data-game="${esc(game.id)}"><span class="fl-card-date">${shortDate(game.date)}</span>
       <span class="fl-card-title">vs ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
   }
-  function leaderCard(label, player, value) {
+  function leaderCard(label, leaders, value) {
+    // C15/G15: players tied on the shown value share the title; nobody leads with 0 HR.
+    const player = leaders && leaders[0];
+    if (player && leaders.length > 1) return `<div class="fl-card fl-leader"><span class="fl-card-date">${label}</span>
+      <span class="fl-card-value">${esc(value)}</span><span class="fl-card-meta">${leaders.length} 人並列</span></div>`;
     if (!player) return `<div class="fl-card is-empty"><span class="fl-card-date">${label}</span><span class="fl-card-meta">尚無符合條件的球員</span></div>`;
     const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[player.name] != null ? `#${NAME_TO_JERSEY[player.name]} ` : '';
     const avatar = typeof renderAvatarElement === 'function' ? renderAvatarElement(player.name, 'fl-card-avatar text-2xl') : '';
@@ -73,7 +79,9 @@
     const telemetry = agg ? [
       ['AVG', '打擊率', fmt3(agg.teamAvg)], ['OBP', '上壘率', fmt3(agg.teamObp)], ['OPS', '攻擊指數', fmt3(agg.teamOps)], ['PA', '打席', String(agg.totalPa)]
     ] : [];
-    const avg = top(qualified, 'avg'), hr = top(players, 'hr'), wrc = top(qualified, 'wrc_plus');
+    const lead = (list, key, digits, positiveOnly) => (typeof summaryLeaders === 'function' ? summaryLeaders(list, p => p[key], digits, positiveOnly) : [top(list, key)].filter(Boolean));
+    const avgL = lead(qualified, 'avg', 3), hrL = lead(players, 'hr', 0, true), wrcL = lead(qualified, 'wrc_plus', 0);
+    const avg = avgL[0], hr = hrL[0], wrc = wrcL[0];
     panel.innerHTML = `<div class="fl-home">
       <div class="fl-hero">
         <div class="fl-hero-inner">
@@ -94,9 +102,9 @@
       <div class="fl-band">
         <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與 wRC+ 需滿 ${minPa} 打席。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
-          ${leaderCard('打擊王', avg, avg ? fmt3(avg.avg) : '')}
-          ${leaderCard('全壘打王', hr, hr ? `${hr.hr} 支` : '')}
-          ${leaderCard('進攻破壞王', wrc, wrc ? `wRC+ ${wrc.wrc_plus.toFixed(0)}` : '')}
+          ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
+          ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}
+          ${leaderCard('進攻破壞王', wrcL, wrc ? `wRC+ ${Number(wrc.wrc_plus).toFixed(0)}` : '')}
         </div>
       </div>
       <div class="fl-band fl-band-all">

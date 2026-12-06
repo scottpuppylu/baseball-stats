@@ -1,0 +1,33 @@
+{
+ "source": "origin/data (read-only via git show)",
+ "dataCommit": "a6380552d2d79c9661bf2e46794b3c8f32898cef",
+ "dataCommitDate": "2026-12-06T16:28:35+08:00",
+ "files": [
+  "data/games.json",
+  "data/logs.json",
+  "data/defense.json"
+ ],
+ "games": 10,
+ "logRows": 111,
+ "players": 17,
+ "anonymised": "player/pitcher names -> Pnn, opponents -> OPPnn, non-generic tags -> TAGnn; map not stored",
+ "excludeToggleCode": "P10",
+ "officialCodes": [
+  "P01",
+  "P02",
+  "P03",
+  "P04",
+  "P05",
+  "P06",
+  "P07",
+  "P08",
+  "P09",
+  "P10",
+  "P11",
+  "P12",
+  "P13",
+  "P14",
+  "P15",
+  "P16"
+ ]
+}

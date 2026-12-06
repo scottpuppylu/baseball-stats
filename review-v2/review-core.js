@@ -59,8 +59,8 @@
       halves: a.halves.map(h => ({num: h.num, half: h.half, ours: h.ours, runs: Number(h.runs) || 0, hits: Number(h.hits) || 0, after: {us: h.after.us, opp: h.after.opp}})),
       mvp: a.mvp ? {name: a.mvp.name, line: a.mvp.line, tags: a.mvp.tags || []} : null,
       moments,
-      rows: a.rows.filter(r => r.pa > 0).map(r => ({name: r.name, slot: r.slot, isSub: !!r.isSub, pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, k: r.k})),
-      pitchers: a.pitchers.map(p => ({name: p.name, outs: p.outs, faced: p.faced, hits: p.hits, bb: p.bb, k: p.k, runs: p.runs})),
+      rows: a.rows.filter(r => r.pa > 0).map(r => ({name: r.name, slot: r.slot, isSub: !!r.isSub, pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, k: r.k, kf: r.kf || 0})),
+      pitchers: a.pitchers.map(p => ({name: p.name, outs: p.outs, faced: p.faced, hits: p.hits, bb: p.bb, k: p.k, kf: p.kf || 0, ks: p.ks || 0, runs: p.runs})),
       hits: a.hits
     };
   }
@@ -121,6 +121,8 @@
     return {us, opp, last: Math.max(...s.halves.map(h => h.num))};
   }
   const gapNote = s => { const gp = gapOf(s); return gp ? `<p class="v2r-note v2r-gap">逐局只記到第 ${gp.last} 局，其餘得分沒有逐局紀錄（逐局合計 ${gp.us}:${gp.opp}，總比分 ${s.score.us}:${s.score.opp}）。</p>` : ''; };
+  // PO-103 (b): half-inning runs are not reliable (runs were often entered in one half); the final score decides.
+  const INNING_NOTE = '<p class="v2r-note v2r-inning-note">逐局得分可能不準，終場為準。</p>';
   function lineScore(g, s) {
     const nums = [...new Set(s.halves.map(h => h.num))].sort((x, y) => x - y);
     const row = (ours, name) => {
@@ -134,13 +136,15 @@
     const first = g.ourRole === '先攻';
     const opp = String(g.opponent || '對手');
     const body = first ? row(true, US) + row(false, opp) : row(false, opp) + row(true, US);
-    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th><th scope="col">H</th></tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}`;
+    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th><th scope="col">H</th></tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}${s.scored ? INNING_NOTE : ''}`;
   }
   function hero(g, s) {
     const r = s.result;
     const meta = [g.date, tagLabel(g.tag), g.ourRole].filter(Boolean).map(esc).join('<i aria-hidden="true"> · </i>');
     const score = ['none', 'live'].includes(r)
       ? `<p class="v2r-noscore">${r === 'live' ? '比賽進行中' : '這場沒有記錄比分'}</p>`
+        // R63 (G2 ruling 6): say why there is no result and how to fill it in.
+        + (r === 'none' ? '<p class="v2r-note v2r-score-missing">比分未記錄，所以這場不判勝負、不選 MVP。按「比賽資訊」填入兩隊得分即可補上。</p>' : '')
       : `<div class="v2r-score"><span class="v2r-team v2r-us">${US}</span><b data-v2r-us>${s.score.us}</b><span class="v2r-colon">:</span><b>${s.score.opp}</b><span class="v2r-team">${esc(g.opponent || '對手')}</span></div>`;
     return `<section class="v2r-hero v2r-card" aria-label="比賽結果"><div class="v2r-meta"><span>${meta}</span>${pill(RESULT[r][0], RESULT[r][1])}</div>${score}${lineScore(g, s)}</section>`;
   }
@@ -227,7 +231,7 @@
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
     return `${mvp}<section class="v2r-card"><h3 class="v2r-h">關鍵時刻</h3>${moments}</section>`
-      + `<section class="v2r-card"><h3 class="v2r-h">比分走勢</h3>${scoreChart(s, g.opponent || '對手')}</section>`;
+      + `<section class="v2r-card"><h3 class="v2r-h">比分走勢</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
   }
   function paRow(g, innIdx, paIdx, pa) {
     const runner = isRunnerOut(pa);
@@ -273,7 +277,7 @@
     const body = s.rows.map(r => {
       const mvp = s.mvp && s.mvp.name === r.name;
       const chips = (byName.get(r.name) || []).map(p => `<span class="v2r-chip tone-${TONE[p.result] || 'out'}">${p.inning}局 ${esc(RESULT_NAME[p.result] || p.result)}</span>`).join('');
-      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${r.k}</td></tr>`
+      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${r.k}${r.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false).replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td></tr>`
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;
@@ -281,10 +285,10 @@
   function pitchingPanel(g, s) {
     if (!s.pitchers.length) return '<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><p class="v2r-empty">這場沒有防守事件紀錄。</p></section>';
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
-    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}</td><td>${p.runs}</td></tr>`).join('');
+    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}${p.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false).replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td><td>${p.runs}</td></tr>`).join('');
     const halves = s.halves.filter(h => !h.ours).map(h => `<span class="v2r-chip tone-${h.runs ? 'run' : 'hit'}">${halfName(h.num, h.half)}${s.scored ? ` 失 ${h.runs}` : ''}・被 ${h.hits} 安</span>`).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><div class="v2r-table" tabindex="0" role="region" aria-label="投手成績"><table><thead><tr><th scope="col">投手</th><th scope="col">局數</th><th scope="col">面對</th><th scope="col">被安打</th><th scope="col">保送</th><th scope="col">三振</th><th scope="col">失分</th></tr></thead><tbody>${rows}</tbody></table></div>`
-      + `<div class="v2r-chips">${halves}</div><p class="v2r-note">依場記的防守事件計算；面對打席不含單獨記錄的失分事件。</p></section>`;
+      + `<div class="v2r-chips">${halves}</div><p class="v2r-note">依場記的防守事件計算；面對打席和投手頁一樣，不含跑者出局與單獨記錄的失分事件。</p></section>`;
   }
   const PANELS = {summary: summaryPanel, innings: inningsPanel, batters: battersPanel, pitching: pitchingPanel};
 

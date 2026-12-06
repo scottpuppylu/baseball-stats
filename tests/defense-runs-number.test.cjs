@@ -17,6 +17,7 @@ test('V-42: defensive runs stored as text add up as numbers; invalid values coun
     {type: 'HIT', pitcher: 'P1', runs: '2'}, {type: 'GO', pitcher: 'P1', runs: 1}, {type: 'FO', pitcher: 'P1', runs: 'x'},
     {type: 'K', pitcher: 'P1', runs: -3}, {type: 'BB', pitcher: 'P1'}]}]};
   const ctx = vm.createContext({
+    StatsCore: require('../stats-core.js'), // WO-22: pitcher rates go through StatsCore.pitcherRate
     window: {allGames: [game]}, allGames: [game], baselinePitchingStats: [],
     document: {getElementById: () => null},
     isInningOurBat: (role, half) => (role === 'home' ? half === 'bottom' : half === 'top'),

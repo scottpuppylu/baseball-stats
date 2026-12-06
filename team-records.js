@@ -64,10 +64,10 @@
       let runs = 0, hits = 0, hr = 0, bestInning = null;
       for (const inn of game.innings || []) {
         if (!isInningOurBat(game.ourRole, inn.topBottom)) continue;
-        runs += inn.runs || 0;
-        hits += inn.hits || 0;
+        runs += Number(inn.runs) || 0; // B86: text "1" must add as 1, not concatenate
+        hits += Number(inn.hits) || 0;
         hr += (inn.plateAppearances || []).filter(p => p.result === 'HR').length;
-        if (!bestInning || (inn.runs || 0) > bestInning.runs) bestInning = {runs: inn.runs || 0, inning: inn.inningNum};
+        if (!bestInning || (Number(inn.runs) || 0) > bestInning.runs) bestInning = {runs: Number(inn.runs) || 0, inning: inn.inningNum};
       }
       rows.push({game, runs: isGameScoreRecorded(game) ? Number(game.finalScore.us) : runs, hits, hr, bestInning});
     }
@@ -288,7 +288,7 @@
     const ranks = [['安打', p => p.career.h], ['全壘打', p => p.career.hr], ['壘打數', p => tb(p.career)], ['打席', p => p.career.pa]]
       .map(([k, f]) => ({k, r: rankOf(list, name, f)})).filter(x => x.r);
     const line = `<div class="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center" data-career-line>${[
-      ['出賽', me.gamesPlayed + (me.hasSummary ? '+' : '')], ['打席', c.pa], ['安打', c.h], ['二安', c.h2], ['三安', c.h3], ['全壘打', c.hr], ['保送', c.bb], ['三振', c.k],
+      ['出賽', me.gamesPlayed + (me.hasSummary ? '+' : '')], ['打席', c.pa], ['安打', c.h], ['二安', c.h2], ['三安', c.h3], ['全壘打', c.hr], ['保送', c.bb], ['三振', `${c.k}<span class="block text-[9px] text-slate-500 font-sans font-normal" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(c.k, c.k_foul, c.k_swing, false) : ''}</span>`],
       ['打擊率', rate(c.avg)], ['上壘率', rate(c.obp)], ['長打率', rate(c.slg)], ['OPS', rate(c.ops)], ['壘打數', tb(c)], ['猛打賞', me.fun.threeHit], ['多轟場', me.fun.multiHr]
     ].map(([k, v]) => `<div class="bg-slate-950/70 border border-slate-800 rounded-lg py-1.5"><div class="text-[10px] text-slate-400">${k}</div><div class="font-mono font-black text-white">${v}</div></div>`).join('')}</div>`;
     const highs = card('生涯單場最佳', `<ul class="space-y-1">${me.highs.map(h => `<li class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">${h.key}</span><span class="flex items-center gap-2">${h.value ? when(h) : ''}<b class="font-mono text-white">${h.value || '—'}</b></span></li>`).join('')}</ul>`);

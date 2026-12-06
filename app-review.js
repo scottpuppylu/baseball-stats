@@ -8,6 +8,8 @@
       const logs = [];
       const statsMap = {};
       const allMatchBatters = getGameAllBatters(game);
+      const offRoster = { pa: 0, names: new Set() };
+      const sprayArchived = typeof isSprayChartArchived === 'function' && isSprayChartArchived(game);
       allMatchBatters.forEach(name => {
         // 支援外援/臨時選手只保留在該場 Box Score 中，絕不進入球隊正式常規日誌與個人三圍
         if (isGuestPlayerName(name)) return;
@@ -17,7 +19,8 @@
           pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0,
           k_swing: 0, k_foul: 0,
           bip: 0, ld: 0, gb: 0, fb: 0, pu: 0,
-          pull: 0, cent: 0, oppo: 0
+          pull: 0, cent: 0, oppo: 0,
+          outs: 0
         };
       });
 
@@ -28,8 +31,12 @@
             return;
           }
           const p = statsMap[pa.batterName];
+          // B116: a batter outside the official roster (guest, misspelt name, unlisted sub) is still left out, but counted and reported.
+          if (!p) { offRoster.pa++; if (pa.batterName) offRoster.names.add(pa.batterName); }
           if (p) {
             p.pa++;
+            // R02: outs the batter is charged with on the recorded play (E 0, DP 2); RC/3 divides by these only.
+            p.outs += StatsCore.batterOuts(pa);
             if (!['BB', 'SF'].includes(pa.result)) p.ab++;
             if (pa.result === '1H') { p.h++; p.h1++; }
             else if (pa.result === '2H') { p.h++; p.h2++; }
@@ -48,7 +55,8 @@
               else if (pa.trajectory === 'fly') p.fb++;
               else if (pa.trajectory === 'popup') p.pu++;
 
-              const direction = PlayerHealth.direction(pa, PlayerHealthStore.data());
+              // A12: archived (estimated) spray points are left out of pull/centre/oppo, as the spray charts already do.
+              const direction = sprayArchived ? null : PlayerHealth.direction(pa, PlayerHealthStore.data());
               if (direction) p[direction]++;
             }
           }
@@ -87,11 +95,24 @@
             pu: p.pu,
             pull: p.pull,
             cent: p.cent,
-            oppo: p.oppo
+            oppo: p.oppo,
+            outs: p.outs
           });
         }
       });
+      (buildGameLogs.offRoster = buildGameLogs.offRoster || {})[game.id] = offRoster.pa;
+      if (offRoster.pa > 0 && typeof console !== 'undefined') console.warn(`[B116] game ${game.id}: ${offRoster.pa} PA by ${offRoster.names.size || 1} batter(s) outside the official roster are not in team stats`);
       return logs;
+    }
+    buildGameLogs.offRoster = {};
+    // B116: plate appearances by batters outside the official roster (guests, misspelt names, unlisted subs).
+    function countOffRosterPa(game) {
+      let n = 0;
+      for (const inn of (game && game.innings) || []) for (const pa of inn.plateAppearances || []) {
+        if (isRunnerOutPlay(pa)) continue;
+        if (!pa.batterName || isGuestPlayerName(pa.batterName)) n++;
+      }
+      return n;
     }
 
     function syncAllGamesToTeamLogs() {
@@ -286,10 +307,13 @@
       const badge = document.getElementById('reviewGameSummaryBadge');
 
       if (!game || !container) return;
-      game.finalScore = game.finalScore || { us: 0, opp: 0 };
+      // R63: never write a 0:0 into a game whose score was not recorded; read it through a local copy instead.
+      const shownScore = game.finalScore || { us: 0, opp: 0 };
 
-      const isWin = game.finalScore.us > game.finalScore.opp;
-      const isLoss = game.finalScore.us < game.finalScore.opp;
+      // B03: compare as numbers; a score saved as text ("10" vs "9") must not flip the result.
+      const usRuns = Number(shownScore.us) || 0, oppRuns = Number(shownScore.opp) || 0;
+      const isWin = usRuns > oppRuns;
+      const isLoss = usRuns < oppRuns;
       const scoreRecorded = isGameScoreRecorded(game);
       const resultLabel = !scoreRecorded ? '比分未記錄' : isWin ? 'VICTORY 勝利' : isLoss ? 'DEFEAT 落敗' : 'TIE 平手';
       const resultStyle = isWin ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : isLoss ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300 border border-slate-600';
@@ -299,7 +323,7 @@
         badge.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2.5 py-1 rounded-full font-bold text-xs ${resultStyle}">
-              ${resultLabel}${scoreRecorded ? ` (${game.finalScore.us} - ${game.finalScore.opp})` : ''}
+              ${resultLabel}${scoreRecorded ? ` (${shownScore.us} - ${shownScore.opp})` : ''}
             </span>
             ${game.excludedFromLogs ? `<button onclick="undoGameFromTeamLogs('${game.id}')" class="text-xs px-3 py-1 rounded-lg border border-slate-700 text-slate-400" title="重新上傳此場撤銷狀態">重新同步撤銷</button>` : ''}
             ${isLogged ? `
@@ -319,6 +343,7 @@
               🗑️ 刪除賽事
             </button>
           </div>
+          ${!scoreRecorded && game.status !== 'live' ? `<p class="review-score-missing mt-2 text-[11px] leading-relaxed text-amber-200/90 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2">比分未記錄，所以這場不判勝負、不選 MVP。${isEditingReviewGame ? '在下方填入兩隊得分後存檔即可補上。' : '按「編輯賽事紀錄」填入兩隊得分即可補上。'}</p>` : ''}
         `;
       }
 
@@ -337,10 +362,10 @@
       game.innings.forEach(inn => {
         const isInnOurBat = isInningOurBat(game.ourRole, inn.topBottom);
         if (isInnOurBat) {
-          ourInnRuns[inn.inningNum] = (ourInnRuns[inn.inningNum] || 0) + (inn.runs || 0);
+          ourInnRuns[inn.inningNum] = (ourInnRuns[inn.inningNum] || 0) + (Number(inn.runs) || 0);
           ourInnHits[inn.inningNum] = (ourInnHits[inn.inningNum] || 0) + (inn.hits || 0);
         } else {
-          oppInnRuns[inn.inningNum] = (oppInnRuns[inn.inningNum] || 0) + (inn.runs || 0);
+          oppInnRuns[inn.inningNum] = (oppInnRuns[inn.inningNum] || 0) + (Number(inn.runs) || 0);
         }
       });
 
@@ -363,7 +388,7 @@
           slot: b.slot,
           isSub: b.isSub,
           jersey: NAME_TO_JERSEY[b.name] ?? 0,
-          pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, r: 0,
+          pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0, r: 0,
           details: []
         };
       });
@@ -383,7 +408,7 @@
               slot: pa.slot || 99,
               isSub: true,
               jersey: NAME_TO_JERSEY[pa.batterName] ?? 0,
-              pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, r: 0,
+              pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0, r: 0,
               details: []
             };
             p = boxScoreMap[pa.batterName];
@@ -398,34 +423,36 @@
             else if (pa.result === 'HR') { p.h++; p.hr++; }
             else if (pa.result === 'BB') p.bb++;
             else if (pa.result === 'SF') p.sf++;
-            else if (['K', 'K_FOUL', '界外K'].includes(pa.result)) p.k++;
+            else if (['K', 'K_FOUL', '界外K'].includes(pa.result)) { p.k++; if (pa.result !== 'K') p.kf++; } // G113: keep the 界外K count for the split
             p.r += (pa.runsScored || 0);
             p.details.push(`${pa.result}(${pa.location || ''})`);
           }
         });
       });
 
-      let teamTotalPa = 0, teamTotalAb = 0, teamTotalH = 0, teamTotalR = 0, teamTotalBb = 0, teamTotalK = 0, teamTotalH1 = 0, teamTotalH2 = 0, teamTotalH3 = 0, teamTotalHr = 0, teamTotalSf = 0;
+      let teamTotalPa = 0, teamTotalAb = 0, teamTotalH = 0, teamTotalR = 0, teamTotalBb = 0, teamTotalK = 0, teamTotalKf = 0, teamTotalH1 = 0, teamTotalH2 = 0, teamTotalH3 = 0, teamTotalHr = 0, teamTotalSf = 0;
 
       const boxRows = orderedBatters.map((b) => {
-        const p = boxScoreMap[b.name] || { pa: 0, ab: 0, h: 0, bb: 0, k: 0, r: 0, details: [] };
+        const p = boxScoreMap[b.name] || { pa: 0, ab: 0, h: 0, bb: 0, k: 0, kf: 0, r: 0, details: [] };
         teamTotalPa += p.pa;
         teamTotalAb += p.ab;
         teamTotalH += p.h;
         teamTotalR += p.r;
         teamTotalBb += p.bb;
         teamTotalK += p.k;
+        teamTotalKf += p.kf || 0;
         teamTotalH1 += (p.h1 || 0);
         teamTotalH2 += (p.h2 || 0);
         teamTotalH3 += (p.h3 || 0);
         teamTotalHr += (p.hr || 0);
         teamTotalSf += (p.sf || 0);
 
-        const avg = p.ab > 0 ? (p.h / p.ab).toFixed(3) : '.000';
-        const obp = (p.ab + p.bb + p.sf) > 0 ? ((p.h + p.bb) / (p.ab + p.bb + p.sf)).toFixed(3) : '.000';
+        // B131/R07: add OBP and SLG before rounding; an empty denominator shows '—', not .000.
         const tb = (p.h1 || 0) + 2*(p.h2 || 0) + 3*(p.h3 || 0) + 4*(p.hr || 0);
-        const slg = p.ab > 0 ? (tb / p.ab).toFixed(3) : '.000';
-        const ops = (Number(obp) + Number(slg)).toFixed(3);
+        const obpRaw = StatsCore.rate(p.h + p.bb, p.ab + p.bb + p.sf);
+        const slgRaw = StatsCore.rate(tb, p.ab);
+        const avg = statFix(StatsCore.rate(p.h, p.ab), 3);
+        const ops = statFix(obpRaw === null || slgRaw === null ? null : obpRaw + slgRaw, 3);
 
         const slotBadge = b.isSub
           ? `<span class="text-[10px] font-mono text-purple-300 bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/60 font-bold">替補</span>`
@@ -444,7 +471,7 @@
             <td class="p-2.5 text-center font-bold text-emerald-400 font-mono">${p.h}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold font-mono">${p.r}</td>
             <td class="p-2.5 text-center text-slate-300 font-mono">${p.bb}</td>
-            <td class="p-2.5 text-center text-rose-400 font-mono">${p.k}</td>
+            <td class="p-2.5 text-center text-rose-400 font-mono">${p.k}<span class="block text-[9px] text-slate-500 font-sans" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf || 0, p.k - (p.kf || 0), false) : ''}</span></td>
             <td class="p-2.5 text-center text-emerald-400 font-mono">${avg}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold font-mono">${ops}</td>
             <td class="p-2.5 text-slate-400 text-[11px] truncate max-w-[140px] font-mono">${p.details.join(', ') || '-'}</td>
@@ -452,11 +479,11 @@
         `;
       }).join('');
 
-      const teamAvg = teamTotalAb > 0 ? (teamTotalH / teamTotalAb).toFixed(3) : '.000';
       const teamTb = teamTotalH1 + 2*teamTotalH2 + 3*teamTotalH3 + 4*teamTotalHr;
-      const teamSlg = teamTotalAb > 0 ? (teamTb / teamTotalAb).toFixed(3) : '.000';
-      const teamObp = (teamTotalAb + teamTotalBb + teamTotalSf) > 0 ? ((teamTotalH + teamTotalBb) / (teamTotalAb + teamTotalBb + teamTotalSf)).toFixed(3) : '.000';
-      const teamOps = (Number(teamObp) + Number(teamSlg)).toFixed(3);
+      const teamSlgRaw = StatsCore.rate(teamTb, teamTotalAb);
+      const teamObpRaw = StatsCore.rate(teamTotalH + teamTotalBb, teamTotalAb + teamTotalBb + teamTotalSf);
+      const teamAvg = statFix(StatsCore.rate(teamTotalH, teamTotalAb), 3);
+      const teamOps = statFix(teamObpRaw === null || teamSlgRaw === null ? null : teamObpRaw + teamSlgRaw, 3);
 
       const teamTotalRow = `
         <tr class="bg-slate-900/90 font-bold border-t-2 border-slate-700 text-amber-300">
@@ -467,7 +494,7 @@
           <td class="p-2.5 text-center font-mono text-emerald-400">${teamTotalH}</td>
           <td class="p-2.5 text-center font-mono text-sky-400">${teamTotalR}</td>
           <td class="p-2.5 text-center font-mono">${teamTotalBb}</td>
-          <td class="p-2.5 text-center font-mono text-rose-400">${teamTotalK}</td>
+          <td class="p-2.5 text-center font-mono text-rose-400">${teamTotalK}<span class="block text-[9px] text-slate-500 font-sans" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(teamTotalK, teamTotalKf, teamTotalK - teamTotalKf, false) : ''}</span></td>
           <td class="p-2.5 text-center font-mono text-emerald-400">${teamAvg}</td>
           <td class="p-2.5 text-center font-mono text-sky-400">${teamOps}</td>
           <td class="p-2.5 text-slate-400 text-[11px] font-mono">-</td>
@@ -486,7 +513,7 @@
       // 4. 賽事覆盤問題診斷 (Tactical Diagnosis)
       const diagnosisNotes = [];
       const totalHits = Object.values(ourInnHits).reduce((a, b) => a + b, 0);
-      const totalRuns = game.finalScore.us;
+      const totalRuns = shownScore.us;
 
       if (!scoreRecorded) {
         diagnosisNotes.push({ type: 'neutral', title: '得分效率尚無法評估', desc: `比分未記錄，無法評估得分效率（全場 ${totalHits} 支安打）。` });
@@ -526,32 +553,33 @@
                   <tr>
                     <td class="p-2 text-left font-bold text-sky-400">淡江航太</td>
                     ${ourLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${game.finalScore.us}</td>
+                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '—'}</td>
                     <td class="p-2 font-bold text-sky-400">${totalHits}</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-left font-bold text-slate-300">${game.opponent}</td>
                     ${oppLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${game.finalScore.opp}</td>
+                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '—'}</td>
                     <td class="p-2 font-bold text-slate-500">-</td>
                   </tr>
                 ` : `
                   <tr>
                     <td class="p-2 text-left font-bold text-slate-300">${game.opponent}</td>
                     ${oppLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${game.finalScore.opp}</td>
+                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '—'}</td>
                     <td class="p-2 font-bold text-slate-500">-</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-left font-bold text-sky-400">淡江航太</td>
                     ${ourLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${game.finalScore.us}</td>
+                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '—'}</td>
                     <td class="p-2 font-bold text-sky-400">${totalHits}</td>
                   </tr>
                 `}
               </tbody>
             </table>
           </div>
+          ${scoreRecorded ? '<p class="text-[11px] text-slate-400">逐局得分可能不準，終場為準。</p>' : ''}
         </div>
 
         <!-- 盒式打擊數據表 -->
@@ -560,6 +588,7 @@
             <span class="text-xs font-bold text-slate-300 font-mono">⚾ 全場打者打擊成績表 (Box Score)</span>
             <span class="text-xs text-amber-300 font-mono font-bold">全隊打席：${totalPAs} PA・出賽打者：${orderedBatters.length} 人</span>
           </div>
+          ${(() => { const n = countOffRosterPa(game); return n > 0 ? `<p class="text-[11px] text-amber-200/90">有 ${n} 個打席的打者不在正式名單（外援、名字不符或替補未登錄），只列在這張表，不計入個人與全隊統計。</p>` : ''; })()}
           <div class="overflow-x-auto rounded-xl border border-slate-800">
             <table class="w-full text-left text-xs whitespace-nowrap font-mono">
               <thead class="bg-slate-900 text-slate-400 uppercase">
@@ -619,6 +648,12 @@
     };
 
     // 歷史賽事編輯面板
+    // R63: the editor shows an unrecorded score as empty boxes (placeholder 「未記錄」), never as 0.
+    function scoreShownInEditor(game, side) {
+      if (!game || !game.finalScore || !isGameScoreRecorded(game)) return '';
+      const v = Number(game.finalScore[side]);
+      return Number.isFinite(v) ? String(v) : '';
+    }
     function renderGameReviewEditor(game, container) {
       const { teamNames, guestNames } = getAllAvailablePlayerNames();
       const allPlayers = [...teamNames, ...guestNames];
@@ -694,7 +729,7 @@
                 </select>
               </td>
               <td class="p-2 text-center">
-                <input type="number" id="edit_def_outs_${innIdx}_${defIdx}" value="${evt.outsAdded ?? defaultOutsForDefenseEvent(evt.type)}" min="0" max="2" class="w-12 bg-slate-900 border border-slate-700 text-center text-emerald-400 font-bold rounded py-1 text-xs">
+                <input type="number" id="edit_def_outs_${innIdx}_${defIdx}" value="${evt.outsAdded ?? defaultOutsForDefenseEvent(evt.type)}" min="0" max="3" class="w-12 bg-slate-900 border border-slate-700 text-center text-emerald-400 font-bold rounded py-1 text-xs">
               </td>
               <td class="p-2 text-center">
                 <input type="number" id="edit_def_runs_${innIdx}_${defIdx}" value="${evt.runs ?? 0}" min="0" max="4" class="w-12 bg-slate-900 border border-slate-700 text-center text-rose-400 font-bold rounded py-1 text-xs">
@@ -804,11 +839,11 @@
             </div>
             <div>
               <label class="block text-slate-400 mb-1">淡江得分：</label>
-              <input type="number" id="editGameScoreUs" value="${game.finalScore.us}" min="0" class="w-full bg-slate-900 border border-slate-700 text-amber-400 font-bold rounded px-2.5 py-1.5 font-mono">
+              <input type="number" id="editGameScoreUs" value="${scoreShownInEditor(game, 'us')}" placeholder="未記錄" min="0" class="w-full bg-slate-900 border border-slate-700 text-amber-400 font-bold rounded px-2.5 py-1.5 font-mono">
             </div>
             <div>
               <label class="block text-slate-400 mb-1">對手得分：</label>
-              <input type="number" id="editGameScoreOpp" value="${game.finalScore.opp}" min="0" class="w-full bg-slate-900 border border-slate-700 text-rose-400 font-bold rounded px-2.5 py-1.5 font-mono">
+              <input type="number" id="editGameScoreOpp" value="${scoreShownInEditor(game, 'opp')}" placeholder="未記錄" min="0" class="w-full bg-slate-900 border border-slate-700 text-rose-400 font-bold rounded px-2.5 py-1.5 font-mono">
             </div>
           </div>
 
@@ -942,8 +977,18 @@
       if (dateInput) game.date = dateInput.value;
       if (tagInput) game.tag = tagInput.value.trim();
       if (pitcherInput) game.pitcherName = pitcherInput.value;
-      if (scoreUsInput) game.finalScore.us = parseInt(scoreUsInput.value, 10) || 0;
-      if (scoreOppInput) game.finalScore.opp = parseInt(scoreOppInput.value, 10) || 0;
+      if (scoreUsInput || scoreOppInput) {
+        // R63: the score is marked as entered (scoreTracked) only when the user typed or changed it here,
+        // so saving other fields never turns an unrecorded 0:0 into a real score.
+        // An unrecorded score is shown as empty boxes; typing into both (0:0 included) records it.
+        const before = game.finalScore || { us: 0, opp: 0 };
+        const typed = el => !!el && String(el.value).trim() !== '';
+        const us = typed(scoreUsInput) ? (parseInt(scoreUsInput.value, 10) || 0) : (Number(before.us) || 0);
+        const opp = typed(scoreOppInput) ? (parseInt(scoreOppInput.value, 10) || 0) : (Number(before.opp) || 0);
+        const changed = !game.finalScore || us !== Number(before.us) || opp !== Number(before.opp);
+        if (typed(scoreUsInput) || typed(scoreOppInput) || game.finalScore) game.finalScore = { ...(game.finalScore || {}), us, opp };
+        if ((changed && (us > 0 || opp > 0)) || (typed(scoreUsInput) && typed(scoreOppInput) && !isGameScoreRecorded(game))) game.scoreTracked = true;
+      }
 
       // 讀取每個打席與守備事件的修改值
       (game.innings || []).forEach((inn, innIdx) => {

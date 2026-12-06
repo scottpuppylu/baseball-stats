@@ -216,7 +216,7 @@
       ops_plus: { title: "標準化攻擊指數 (OPS+)", formula: "OPS+ = (OPS / Team_OPS) × 100", desc: "用 OPS 和全隊平均比較，100 是全隊平均。" },
       woba: { title: "加權上壘率 (wOBA)", formula: "wOBA = (0.69×BB + 0.89×1H + 1.27×2H + 1.62×3H + 2.10×HR) / PA", desc: "按得分價值替保送和各種安打加權，看平均每打席的攻擊價值。" },
       rc: { title: "預估創造得分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },
-      rc_3: { title: "每局創造得分 (RC/3出局)", formula: "RC/局 = (RC × 3) / (AB - H + SF)", desc: "如果一整局都由他來打，預期能得幾分。本隊為計時賽、局數不固定，所以用 3 個出局當一局。" },
+      rc_3: { title: "每局創造得分 (RC/3出局)", formula: "RC/局 = (RC × 3) / 出局", desc: "如果一整局都由他來打，預期能得幾分。本隊為計時賽、局數不固定，所以用 3 個出局當一局。出局：場記照實際記錄（失誤上壘不算、雙殺算 2）；紙本紀錄沒有細項，用 AB − H + SF。不到 6 個出局會標「樣本少」。" },
       avg: { title: "打擊率 (AVG)", formula: "AVG = H / AB", desc: "打數中打成安打的比例。慢壘隊均約 .500。" },
       obp: { title: "上壘率 (OBP)", formula: "OBP = (H + BB) / (AB + BB + SF)", desc: "每次上場沒有出局、成功上壘的比例，排前段棒次的首要依據。" },
       slg: { title: "長打率 (SLG)", formula: "SLG = TB / AB", desc: "平均每個打數推進幾個壘包，看球打得多遠。" },

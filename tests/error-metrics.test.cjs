@@ -21,7 +21,7 @@ function sample(result, trajectory = 'grounder') {
     play('A',result,trajectory),play('A','1H'),play('A','BB','none'),play('A','K','none'),
     play('B','1H'),play('B','2H','line'),play('B','FO','fly'),play('B','GO')
   ]}]};
-  const c = vm.createContext({PlayerHealth:require('../player-health.js'),PlayerHealthStore:{data:()=>({A:{bats:'R'},B:{bats:'R'}})},allGames:[game],NAME_TO_JERSEY:{A:1,B:2},isGuestPlayerName:()=>false,isSimulatedGame:()=>false,
+  const c = vm.createContext({StatsCore:require('../stats-core.js'),PlayerHealth:require('../player-health.js'),PlayerHealthStore:{data:()=>({A:{bats:'R'},B:{bats:'R'}})},allGames:[game],NAME_TO_JERSEY:{A:1,B:2},isGuestPlayerName:()=>false,isSimulatedGame:()=>false,
     isRunnerOutPlay:p=>['RUNNER_OUT','OUT'].includes(p.result)||p.isRunnerOut===true,
     getGameAllBatters:g=>g.lineup,XSTAT_DEFAULTS:{line:{hit:.68,tb:.95},grounder:{hit:.28,tb:.30},fly:{hit:.38,tb:.75},popup:{hit:.02,tb:.02}}});
   for (const name of ['buildGameLogs','getBattedBallRates','getAggregatedStats']) vm.runInContext(extract(name),c);
@@ -34,8 +34,15 @@ test('E adds PA/AB/BIP without a hit, walk or separately aggregated ROE count', 
   assert.equal(p.bip,2); assert.equal(p.gb,2); assert.equal(p.pull,2);
   assert.equal(Object.hasOwn(p,'e'),false); assert.equal(Object.hasOwn(p,'roe'),false);
 });
-test('an E and a GO of the same trajectory are identical in every aggregated advanced metric', () => {
-  assert.deepEqual(sample('E'),sample('GO'));
+// R72 (WO-22 R02): an E charges the batter 0 outs (a GO charges 1), so the confirmed-out count is the one field that
+// may differ; every other aggregated metric stays identical.
+// G112 D4: RC/3 divides by those outs, so rc_outs, rc_3 and the team RC/3 follow the out count and are left out too.
+const OUT_KEYS = ['outs', 'rc_outs', 'rc_3', 'teamRcPer3'];
+const withoutOuts = s => JSON.parse(JSON.stringify(s, (k, v) => (OUT_KEYS.includes(k) ? undefined : v)));
+test('an E and a GO of the same trajectory are identical in every aggregated metric except confirmed outs', () => {
+  assert.deepEqual(withoutOuts(sample('E')),withoutOuts(sample('GO')));
+  assert.equal(sample('E').agg.players[0].outs, sample('GO').agg.players[0].outs - 1);
+  assert.equal(sample('E').agg.players[0].rc_outs, sample('GO').agg.players[0].rc_outs - 1);
 });
 test('E is a zero-hit / zero-base sample in team batted-ball calibration', () => {
   const e = sample('E'), hit = sample('1H');
@@ -51,9 +58,9 @@ test('the batting-order model has no error-on-base event and treats E like the s
   assert.deepEqual(M.batterModel(e[0],M.teamRates(e)),M.batterModel(go[0],M.teamRates(go)));
   assert.ok(M.batterModel(e[0],M.teamRates(e)).probs.go>0);
 });
-test('zero-hit E is still contact, and the RC outs proxy counts it as an out', () => {
+test('zero-hit E is still contact, and RC/3 does not count it as an out (R02)', () => {
   const p=sample('E').agg.players[0];
-  assert.equal(p.contact_pct,2/3); assert.equal(p.outs,2); // AB 3 - H 1; one was E, no real out.
+  assert.equal(p.contact_pct,2/3); assert.equal(p.outs,1); // R72: was 2 (AB - H proxy); the scorebook confirms 1 out, the E is 0.
   assert.equal(p.obp,2/4); assert.equal(p.babip,1/2);
   assert.equal(p.sdi,(1-2)/4); assert.equal(p.bb_k_ratio,1);
 });

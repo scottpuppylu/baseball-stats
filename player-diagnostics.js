@@ -27,13 +27,18 @@
     };
   }
 
-  // Share of qualified teammates this value beats (0–1); `lowerIsBetter` flips it.
-  function percentile(value, list, key, lowerIsBetter = false) {
-    const values = list.map(p => (typeof key === 'function' ? key(p) : p[key])).filter(Number.isFinite);
-    if (!values.length || !Number.isFinite(value)) return null;
-    const below = values.filter(v => (lowerIsBetter ? v > value : v < value)).length;
-    const equal = values.filter(v => v === value).length;
-    return Math.min(1, (below + Math.max(0, equal - 1) / 2) / Math.max(1, values.length - 1));
+  // G42/G104: team PR on the same 0–100 scale and pool as the stats pages (StatsCore.percentileRank): batters with at
+  // least STATS_THRESHOLDS.batter.rankPa PA and a value; null when the player is not in that pool or it has fewer than
+  // StatsCore.MIN_POOL players (shown as 「未排名」). inPool defaults to "the value is one of the pool's".
+  const rankPa = () => (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter ? STATS_THRESHOLDS.batter.rankPa : 40);
+  function percentile(value, list, key, lowerIsBetter = false, inPool) {
+    const values = list.filter(p => !(Number(p.pa) < rankPa())).map(p => (typeof key === 'function' ? key(p) : p[key])).filter(Number.isFinite);
+    const member = inPool === undefined ? values.includes(value) : inPool === true;
+    try {
+      return StatsCore.percentileRank(value, values, {inPool: member, lowerIsBetter}).pr;
+    } catch (e) {
+      return null;
+    }
   }
 
   const pct = x => `${(x * 100).toFixed(0)}%`;
@@ -59,12 +64,13 @@
     const airRate = bip ? shrink(air, bip, team.air, PRIOR.bip) : null;
     const gbRate = bip ? shrink(p.gb || 0, bip, team.gb, PRIOR.bip) : null;
     const q = team.qualified;
+    const ranked = Number(p.pa) >= rankPa();
     const scores = {
-      contact: percentile(p.k_pct, q, 'k_pct', true),
-      discipline: percentile(p.bb_pct, q, 'bb_pct'),
-      power: percentile(p.iso, q, 'iso'),
-      quality: p.tracked && bip ? percentile(p.ld_pct, q.filter(x => x.bip > 0), 'ld_pct') : null,
-      value: percentile(p.wrc_plus, q, 'wrc_plus')
+      contact: percentile(p.k_pct, q, 'k_pct', true, ranked),
+      discipline: percentile(p.bb_pct, q, 'bb_pct', false, ranked),
+      power: percentile(p.iso, q, 'iso', false, ranked),
+      quality: p.tracked && bip ? percentile(p.ld_pct, q.filter(x => x.bip > 0), 'ld_pct', false, ranked) : null,
+      value: percentile(p.wrc_plus, q, 'wrc_plus', false, ranked)
     };
     const issues = [], strengths = [], insights = [], plan = [];
     const rates = team.rates;
@@ -78,7 +84,7 @@
       const foulShare = p.k ? (p.k_foul || 0) / p.k : 0;
       issues.push({key: 'k', group: 'contact', severity: kRate >= team.k * 2 ? 3 : 2,
         title: `三振偏多（K% ${pct(p.k_pct)}，全隊 ${pct(team.k)}）`,
-        evidence: `${p.k} 次三振／${p.pa} 打席${p.k_foul ? `，其中界外K ${p.k_foul} 次` : ''}。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
+        evidence: `${p.k} 次三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.k_foul, p.k_swing) : '')}）／${p.pa} 打席。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
       if (foulShare >= 0.5) {
         insights.push({title: '三振主要來自兩好球後的界外', text: `界外K 占三振 ${pct(foulShare)}：不是揮空，而是兩好球後打成界外。問題在擊球時機與擊球點，而非選球。`});
         plan.push({key: 'k', focus: '兩好球後把球打進界內', drill: '兩好球後握短棒、站位略靠近本壘板，以「打向中外野」為目標；打擊練習用兩好球情境，每輪只計界內球。', target: `界外K 降為 0、K% 降到 ${pct(team.k)} 以下`});
@@ -124,7 +130,7 @@
 
     // 4. Power.
     const isoLow = (p.ab || 0) >= 8 && isoRate <= team.iso * 0.6;
-    const isoHigh = (p.ab || 0) >= 8 && isoRate >= team.iso * 1.3 && (p.h2 + p.h3 + p.hr) >= 3;
+    const isoHigh = (p.ab || 0) >= 8 && isoRate >= team.iso * 1.3 && ((p.h2 || 0) + (p.h3 || 0) + (p.hr || 0)) >= 3; // B53: missing fields count as 0, not NaN
     if (isoHigh) strengths.push({title: '長打火力', evidence: `ISO ${r3(p.iso)}（全隊 ${r3(team.iso)}）：二安 ${p.h2}、三安 ${p.h3}、全壘打 ${p.hr}，一棒就能把跑者送回。`});
     if (isoLow) {
       issues.push({key: 'iso', group: 'power', severity: (p.avg || 0) >= team.avg ? 1 : 2,
@@ -212,12 +218,12 @@
   function bars(scores) {
     return `<div class="grid grid-cols-5 gap-1.5" data-diag-scores>${DIMENSIONS.map(([key, label, hint]) => {
       const v = scores[key];
-      const width = v === null ? 0 : Math.round(v * 100);
-      const color = v === null ? 'bg-slate-700' : v >= 0.67 ? 'bg-emerald-500' : v >= 0.34 ? 'bg-sky-500' : 'bg-rose-500';
+      const width = v === null ? 0 : Math.round(v); // PR is 0–100 (G104)
+      const color = v === null ? 'bg-slate-700' : v >= 67 ? 'bg-emerald-500' : v >= 34 ? 'bg-sky-500' : 'bg-rose-500';
       return `<div class="text-center" title="${esc(hint)}：隊內百分位">
         <div class="h-12 w-full bg-slate-900 rounded-md overflow-hidden flex items-end border border-slate-800"><div class="${color} w-full" style="height:${width}%"></div></div>
         <div class="text-[10px] text-slate-400 mt-1 leading-tight">${label}</div>
-        <div class="text-[10px] font-mono ${v === null ? 'text-slate-600' : 'text-slate-200'}">${v === null ? '無資料' : `PR ${width}`}</div>
+        <div class="text-[10px] font-mono ${v === null ? 'text-slate-600' : 'text-slate-200'}">${v === null ? '未排名' : `PR ${width}`}</div>
       </div>`;
     }).join('')}</div>`;
   }

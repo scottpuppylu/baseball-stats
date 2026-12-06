@@ -59,7 +59,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261130.1434</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261206.1935</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -289,7 +289,7 @@
                   <th class="p-3">OBP</th>
                   <th class="p-3">SLG</th>
                   <th class="p-3">OPS</th>
-                  <th class="p-3">OPS+</th>
+                  <th class="p-3">隊內指數</th>
                   <th class="p-3">wOBA</th>
                   <th class="p-3">wRC+</th>
                   <th class="p-3">ISO</th>
@@ -1318,8 +1318,8 @@
                   <th class="p-3 text-center text-amber-300 font-bold">每局保送 (BB/3出局)</th>
                   <th class="p-3 text-center text-sky-400 font-bold">場內轉出局 (BIP Out%)</th>
                   <th class="p-3 text-center text-amber-400 font-bold">界外K誘陷 (FKR)</th>
-                  <th class="p-3 text-center">三振 (揮空/界外)</th>
-                  <th class="p-3 text-center">滾飛比 (GO/AO)</th>
+                  <th class="p-3 text-center">三振（合計・界外／揮空）</th>
+                  <th class="p-3 text-center">滾地出局 (GO%)</th>
                   <th class="p-3 text-center">雙殺 (DP)</th>
                   <th class="p-3 text-center text-rose-400">每局失分 (R/3出局)</th>
                 </tr>
@@ -1523,7 +1523,7 @@
                     <span class="font-mono text-[10px] text-slate-500 text-right">Runs Created per 3 Outs</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>如果一整局都由這名打者來打，預期能得幾分。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">RC/局 = (RC × 3) / (AB − H + SF)</span></p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">RC/局 = (RC × 3) / 出局</span>（出局：場記照實際記錄，失誤上壘不算、雙殺算 2；紙本紀錄用 AB − H + SF；不到 6 個出局標「樣本少」）</p>
                   <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好。本隊是計時賽、局數不固定，所以用 3 個出局（一局）當單位，和投手的每局保送、每局失分同一基準。</p>
                 </div>
               </div>
@@ -1726,12 +1726,12 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">投手滾飛出局比 (GO/AO)</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Ground-to-Air Ratio</span>
+                    <span class="font-bold text-white text-sm">投手滾地出局比例 (GO%)</span>
+                    <span class="font-mono text-[10px] text-slate-500 text-right">Ground-Out Share</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>投手抓到的出局多半是滾地球還是飛球。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">GO/AO = GO / FO</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>大於 1.5 是滾地球型（雙殺多、長打少）；小於 0.8 是飛球型，比較要靠 4 名外野手的守備範圍。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">GO% = (GO + DP) ÷ (GO + DP + FO)</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>雙殺打也是滾地球，所以算進滾地。60% 以上是滾地球型（雙殺多、長打少）；44% 以下是飛球型，比較要靠 4 名外野手的守備範圍。0–100%，沒有飛球出局也不會爆表。</p>
                 </div>
               </div>
             </div>
@@ -1936,6 +1936,8 @@
 
 
   <!-- WO-03 B7: Chart.js loads after the page markup (it no longer holds up the first paint); everything that draws a chart comes after it. -->
+  <script src="stats-core.js"></script>
+  <script src="stats-thresholds.js"></script>
   <script src="vendor/chart.umd-4.5.1.min.js"></script>
   <script src="scorebook-lineup.js"></script>
   <script src="player-health.js"></script>
@@ -2084,9 +2086,13 @@
       return g.id === 'game_20260315_mech' || g.id === 'demo_game_1';
     }
 
-    // 本隊以 0:0 表示比分尚未記錄；覆盤、紀錄與賽後圖共用同一判斷。
+    // G49/R63 + PO-103: a filled-in final score counts as recorded (StatsCore.scoreCheck); half-inning or play-by-play
+    // runs that disagree are only reported by the consistency check. An unflagged 0:0 is not a filled-in score (only
+    // scoreTracked:true makes it a real 0:0); the 10/31 game stays unrecorded (OD-31=C). Review, records and postgame cards share this.
     function isGameScoreRecorded(game) {
-      return Number(game?.finalScore?.us) > 0 || Number(game?.finalScore?.opp) > 0;
+      if (!game || typeof StatsCore === 'undefined') return false;
+      const ourBat = typeof isInningOurBat === 'function' ? isInningOurBat : (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
+      return StatsCore.scoreCheck(game, ourBat).tracked;
     }
     window.isGameScoreRecorded = isGameScoreRecorded;
 

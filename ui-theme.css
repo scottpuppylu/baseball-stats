@@ -2177,3 +2177,5 @@ html.ui-flight :is(#mainNavigation > button:not(.fl-side-brand), .ui-section-bar
 html.ui-flight .fl-more-link { min-height: 44px; }
 /* 放開後瀏覽器的 :active 還會留一下（觸控約 100–200 ms），按鍵會卡在按下的縮放再彈回。放開那一格就照 .ui-release 收回。 */
 html.ui-flight .ui-release:active:not(#fl-x) { transform: none; }
+/* G113：三振一律同時列出界外K、揮空K（表格內數字下方一行小字）。 */
+.ga-ksplit { display: block; font-size: 10px; line-height: 1.2; color: #94a3b8; }

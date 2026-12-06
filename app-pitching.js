@@ -81,7 +81,8 @@
         const ipDisplay = tracked ? Math.floor(p.outs / 3) + '.' + (p.outs % 3) : '—';
         const k_total = p.k_swing + p.k_foul;
         const totalBipOuts = p.go + p.fo + (p.dp * 2);
-        const totalBip = totalBipOuts + p.hits;
+        // G112 C15: a DP is one ball in play that makes two outs, so it counts once in the denominator.
+        const totalBip = p.go + p.fo + p.dp + p.hits;
 
         // A. 好球帶好投率 (ZCR): (TBF - BB) / TBF (衡量拒絕自爆保送能力)
         const zcr = p.tbf > 0 ? (p.tbf - p.bb) / p.tbf : null;
@@ -92,15 +93,18 @@
         // D. 場內擊球轉出局率 (BIP Out%): BIP_Outs / BIP
         const bipOutPct = totalBip > 0 ? totalBipOuts / totalBip : null;
         // E. 每局四壞保送數 (BB/3出局): (BB * 3) / Outs — 計時賽沒有固定局數，以 3 個出局（一局）為基準
-        const bbPer3 = p.outs > 0 ? (p.bb * 3) / p.outs : null;
+        // G112 D4: per-3-outs rates from the first out; under 6 outs the page adds 「樣本少」 and the raw counts.
+        const bbPer3 = StatsCore.pitcherRate(p.bb, p.outs);
         // F. 每局失分 (R/3出局): (Runs * 3) / Outs (取代傳統 9 局 ERA)
-        const rPer3 = p.outs > 0 ? (p.runs * 3) / p.outs : null;
+        const rPer3 = StatsCore.pitcherRate(p.runs, p.outs);
         // G. 滾飛出局比 (GO/AO): GO / FO
         const goAo = p.fo > 0 ? p.go / p.fo : (p.go > 0 ? p.go : null);
         // H. 慢壘每局被上壘率 (sWHIP): (BB + Hits) / IP
         const sWhip = ipFull > 0 ? (p.bb + p.hits) / ipFull : null;
         // I. 三振率 (K%): K / TBF
         const kPct = p.tbf > 0 ? k_total / p.tbf : null;
+        // G112 A13b: GO% = GO / (GO + FO) replaces GO/AO (which returned GO when FO was 0); DP is not added (A13a).
+        const goPct = StatsCore.goShare(p.go, p.fo);
 
         return {
           ...p,
@@ -116,7 +120,8 @@
           rPer3,
           goAo,
           sWhip,
-          kPct
+          kPct,
+          goPct
         };
       });
 
@@ -160,8 +165,16 @@
         return;
       }
 
-      // 沒有樣本的指標顯示「—」，不顯示推估值。
-      const fmt = (value, format) => (value === null || value === undefined || !Number.isFinite(value) ? '—' : format(value));
+      // G112 A12 / D4: a metric with no sample at all shows 「無資料」, never an estimate.
+      const fmt = (value, format) => (value === null || value === undefined || !Number.isFinite(value) ? '無資料' : format(value));
+      // G112 D4: per-3-outs rates are always computed once there is an out; under 6 outs the rate keeps a
+      // 「樣本少」 mark with the raw counts (n 出局、保送／失分 N).
+      const PER3 = { bbPer3: ['bb', '保送'], rPer3: ['runs', '失分'] };
+      const per3Mark = (p, key) => `（樣本少・${p.outs || 0} 出局、${PER3[key][1]} ${p[PER3[key][0]] || 0}）`;
+      const per3Plain = (p, key, unit = '') => (p[key] === null || p[key] === undefined ? '無資料'
+        : p[key].toFixed(2) + unit + (StatsCore.smallSample(p.outs) ? per3Mark(p, key) : ''));
+      const per3Html = (p, key, unit = '') => (p[key] === null || p[key] === undefined ? '無資料'
+        : p[key].toFixed(2) + unit + (StatsCore.smallSample(p.outs) ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">${per3Mark(p, key)}</span>` : ''));
 
       // 檢查當前選取的投手是否存在
       let currentP = pList.find(p => p.name === selectedPitcherName);
@@ -209,7 +222,7 @@
               <span class="text-[10px] text-slate-500 font-mono block mt-0.5">拒絕自爆保送・逼出棒對決</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-emerald-300 font-mono flex justify-between">
-              <span>每局保送: <b>${fmt(currentP.bbPer3, v => v.toFixed(2) + ' 次')}</b></span>
+              <span>每局保送: <b>${per3Html(currentP, 'bbPer3', ' 次')}</b></span>
               <span>保送率: <b>${fmt(currentP.tbf ? currentP.bb / currentP.tbf : null, v => (v * 100).toFixed(1) + '%')}</b></span>
             </div>
           </div>
@@ -245,8 +258,7 @@
               <span class="text-[10px] text-slate-500 font-mono block mt-0.5">高拋兩好球邊界誘殺神技</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-amber-400 font-mono flex justify-between">
-              <span>界外K: <b>${currentP.k_foul}</b> 次</span>
-              <span>揮空K: <b>${currentP.k_swing}</b> 次</span>
+              <span data-k-split>三振 ${StatsCore.kSplitText(currentP.k_total, currentP.k_foul, currentP.k_swing)}</span>
             </div>
           </div>
 
@@ -263,7 +275,7 @@
               <span class="text-[10px] text-slate-500 font-mono block mt-0.5">弱化擊球引導守備處理</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-sky-300 font-mono flex justify-between">
-              <span>滾飛比: <b>${fmt(currentP.goAo, v => v.toFixed(2))}</b></span>
+              <span>滾地出局: <b>${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b></span>
               <span>雙殺製造: <b>${currentP.dp} 次</b></span>
             </div>
           </div>
@@ -276,10 +288,11 @@
         ? `面對 ${currentP.tbf} 打席 | 投球 ${currentP.ipDisplay} 局 (${currentP.outs} 出局)`
         : `出賽 ${currentP.games} 場 | 資料不足（未記錄守備事件）`;
       if (goAoEl) {
-        const styleText = currentP.goAo === null ? '資料不足' : currentP.goAo > 1.5 ? '重度滾地球型 (內野封殺高、雙殺多)' : currentP.goAo > 0.9 ? '滾飛均衡型' : '高拋飛球型 (仰仗外野接殺)';
+        // G34: GO% = (GO + DP) / (GO + DP + FO). 60% and 47% match the old GO/AO cut-offs of 1.5 and 0.9.
+        const styleText = currentP.goPct === null ? '資料不足' : currentP.goPct >= 0.60 ? '重度滾地球型 (內野封殺高、雙殺多)' : currentP.goPct > 0.47 ? '滾飛均衡型' : '高拋飛球型 (仰仗外野接殺)';
         goAoEl.innerHTML = `
           <span>出局型態風格: <b class="text-teal-300">${styleText}</b></span>
-          <span>滾飛比 (GO/AO): <b class="text-amber-400">${fmt(currentP.goAo, v => v.toFixed(2))}</b></span>
+          <span>滾地出局比例 (GO%): <b class="text-amber-400">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b></span>
         `;
       }
 
@@ -292,7 +305,8 @@
           data: {
             labels: ['內野滾地刺殺 (GO)', '外野高飛接殺 (FO)', '兩好界外K (Foul-K)', '揮空三振 (K)', '雙殺守備 (DP)', '跑壘刺殺 (Out)'],
             datasets: [{
-              data: [currentP.go, currentP.fo, currentP.k_foul, currentP.k_swing, currentP.dp, currentP.runner_out],
+              // B29: slices are outs (a DP is 2), and the share is of their sum, so the slices add up to 100%.
+              data: [currentP.go, currentP.fo, currentP.k_foul, currentP.k_swing, currentP.dp * 2, currentP.runner_out],
               backgroundColor: ['#22c55e', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#64748b'],
               borderWidth: 0
             }]
@@ -309,10 +323,11 @@
               tooltip: {
                 callbacks: {
                   label: c => {
-                    const total = currentP.outs || 1;
+                    const total = (c.dataset.data || []).reduce((t, v) => t + (Number(v) || 0), 0);
                     const val = c.raw;
-                    const pct = ((val / total) * 100).toFixed(1);
-                    return ` ${c.label}: ${val} 次 (${pct}%)`;
+                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) + '%' : '—';
+                    const times = c.dataIndex === 4 ? `${currentP.dp} 次、${val} 出局` : `${val} 出局`;
+                    return ` ${c.label}: ${times} (${pct})`;
                   }
                 }
               }
@@ -327,16 +342,33 @@
       if (!currentP.tracked && pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
       if (currentP.tracked && radarCanvas && radarCanvas.getContext) {
         const ctx = radarCanvas.getContext('2d');
-        const trackedPitchers = pList.filter(p => p.tracked);
+        // G42 / G112 A14: pitchers are ranked only among pitchers with at least STATS_THRESHOLDS.pitcher.rankTbf batters
+        // faced, and only when that pool has 5 or more; otherwise there is no PR and the radar is not drawn.
+        const rankTbf = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher) ? STATS_THRESHOLDS.pitcher.rankTbf : 40;
+        const rankedPitchers = pList.filter(p => p.tracked && p.tbf >= rankTbf);
+        const inPool = currentP.tbf >= rankTbf;
+        const PITCHER_MIN_POOL = 5;
+        const pitcherPr = (key, lowerIsBetter = false) => {
+          try {
+            return StatsCore.percentileRank(currentP[key], rankedPitchers.map(p => p[key]), {inPool, lowerIsBetter, minPool: PITCHER_MIN_POOL}).pr;
+          } catch (e) { return null; }
+        };
         const radarNote = document.getElementById('pitcherRadarNote');
-        if (radarNote) radarNote.textContent = trackedPitchers.length < 5 ? `與 ${trackedPitchers.length} 位投手比較・人數少，PR 向 50 收斂` : `與 ${trackedPitchers.length} 位投手比較 0–100 PR`;
-
-        const prZcr = getPercentile(currentP.zcr ?? 0, 'zcr', trackedPitchers);
-        const prK = getPercentile(currentP.kPct ?? 0, 'kPct', trackedPitchers);
-        const prFkr = getPercentile(currentP.fkr ?? 0, 'fkr', trackedPitchers);
-        const prBip = getPercentile(currentP.bipOutPct ?? 0, 'bipOutPct', trackedPitchers);
-        const prIp = getPercentile(currentP.outs, 'outs', trackedPitchers);
-
+        const prZcr = pitcherPr('zcr');
+        const prK = pitcherPr('kPct');
+        const prFkr = pitcherPr('fkr');
+        const prBip = pitcherPr('bipOutPct');
+        const prIp = pitcherPr('outs');
+        const anyPr = [prZcr, prK, prFkr, prBip, prIp].some(v => v !== null);
+        if (radarNote) radarNote.textContent = anyPr
+          ? `與 ${rankedPitchers.length} 位面對滿 ${rankTbf} 打席的投手比較 0–100 PR`
+          : (rankedPitchers.length < PITCHER_MIN_POOL
+            ? `面對滿 ${rankTbf} 打席的投手只有 ${rankedPitchers.length} 人（未滿 ${PITCHER_MIN_POOL} 人），不給 PR；請看上方數值`
+            : `未排名（${currentP.tbf}/${rankTbf} 打席）；請看上方數值`);
+        if (!anyPr) {
+          if (pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
+          radarCanvas.setAttribute('aria-label', '投手能力雷達圖（未排名，不給 PR）');
+        } else
         pitcherRadarChartInst = upsertChart(pitcherRadarChartInst, ctx, {
           type: 'radar',
           data: {
@@ -383,13 +415,13 @@
               <td class="p-3 text-center text-slate-300">${p.tbf}</td>
               <td class="p-3 text-center font-bold text-emerald-400">${fmt(p.zcr, v => (v * 100).toFixed(1) + '%')}</td>
               <td class="p-3 text-center font-bold text-purple-300">${fmt(p.sFip, v => v.toFixed(2))}</td>
-              <td class="p-3 text-center text-amber-300 font-bold">${fmt(p.bbPer3, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-amber-300 font-bold">${per3Html(p, 'bbPer3')}</td>
               <td class="p-3 text-center text-sky-400 font-bold">${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
               <td class="p-3 text-center text-amber-400 font-bold">${fmt(p.fkr, v => (v * 100).toFixed(1) + '%')}</td>
-              <td class="p-3 text-center text-slate-300">${p.k_total} <span class="text-[9px] text-slate-500">(${p.k_swing}/${p.k_foul})</span></td>
-              <td class="p-3 text-center text-slate-300">${fmt(p.goAo, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-slate-300">${p.k_total} <span class="text-[9px] text-slate-500 block" data-k-split>${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing, false)}</span></td>
+              <td class="p-3 text-center text-slate-300">${fmt(p.goPct, v => (v * 100).toFixed(0) + '%')}</td>
               <td class="p-3 text-center text-slate-300">${p.dp}</td>
-              <td class="p-3 text-center text-rose-400 font-bold">${fmt(p.rPer3, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center text-rose-400 font-bold">${per3Html(p, 'rPer3')}</td>
             </tr>
           `;
         }).join('');
@@ -405,12 +437,12 @@
           notes.push({
             type: 'success',
             title: `【極限好球帶控制】：保送壓制力卓越 (ZCR ${(currentP.zcr * 100).toFixed(1)}%)`,
-            desc: `面對打席的好球帶好投率高達 ${(currentP.zcr * 100).toFixed(1)}%，平均每局（3 個出局）僅送出 ${fmt(currentP.bbPer3, v => v.toFixed(2))} 次保送！完全杜絕自爆，逼迫對手必須靠實體安打串聯，為球隊提供最穩固的防守基石。`
+            desc: `面對打席的好球帶好投率高達 ${(currentP.zcr * 100).toFixed(1)}%，平均每局（3 個出局）僅送出 ${per3Plain(currentP, 'bbPer3', ' 次')}保送！完全杜絕自爆，逼迫對手必須靠實體安打串聯，為球隊提供最穩固的防守基石。`
           });
         } else {
           notes.push({
             type: 'warning',
-            title: `【警戒！四壞保送偏高】：每局保送 ${fmt(currentP.bbPer3, v => v.toFixed(2))} 次`,
+            title: `【警戒！四壞保送偏高】：每局保送 ${per3Plain(currentP, 'bbPer3', ' 次')}`,
             desc: `慢速壘球中保送等同於大局的催化劑。建議練習穩定高拋放球點與落點甜蜜區，寧可讓打者擊出場內交給身後 9 位防守隊友，也絕不能輕易奉送打者免費上壘！`
           });
         }
@@ -423,16 +455,16 @@
           });
         }
 
-        if (currentP.goAo !== null && currentP.goAo >= 1.5) {
+        if (currentP.goPct !== null && currentP.goPct >= 0.60) {
           notes.push({
             type: 'info',
-            title: `【重度下沉滾地球型】：滾飛比 ${currentP.goAo.toFixed(2)}`,
+            title: `【重度下沉滾地球型】：滾地出局 ${(currentP.goPct * 100).toFixed(0)}%`,
             desc: `出棒多形成滾地球。戰術建議：內野二游防線（2B/SS）與自由手（SF）站位可稍微前趨封殺穿越球，並隨時準備啟動雙殺（DP）戰術！`
           });
-        } else if (currentP.goAo !== null && currentP.goAo <= 0.8) {
+        } else if (currentP.goPct !== null && currentP.goPct <= 0.44) {
           notes.push({
             type: 'info',
-            title: `【高拋深遠飛球型】：滾飛比 ${currentP.goAo.toFixed(2)}`,
+            title: `【高拋深遠飛球型】：滾地出局 ${(currentP.goPct * 100).toFixed(0)}%`,
             desc: `打者多擊成高飛球。戰術建議：外野四人防線（LF/SF/RC/RF）站位必須適度後退，嚴防被深遠長打擊穿全壘打牆，依靠四外野廣闊覆蓋率接殺出局。`
           });
         }
@@ -571,6 +603,7 @@
       // A name starting with = + - @ would be read as a formula by Excel or Sheets; a leading ' keeps it text (V-59).
       if (key === 'name') return `"${String(p.name).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
       if (['xba', 'xslg', 'xwoba'].includes(key) && !p.tracked) return '';
+      if (p[key] === null || p[key] === undefined || p[key] === '') return ''; // WO-22: no sample stays blank, not 0
       const v = Number(p[key]);
       if (!Number.isFinite(v)) return '';
       if (RATE_KEYS.includes(key) || key === 'sdi') return v.toFixed(3);

@@ -126,9 +126,11 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
     await page.evaluate(()=>{allGames=window.allGames=window.__qaOriginalGames;delete window.__qaOriginalGames;});
     // 11: scoreless means unrecorded; a positive tie is neutral, with the two actual outcomes preserved.
     const scores=await page.evaluate(()=>{
-      switchMainTab('tabScorebook');switchScorebookSubTab('review');const game=allGames[0];const original=JSON.parse(JSON.stringify(game.finalScore));
-      const out=[[0,0],[5,5],[6,3],[2,4]].map(([us,opp])=>{game.finalScore={us,opp};renderSelectedGameReview(game.id);const label=document.querySelector('#reviewGameSummaryBadge > div > span');return {us,opp,text:label.textContent.trim(),style:label.className};});
-      game.finalScore=original;renderGameReview();return {out,option:document.querySelector('#reviewGameSelect option').textContent};
+      switchMainTab('tabScorebook');switchScorebookSubTab('review');const game=allGames[0];const original=JSON.parse(JSON.stringify(game.finalScore));const originalInnings=game.innings;
+      // R72 (WO-22 G49): a score counts only when the half-inning runs agree, so each case sets one clean half per side.
+      const halves=(us,opp)=>{const ourTop=game.ourRole==='先攻';return [{inningNum:1,topBottom:'top',runs:ourTop?us:opp,hits:0,plateAppearances:[],defensiveEvents:[]},{inningNum:1,topBottom:'bottom',runs:ourTop?opp:us,hits:0,plateAppearances:[],defensiveEvents:[]}];};
+      const out=[[0,0],[5,5],[6,3],[2,4]].map(([us,opp])=>{game.finalScore={us,opp};game.innings=halves(us,opp);renderSelectedGameReview(game.id);const label=document.querySelector('#reviewGameSummaryBadge > div > span');return {us,opp,text:label.textContent.trim(),style:label.className};});
+      game.finalScore=original;game.innings=originalInnings;renderGameReview();return {out,option:document.querySelector('#reviewGameSelect option').textContent};
     });
     for(const [i,label]of ['比分未記錄','TIE 平手','VICTORY 勝利','DEFEAT 落敗'].entries())assert.ok(scores.out[i].text.includes(label));
     assert.doesNotMatch(scores.out[0].text,/0 - 0|DEFEAT|VICTORY|TIE/);assert.doesNotMatch(scores.out[1].style,/rose|emerald/);

@@ -28,6 +28,12 @@
     return (typeof allGames !== 'undefined' ? allGames : []).filter(g => g.status !== 'in_progress' && (g.innings || []).length)
       .slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
   }
+  const FACED_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT'];
+  function eventOuts(d) {
+    const v = d.outsAdded;
+    if (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 3) return Number(v);
+    return typeof defaultOutsForDefenseEvent === 'function' ? defaultOutsForDefenseEvent(d.type) : (d.type === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(d.type) ? 1 : 0);
+  }
   function analyse(game) {
     const ourBat = inn => (typeof isInningOurBat === 'function' ? isInningOurBat(game.ourRole, inn.topBottom) : (inn.plateAppearances || []).length > 0);
     const halfIdx = inn => (inn.topBottom === 'top' ? 0 : 1);
@@ -36,9 +42,10 @@
     let us = 0, opp = 0;
     const halves = order.map(inn => {
       const ours = ourBat(inn), before = {us, opp};
-      if (ours) us += inn.runs || 0; else opp += inn.runs || 0;
+      const runs = Number(inn.runs) || 0; // K-04: old data may store "3"; never concatenate
+      if (ours) us += runs; else opp += runs;
       const subs = (game.substitutions || []).filter(s => s.inning === inn.inningNum && s.half === inn.topBottom);
-      return {num: inn.inningNum, half: inn.topBottom, ours, runs: inn.runs || 0, hits: inn.hits || 0, before, after: {us, opp},
+      return {num: inn.inningNum, half: inn.topBottom, ours, runs, hits: Number(inn.hits) || 0, before, after: {us, opp},
         pas: inn.plateAppearances || [], defs: inn.defensiveEvents || [], subs};
     });
     // Plate appearances in order, with the outs before each.
@@ -52,14 +59,17 @@
     const pitchers = new Map();
     for (const h of halves) for (const d of h.defs) {
       const name = d.pitcher || game.pitcherName || '投手';
-      if (!pitchers.has(name)) pitchers.set(name, {name, faced: 0, outs: 0, hits: 0, bb: 0, k: 0, runs: 0, innings: new Set()});
+      if (!pitchers.has(name)) pitchers.set(name, {name, faced: 0, outs: 0, hits: 0, bb: 0, k: 0, kf: 0, ks: 0, runs: 0, innings: new Set()});
       const p = pitchers.get(name);
       p.innings.add(h.num);
-      if (d.type !== 'RUN') p.faced++;
-      p.outs += Number(d.outsAdded) || 0;
+      // B94: faced counts the same events as the pitching page's TBF (a runner out or a lone run is not a batter faced).
+      if (FACED_TYPES.includes(d.type)) p.faced++;
+      // B95: an old event without outsAdded falls back to the type default, as the pitching page does.
+      p.outs += eventOuts(d);
       if (d.type === 'HIT') p.hits++;
       if (d.type === 'BB') p.bb++;
       if (d.type === 'K' || d.type === '界外K') p.k++;
+      if (d.type === '界外K') p.kf++; else if (d.type === 'K') p.ks++;
       p.runs += Number(d.runs) || 0;
     }
     const summary = window.teamInsights ? teamInsights.gameSummary(game) : {rows: []};
@@ -168,7 +178,7 @@
   }
 
   function hero(a) {
-    const g = a.game, s = a.score;
+    const g = a.game, s = scoreOf(a.game); // B99: numbers, same as resultOf
     const res = !a.scored ? ['比分未記錄', '#94a3b8'] : s.us > s.opp ? ['勝利', '#22c55e'] : s.us < s.opp ? ['落敗', '#fb7185'] : ['平手', '#fbbf24'];
     const avg = a.ab ? (a.hits / a.ab).toFixed(3).replace(/^0/, '') : '—';
     const stat = (v, label, color = '#f3f5f8') => `<div class="ga-stat"><b style="color:${color}">${v}</b><span>${label}</span></div>`;
@@ -279,7 +289,7 @@
       return `<div class="ga-batter${isMvp ? ' ga-mvp' : ''}">
           <div class="flex items-center gap-2.5"><span class="ga-slot">${esc(r.isSub ? '替' : r.slot)}</span>
             <div class="min-w-0"><div class="flex items-center gap-2 whitespace-nowrap"><b class="text-sm text-white">${esc(r.name)}</b>${isMvp ? '<span class="text-[11px] text-amber-300">🏆 MVP</span>' : ''}</div>
-            <div class="ga-batter-line text-xs text-slate-400 whitespace-nowrap">${r.ab} 打數 ${r.h} 安${xb ? `・${xb} 長打` : ''}${r.bb ? `・${r.bb} 保送` : ''}${r.k ? `・${r.k} 三振` : ''}</div></div></div>
+            <div class="ga-batter-line text-xs text-slate-400 whitespace-nowrap">${r.ab} 打數 ${r.h} 安${xb ? `・${xb} 長打` : ''}${r.bb ? `・${r.bb} 保送` : ''}${r.k ? `・${r.k} 三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false) : '')}）` : ''}</div></div></div>
           <div class="flex flex-wrap gap-1.5 mt-2">${list.map(p => chip(`${p.inning}局 ${SHORT[p.result] || p.result}`, colorOf(p.result))).join('')}</div>
         </div>`;
     }).join('')}</div>`;
@@ -312,7 +322,7 @@
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
     const oppHalves = a.halves.filter(h => !h.ours);
     return `<div class="overflow-x-auto"><table class="ga-table"><thead><tr><th>投手</th><th>局數</th><th>面對</th><th>被安打</th><th>保送</th><th>三振</th><th>失分</th></tr></thead>
-        <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}</td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
+        <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}<small class="ga-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false) : '')}</small></td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
       <div class="flex flex-wrap gap-1.5">${oppHalves.map(h => chip(`${h.num} 局${a.scored ? ` 失 ${h.runs}` : ''}・被 ${h.defs.filter(d => d.type === 'HIT').length} 安`, h.runs ? '#fb7185' : '#34d399')).join('')}</div>
       <p class="text-[11px] text-slate-500">依場記的防守事件計算；面對打席不含單獨記錄的失分事件。</p>`;
   }
@@ -428,7 +438,7 @@
     panel.insertAdjacentHTML('afterbegin', pickerSection(games));
     const sub = (title, note, body) => `<div class="ga-sub"><h3 class="text-base font-black text-white">${title}</h3>${note ? `<p class="text-xs text-slate-400 mt-1">${note}</p>` : ''}<div class="mt-3">${body}</div></div>`;
     reviewSection.insertAdjacentHTML('beforebegin', [
-      section('比賽總覽', '', hero(a) + sub('關鍵時刻', '這場比賽最值得記住的打席與半局。', moments.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${moments.map(m => `<div class="ga-moment" style="border-color:${m.color}55"><span class="text-xl">${m.icon}</span><div><b class="text-sm" style="color:${m.color}">${esc(m.title)}</b><p class="text-xs text-slate-300 mt-0.5">${esc(m.text)}</p></div></div>`).join('')}</div>` : empty('這場比賽沒有特別的紀錄。')) + sub('比分走勢', a.scored ? '每個半局結束後的比分。' : '', scoreChart(a) + lineScore(a)), part),
+      section('比賽總覽', '', hero(a) + sub('關鍵時刻', '這場比賽最值得記住的打席與半局。', moments.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${moments.map(m => `<div class="ga-moment" style="border-color:${m.color}55"><span class="text-xl">${m.icon}</span><div><b class="text-sm" style="color:${m.color}">${esc(m.title)}</b><p class="text-xs text-slate-300 mt-0.5">${esc(m.text)}</p></div></div>`).join('')}</div>` : empty('這場比賽沒有特別的紀錄。')) + sub('比分走勢', a.scored ? '每個半局結束後的比分。' : '', scoreChart(a) + (a.scored && a.halves.length ? '<p class="ga-inning-note text-[11px] text-slate-400 mt-1">逐局得分可能不準，終場為準。</p>' : '') + lineScore(a)), part),
       section('逐局經過', '依時間順序列出每個打席與防守事件；圓點是打席結束時的出局數。', `<div class="space-y-3">${timeline(a)}</div>`, part),
       section('打者表現', '每位打者依序的打席結果。', batters(a), part),
       section('擊球與出局', '本場擊球落點、擊球型態與出局方式。', battedBalls(a), part),

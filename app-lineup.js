@@ -1,6 +1,8 @@
 // app-lineup.js：出席、DH 規則、排棒模型與自訂打序。由 index.html 依序載入（第 2／7 個，接在內嵌腳本之後）；從 index.html 主內嵌腳本原樣搬出（WO-07／PO-54）。
     // 今日出賽名單過濾 (出席/未到剔除狀態)
     let presentPlayersSet = new Set();
+    // C#6: a real 0 stays 0; only a missing wRC+ falls back to the neutral 100.
+    const wrcOrNeutral = p => (p && p.wrc_plus !== null && p.wrc_plus !== undefined && p.wrc_plus !== '' && Number.isFinite(Number(p.wrc_plus)) ? Number(p.wrc_plus) : 100);
     let attendanceInitialized = false;
     // Default attendance and lineup priority threshold; set once the coach changes attendance by hand.
     const MIN_ATTENDANCE_PA = 14;
@@ -282,7 +284,7 @@
         // 打擊長打火力加成 (長打型強砲更適合專職 DH)
         const pObj = lineupBatters.find(b => b.name === candidate);
         const iso = pObj ? (pObj.iso || 0) : 0;
-        const wrc = pObj ? (pObj.wrc_plus || 100) : 100;
+        const wrc = pObj ? wrcOrNeutral(pObj) : 100;
         const totalScore = score * 10 + (iso * 15) + (wrc * 0.1);
 
         if (totalScore > bestScore) {
@@ -424,8 +426,8 @@
       // 現代賽伯計量首要鐵律：第二棒第一局 100% 登場打擊，前有一棒上壘者，打席數比三四棒更多！
       // 必須將全隊綜合進攻破壞力最高 (wRC+ 最高、OPS 最高、wOBA 最頂尖) 之 MVP 打者置於第 2 棒！
       pool.sort((a, b) => {
-        const mvpA = ((a.wrc_plus || 100) * 0.45) + (a.ops * 38) + ((a.xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
-        const mvpB = ((b.wrc_plus || 100) * 0.45) + (b.ops * 38) + ((b.xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
+        const mvpA = (wrcOrNeutral(a) * 0.45) + (a.ops * 38) + ((a.xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
+        const mvpB = (wrcOrNeutral(b) * 0.45) + (b.ops * 38) + ((b.xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
         return mvpB - mvpA;
       });
       const p2 = pool.shift(); // ★★★ 第 2 棒首選誕生！全隊最強棒！
@@ -433,8 +435,8 @@
       // (B) 【第二順位選取】：第 4 棒【終極清道夫・長打重砲 (Clean-Up Slugger)】
       // 統計上壘上累積跑者數量最多之棒次！全隊長打率 (SLG)、純長打率 (ISO) 與全壘打能力最強之清壘重砲！
       pool.sort((a, b) => {
-        const scoreA = (a.iso * 3.5) + (a.slg * 2.5) + (a.hr * 0.3) + ((a.wrc_plus || 100) * 0.1);
-        const scoreB = (b.iso * 3.5) + (b.slg * 2.5) + (b.hr * 0.3) + ((b.wrc_plus || 100) * 0.1);
+        const scoreA = (a.iso * 3.5) + (a.slg * 2.5) + (a.hr * 0.3) + (wrcOrNeutral(a) * 0.1);
+        const scoreB = (b.iso * 3.5) + (b.slg * 2.5) + (b.hr * 0.3) + (wrcOrNeutral(b) * 0.1);
         return scoreB - scoreA;
       });
       const p4 = pool.shift();
@@ -460,8 +462,8 @@
       // (E) 【第五順位選取】：第 5 棒【長打保護傘・重砲護衛 (Protection Power)】
       // 次佳長打能力者，保護第 4 棒迫使投手正面對決，並在得點圈持續清掃殘留壘包！
       pool.sort((a, b) => {
-        const scoreA = (a.slg * 2.5) + (a.iso * 2.0) + ((a.wrc_plus || 100) * 0.1);
-        const scoreB = (b.slg * 2.5) + (b.iso * 2.0) + ((b.wrc_plus || 100) * 0.1);
+        const scoreA = (a.slg * 2.5) + (a.iso * 2.0) + (wrcOrNeutral(a) * 0.1);
+        const scoreB = (b.slg * 2.5) + (b.iso * 2.0) + (wrcOrNeutral(b) * 0.1);
         return scoreB - scoreA;
       });
       const p5 = pool.shift();
@@ -626,9 +628,9 @@
               ${posBadge}
             </td>
             <td class="p-3 font-medium text-slate-200">${item.role}</td>
-            <td class="p-3 text-center font-mono text-emerald-400 font-bold tabular-nums">${item.player.obp.toFixed(3)}</td>
-            <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${item.player.slg.toFixed(3)}</td>
-            <td class="p-3 text-center font-mono font-bold tabular-nums">${item.player.ops.toFixed(3)}</td>
+            <td class="p-3 text-center font-mono text-emerald-400 font-bold tabular-nums">${statFix(item.player.obp, 3)}</td>
+            <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${statFix(item.player.slg, 3)}</td>
+            <td class="p-3 text-center font-mono font-bold tabular-nums">${statFix(item.player.ops, 3)}</td>
             <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${item.player.wrc_plus.toFixed(1)}</td>
             <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs truncate" title="${item.reason}">${item.reason}</td>
           </tr>
@@ -735,7 +737,8 @@
 
       // 確保 customLineup 長度正確
       while (customLineup.length < targetSize) {
-        const unused = allNames.find(n => !customLineup.includes(n)) || allNames[0];
+        // C#7: an empty slot takes an unused player who is present today; an absent player only when nobody present is left.
+        const unused = allNames.find(n => presentPlayersSet.has(n) && !customLineup.includes(n)) || allNames.find(n => !customLineup.includes(n)) || allNames[0];
         customLineup.push(unused);
       }
       if (customLineup.length > targetSize) {
@@ -824,17 +827,28 @@
 
       // 確保陣列長度吻合
       while (customLineup.length < targetSize) {
-        const unused = allNames.find(n => !customLineup.includes(n)) || allNames[0];
+        // C#7: an empty slot takes an unused player who is present today; an absent player only when nobody present is left.
+        const unused = allNames.find(n => presentPlayersSet.has(n) && !customLineup.includes(n)) || allNames.find(n => !customLineup.includes(n)) || allNames[0];
         customLineup.push(unused);
       }
       if (customLineup.length > targetSize) {
         customLineup = customLineup.slice(0, targetSize);
       }
 
+      // C#7: a player with no record stands in at the team average (as the run model does), marked noData so the
+      // table shows '—' instead of a .000 average next to a 100 wRC+ and 100% contact.
+      const teamMean = key => {
+        let w = 0, t = 0;
+        pList.forEach(q => { const v = Number(q[key]), pa = Number(q.pa) || 0; if (!statMissing(q[key]) && pa > 0) { w += pa; t += v * pa; } });
+        return w > 0 ? t / w : 0;
+      };
+      const noDataProfile = () => ({
+        avg: Number(agg.teamAvg) || 0, obp: Number(agg.teamObp) || 0, slg: Number(agg.teamSlg) || 0, ops: Number(agg.teamOps) || 0,
+        iso: Math.max(0, (Number(agg.teamSlg) || 0) - (Number(agg.teamAvg) || 0)), wrc_plus: 100,
+        k_pct: teamMean('k_pct'), sdi: teamMean('sdi'), contact_pct: teamMean('contact_pct'), hr: 0, pa: 0, rc: 0, noData: true
+      });
       const lineupPlayers = customLineup.map((name, idx) => {
-        return pList.find(p => p.name === name) || {
-          name, avg: 0, obp: 0, slg: 0, ops: 0, iso: 0, wrc_plus: 100, k_pct: 0, sdi: 0, contact_pct: 1.0, hr: 0, pa: 0, rc: 0
-        };
+        return pList.find(p => p.name === name) || Object.assign({ name }, noDataProfile());
       });
 
       // 檢查是否有重複指派
@@ -947,6 +961,7 @@
       // 渲染逐棒深度數據與適配度檢驗表
       const tableBody = document.getElementById('customLineupTableBody');
       // 每棒的打席分布與換位建議都來自計時賽模型，不再套用固定的棒次角色。
+      const nd = (p, text) => (p && p.noData ? '<span title="沒有打擊紀錄，分析以全隊平均代入">—</span>' : text);
       const slotRole = idx => analysis
         ? `每場 ${analysis.paBySlot[idx].toFixed(1)} 打席・打到第 3 次 ${Math.round(analysis.third[idx] * 100)}%`
         : `第 ${idx + 1} 棒`;
@@ -986,14 +1001,14 @@
               ${posBadge}
             </td>
             <td class="p-2.5 text-slate-300 font-sans text-[11px]">${slotRole(idx)}</td>
-            <td class="p-2.5 text-center text-slate-300 tabular-nums">${p.avg.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-emerald-400 font-bold tabular-nums">${p.obp.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-sky-400 font-bold tabular-nums">${p.slg.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-white font-bold tabular-nums">${p.ops.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${p.wrc_plus.toFixed(1)}</td>
-            <td class="p-2.5 text-center text-slate-300 tabular-nums">${p.iso.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-slate-300 tabular-nums">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</td>
-            <td class="p-2.5 text-center text-slate-300 tabular-nums">${(p.contact_pct * 100).toFixed(1)}%</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statFix(p.avg, 3))}</td>
+            <td class="p-2.5 text-center text-emerald-400 font-bold tabular-nums">${nd(p, statFix(p.obp, 3))}</td>
+            <td class="p-2.5 text-center text-sky-400 font-bold tabular-nums">${nd(p, statFix(p.slg, 3))}</td>
+            <td class="p-2.5 text-center text-white font-bold tabular-nums">${nd(p, statFix(p.ops, 3))}</td>
+            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.wrc_plus, 1))}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statFix(p.iso, 3))}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statMissing(p.sdi) ? '—' : (p.sdi >= 0 ? '+' : '') + Number(p.sdi).toFixed(3))}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.contact_pct, 1))}</td>
             <td class="p-2.5 text-center font-sans">
               <span class="text-[10px] px-2 py-0.5 rounded-full border font-medium ${fitClass}">${fitGrade}</span>
             </td>
@@ -1077,7 +1092,7 @@
           notes.push({
             type: 'success',
             title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 展現頂級重砲價值`,
-            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (wRC+ ${dhPlayer.wrc_plus.toFixed(1)} / OPS ${dhPlayer.ops.toFixed(3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
+            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (wRC+ ${dhPlayer.wrc_plus.toFixed(1)} / OPS ${statFix(dhPlayer.ops, 3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
           });
         }
       }
@@ -1103,7 +1118,7 @@
           notes.push({
             type: 'warning',
             title: `第 ${i + 1} 棒至第 ${i + 2} 棒斷崖式斷層`,
-            desc: `${lineupPlayers[i].name} (OPS ${lineupPlayers[i].ops.toFixed(3)}) 到 ${lineupPlayers[i + 1].name} (OPS ${lineupPlayers[i + 1].ops.toFixed(3)}) 攻擊指數驟降，容易使該局進攻瞬間中斷。`
+            desc: `${lineupPlayers[i].name} (OPS ${statFix(lineupPlayers[i].ops, 3)}) 到 ${lineupPlayers[i + 1].name} (OPS ${statFix(lineupPlayers[i + 1].ops, 3)}) 攻擊指數驟降，容易使該局進攻瞬間中斷。`
           });
           break;
         }

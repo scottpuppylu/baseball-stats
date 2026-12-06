@@ -27,7 +27,9 @@
     const c = counts(game);
     return `${c.pas}.${c.defs}.${fnv(JSON.stringify(game))}`;
   }
-  const keyOf = game => `${game.id}|${version(game)}`;
+  // B142: the key carries the algorithm version, so a formula change never shows cached numbers from the old one.
+  const ALGO_VERSION = 'wo22.1';
+  const keyOf = game => `${game.id}|${ALGO_VERSION}.${version(game)}`;
   const idOfKey = key => key.slice(0, key.indexOf('|'));
 
   function open() {
