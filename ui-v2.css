@@ -660,6 +660,9 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 .v2r-team { font-size: 14px; font-weight: 700; color: var(--v2-ink-2); max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v2r-team.v2r-us { color: var(--v2-on); }
 .v2r-noscore { text-align: center; font-size: 15px; color: var(--v2-ink-2); padding: 8px 0; }
+/* WO-23 K-09：比分未記錄提示置中，每句一行，窄螢幕不留孤字 */
+.v2r-score-missing { text-align: center; text-wrap: balance; }
+.v2r-score-missing > span { display: block; }
 .v2r-line, .v2r-table { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 12px; -webkit-overflow-scrolling: touch; }
 .v2r-line table, .v2r-table table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .v2r-line th, .v2r-line td { padding: 6px 7px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--v2-line); }

@@ -26,7 +26,9 @@ const diskBefore = hashes();
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
     await page.goto(url);
-    await page.waitForFunction(() => window.teamRecords && window.gameAnalysis && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
+    // B99 (WO-23 G3): also wait for boot.js's curtain to lift. While html.fl-booting is set every page is visibility:hidden,
+    // so innerText reads '' even though the analysis is drawn (reproduced: textContent 5244 chars, innerText 0).
+    await page.waitForFunction(() => window.teamRecords && window.gameAnalysis && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中') && !document.documentElement.classList.contains('fl-booting'));
 
     // A game stored with text numbers (as some old records are): 10:9, runs and hits as strings, defensive events
     // without outsAdded, a runner out and a lone run event.

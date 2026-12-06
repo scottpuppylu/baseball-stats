@@ -3,7 +3,7 @@
 Reads the anonymised snapshot (tests/fixtures/stats-snapshot) and recomputes, per player code, the
 rates the page shows, written from the definitions rather than from the page's JavaScript:
 
-  PA      plate appearances; a runner out (RUNNER_OUT, OUT, isRunnerOut) is not one
+  PA      plate appearances; a runner out (RUNNER_OUT, OUT, isRunnerOut, playId play_runner_*) is not one
   AB      PA - BB - SF
   AVG     H / AB                     OBP  (H + BB) / (AB + BB + SF)
   SLG     TB / AB                    OPS  OBP + SLG          ISO  SLG - AVG
@@ -49,7 +49,9 @@ def num(v):
 
 
 def is_runner_out(pa):
-    return pa.get('result') in ('RUNNER_OUT', 'OUT') or pa.get('isRunnerOut') is True
+    # WO-23 item 11: a runner-out play recorded with a play_runner_ id is not a plate appearance either.
+    return (pa.get('result') in ('RUNNER_OUT', 'OUT') or pa.get('isRunnerOut') is True
+            or str(pa.get('playId') or '').startswith('play_runner_'))
 
 
 def batter_outs(pa):

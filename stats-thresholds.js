@@ -1,5 +1,5 @@
 /* stats-thresholds.js: the one table of sample-size thresholds (G25, WO-22 rev 3). Constants only.
- * WO-22 builds the table and its tests; the pages switch to it in WO-23. Change a number here, not in a page.
+ * WO-22 builds the table and its tests; the pages read it since WO-23 (no local copies). Change a number here, not in a page.
  */
 (function (root) {
   'use strict';
@@ -14,7 +14,8 @@
     pitcher: Object.freeze({
       rankTbf: 40,         // ranked from 40 batters faced
       drawTbf: 15,         // under 15 batters faced: not drawn
-      rateOuts: 6          // per-3-outs rates from 6 outs (G17); below, raw counts
+      rateOuts: 6,         // per-3-outs rates from 6 outs (G17); below, raw counts
+      minPool: 5           // fewer than 5 pitchers at rankTbf: no PR, no radar, no ability score (G112 A14)
     }),
     pool: Object.freeze({
       minRanked: 6         // fewer qualified players than this: no ranking or PR, values only (G42)

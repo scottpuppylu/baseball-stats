@@ -520,7 +520,7 @@ const VIBRATE_MOCK = () => {
       // 沒標落點的安打（刻意不同）：套舊版 selectOutcome 的安打預設落點。
       await tap(page, '[data-act="off"][data-code="2H"]');
       await tap(page, '.v2l-sheet [data-act="pa-submit"]');
-      assert.equal(await page.evaluate(() => { const g = window.activeGame; const pas = g.innings[0].plateAppearances; return pas[pas.length - 1].location; }), 'LF', 'untapped 2H gets the old auto spot LF');
+      assert.equal(await page.evaluate(() => { const g = window.activeGame; const pas = g.innings[0].plateAppearances; return pas[pas.length - 1].location ?? null; }), null, 'untapped 2H gets no invented spot (R72, WO-23 item 14: the old auto spot LF is gone)');
       // 左右開弓（刻意不同）：舊版沒選方向不能送出；新版照記，而且新紀錄沒有 battingSide。
       const sw = await page.evaluate(() => {
         const g = window.activeGame;

@@ -228,7 +228,7 @@ test('single-game login and full rebuild produce identical complete logs', async
   for(const marker of ['function isRunnerOutPlay(', 'function buildGameLogs(', 'function syncAllGamesToTeamLogs(', 'async function syncGameToTeamLogs(']) vm.runInContext(extract(marker,'\n    }'),ctx);
   ctx.syncAllGamesToTeamLogs();
   const rebuilt=JSON.parse(JSON.stringify(ctx.allLogs.filter(l=>l.gameId===game.id)));
-  const expected={id:'log_game_complete_42',gameId:'complete',date:'2026-10-11',tag:'場記賽事: 聯賽 vs 對手',name,jersey:42,pa:11,ab:9,h:4,h1:1,h2:1,h3:1,hr:1,bb:1,sf:1,k:3,k_swing:1,k_foul:2,bip:7,ld:1,gb:2,fb:3,pu:1,pull:2,cent:3,oppo:2,outs:6}; // R72 (WO-22 R02): logs now carry confirmed outs (3 K + GO + FO + SF = 6; hits, BB 0)
+  const expected={id:'log_game_complete_42',gameId:'complete',date:'2026-10-11',tag:'場記賽事: 聯賽 vs 對手',name,jersey:42,pa:11,ab:9,h:4,h1:1,h2:1,h3:1,hr:1,bb:1,sf:1,k:3,k_swing:1,k_foul:2,bip:7,ld:1,gb:2,fb:3,pu:1,pull:2,cent:3,oppo:2,outs:6,roe:0,fc:0,dp:0}; // R72 (WO-23 item 10, PO-85): rows now also count ROE/FC/DP per PA (none here). // R72 (WO-22 R02): logs now carry confirmed outs (3 K + GO + FO + SF = 6; hits, BB 0)
   assert.deepEqual(rebuilt,[expected],'independently counted strikeouts, types, directions and official roster');
   ctx.allLogs=ctx.window.allLogs=ctx.allLogs.filter(l=>!l.gameId);
   const result=await ctx.syncGameToTeamLogs(game);

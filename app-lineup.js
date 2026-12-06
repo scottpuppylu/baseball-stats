@@ -1,8 +1,9 @@
 // app-lineup.js：出席、DH 規則、排棒模型與自訂打序。由 index.html 依序載入（第 2／7 個，接在內嵌腳本之後）；從 index.html 主內嵌腳本原樣搬出（WO-07／PO-54）。
     // 今日出賽名單過濾 (出席/未到剔除狀態)
     let presentPlayersSet = new Set();
-    // C#6: a real 0 stays 0; only a missing wRC+ falls back to the neutral 100.
-    const wrcOrNeutral = p => (p && p.wrc_plus !== null && p.wrc_plus !== undefined && p.wrc_plus !== '' && Number.isFinite(Number(p.wrc_plus)) ? Number(p.wrc_plus) : 100);
+    // C#6: a real 0 stays 0; only a missing index falls back to the neutral 100. WO-23: the legacy lineup scores read the hidden
+    // team-relative wOBA index woba_idx (the old wRC-plus number, off the pages); WO-25 rebuilds these scores.
+    const wrcOrNeutral = p => (p && p.woba_idx !== null && p.woba_idx !== undefined && p.woba_idx !== '' && Number.isFinite(Number(p.woba_idx)) ? Number(p.woba_idx) : 100);
     let attendanceInitialized = false;
     // Default attendance and lineup priority threshold; set once the coach changes attendance by hand.
     const MIN_ATTENDANCE_PA = 14;
@@ -424,7 +425,7 @@
 
       // (A) 【第一順位首選】：第 2 棒【全隊最強 MVP・進攻大核 (The Core MVP)】
       // 現代賽伯計量首要鐵律：第二棒第一局 100% 登場打擊，前有一棒上壘者，打席數比三四棒更多！
-      // 必須將全隊綜合進攻破壞力最高 (wRC+ 最高、OPS 最高、wOBA 最頂尖) 之 MVP 打者置於第 2 棒！
+      // 必須將全隊綜合進攻破壞力最高 (woba_idx 最高、OPS 最高、wOBA 最頂尖) 之 MVP 打者置於第 2 棒！
       pool.sort((a, b) => {
         const mvpA = (wrcOrNeutral(a) * 0.45) + (a.ops * 38) + ((a.xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
         const mvpB = (wrcOrNeutral(b) * 0.45) + (b.ops * 38) + ((b.xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
@@ -442,7 +443,7 @@
       const p4 = pool.shift();
 
       // (C) 【第三順位選取】：第 1 棒【開路先鋒・上壘機器 (Leadoff Table-Setter)】
-      // 任務純粹：絕不出局、極大化 OBP 與選球紀律 (SDI 2.0)，為最強第 2 棒與中心打線創造得分舞台！
+      // 任務純粹：絕不出局、極大化 OBP 與選球紀律 (SDI)，為最強第 2 棒與中心打線創造得分舞台！
       pool.sort((a, b) => {
         const scoreA = (a.obp * 4.0) + (Math.max(0, a.sdi) * 1.5) + (a.contact_pct * 1.5) - (a.k_pct * 3.0);
         const scoreB = (b.obp * 4.0) + (Math.max(0, b.sdi) * 1.5) + (b.contact_pct * 1.5) - (b.k_pct * 3.0);
@@ -481,10 +482,10 @@
       }
 
       // (G) 【中段棒次排序 (6~8棒 或 6~9/10棒)】
-      // 依進攻產能 (wRC+) 與 Contact% 依序排列，避免出現連續高三振區間
+      // 依進攻產能 (woba_idx) 與 Contact% 依序排列，避免出現連續高三振區間
       pool.sort((a, b) => {
-        const ratingA = (a.wrc_plus * 0.6) + (a.ops * 40) + (a.contact_pct * 20);
-        const ratingB = (b.wrc_plus * 0.6) + (b.ops * 40) + (b.contact_pct * 20);
+        const ratingA = (a.woba_idx * 0.6) + (a.ops * 40) + (a.contact_pct * 20);
+        const ratingB = (b.woba_idx * 0.6) + (b.ops * 40) + (b.contact_pct * 20);
         return ratingB - ratingA;
       });
 
@@ -512,24 +513,24 @@
       const assignedPositions = matchPositionsForLineup(rawBatters, isDhEnabled);
 
       const roles = isDhEnabled ? [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI 2.0，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI，首局首出局前不輕易出局，為最強二棒鋪路' },
         { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
         { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
         { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
-        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (wRC+)，擊破對方後段防線' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (OPS／wOBA)，擊破對方後段防線' },
         { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
         { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
         { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
         { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '【深層壘包堆積】：與十一棒形成後段雙伏兵，擴大前段重砲得分機會' },
         { num: 11, title: '十一棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
       ] : [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI 2.0，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI，首局首出局前不輕易出局，為最強二棒鋪路' },
         { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
         { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
         { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
-        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (wRC+)，擊破對方後段防線' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (OPS／wOBA)，擊破對方後段防線' },
         { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
         { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
         { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
@@ -631,7 +632,7 @@
             <td class="p-3 text-center font-mono text-emerald-400 font-bold tabular-nums">${statFix(item.player.obp, 3)}</td>
             <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${statFix(item.player.slg, 3)}</td>
             <td class="p-3 text-center font-mono font-bold tabular-nums">${statFix(item.player.ops, 3)}</td>
-            <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${item.player.wrc_plus.toFixed(1)}</td>
+            <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${statFix(item.player.ops_plus, 1)}</td>
             <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs truncate" title="${item.reason}">${item.reason}</td>
           </tr>
         `;
@@ -836,7 +837,7 @@
       }
 
       // C#7: a player with no record stands in at the team average (as the run model does), marked noData so the
-      // table shows '—' instead of a .000 average next to a 100 wRC+ and 100% contact.
+      // table shows '—' instead of a .000 average next to a 100 index and 100% contact.
       const teamMean = key => {
         let w = 0, t = 0;
         pList.forEach(q => { const v = Number(q[key]), pa = Number(q.pa) || 0; if (!statMissing(q[key]) && pa > 0) { w += pa; t += v * pa; } });
@@ -844,7 +845,7 @@
       };
       const noDataProfile = () => ({
         avg: Number(agg.teamAvg) || 0, obp: Number(agg.teamObp) || 0, slg: Number(agg.teamSlg) || 0, ops: Number(agg.teamOps) || 0,
-        iso: Math.max(0, (Number(agg.teamSlg) || 0) - (Number(agg.teamAvg) || 0)), wrc_plus: 100,
+        iso: Math.max(0, (Number(agg.teamSlg) || 0) - (Number(agg.teamAvg) || 0)), woba_idx: 100, ops_plus: 100,
         k_pct: teamMean('k_pct'), sdi: teamMean('sdi'), contact_pct: teamMean('contact_pct'), hr: 0, pa: 0, rc: 0, noData: true
       });
       const lineupPlayers = customLineup.map((name, idx) => {
@@ -872,7 +873,8 @@
 
       // 3. 中段銜接區 (6~8棒)
       const midOps = (lineupPlayers[5].ops + lineupPlayers[6].ops + lineupPlayers[7].ops) / 3;
-      const midWrc = (lineupPlayers[5].wrc_plus + lineupPlayers[6].wrc_plus + lineupPlayers[7].wrc_plus) / 3;
+      const opsPlusOf = p => Number(p.ops_plus) || 0;
+      const midWrc = (opsPlusOf(lineupPlayers[5]) + opsPlusOf(lineupPlayers[6]) + opsPlusOf(lineupPlayers[7])) / 3;
       const midK = (lineupPlayers[5].k_pct + lineupPlayers[6].k_pct + lineupPlayers[7].k_pct) / 3;
 
       // 4. 末段伏兵與輪轉區 (10 棒為 9~10 棒；11 棒為 9~11 棒)
@@ -883,7 +885,7 @@
 
       // 5. 全打線宏觀指標
       const totalOps = lineupPlayers.reduce((a, b) => a + b.ops, 0) / targetSize;
-      const totalWrc = lineupPlayers.reduce((a, b) => a + b.wrc_plus, 0) / targetSize;
+      const totalWrc = lineupPlayers.reduce((a, b) => a + opsPlusOf(b), 0) / targetSize;
 
       // 預估單場得分：與推薦打線使用同一個計時賽模型 (lineup-model.js)；模型尚未載入時顯示「—」
       const analysis = typeof window.analyzeLineupOrder === 'function' ? window.analyzeLineupOrder(customLineup.slice(0, targetSize), pList) : null;
@@ -915,7 +917,7 @@
           <span class="text-[10px] text-slate-400 block font-medium">中段突穿銜接 (6~8棒 OPS)</span>
           <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${midOps.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>wRC+: ${midWrc.toFixed(1)}</span>
+            <span>隊內 OPS 比: ${midWrc.toFixed(1)}</span>
             <span>K%: ${(midK * 100).toFixed(1)}%</span>
           </div>
         </div>
@@ -938,7 +940,7 @@
           <span class="text-[10px] text-slate-500 block truncate">慢壘綜合攻擊基準</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">全打線平均 wRC+ (${targetSize}棒)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">全打線平均隊內 OPS 比 (${targetSize}棒)</span>
           <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${totalWrc.toFixed(1)}</span>
           <span class="text-[10px] text-slate-500 block">${totalWrc >= 100 ? '優於團隊歷史平均' : '低於團隊歷史平均'}</span>
         </div>
@@ -1005,7 +1007,7 @@
             <td class="p-2.5 text-center text-emerald-400 font-bold tabular-nums">${nd(p, statFix(p.obp, 3))}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold tabular-nums">${nd(p, statFix(p.slg, 3))}</td>
             <td class="p-2.5 text-center text-white font-bold tabular-nums">${nd(p, statFix(p.ops, 3))}</td>
-            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.wrc_plus, 1))}</td>
+            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.ops_plus, 1))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statFix(p.iso, 3))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statMissing(p.sdi) ? '—' : (p.sdi >= 0 ? '+' : '') + Number(p.sdi).toFixed(3))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.contact_pct, 1))}</td>
@@ -1082,17 +1084,17 @@
       // 有 DH 制專屬 DH 火力檢驗
       if (isDhEnabled) {
         const dhPlayer = lineupPlayers[customDhSlot - 1];
-        if (dhPlayer.wrc_plus < 100 || dhPlayer.ops < agg.teamOps) {
+        if (dhPlayer.woba_idx < 100 || dhPlayer.ops < agg.teamOps) {
           notes.push({
             type: 'warning',
             title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 打擊產能不足`,
-            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} 被指派為指定打擊 (DH)，但攻擊產出 (wRC+ ${dhPlayer.wrc_plus.toFixed(1)}) 低於隊均基準 100，未能發揮 DH 免除守備奔波、專注重砲清壘之核心戰術效益，建議更換長打或上壘率更頂尖之強打者！`
+            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} 被指派為指定打擊 (DH)，但攻擊產出 (OPS ${statFix(dhPlayer.ops, 3)}／wOBA ${statFix(dhPlayer.woba, 3)}) 低於隊均，未能發揮 DH 免除守備奔波、專注重砲清壘之核心戰術效益，建議更換長打或上壘率更頂尖之強打者！`
           });
-        } else if (dhPlayer.wrc_plus >= 120 || dhPlayer.iso >= 0.250) {
+        } else if (dhPlayer.woba_idx >= 120 || dhPlayer.iso >= 0.250) {
           notes.push({
             type: 'success',
             title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 展現頂級重砲價值`,
-            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (wRC+ ${dhPlayer.wrc_plus.toFixed(1)} / OPS ${statFix(dhPlayer.ops, 3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
+            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (隊內 OPS 比 ${statFix(dhPlayer.ops_plus, 1)} / OPS ${statFix(dhPlayer.ops, 3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
           });
         }
       }
@@ -1178,8 +1180,8 @@
               },
               {
                 type: 'line',
-                label: '加權得分創造 (wRC+)',
-                data: lineupPlayers.map(p => p.wrc_plus),
+                label: '隊內 OPS 比 (OPS+)',
+                data: lineupPlayers.map(p => p.ops_plus),
                 borderColor: '#f59e0b',
                 backgroundColor: '#f59e0b',
                 borderWidth: 2,
@@ -1211,7 +1213,7 @@
               },
               y1: {
                 position: 'right',
-                title: { display: true, text: 'wRC+', color: '#f59e0b' },
+                title: { display: true, text: '隊內 OPS 比', color: '#f59e0b' },
                 grid: { drawOnChartArea: false }
               },
               x: {

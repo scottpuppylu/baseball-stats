@@ -80,7 +80,7 @@
       ['AVG', '打擊率', fmt3(agg.teamAvg)], ['OBP', '上壘率', fmt3(agg.teamObp)], ['OPS', '攻擊指數', fmt3(agg.teamOps)], ['PA', '打席', String(agg.totalPa)]
     ] : [];
     const lead = (list, key, digits, positiveOnly) => (typeof summaryLeaders === 'function' ? summaryLeaders(list, p => p[key], digits, positiveOnly) : [top(list, key)].filter(Boolean));
-    const avgL = lead(qualified, 'avg', 3), hrL = lead(players, 'hr', 0, true), wrcL = lead(qualified, 'wrc_plus', 0);
+    const avgL = lead(qualified, 'avg', 3), hrL = lead(players, 'hr', 0, true), wrcL = lead(qualified, 'ops_plus', 0);
     const avg = avgL[0], hr = hrL[0], wrc = wrcL[0];
     panel.innerHTML = `<div class="fl-home">
       <div class="fl-hero">
@@ -100,11 +100,11 @@
         <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || '<p class="fl-empty">還沒有比賽紀錄，從「比賽場記」開始第一場。</p>'}</div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與 wRC+ 需滿 ${minPa} 打席。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
+        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與隊內 OPS 比需滿 ${minPa} 打席。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
           ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
           ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}
-          ${leaderCard('進攻破壞王', wrcL, wrc ? `wRC+ ${Number(wrc.wrc_plus).toFixed(0)}` : '')}
+          ${leaderCard('隊內 OPS 比最高', wrcL, wrc ? `隊內 OPS 比 ${Number(wrc.ops_plus).toFixed(0)}` : '')}
         </div>
       </div>
       <div class="fl-band fl-band-all">

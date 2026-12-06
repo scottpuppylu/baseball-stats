@@ -514,3 +514,16 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
     }
   }
 }
+/* WO-23 G3 能力卡摺疊：預設只露給分 5 項；展開用 grid-rows 0fr→1fr，420 ms ÷ 1.75 = 240 ms（全站 1.75×）。不用 has 選擇器。 */
+.ability-card .ab-details { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms cubic-bezier(.16, 1, .3, 1); }
+.ability-card .ab-details-inner { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear 240ms; }
+.ability-card.is-open .ab-details { grid-template-rows: 1fr; }
+.ability-card.is-open .ab-details-inner { visibility: visible; transition-delay: 0s; }
+.ability-card .ab-chev { transition: transform 240ms cubic-bezier(.16, 1, .3, 1); }
+.ability-card.is-open .ab-chev { transform: rotate(180deg); }
+/* G3 實看：寬螢幕摘要列不拉到整張卡（標籤和數值好對行）；展開的說明避免單字落行。 */
+.ability-card [data-ability-summary], .ability-card [data-ability-self] { max-width: 36rem; }
+.ability-card .ab-details-inner { text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) {
+  .ability-card .ab-details, .ability-card .ab-details-inner, .ability-card .ab-chev { transition: none; }
+}

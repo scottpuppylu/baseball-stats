@@ -207,6 +207,9 @@ let externalGitHub = 0;
     });
     await check('10-mobile-fold-navigation', async page => {
       await page.evaluate(() => switchMainTab('tabLeaderboard'));
+      // R72 (WO-23 item 6): the default rate minimum is now 40 PA and only 2 fixture players reach it, so the table would be
+      // a two-row card. A coach-entered minimum of 1 gives the many-row table this check is about (folding, not the bar).
+      await page.evaluate(() => { leaderboardMinPa.value = '1'; leaderboardMinPa.dispatchEvent(new Event('input')); });
       await page.waitForFunction(() => document.querySelector('#leaderboardTableBody')?.closest('table').classList.contains('ui-fold-table'));
       const row = page.locator('#leaderboardTableBody tr').first();
       const col = await row.evaluate(r => [...r.cells].findIndex((c, i) => !c.classList.contains('ui-col-folded') && i !== Number(r.closest('table').dataset.uiNameCol) - 1));

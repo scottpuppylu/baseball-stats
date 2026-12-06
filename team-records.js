@@ -6,7 +6,8 @@
   const TI = window.teamInsights;
   if (!TI || typeof document === 'undefined') return;
 
-  const MIN_RATE_PA = 30;   // career rate leaders need this many plate appearances
+  // WO-23 item 6: career rate leaders use the one ranking threshold (stats-thresholds.js batter.rankPa).
+  const MIN_RATE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const rate = value => (Number.isFinite(value) ? value : 0).toFixed(3).replace(/^0\./, '.');
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';

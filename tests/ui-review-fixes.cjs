@@ -76,10 +76,12 @@ async function sit(page,...selectors){
     assert.deepEqual(order.lb,TAX,'leaderboard menu uses the shared groups');
     for(const g of [order.x,order.y]) assert.deepEqual(g,TAX.filter(t=>g.includes(t)),'custom chart menus use the shared groups in the same order');
     assert.deepEqual(order.compareGroups,TAX,'comparison table grouped the same way');
-    assert.equal(order.compareRows,31,'all 31 comparison metrics kept');
+    // R72 (WO-23 item 3): wRC+ was taken off every page, so the comparison table drops that one row (31 -> 30).
+    assert.equal(order.compareRows,30,'all 30 comparison metrics kept (wRC+ retired)');
     assert.deepEqual(order.profile,['profile','insightGameLogSection','diagnostics','battedBall','spray','insightCareerSection'],'profile: now → detail → history');
     assert.deepEqual(order.glossary,['一、基礎數據與打擊三圍','二、綜合產值','三、紀律、擊球品質與方向','四、慢壘規則與本站模型','五、投手指標'],'glossary categories');
-    assert.equal(order.cards,37,'all 37 glossary entries kept');
+    // R72 (WO-23 item 3): the wRC+ glossary entry was retired (37 -> 36); its number lives on only in the hidden woba_idx.
+    assert.equal(order.cards,36,'all 36 glossary entries kept (wRC+ retired)');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar label is the same plain name as the page title it opens.

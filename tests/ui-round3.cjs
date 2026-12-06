@@ -66,7 +66,9 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       return {minPa, maxPa: Math.max(...agg.players.map(p => p.pa)), king: expectedKing.name, card: cards.find(c => c.includes('區間打擊王')), rate, counting, edited, players: agg.players.length,
         tinyPlayers: agg.players.filter(p => p.pa < minPa).length};
     });
-    assert.equal(q.minPa, Math.max(5, Math.ceil(q.maxPa / 2)));
+    // R72 (WO-23 item 6): the rate qualifier is no longer half the top player's PA; it is the one rank threshold
+    // STATS_THRESHOLDS.batter.rankPa (40), the same bar as the leaderboard rank, PR pool and ability score.
+    assert.equal(q.minPa, 40);
     assert.ok(q.card.includes(`≥${q.minPa} 打席`) && q.card.includes(q.king), `打擊王 needs ${q.minPa} PA: ${q.card}`);
     assert.equal(q.rate.min, q.minPa, 'rate metrics default to the qualifying PA');
     assert.equal(q.rate.rows, q.players - q.tinyPlayers);
@@ -217,12 +219,13 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // ---------- 20. Chart labels ----------
     const chart = await page.evaluate(() => {
       switchMainTab('tabAnalytics');
-      customChartType.value = 'scatter'; customXVar.value = 'avg'; customYVar.value = 'wrc_plus'; renderCustomChart(getAnalysisAgg());
+      customChartType.value = 'scatter'; customXVar.value = 'avg'; customYVar.value = 'ops_plus'; renderCustomChart(getAnalysisAgg());
       const c = Chart.getChart('customChart');
       return {x: c.options.scales.x.title.text, y: c.options.scales.y.title.text, tip: c.options.plugins.tooltip.callbacks.label({raw: c.data.datasets[0].data[0]})};
     });
-    assert.deepEqual([chart.x, chart.y], ['打擊率 (AVG)', '加權得分創造 (wRC+)']);
-    assert.match(chart.tip, /：打擊率 \(AVG\) \d\.\d{3}、加權得分創造 \(wRC\+\) \d+\.\d$/);
+    // WO-23 item 3 (R72): wRC+ is off the pages; the custom chart's index axis is 隊內 OPS 比.
+    assert.deepEqual([chart.x, chart.y], ['打擊率 (AVG)', '隊內 OPS 比 (OPS+)']);
+    assert.match(chart.tip, /：打擊率 \(AVG\) \d\.\d{3}、隊內 OPS 比 \(OPS\+\) \d+\.\d$/);
     checks.push('20-chart-labels');
 
     // ---------- 21. CSV and full backup ----------
@@ -231,10 +234,10 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     const [csvDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
     await page.click('#flTools .fl-tools-done');
     const csv = fs.readFileSync(await csvDownload.path(), 'utf8').replace(/^﻿/, '').trim().split('\n');
-    assert.match(csv[0], /^選手,打席,打數,安打,.*,wOBA,wRC\+,.*,RC\/局,SDI,xBA,xSLG,xwOBA$/);
+    assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,隊內 OPS 比,wOBA,ISO,.*,RC\/局,SDI,xBA,xSLG,xwOBA$/);
     const header = csv[0].split(',');
     const values = csv.slice(1).map(line => line.split(','));
-    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^-?\d+\.\d$/.test(v[header.indexOf('wRC+')])), 'rounded values');
+    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('隊內 OPS 比')])), 'rounded values');
     const [backupDownload] = await Promise.all([page.waitForEvent('download'), page.click('#downloadBackupBtn')]);
     const backup = JSON.parse(fs.readFileSync(await backupDownload.path(), 'utf8'));
     assert.match(backupDownload.suggestedFilename(), /^淡江航太系壘_完整備份_\d{4}-\d{2}-\d{2}\.json$/);

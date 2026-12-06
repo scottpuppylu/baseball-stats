@@ -28,16 +28,18 @@ function sample(result, trajectory = 'grounder') {
   const logs = c.buildGameLogs(game), agg = c.getAggregatedStats(logs);
   return JSON.parse(JSON.stringify({logs,agg,rates:c.getBattedBallRates()}));
 }
-test('E adds PA/AB/BIP without a hit, walk or separately aggregated ROE count', () => {
+// R72 (WO-23 item 10, PO-85): ROE is now counted per PA on its own (never in OBP or H), so the row carries roe 1.
+test('E adds PA/AB/BIP without a hit or walk, and is counted once as ROE (not in OBP)', () => {
   const p = sample('E').logs[0];
   assert.equal(p.pa,4); assert.equal(p.ab,3); assert.equal(p.h,1); assert.equal(p.bb,1); assert.equal(p.k,1);
   assert.equal(p.bip,2); assert.equal(p.gb,2); assert.equal(p.pull,2);
-  assert.equal(Object.hasOwn(p,'e'),false); assert.equal(Object.hasOwn(p,'roe'),false);
+  assert.equal(Object.hasOwn(p,'e'),false); assert.equal(p.roe,1); assert.equal(p.fc,0); assert.equal(p.dp,0);
 });
 // R72 (WO-22 R02): an E charges the batter 0 outs (a GO charges 1), so the confirmed-out count is the one field that
 // may differ; every other aggregated metric stays identical.
 // G112 D4: RC/3 divides by those outs, so rc_outs, rc_3 and the team RC/3 follow the out count and are left out too.
-const OUT_KEYS = ['outs', 'rc_outs', 'rc_3', 'teamRcPer3'];
+// R72 (WO-23 item 10): the ROE count is the other field an E changes by definition (E 1, GO 0).
+const OUT_KEYS = ['outs', 'rc_outs', 'rc_3', 'teamRcPer3', 'roe'];
 const withoutOuts = s => JSON.parse(JSON.stringify(s, (k, v) => (OUT_KEYS.includes(k) ? undefined : v)));
 test('an E and a GO of the same trajectory are identical in every aggregated metric except confirmed outs', () => {
   assert.deepEqual(withoutOuts(sample('E')),withoutOuts(sample('GO')));
@@ -62,7 +64,8 @@ test('zero-hit E is still contact, and RC/3 does not count it as an out (R02)', 
   const p=sample('E').agg.players[0];
   assert.equal(p.contact_pct,2/3); assert.equal(p.outs,1); // R72: was 2 (AB - H proxy); the scorebook confirms 1 out, the E is 0.
   assert.equal(p.obp,2/4); assert.equal(p.babip,1/2);
-  assert.equal(p.sdi,(1-2)/4); assert.equal(p.bb_k_ratio,1);
+  // R72 (WO-23 K-10, G114 §4): a classified swinging K now weighs the same as a foul K (-1), so (1 - 1) / 4 = 0.
+  assert.equal(p.sdi,(1-1)/4); assert.equal(p.bb_k_ratio,1);
 });
 test('xwOBA retains actual extra-base-hit inputs, so it is not entirely fielding independent', () => {
   const e=sample('E','line').agg.players[0], extra=sample('2H','line').agg.players[0];

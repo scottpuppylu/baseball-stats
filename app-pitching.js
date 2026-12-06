@@ -12,6 +12,22 @@
     window.defaultOutsForDefenseEvent = defaultOutsForDefenseEvent;
 
     window.getAggregatedPitcherStats = getAggregatedPitcherStats;
+    function renderPitcherAbilityCard(p) {
+      const el = document.getElementById('pitcherAbilityCard');
+      if (!el) return;
+      if (typeof AbilityCard === 'undefined' || !p || !p.tracked) { el.innerHTML = ''; return; }
+      const card = buildPitcherAbilityCard({name: p.name, tbf: p.tbf, bb: p.bb,
+        k: (p.k_swing || 0) + (p.k_foul || 0) + (p.k_unc || 0), hit: p.hits || 0});
+      el.innerHTML = `
+        <div class="ability-card bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3 class="text-sm font-bold text-white">投手能力卡</h3>
+            <span class="text-xs text-slate-400" data-ability-rank>${escHtml(card.note || '')}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${card.items.map(abilityItemHtml).join('')}</div>
+        </div>`;
+    }
+
     function getAggregatedPitcherStats() {
       // 1. 初始化聚合字典 (以基準數據打底)
       const pMap = {};
@@ -79,19 +95,25 @@
         const tracked = p.tbf > 0 || p.outs > 0;
         const ipFull = p.outs / 3;
         const ipDisplay = tracked ? Math.floor(p.outs / 3) + '.' + (p.outs % 3) : '—';
-        const k_total = p.k_swing + p.k_foul;
+        // WO-23 item 2/9: K is always three cells; the scorer events are classified, so 未分類K is 0 here.
+        p.k_unc = p.k_unc || 0;
+        const k_total = p.k_swing + p.k_foul + p.k_unc;
         const totalBipOuts = p.go + p.fo + (p.dp * 2);
         // G112 C15: a DP is one ball in play that makes two outs, so it counts once in the denominator.
         const totalBip = p.go + p.fo + p.dp + p.hits;
 
-        // A. 好球帶好投率 (ZCR): (TBF - BB) / TBF (衡量拒絕自爆保送能力)
+        // A. 控球（不保送比例，ZCR）: (TBF - BB) / TBF = 1 - BB/TBF. WO-23 item 1: shown together with the walk share
+        //    bbRate = BB/TBF as one number seen two ways (「控球 91%（保送 9%）」), never as two separate indicators.
         const zcr = p.tbf > 0 ? (p.tbf - p.bb) / p.tbf : null;
+        const bbRate = p.tbf > 0 ? p.bb / p.tbf : null;
         // B. 慢壘獨立防禦率 (sFIP): (3.0*BB - 2.0*K_swing - 1.5*K_foul)/IP + 4.5
         const sFip = ipFull > 0 ? ((3.0 * p.bb - 2.0 * p.k_swing - 1.5 * p.k_foul) / ipFull) + 4.5 : null;
-        // C. 兩好球界外K誘陷率 (FKR): K_foul / K_total
+        // C. 界外K占比 (FKR): K_foul / K_total — WO-23 item 2: description only, not a radar axis, rank or verdict.
         const fkr = k_total > 0 ? p.k_foul / k_total : null;
-        // D. 場內擊球轉出局率 (BIP Out%): BIP_Outs / BIP
+        // D. 場內擊球出局數比 (Outs/BIP): (GO + FO + 2×DP) / BIP — counts outs, can exceed 1 with DP.
         const bipOutPct = totalBip > 0 ? totalBipOuts / totalBip : null;
+        // D2. 至少一出局比例: (GO + FO + DP) / BIP — WO-23 item 4 (G38), a share that never exceeds 1.
+        const bipOneOutPct = totalBip > 0 ? (p.go + p.fo + p.dp) / totalBip : null;
         // E. 每局四壞保送數 (BB/3出局): (BB * 3) / Outs — 計時賽沒有固定局數，以 3 個出局（一局）為基準
         // G112 D4: per-3-outs rates from the first out; under 6 outs the page adds 「樣本少」 and the raw counts.
         const bbPer3 = StatsCore.pitcherRate(p.bb, p.outs);
@@ -112,10 +134,11 @@
           ipFull,
           ipDisplay,
           k_total,
-          zcr,
+          zcr, bbRate,
           sFip,
           fkr,
           bipOutPct,
+          bipOneOutPct,
           bbPer3,
           rPer3,
           goAo,
@@ -197,6 +220,7 @@
         badge.innerHTML = renderAvatarElement(selectedPitcherName, 'w-9 h-9 sm:w-10 sm:h-10 text-sm ring-2 ring-teal-400 shadow');
       }
 
+      renderPitcherAbilityCard(currentP); // WO-23 pitcher ability card (rates + n + range; no score, no rank)
       // 2. 渲染頂部 4 大慢壘投手進階核心指標看板（沒有逐筆守備事件時改為「資料不足」說明）
       const untrackedNote = currentP.untrackedHalves
         ? `另有 ${currentP.untrackedHalves} 個守備半局沒有逐筆守備事件（出局、保送、三振），未計入指標。` : '';
@@ -209,21 +233,21 @@
         `;
       } else if (heroCardsContainer) {
         heroCardsContainer.innerHTML = `
-          <!-- 卡片 1: 好球帶好投率 (ZCR) -->
+          <!-- 卡片 1: 控球（不保送比例，ZCR）＋保送：同一個數字的兩面 -->
           <div class="bg-slate-950 p-4 rounded-2xl border border-emerald-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-300">好球帶好投率 (ZCR)</span>
+              <span class="text-xs font-bold text-slate-300">控球（不保送比例）</span>
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
             <div>
               <span class="font-mono text-emerald-400 font-black text-2xl tracking-tight block tabular-nums">
-                ${fmt(currentP.zcr, v => (v * 100).toFixed(1) + '%')}
+                ${fmt(currentP.zcr, v => (v * 100).toFixed(1) + '%')}<span class="text-sm text-emerald-300/80 font-bold ml-1" data-zcr-bb>${currentP.bbRate === null ? '' : `（保送 ${(currentP.bbRate * 100).toFixed(1)}%）`}</span>
               </span>
               <span class="text-[10px] text-slate-500 font-mono block mt-0.5">拒絕自爆保送・逼出棒對決</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-emerald-300 font-mono flex justify-between">
               <span>每局保送: <b>${per3Html(currentP, 'bbPer3', ' 次')}</b></span>
-              <span>保送率: <b>${fmt(currentP.tbf ? currentP.bb / currentP.tbf : null, v => (v * 100).toFixed(1) + '%')}</b></span>
+              <span>ZCR＝1 − 保送率</span>
             </div>
           </div>
 
@@ -245,37 +269,37 @@
             </div>
           </div>
 
-          <!-- 卡片 3: 兩好球界外K誘陷率 (FKR) -->
+          <!-- 卡片 3: 三振拆分；界外K占比只描述、不評分（WO-23 item 2） -->
           <div class="bg-slate-950 p-4 rounded-2xl border border-amber-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-300">界外K誘陷率 (FKR)</span>
+              <span class="text-xs font-bold text-slate-300">界外K占比（描述）</span>
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
             </div>
             <div>
               <span class="font-mono text-amber-300 font-black text-2xl tracking-tight block tabular-nums">
                 ${fmt(currentP.fkr, v => (v * 100).toFixed(1) + '%')}
               </span>
-              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">高拋兩好球邊界誘殺神技</span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">三振裡界外K的比例，不排名</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-amber-400 font-mono flex justify-between">
               <span data-k-split>三振 ${StatsCore.kSplitText(currentP.k_total, currentP.k_foul, currentP.k_swing)}</span>
             </div>
           </div>
 
-          <!-- 卡片 4: 場內擊球轉出局率 (BIP Out%) -->
+          <!-- 卡片 4: 場內擊球出局數比 (Outs/BIP)＋至少一出局比例（WO-23 item 4） -->
           <div class="bg-slate-950 p-4 rounded-2xl border border-sky-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-300">場內出局轉化 (BIP Out%)</span>
+              <span class="text-xs font-bold text-slate-300">場內出局數比 (Outs/BIP)</span>
               <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
             </div>
             <div>
               <span class="font-mono text-sky-400 font-black text-2xl tracking-tight block tabular-nums">
                 ${fmt(currentP.bipOutPct, v => (v * 100).toFixed(1) + '%')}
               </span>
-              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">弱化擊球引導守備處理</span>
+              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">雙殺算 2 出局，可超過 100%</span>
             </div>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-sky-300 font-mono flex justify-between">
-              <span>滾地出局: <b>${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b></span>
+              <span>至少一出局: <b>${fmt(currentP.bipOneOutPct, v => (v * 100).toFixed(0) + '%')}</b></span>
               <span>雙殺製造: <b>${currentP.dp} 次</b></span>
             </div>
           </div>
@@ -347,7 +371,7 @@
         const rankTbf = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher) ? STATS_THRESHOLDS.pitcher.rankTbf : 40;
         const rankedPitchers = pList.filter(p => p.tracked && p.tbf >= rankTbf);
         const inPool = currentP.tbf >= rankTbf;
-        const PITCHER_MIN_POOL = 5;
+        const PITCHER_MIN_POOL = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher && STATS_THRESHOLDS.pitcher.minPool) || 5; // WO-23 item 6
         const pitcherPr = (key, lowerIsBetter = false) => {
           try {
             return StatsCore.percentileRank(currentP[key], rankedPitchers.map(p => p[key]), {inPool, lowerIsBetter, minPool: PITCHER_MIN_POOL}).pr;
@@ -356,15 +380,14 @@
         const radarNote = document.getElementById('pitcherRadarNote');
         const prZcr = pitcherPr('zcr');
         const prK = pitcherPr('kPct');
-        const prFkr = pitcherPr('fkr');
         const prBip = pitcherPr('bipOutPct');
         const prIp = pitcherPr('outs');
-        const anyPr = [prZcr, prK, prFkr, prBip, prIp].some(v => v !== null);
+        const anyPr = [prZcr, prK, prBip, prIp].some(v => v !== null);
         if (radarNote) radarNote.textContent = anyPr
-          ? `與 ${rankedPitchers.length} 位面對滿 ${rankTbf} 打席的投手比較 0–100 PR`
+          ? `與 ${rankedPitchers.length} 位面對滿 ${rankTbf} 位打者的投手比較 0–100 PR`
           : (rankedPitchers.length < PITCHER_MIN_POOL
-            ? `面對滿 ${rankTbf} 打席的投手只有 ${rankedPitchers.length} 人（未滿 ${PITCHER_MIN_POOL} 人），不給 PR；請看上方數值`
-            : `未排名（${currentP.tbf}/${rankTbf} 打席）；請看上方數值`);
+            ? `面對滿 ${rankTbf} 位打者的投手只有 ${rankedPitchers.length} 人（未滿 ${PITCHER_MIN_POOL} 人），不給 PR；請看上方數值`
+            : `${StatsCore.unrankedText(currentP.tbf, rankTbf, 'BF')}；請看上方數值`);
         if (!anyPr) {
           if (pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
           radarCanvas.setAttribute('aria-label', '投手能力雷達圖（未排名，不給 PR）');
@@ -372,10 +395,10 @@
         pitcherRadarChartInst = upsertChart(pitcherRadarChartInst, ctx, {
           type: 'radar',
           data: {
-            labels: ['好球好投率 (ZCR)', '奪三振能力 (K%)', '界外K誘陷 (FKR)', '弱化擊球 (BIP Out%)', '吃局耐力 (IP)'],
+            labels: ['控球 (ZCR)', '奪三振能力 (K%)', '場內出局數比 (Outs/BIP)', '吃局耐力 (IP)'],
             datasets: [{
               label: `${currentP.name} 投手 PR 值`,
-              data: [prZcr, prK, prFkr, prBip, prIp],
+              data: [prZcr, prK, prBip, prIp], // WO-23 item 2: FKR is description only, not an axis
               backgroundColor: 'rgba(20, 184, 166, 0.25)',
               borderColor: '#14b8a6',
               pointBackgroundColor: '#14b8a6',
@@ -413,7 +436,7 @@
               <td class="p-3 text-center text-teal-300 font-bold">${p.tracked ? p.ipDisplay : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
               <td class="p-3 text-center text-slate-400">${p.outs}</td>
               <td class="p-3 text-center text-slate-300">${p.tbf}</td>
-              <td class="p-3 text-center font-bold text-emerald-400">${fmt(p.zcr, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="p-3 text-center font-bold text-emerald-400">${fmt(p.zcr, v => (v * 100).toFixed(1) + '%')}${p.bbRate === null ? '' : `<span class="block text-[10px] font-normal text-emerald-300/70">（保送 ${(p.bbRate * 100).toFixed(1)}%）</span>`}</td>
               <td class="p-3 text-center font-bold text-purple-300">${fmt(p.sFip, v => v.toFixed(2))}</td>
               <td class="p-3 text-center text-amber-300 font-bold">${per3Html(p, 'bbPer3')}</td>
               <td class="p-3 text-center text-sky-400 font-bold">${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
@@ -437,7 +460,7 @@
           notes.push({
             type: 'success',
             title: `【極限好球帶控制】：保送壓制力卓越 (ZCR ${(currentP.zcr * 100).toFixed(1)}%)`,
-            desc: `面對打席的好球帶好投率高達 ${(currentP.zcr * 100).toFixed(1)}%，平均每局（3 個出局）僅送出 ${per3Plain(currentP, 'bbPer3', ' 次')}保送！完全杜絕自爆，逼迫對手必須靠實體安打串聯，為球隊提供最穩固的防守基石。`
+            desc: `控球 ${(currentP.zcr * 100).toFixed(1)}%（保送 ${(currentP.bbRate * 100).toFixed(1)}%），平均每局（3 個出局）僅送出 ${per3Plain(currentP, 'bbPer3', ' 次')}保送！完全杜絕自爆，逼迫對手必須靠實體安打串聯，為球隊提供最穩固的防守基石。`
           });
         } else {
           notes.push({
@@ -447,13 +470,7 @@
           });
         }
 
-        if (currentP.fkr >= 0.50 && currentP.k_total >= 3) {
-          notes.push({
-            type: 'success',
-            title: `【慢壘界外K誘殺大師】：FKR 佔比高達 ${(currentP.fkr * 100).toFixed(1)}%`,
-            desc: `在兩好球後擅長利用慢壘「界外即出局」特有規則，以極高拋物線外角球或深沉進壘點，引誘打者急躁出棒削成界外球強行奪K，具備頂尖的慢壘心理戰技術！`
-          });
-        }
+        // WO-23 item 2: no verdict is built on FKR (界外K占比 is description only).
 
         if (currentP.goPct !== null && currentP.goPct >= 0.60) {
           notes.push({
@@ -595,8 +612,8 @@
     // 成績匯總 CSV：中文欄名、數值四捨五入（比率三位、指數一位），含 wOBA 與預期數據（沒有場記擊球型態的球員留空）。
     const CSV_COLUMNS = [
       ['name', '選手'], ['pa', '打席'], ['ab', '打數'], ['h', '安打'], ['h1', '一壘安打'], ['h2', '二壘安打'], ['h3', '三壘安打'], ['hr', '全壘打'],
-      ['bb', '保送'], ['sf', '高飛犧牲打'], ['k', '三振'], ['avg', '打擊率'], ['obp', '上壘率'], ['slg', '長打率'], ['ops', 'OPS'], ['ops_plus', 'OPS+'],
-      ['woba', 'wOBA'], ['wrc_plus', 'wRC+'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局'], ['sdi', 'SDI'],
+      ['bb', '保送'], ['sf', '高飛犧牲打'], ['k', '三振'], ['avg', '打擊率'], ['obp', '上壘率'], ['slg', '長打率'], ['ops', 'OPS'], ['ops_plus', '隊內 OPS 比'],
+      ['woba', 'wOBA'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局'], ['sdi', 'SDI'],
       ['xba', 'xBA'], ['xslg', 'xSLG'], ['xwoba', 'xwOBA']
     ];
     function csvCell(p, key) {
@@ -607,7 +624,7 @@
       const v = Number(p[key]);
       if (!Number.isFinite(v)) return '';
       if (RATE_KEYS.includes(key) || key === 'sdi') return v.toFixed(3);
-      if (['wrc_plus', 'ops_plus', 'rc'].includes(key)) return v.toFixed(1);
+      if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (key === 'rc_3') return v.toFixed(2);
       return String(v);
     }

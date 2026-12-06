@@ -513,8 +513,8 @@
     // 「廖仲毅 (全方位廣角型)」) becomes a second, smaller line of its own, instead of the whole label breaking
     // wherever the width runs out. The text itself is unchanged.
     within(root, NOTE_HOST).forEach(markNote);
-    // A short caption made of phrases (「推薦打線 10.84 分・約 3.7 局」, 「依打擊側判定拉／推；球場落點保持原方向」, 「加權創造
-    // wRC+」) keeps each phrase whole: when it does not fit on one line it breaks only between phrases, never inside one.
+    // A short caption made of phrases (「推薦打線 10.84 分・約 3.7 局」, 「依打擊側判定拉／推；球場落點保持原方向」, 「隊內 OPS
+    // 比」) keeps each phrase whole: when it does not fit on one line it breaks only between phrases, never inside one.
     // Re-checked each time the text is replaced (some captions are rewritten in place).
     // Marks each break with , then splits there: Safari before 16.4 cannot parse a lookbehind, and one would stop
     // this whole file from running.
@@ -1017,7 +1017,7 @@
   // A wide table keeps its name column(s) plus the most useful columns that fit the screen; tapping a row
   // opens the rest underneath as label–value pairs. Tables with one or two rows become a full card instead.
   // Tables with form fields (editing) or merged body cells keep sideways scrolling.
-  const KEY_COLUMNS = ['當前排行指標', '出賽率', '出賽／總場數', '近況 OPS', '差距', '狀態', '安打-打數', '單場 OPS', 'OPS', 'wRC+', '打擊率', 'AVG',
+  const KEY_COLUMNS = ['當前排行指標', '出賽率', '出賽／總場數', '近況 OPS', '差距', '狀態', '安打-打數', '單場 OPS', 'OPS', '隊內 OPS 比', '打擊率', 'AVG',
     '領先優勢', '安打', '打數', '累計 OPS', '比分', '打席', '全壘打', '保送', '三振', 'sFIP', '局數 (IP)'];
   const keyRank = label => {
     // A column headed by a player (「#30 洪銘駿」, the two sides of a comparison) is what the table is about.

@@ -58,7 +58,8 @@ const contexts = [];
       if (!(await page.locator('#panelOverview').isVisible())) await page.locator('.fl-subnav [data-sub="Overview"]').click();
     } else { if (await page.locator('#uiDrawerToggle').isVisible()) await page.locator('#uiDrawerToggle').click(); await page.locator('#btnTabOverview').click(); }
     await page.locator('#uiSummaryColumns').selectOption('all');
-    assert.equal(await page.locator('#viewSummary thead th:visible').count(), 23);
+    // R72 (WO-23 item 3): the wRC+ column was retired from the summary table (23 -> 22).
+    assert.equal(await page.locator('#viewSummary thead th:visible').count(), 22);
     if (width < 768) {
       await page.locator('#flToolsButton').click(); // the date range lives in the tools panel on phones
       assert.ok(await page.locator('#filterStartDate').isVisible());

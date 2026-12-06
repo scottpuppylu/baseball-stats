@@ -24,7 +24,7 @@ function player(name, c) {
   for (const t of ['ld', 'gb', 'fb', 'pu']) p[`${t}_pct`] = p.bip ? p[t] / p.bip : 0;
   for (const t of ['pull', 'cent', 'oppo']) p[`${t}_pct`] = p.bip ? p[t] / p.bip : 0;
   p.tracked = p.bip > 0;
-  p.wrc_plus = p.wrc_plus ?? 100;
+  p.ops_plus = p.ops_plus ?? 100; // WO-23 item 3 (R72): wRC+ is gone; the overall-value rule reads 隊內 OPS 比
   return p;
 }
 const RATES = {line: {hit: 0.9, tb: 1.3}, grounder: {hit: 0.2, tb: 0.21}, fly: {hit: 0.15, tb: 0.3}, popup: {hit: 0.02, tb: 0.02}};

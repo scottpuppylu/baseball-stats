@@ -20,6 +20,9 @@
           k_swing: 0, k_foul: 0,
           bip: 0, ld: 0, gb: 0, fb: 0, pu: 0,
           pull: 0, cent: 0, oppo: 0,
+          // WO-23 item 10 (PO-85): reach on error, fielder's choice and double play per PA, read from the existing result
+          // keys (no new step). ROE stays out of OBP (DD-31); the lineup model reads it later (WO-25).
+          roe: 0, fc: 0, dp: 0,
           outs: 0
         };
       });
@@ -46,6 +49,9 @@
             else if (pa.result === 'SF') p.sf++;
             else if (['界外K', 'K_FOUL'].includes(pa.result)) { p.k++; p.k_foul++; }
             else if (pa.result === 'K') { p.k++; p.k_swing++; }
+            else if (pa.result === 'E') p.roe++;
+            else if (pa.result === 'FC') p.fc++;
+            else if (pa.result === 'DP') p.dp++;
 
             // Statcast 擊球型態與落點統計
             if (pa.trajectory && pa.trajectory !== 'none') {
@@ -96,6 +102,9 @@
             pull: p.pull,
             cent: p.cent,
             oppo: p.oppo,
+            roe: p.roe,
+            fc: p.fc,
+            dp: p.dp,
             outs: p.outs
           });
         }
@@ -343,7 +352,7 @@
               🗑️ 刪除賽事
             </button>
           </div>
-          ${!scoreRecorded && game.status !== 'live' ? `<p class="review-score-missing mt-2 text-[11px] leading-relaxed text-amber-200/90 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2">比分未記錄，所以這場不判勝負、不選 MVP。${isEditingReviewGame ? '在下方填入兩隊得分後存檔即可補上。' : '按「編輯賽事紀錄」填入兩隊得分即可補上。'}</p>` : ''}
+          ${!scoreRecorded && game.status !== 'live' ? `<p class="review-score-missing mt-2 text-[11px] leading-relaxed text-center text-amber-200/90 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2" style="text-wrap: balance">${StatsCore.isScoreOverride(game) ? '<span class="block">這場比分待確認，不判勝負、不選 MVP。</span>' : `<span class="block">比分未記錄，所以這場不判勝負、不選 MVP。</span><span class="block">${isEditingReviewGame ? '在下方補上兩隊得分並存檔，就會判定。' : '按「編輯賽事紀錄」補上兩隊得分，就會判定。'}</span>`}</p>` : ''}
         `;
       }
 

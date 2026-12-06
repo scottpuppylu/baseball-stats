@@ -85,11 +85,21 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // R72 (WO-22 G2 supplement, rulings 1/2/4): re-hashed after (1) index.html's isGameScoreRecorded comment and app-review.js's
 // missing-score hint (PO-103: a filled-in final score counts, mismatches are only reported), (2) K-04: the legacy line
 // score adds half-inning runs with Number(). Comment, text and number coercion only; no handler and no id changes.
+// R72 (WO-23 G2): re-hashed. The business script is index.html's inline script plus the app-*.js files (app-source.cjs), so
+// it carries every WO-23 page-code change listed in docs/STATS_FORMULAS.md: item 11 (isRunnerOutPlay also reads a playId
+// starting play_runner_ as a runner out, read side only), wRC+ off the pages (hidden woba_idx for the legacy lineup),
+// 控球 naming, FKR description only, at-least-one-out share, ability cards, single 40 PA / 40 BF threshold. Item 12 was
+// withdrawn (PO-106): the exclusion toggle is byte-identical to 13315bd. Handlers unchanged (same hash as 13315bd). Two ids added, none removed or reordered (old list is a prefix-subsequence): playerAbilityCard and
+// pitcherAbilityCard, the ability-card containers (app-stats.js / app-pitching.js render into them).
+// WO-23 G3: the batter ability card opens collapsed (director G3); one more id, playerAbilityDetails (the folded details,
+// target of the toggle's aria-controls). Without it the id list hashes to the G2 value 925abd0e... exactly. The toggle is
+// bound with addEventListener, so the handlers hash is still the 13315bd value.
+// The details are drawn on first open (G3 perf), so the script hash moved again; ids and handlers did not.
 const BASELINE = {
-  "script": "84b66b7c6981fddc5e972609783a2e158663c78ad660bd8ebd539a24ccf68f9b",
+  "script": "934e3c973f2c19387466c9045a60eec37eca74e575ad5bab562464c7e6350135",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
-  "idCount": 227,
-  "ids": "6dde4e8232ed9c6c8fccce232e4bedc92fb4ff975a70fcae09edbdb50794f9b8"
+  "idCount": 230,
+  "ids": "03ddfdf22ca1cfa356a22fc13ba651b2c62120fd1f469c60334b86509c159425"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

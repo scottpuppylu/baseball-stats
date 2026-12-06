@@ -13,9 +13,9 @@
     let currentPlayInput = window.currentPlayInput = {
       result: null,
       trajectory: null,
-      location: 'P',
-      x: 0.50,
-      y: 0.719,
+      location: null, // WO-23 item 14: no default spot
+      x: null,
+      y: null,
       runsScored: 0
     };
     let currentSelectedTraj = null; // 'grounder', 'line', 'fly' or 'none' (walks and strikeouts); picked for every plate appearance
@@ -837,17 +837,26 @@
       updateFieldTargetDisplay();
     };
 
+    function clearFieldSpot() {
+      currentPlayInput.location = null;
+      currentPlayInput.x = null;
+      currentPlayInput.y = null;
+      updateFieldTargetDisplay();
+    }
+
     function updateFieldTargetDisplay() {
       const marker = document.getElementById('fieldTargetMarker');
       const textDisp = document.getElementById('selectedLocationDisplay');
       if (!marker) return;
 
-      const px = currentPlayInput.x * 400;
-      const py = currentPlayInput.y * 400;
-      marker.setAttribute('transform', `translate(${px}, ${py})`);
+      const hasSpot = Number.isFinite(currentPlayInput.x) && Number.isFinite(currentPlayInput.y);
+      if (hasSpot) marker.setAttribute('transform', `translate(${currentPlayInput.x * 400}, ${currentPlayInput.y * 400})`);
+      marker.style.display = hasSpot ? '' : 'none';
 
       if (textDisp) {
-        textDisp.innerHTML = `📍 落點守位：<span class="text-white font-mono font-bold">${currentPlayInput.location}</span> (${Math.round(currentPlayInput.x*100)}%, ${Math.round(currentPlayInput.y*100)}%)`;
+        textDisp.innerHTML = hasSpot
+          ? `📍 落點守位：<span class="text-white font-mono font-bold">${currentPlayInput.location || '—'}</span> (${Math.round(currentPlayInput.x*100)}%, ${Math.round(currentPlayInput.y*100)}%)`
+          : '📍 落點：<span class="text-slate-400">未記落點（可不點）</span>';
       }
 
       ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RC', 'RF'].forEach(pos => {
@@ -906,12 +915,8 @@
       currentPlayInput.result = outc;
       // 安打防呆：慢壘安打落點絕不可為捕手 C 或跑者 Bases，若為 C 則自動智慧切換至合理的安打落點守位
       if (['1H', '2H', '3H', 'HR'].includes(outc)) {
-        if (!currentPlayInput.location || currentPlayInput.location === 'C' || currentPlayInput.location === 'Bases') {
-          if (outc === '1H') selectFieldPosition('2B');
-          else if (outc === '2H') selectFieldPosition('LF');
-          else if (outc === '3H') selectFieldPosition('RC');
-          else if (outc === 'HR') selectFieldPosition('SF');
-        }
+        // WO-23 item 14: a hit is never moved to a fixed spot; without a tap it is recorded as 未記落點 (never required).
+        if (currentPlayInput.location === 'C' || currentPlayInput.location === 'Bases') clearFieldSpot();
       }
       // The type follows the result's rule (GO → ground ball; FO, LO, SF → never a ground ball).
       const allowedTypes = TRAJECTORY_RULES[outc];
@@ -1057,12 +1062,7 @@
 
       // 防呆保護：若打擊結果為安打 (1H, 2H, 3H, HR)，但落點仍為捕手 C 或跑者 Bases，強制修正至合理守位
       if (['1H', '2H', '3H', 'HR'].includes(currentPlayInput.result)) {
-        if (!currentPlayInput.location || currentPlayInput.location === 'C' || currentPlayInput.location === 'Bases') {
-          if (currentPlayInput.result === '1H') selectFieldPosition('2B');
-          else if (currentPlayInput.result === '2H') selectFieldPosition('LF');
-          else if (currentPlayInput.result === '3H') selectFieldPosition('RC');
-          else if (currentPlayInput.result === 'HR') selectFieldPosition('SF');
-        }
+        if (currentPlayInput.location === 'C' || currentPlayInput.location === 'Bases') clearFieldSpot(); // WO-23 item 14
       }
 
       let outsAdded = 0;
@@ -1084,12 +1084,12 @@
       else if (currentPlayInput.result === '界外K') desc = `${batterName} 兩好球後擊出界外球，界外三振出局 (+1 出局)`;
       else if (currentPlayInput.result === 'BB') desc = `${batterName} 選到四壞球保送上壘`;
       else if (currentPlayInput.result === 'HR') desc = `${batterName} 掃出中外野強勁大號全壘打！(+${currentPlayInput.runsScored} 分)`;
-      else if (currentPlayInput.result === '1H') desc = `${batterName} 擊出 ${currentPlayInput.location} 方向一壘安打`;
-      else if (currentPlayInput.result === '2H') desc = `${batterName} 掃出 ${currentPlayInput.location} 平飛二壘安打`;
+      else if (currentPlayInput.result === '1H') desc = `${batterName} 擊出${currentPlayInput.location ? ` ${currentPlayInput.location} 方向` : ''}一壘安打`;
+      else if (currentPlayInput.result === '2H') desc = `${batterName} 掃出${currentPlayInput.location ? ` ${currentPlayInput.location} 方向` : ''}平飛二壘安打`;
       else if (currentPlayInput.result === '3H') desc = `${batterName} 擊出深遠三壘安打`;
       else if (currentPlayInput.result === 'DP') desc = `${batterName} 擊出雙殺打 (+2 出局)`;
       else if (currentPlayInput.result === 'FC') desc = `${batterName} 野手選擇上壘，壘上跑者出局 (+1 出局)`;
-      else desc = `${batterName} 擊出 ${currentPlayInput.location} 方向 ${currentPlayInput.result}`;
+      else desc = `${batterName} 擊出${currentPlayInput.location ? ` ${currentPlayInput.location} 方向` : ''} ${currentPlayInput.result}`;
 
       const paRecord = {
         playId: 'play_' + Date.now(),
@@ -1134,9 +1134,9 @@
       currentPlayInput = window.currentPlayInput = {
         result: null,
         trajectory: null,
-        location: '2B',
-        x: 0.60,
-        y: 0.55,
+        location: null, // WO-23 item 14: no default spot; an untapped ball in play stays 未記落點
+        x: null,
+        y: null,
         runsScored: 0
       };
       updateFieldTargetDisplay();

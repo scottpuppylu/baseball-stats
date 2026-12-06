@@ -1,0 +1,183 @@
+{
+ "source": "app-lineup.js at 13315bd (field wrc_plus)",
+ "noDh": {
+  "hasDh": false,
+  "targetSize": 10,
+  "items": [
+   {
+    "slot": 1,
+    "name": "P12",
+    "pos": "SF",
+    "dh": false,
+    "role": "開路先鋒 (Leadoff)",
+    "histPa": 41
+   },
+   {
+    "slot": 2,
+    "name": "P10",
+    "pos": "SS",
+    "dh": false,
+    "role": "最強進攻大核 (The Core MVP)",
+    "histPa": 56
+   },
+   {
+    "slot": 3,
+    "name": "P05",
+    "pos": "RF",
+    "dh": false,
+    "role": "全能軸心 (All-Around)",
+    "histPa": 41
+   },
+   {
+    "slot": 4,
+    "name": "P09",
+    "pos": "2B",
+    "dh": false,
+    "role": "終極清道夫 (Clean-Up)",
+    "histPa": 60
+   },
+   {
+    "slot": 5,
+    "name": "P06",
+    "pos": "1B",
+    "dh": false,
+    "role": "火力護衛 (Protection)",
+    "histPa": 37
+   },
+   {
+    "slot": 6,
+    "name": "P01",
+    "pos": "3B",
+    "dh": false,
+    "role": "中段突穿 (Mid Punch)",
+    "histPa": 50
+   },
+   {
+    "slot": 7,
+    "name": "P14",
+    "pos": "P",
+    "dh": false,
+    "role": "戰術銜接 (Rally Anchor)",
+    "histPa": 33
+   },
+   {
+    "slot": 8,
+    "name": "P13",
+    "pos": "C",
+    "dh": false,
+    "role": "後段支撐 (Lower Core)",
+    "histPa": 19
+   },
+   {
+    "slot": 9,
+    "name": "P07",
+    "pos": "RC",
+    "dh": false,
+    "role": "伏兵前哨 (Pre-Turn)",
+    "histPa": 18
+   },
+   {
+    "slot": 10,
+    "name": "P11",
+    "pos": "LF",
+    "dh": false,
+    "role": "十棒伏兵 (Second Leadoff)",
+    "histPa": 50
+   }
+  ]
+ },
+ "dh": {
+  "hasDh": true,
+  "targetSize": 11,
+  "items": [
+   {
+    "slot": 1,
+    "name": "P12",
+    "pos": "SF",
+    "dh": false,
+    "role": "開路先鋒 (Leadoff)",
+    "histPa": 41
+   },
+   {
+    "slot": 2,
+    "name": "P10",
+    "pos": "SS",
+    "dh": false,
+    "role": "最強進攻大核 (The Core MVP)",
+    "histPa": 56
+   },
+   {
+    "slot": 3,
+    "name": "P05",
+    "pos": "RF",
+    "dh": false,
+    "role": "全能軸心 (All-Around)",
+    "histPa": 41
+   },
+   {
+    "slot": 4,
+    "name": "P09",
+    "pos": "2B",
+    "dh": false,
+    "role": "終極清道夫 (Clean-Up)",
+    "histPa": 60
+   },
+   {
+    "slot": 5,
+    "name": "P06",
+    "pos": "1B",
+    "dh": false,
+    "role": "火力護衛 (Protection)",
+    "histPa": 37
+   },
+   {
+    "slot": 6,
+    "name": "P01",
+    "pos": "3B",
+    "dh": false,
+    "role": "中段突穿 (Mid Punch)",
+    "histPa": 50
+   },
+   {
+    "slot": 7,
+    "name": "P14",
+    "pos": "P",
+    "dh": false,
+    "role": "戰術銜接 (Rally Anchor)",
+    "histPa": 33
+   },
+   {
+    "slot": 8,
+    "name": "P13",
+    "pos": "C",
+    "dh": false,
+    "role": "後段支撐 (Lower Core)",
+    "histPa": 19
+   },
+   {
+    "slot": 9,
+    "name": "P07",
+    "pos": "DH",
+    "dh": true,
+    "role": "伏兵前哨 (Pre-Turn)",
+    "histPa": 18
+   },
+   {
+    "slot": 10,
+    "name": "P02",
+    "pos": "RC",
+    "dh": false,
+    "role": "雙核伏兵 (Co-Turn)",
+    "histPa": 50
+   },
+   {
+    "slot": 11,
+    "name": "P11",
+    "pos": "LF",
+    "dh": false,
+    "role": "十一棒伏兵 (Second Leadoff)",
+    "histPa": 50
+   }
+  ]
+ }
+}

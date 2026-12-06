@@ -51,8 +51,10 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
             setupRows:setupRows.map(el=>el.getBoundingClientRect().height),
             overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
             chips:bar.hidden?[]:[...bar.querySelectorAll('button')].map(b=>b.textContent),
-            // Sections added after the density baseline (the career records) are not part of that comparison.
-            total:document.documentElement.scrollHeight-['insightCareerSection'].reduce((a,id)=>a+(document.getElementById(id)?.offsetHeight||0),0),header:document.getElementById('appHeader').getBoundingClientRect().height,
+            // Sections added after the density baseline (the career records; WO-23 the ability card) are not part of that
+            // comparison; the ability card is bounded on its own below.
+            total:document.documentElement.scrollHeight-['insightCareerSection','playerAbilityCard','pitcherAbilityCard'].reduce((a,id)=>a+(document.getElementById(id)?.offsetHeight||0),0),
+            ability:Math.max(document.getElementById('playerAbilityCard')?.offsetHeight||0,document.getElementById('pitcherAbilityCard')?.offsetHeight||0),header:document.getElementById('appHeader').getBoundingClientRect().height,
             start:panel.getBoundingClientRect().top+window.scrollY-(document.querySelector('#appWorkspace > div:not(.ui-page-heading):not(.ui-section-bar)')?.getBoundingClientRect().height||0)};
         });
         // No sideways scrolling anywhere (the jump-chip row is navigation, not content), and every folded
@@ -104,6 +106,29 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           // never grows past where it was before the density pass.
           assert.ok(measured<=before,`${name}: ${measured}px vs ${before}px before (new lineup accounted separately)`);
         }
+        // R72 (WO-23): the ability card is new content, bounded separately. It opens collapsed (only the five scored items);
+        // the director's G3 bound for the collapsed card at 390 px is 400 px (302 px measured).
+        assert.ok(heights.Profile.ability<=400,`Profile ability card (collapsed): ${heights.Profile.ability}px (at most 400)`);
+        // The details (ranges, rank interval, "n% from ability" sentences) are one tap away and fold back again.
+        const abPage=await context.newPage();
+        await abPage.goto(url);
+        await abPage.waitForFunction(()=>window.PlayerDiagnostics&&allLogs.some(l=>String(l.id).startsWith('log_game_'))&&!document.documentElement.classList.contains('fl-booting'));
+        const abState=()=>abPage.evaluate(()=>{const c=document.querySelector('#playerAbilityCard .ability-card');const inner=c.querySelector('.ab-details-inner');
+          return {rows:c.querySelectorAll('[data-ability-summary] [data-ability-row]').length,open:c.querySelector('.ab-toggle').getAttribute('aria-expanded'),
+            visible:getComputedStyle(inner).visibility,height:document.getElementById('playerAbilityCard').offsetHeight};});
+        await abPage.evaluate(()=>switchMainTab('tabProfile'));
+        await abPage.waitForTimeout(500);
+        const closed=await abState();
+        assert.deepEqual([closed.rows,closed.open,closed.visible],[5,'false','hidden'],`collapsed ability card: ${JSON.stringify(closed)}`);
+        await abPage.click('#playerAbilityCard .ab-toggle');
+        await abPage.waitForTimeout(400);
+        const opened=await abState();
+        assert.deepEqual([opened.open,opened.visible],['true','visible'],`expanded ability card: ${JSON.stringify(opened)}`);
+        assert.ok(opened.height>closed.height+200,`the details add height: ${closed.height} -> ${opened.height}`);
+        await abPage.click('#playerAbilityCard .ab-toggle');
+        await abPage.waitForTimeout(400);
+        assert.equal((await abState()).visible,'hidden','the details fold back');
+        await abPage.close();
         // What a phone shows: one section at a time. The longest section of each page stays well under the old page.
         const tabbed=await context.newPage();
         await tabbed.goto(`${url}/?tabs`);

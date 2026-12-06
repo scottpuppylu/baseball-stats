@@ -169,7 +169,10 @@
             pull: 0, cent: 0, oppo: 0,
             // Plate appearances from scorebook games that carry batted-ball types (the xStats sample)
             t_pa: 0, t_ab: 0, t_h: 0, t_bb: 0, t_sf: 0, t_h2: 0, t_h3: 0, t_hr: 0,
-            outs: 0, outRows: 0, paperOuts: 0, typesUnknown: false
+            outs: 0, outRows: 0, paperOuts: 0, typesUnknown: false,
+            // WO-23 item 10: ROE / FC / DP counts exist only on scorebook rows; a player with paper rows only has them
+            // unknown (null), never 0.
+            roe: null, fc: null, dp: null
           };
         }
         if (l.bip !== undefined) {
@@ -202,15 +205,22 @@
           grouped[l.name].paperOuts += Math.max(0, rowAb - parts.h + (Number(l.sf) || 0));
         }
 
+        ['roe', 'fc', 'dp'].forEach(key => {
+          if (l[key] === undefined || l[key] === null || l[key] === '') return;
+          grouped[l.name][key] = (grouped[l.name][key] || 0) + (Number(l[key]) || 0);
+        });
+
         grouped[l.name].bb += Number(l.bb) || 0;
         grouped[l.name].sf += Number(l.sf) || 0;
         grouped[l.name].k += Number(l.k) || 0;
         // G114 A10: k_swing missing (undefined, null, '') means the row has no K split (paper rows): those strikeouts are
         // not guessed as swinging; the ones not marked foul are 未分類K (k_unc). 合計 = 界外 + 揮空 + 未分類.
         const kSwingMissing = l.k_swing === undefined || l.k_swing === null || l.k_swing === '';
-        grouped[l.name].k_swing += kSwingMissing ? 0 : (Number(l.k_swing) || 0);
-        grouped[l.name].k_unc += kSwingMissing ? Math.max(0, (Number(l.k) || 0) - (Number(l.k_foul) || 0)) : 0;
-        grouped[l.name].k_foul += Number(l.k_foul) || 0;
+        // WO-23 item 9: a row whose recorded foul + swinging K are fewer than its K total keeps the rest as 未分類K too.
+        const kp = StatsCore.kParts(l.k, l.k_foul, kSwingMissing ? null : l.k_swing);
+        grouped[l.name].k_swing += kp.swing;
+        grouped[l.name].k_unc += kp.unclassified;
+        grouped[l.name].k_foul += kp.foul;
 
         grouped[l.name].bip += Number(l.bip) || 0;
         grouped[l.name].ld += Number(l.ld) || 0;
@@ -263,16 +273,18 @@
         p.ops = p.obp !== null && p.slg !== null ? p.obp + p.slg : null;
         p.iso = p.slg !== null && p.avg !== null ? p.slg - p.avg : null;
         p.woba = p.pa > 0 ? (0.69 * p.bb + 0.89 * p.h1 + 1.27 * p.h2 + 1.62 * p.h3 + 2.10 * p.hr) / p.pa : 0;
-        p.wrc_plus = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
+        // WO-23 item 3: wRC-plus is off the pages (rho .999 with 隊內 OPS 比). The same number stays as the hidden field woba_idx,
+        // read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
+        p.woba_idx = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
         // G112 A2a: OPS+ keeps the old formula (OPS / team OPS x 100); the B-Ref style index changed no ranking among
         // qualified batters (rho 1.000), so it was not adopted. A player without OPS has no OPS+.
         p.ops_plus = p.ops !== null && teamOps > 0 ? (p.ops / teamOps) * 100 : null;
 
-        // ★★★ SDI 2.0 (慢壘好球帶紀律指數 2.0)：
-        // 慢壘特化加權：揮空/站立三振代表盲目追打壞球或完全被騙，代價最重 (-2.0)；
-        // 兩好球界外三振 (界外K) 代表打者已做出確實擊球並纏鬥，代價減半 (-1.0)；四壞保送 (+1.0)
-        // SDI keeps its old numbers (PO-99): 未分類K keeps the weight it had before G114 (it was counted as swinging); open item for 總監.
-        p.sdi = p.pa > 0 ? (p.bb - p.k_foul - 2.0 * (p.k_swing + p.k_unc)) / p.pa : 0;
+        // SDI (慢壘好球帶紀律指數)：保送 +1；三振扣分（舊版 SDI 2.0 揮空 −2、界外 −1）。
+        // WO-23 K-10 (G114 §4): where the K split was recorded, foul K and swinging K weigh the same (-1 each, equal weights
+        // were the most reliable, .61); 未分類K (paper rows) keeps the old x2 so those players' SDI does not move. SDI itself
+        // leaves the page in WO-24.
+        p.sdi = p.pa > 0 ? (p.bb - p.k_foul - p.k_swing - 2.0 * p.k_unc) / p.pa : 0;
 
         const bipDenom = p.ab - p.k - p.hr + p.sf;
         p.babip = bipDenom > 0 ? (p.h - p.hr) / bipDenom : 0;
@@ -336,10 +348,10 @@
       };
     }
 
-    // 區間比率類排行的打席門檻：該區間打席最多者的一半（至少 5 打席）。學年、單月或全部期間都適用，避免 1 打數 1 安打奪下打擊王。
-    function rateQualifyingPa(players) {
-      const maxPa = Math.max(0, ...(players || []).map(p => Number(p.pa) || 0));
-      return Math.max(5, Math.ceil(maxPa / 2));
+    // WO-23 item 6 (G114 A4): rate leaders use the one ranking threshold, 40 PA (stats-thresholds.js batter.rankPa), in
+    // every period; below it a player is 「未排名（n/40 打席）」. The players argument is kept for the callers.
+    function rateQualifyingPa(players) { // eslint-disable-line no-unused-vars
+      return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
     }
 
     // 指標數值的顯示格式（排行榜、自訂圖表共用）：百分比、三位小數的比率、一位小數的指數，計數不帶小數。
@@ -362,7 +374,7 @@
       if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
       if (RATE_KEYS.includes(key)) return v.toFixed(3);
       if (key === 'sdi') return (v >= 0 ? '+' : '') + v.toFixed(3);
-      if (['wrc_plus', 'ops_plus', 'rc'].includes(key)) return v.toFixed(1);
+      if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
       return String(Math.round(v * 100) / 100);
     }
@@ -385,7 +397,7 @@
       // A55/G15: leaders share the title on equal shown values; nobody leads with 0 HR or when nobody qualifies.
       const avgLead = summaryLeaders(qualified, p => p.avg, 3);
       const hrLead = summaryLeaders(pList, p => p.hr, 0, true);
-      const wrcLead = summaryLeaders(qualified, p => p.wrc_plus, 1);
+      const wrcLead = summaryLeaders(qualified, p => p.ops_plus, 1);
       const topAvg = avgLead[0], topHr = hrLead[0], topWrc = wrcLead[0];
       const leadSub = (lead, extra) => lead.length > 1 ? `${lead.length} 人並列${extra}` : `#${NAME_TO_JERSEY[lead[0].name] ?? ''} ${lead[0].name}${extra}`;
 
@@ -396,7 +408,7 @@
         { label: '區間總打席', val: agg.totalPa, sub: `全壘打: ${agg.totalHr} 支`, player: null },
         { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : '—', sub: topAvg ? leadSub(avgLead, `・≥${minPa} 打席`) : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : '—', sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
-        { label: '進攻破壞王', val: topWrc ? statFix(topWrc.wrc_plus, 1) : '—', sub: topWrc ? leadSub(wrcLead, `・≥${minPa} 打席`) : `無人滿 ${minPa} 打席`, player: wrcLead.length === 1 ? topWrc.name : null }
+        { label: '隊內 OPS 比最高', val: topWrc ? statFix(topWrc.ops_plus, 1) : '—', sub: topWrc ? leadSub(wrcLead, `・≥${minPa} 打席`) : `無人滿 ${minPa} 打席`, player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
 
@@ -415,7 +427,7 @@
 
     function renderLeaderboard(agg) {
       const metric = document.getElementById('leaderboardMetricSelect').value;
-      // 比率類指標預設套用區間打席門檻（打席最多者的一半）；累積類（打席、安打、全壘打、保送、創造得分）不設門檻。教練改過門檻就沿用教練的值。
+      // 比率類指標預設套用區間打席門檻（單一門檻 40 打席）；累積類（打席、安打、全壘打、保送、創造得分）不設門檻。教練改過門檻就沿用教練的值。
       const COUNTING_METRICS = ['pa', 'h', 'hr', 'bb', 'rc'];
       const minPaInput = document.getElementById('leaderboardMinPa');
       const autoMinPa = COUNTING_METRICS.includes(metric) ? 0 : rateQualifyingPa(agg.players);
@@ -430,7 +442,7 @@
           ${info.formula ? `<span class="font-mono text-sky-400 text-[10px] sm:text-[11px] bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">${info.formula}</span>` : ''}
         </div>
         <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed">${info.desc}</p>
-        <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>最低打席門檻 ${minPa} 打席${leaderboardMinPaEdited ? '（自訂）' : COUNTING_METRICS.includes(metric) ? '（累積類指標不設門檻）' : '（比率類預設：本區間打席最多者的一半）'}</p>
+        <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>最低打席門檻 ${minPa} 打席${leaderboardMinPaEdited ? '（自訂）' : COUNTING_METRICS.includes(metric) ? '（累積類指標不設門檻）' : '（比率類預設：排名門檻 40 打席）'}</p>
       `;
 
 
@@ -514,7 +526,7 @@
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.obp, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.slg, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops, 3)}</td>
-          <td class="p-3 text-center font-mono tabular-nums">${p.wrc_plus.toFixed(1)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
           <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${formatVal(p[realKey], realKey)}</td>
         `;
         tbody.appendChild(tr);
@@ -608,7 +620,7 @@
             </div>
             ${tagsA ? `<div class="flex flex-wrap gap-1 mt-1">${tagsA}</div>` : ''}
             <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${statFix(pA.avg, 3)} / ${statFix(pA.obp, 3)} / ${statFix(pA.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pA.ops, 3)} | wRC+: ${pA.wrc_plus.toFixed(1)} | SDI: ${(pA.sdi >= 0 ? '+' : '') + pA.sdi.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pA.ops, 3)} | 隊內 OPS 比: ${statFix(pA.ops_plus, 1)} | SDI: ${(pA.sdi >= 0 ? '+' : '') + pA.sdi.toFixed(3)}</p>
           </div>
         </div>
       `;
@@ -626,7 +638,7 @@
             </div>
             ${tagsB ? `<div class="flex flex-wrap gap-1 mt-1">${tagsB}</div>` : ''}
             <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${statFix(pB.avg, 3)} / ${statFix(pB.obp, 3)} / ${statFix(pB.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pB.ops, 3)} | wRC+: ${pB.wrc_plus.toFixed(1)} | SDI: ${(pB.sdi >= 0 ? '+' : '') + pB.sdi.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pB.ops, 3)} | 隊內 OPS 比: ${statFix(pB.ops_plus, 1)} | SDI: ${(pB.sdi >= 0 ? '+' : '') + pB.sdi.toFixed(3)}</p>
           </div>
         </div>
       `;
@@ -635,8 +647,7 @@
       // Same metric groups and order as the leaderboard and the custom chart (綜合產值 → 打擊三圍 → 紀律 → 擊球品質 → 基礎累積).
       const metricsMeta = [
         { group: '綜合產值' },
-        { key: 'wrc_plus', label: '加權得分創造 (wRC+)', fmt: v => v.toFixed(1) },
-        { key: 'ops_plus', label: '標準化攻擊指數 (OPS+)', fmt: v => v.toFixed(1) },
+        { key: 'ops_plus', label: '隊內 OPS 比 (OPS+，基準含本人)', fmt: v => v.toFixed(1) },
         { key: 'woba', label: '加權上壘率 (wOBA)', fmt: v => v.toFixed(3) },
         { key: 'ops', label: '整體攻擊指數 (OPS)', fmt: v => v.toFixed(3) },
         { key: 'rc', label: '預估創造得分 (RC)', fmt: v => v.toFixed(1) },
@@ -739,14 +750,14 @@
       const prPowerA = getPercentile(pA.iso, 'iso', pList, false, {inPool: isRankable(pA)});
       const prDisciplineA = getPercentile(pA.sdi, 'sdi', pList, false, {inPool: isRankable(pA)});
       const prControlA = getPercentile(pA.k_pct, 'k_pct', pList, true, {inPool: isRankable(pA)});
-      const prWrcA = getPercentile(pA.wrc_plus, 'wrc_plus', pList, false, {inPool: isRankable(pA)});
+      const prWrcA = getPercentile(pA.woba, 'woba', pList, false, {inPool: isRankable(pA)});
 
 
       const prContactB = getPercentile(pB.avg, 'avg', pList, false, {inPool: isRankable(pB)});
       const prPowerB = getPercentile(pB.iso, 'iso', pList, false, {inPool: isRankable(pB)});
       const prDisciplineB = getPercentile(pB.sdi, 'sdi', pList, false, {inPool: isRankable(pB)});
       const prControlB = getPercentile(pB.k_pct, 'k_pct', pList, true, {inPool: isRankable(pB)});
-      const prWrcB = getPercentile(pB.wrc_plus, 'wrc_plus', pList, false, {inPool: isRankable(pB)});
+      const prWrcB = getPercentile(pB.woba, 'woba', pList, false, {inPool: isRankable(pB)});
 
 
       const radarCanvas = document.getElementById('compareRadarChart');
@@ -760,7 +771,7 @@
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
-            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wRC+)'],
+            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
             datasets: [
               {
                 label: `${pA.name} (藍方)`,
@@ -958,7 +969,7 @@
     function unrankedText(p, withName = false) {
       const n = rankPaNow();
       const who = withName ? `${p.name} ` : '';
-      return (Number(p.pa) || 0) < n ? `${who}未排名（${Number(p.pa) || 0}/${n} 打席）`
+      return (Number(p.pa) || 0) < n ? `${who}${StatsCore.unrankedText(p.pa, n)}`
         : `${who}部分項目未排名（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
     }
     function rankPaNow() { return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40; }
@@ -1008,13 +1019,15 @@
       }
 
       const points = [];
+      let noSpot = 0; // WO-23 item 14: balls in play with no tapped spot are counted, never placed on a default spot
       (allGames || []).forEach(game => {
         if (isSprayChartArchived(game)) return;
         if (!isGameInDateRange(game)) return;
         (game.innings || []).forEach(inn => {
           (inn.plateAppearances || []).forEach(pa => {
             if (pa.batterName !== playerName) return;
-            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
+            if (pa.trajectory === 'none' || isRunnerOutPlay(pa) || ['K', '界外K', 'BB'].includes(pa.result)) return;
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y)) { noSpot++; return; }
 
             const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
             const isExtra = ['2H', '3H', 'HR'].includes(pa.result);
@@ -1064,7 +1077,7 @@
         <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <span class="text-xs font-bold text-amber-300 font-mono">噴流擊球型態與球探解讀</span>
-            <span class="text-[11px] font-mono text-slate-400">當前樣本: ${total} 球</span>
+            <span class="text-[11px] font-mono text-slate-400">當前樣本: ${total} 球${noSpot ? `<span class="block text-slate-500" data-no-spot>未記落點 ${noSpot} 球</span>` : ''}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 text-xs">
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
@@ -1096,6 +1109,166 @@
       `;
     };
 
+    // ============================================================================================ WO-23 ability card
+    // G112 §6 + G114: every item shows the raw number, its sample size and a 95% range; scores (20-80) only for
+    // AVG/SLG/ISO/wOBA/K% when the season reliability is at least .5; rank intervals only at 40 PA. The math lives in
+    // ability-card.js and the season parameters in ability-params.js (refit once per season, never between games).
+    // span = the rows the page is showing (its date range); career = every row of the player.
+    function buildAbilityCard(name, logs, careerLogs) {
+      const A = AbilityCard, P = (typeof ABILITY_PARAMS !== 'undefined' && ABILITY_PARAMS) || {items: {}};
+      const rankPa = STATS_THRESHOLDS.batter.rankPa;
+      const rows = logs || [];
+      const career = careerLogs || ((typeof allLogs !== 'undefined' && Array.isArray(allLogs) && allLogs.length) ? allLogs : rows);
+      const countsOf = list => list.reduce((c, r) => A.addRow(c, r, StatsCore), A.emptyCounts());
+      const byName = new Map();
+      for (const r of rows) { if (!byName.has(r.name)) byName.set(r.name, []); byName.get(r.name).push(r); }
+      const mine = byName.get(name) || [];
+      const mineCareer = career.filter(r => r.name === name);
+      const span = countsOf(mine), whole = countsOf(mineCareer), team = countsOf(rows);
+      const seasons = rows.map(r => A.seasonOf(r.date)).filter(Boolean).sort();
+      const current = seasons.length ? seasons[seasons.length - 1] : null;
+      const isNew = current !== null && !mineCareer.some(r => { const s = A.seasonOf(r.date); return s && s < current; });
+      const teamValue = key => {
+        const def = A.ITEMS[key];
+        const n = def.n(team);
+        if (!(n > 0)) return null;
+        return def.kind === 'binomial' ? def.x(team) / n : def.y(team);
+      };
+      const items = Object.keys(A.ITEMS).map(key => {
+        const it = A.item(key, span, {params: P.items[key], teamMean: teamValue(key), isNew, gameRows: mine, qualified: span.pa >= rankPa});
+        if (it.unranked) it.scoreText = StatsCore.unrankedText(span.pa, rankPa); // item 6: no score below 40 PA
+        else if (!it.noData && !it.scored) it.realShareText = A.realShareText(it);
+        if (!it.noData) { it.rawText = A.fmt(it, it.raw); it.rangeText = A.rangeText(it); }
+        return it;
+      });
+      const selfCompare = Object.keys(A.ITEMS).map(key => {
+        const a = items.find(i => i.key === key);
+        const b = A.item(key, whole, {params: P.items[key], gameRows: mineCareer});
+        const cmp = A.selfCompare(a, b);
+        return {key, label: a.label, comparable: cmp.comparable, changed: cmp.changed, direction: cmp.direction,
+          span: a.noData ? '無資料' : `${A.fmt(a, a.estimate ?? a.raw)}（${A.rangeText(a) || '無區間'}）`,
+          career: b.noData ? '無資料' : `${A.fmt(b, b.estimate ?? b.raw)}（${A.rangeText(b) || '無區間'}）`};
+      });
+      // Rank interval on wOBA among players at 40 PA (OBP when hit types are unknown for someone in the pool).
+      let rankText;
+      if (span.pa >= rankPa) {
+        const pool = [...byName.entries()].map(([n, list]) => [n, countsOf(list)]).filter(([, c]) => c.pa >= rankPa);
+        const wobaVar = P.items.woba && P.items.woba.unitVar;
+        const useWoba = wobaVar > 0 && pool.every(([, c]) => c.partsKnown && c.woba_den > 0);
+        const entries = pool.map(([id, c]) => {
+          if (useWoba) return {id, value: c.woba_num / c.woba_den, se: Math.sqrt(wobaVar / c.woba_den)};
+          const den = c.ab + c.bb + c.sf, v = den > 0 ? (c.h + c.bb) / den : NaN;
+          return {id, value: v, se: den > 0 ? Math.sqrt(Math.max(v * (1 - v), 0.25 / den) / den) : 0};
+        });
+        const r = A.rankIntervals(entries)[name];
+        rankText = r ? `${A.rankText(r)}（${useWoba ? '加權上壘率' : '上壘率'}）` : StatsCore.unrankedText(span.pa, rankPa);
+      } else rankText = StatsCore.unrankedText(span.pa, rankPa);
+      // Last 20 PA: whole games, newest first, raw counts only (no score, no range).
+      const recent = [...mine].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      const last = A.emptyCounts();
+      let games = 0;
+      for (const r of recent) {
+        if (last.pa + (Number(r.pa) || 0) > 20) break;
+        A.addRow(last, r, StatsCore); games++;
+      }
+      const last20 = {pa: last.pa, ab: last.ab, h: last.h, hr: last.hr, bb: last.bb, k: last.k, games};
+      const placeholders = ['綜合打擊', '創造分', '投手可控表現'].map(label => ({label, text: 'WO-24 補'}));
+      return {name, pa: span.pa, isNew, season: current, items, rankText, selfCompare, last20, placeholders};
+    }
+
+    // Pitcher card: rates with sample size and a Wilson range; no score and no rank while fewer than 5 pitchers reach
+    // 40 BF (G111 §8, ability-params.js pitchers.atRankTbf).
+    function buildPitcherAbilityCard(pitcher) {
+      const A = AbilityCard, P = (typeof ABILITY_PARAMS !== 'undefined' && ABILITY_PARAMS) || {};
+      const c = {tbf: Number(pitcher.tbf) || 0, bb: Number(pitcher.bb) || 0, k: Number(pitcher.k) || 0, hit: Number(pitcher.hit) || 0};
+      const items = Object.keys(A.PITCHER_ITEMS).map(key => {
+        const it = A.item(key, c, {params: (P.pitcherItems || {})[key], pitcher: true});
+        if (!it.noData) { it.rawText = A.fmt(it, it.raw); it.rangeText = A.rangeText(it); it.realShareText = A.realShareText(it); }
+        return it;
+      });
+      const pool = (P.pitchers && P.pitchers.atRankTbf) || 0;
+      const ranked = pool >= A.MIN_PITCHER_POOL;
+      return {name: pitcher.name, tbf: c.tbf, items, rankText: undefined,
+        note: ranked ? '' : `投手達 ${STATS_THRESHOLDS.pitcher.rankTbf} 打席的只有 ${pool} 人，先不評分、不排名`};
+    }
+
+    function abilityItemHtml(it) {
+      const head = `<span class="text-xs font-bold text-slate-300">${escHtml(it.label)}</span>`;
+      if (it.noData) return `<div class="ab-item p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">${head}<div class="text-sm text-slate-500 mt-1">無資料</div></div>`;
+      const right = it.scored
+        ? `<span class="ab-score font-mono tabular-nums text-sky-300 font-black text-lg" aria-label="能力分 ${it.score}">${it.score}</span>`
+        : '';
+      // Unscored items carry a sentence, not a number: it goes on its own line so narrow phones never overflow (320 px).
+      const note = it.scored ? '' : `<div class="ab-note text-[10px] text-slate-500 mt-0.5 break-words">${escHtml(it.scoreText || it.realShareText || '')}</div>`;
+      return `<div class="ab-item min-w-0 p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">
+        <div class="flex items-start justify-between gap-2">${head}${right}</div>${note}
+        <div class="font-mono tabular-nums text-white text-base font-bold mt-0.5">${escHtml(it.rawText)} <span class="text-[10px] text-slate-500 font-normal">n=${it.n} ${it.unit}</span></div>
+        <div class="text-[10px] text-slate-400 font-mono tabular-nums">95% 區間 ${escHtml(it.rangeText || '無區間')}</div>
+      </div>`;
+    }
+
+    // Collapsed row (WO-23 G3): one line per scored item, value + sample + score; ranges and sentences live in the details.
+    function abilityRowHtml(it) {
+      const score = it.scored ? `<span class="ab-score font-mono tabular-nums text-sky-300 font-black text-base w-7 text-right" aria-label="能力分 ${it.score}">${it.score}</span>`
+        : `<span class="ab-score text-[10px] text-slate-500 whitespace-nowrap">${it.unranked ? '未排名' : '不給分'}</span>`;
+      const value = it.noData ? '<span class="text-slate-500">無資料</span>'
+        : `${escHtml(it.rawText)} <span class="text-[10px] text-slate-500 font-normal">n=${it.n}</span>`;
+      return `<div class="ab-row flex items-center gap-2 py-1.5 min-w-0" data-ability-row="${it.key}">
+        <span class="text-xs font-bold text-slate-300 flex-1 min-w-0 truncate">${escHtml(it.label)}</span>
+        <span class="font-mono tabular-nums text-white text-sm font-bold whitespace-nowrap">${value}</span>${score}
+      </div>`;
+    }
+
+    function toggleAbilityDetails(btn) {
+      const card = btn.closest('.ability-card');
+      if (!card) return;
+      const open = !card.classList.contains('is-open');
+      card.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      const label = btn.querySelector('[data-ability-toggle-label]');
+      if (label) label.textContent = open ? '收合' : '詳細';
+    }
+
+    function renderAbilityCard(name) {
+      const el = document.getElementById('playerAbilityCard');
+      if (!el) return;
+      if (typeof AbilityCard === 'undefined' || !name) { el.innerHTML = ''; return; }
+      let card;
+      try { card = buildAbilityCard(name, getAnalysisLogs()); } catch (e) { console.warn('[ability-card]', e); el.innerHTML = ''; return; }
+      const changed = card.selfCompare.filter(s => s.comparable);
+      const scoredKeys = AbilityCard.SCORED;
+      const headline = card.items.filter(it => scoredKeys.includes(it.key));
+      const unranked = headline.some(it => it.unranked);
+      el.innerHTML = `
+        <div class="ability-card bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-white">能力卡 <span class="text-[11px] text-slate-500 font-normal font-mono tabular-nums" data-ability-pa>${card.pa} 打席</span></h3>
+            <button type="button" class="ab-toggle text-xs text-sky-300 px-3 min-h-[40px] min-w-[44px] -my-2 -mr-2 rounded-lg" aria-expanded="false" aria-controls="playerAbilityDetails"><span data-ability-toggle-label>詳細</span> <span class="ab-chev inline-block" aria-hidden="true">▾</span></button>
+          </div>
+          ${unranked ? `<div class="text-[11px] text-slate-500 mt-1" data-ability-unranked>${escHtml(StatsCore.unrankedText(card.pa, STATS_THRESHOLDS.batter.rankPa))}，暫不給分</div>` : ''}
+          <div class="divide-y divide-slate-800/80 mt-1" data-ability-summary>${headline.map(abilityRowHtml).join('')}</div>
+          <div class="ab-details" id="playerAbilityDetails"><div class="ab-details-inner space-y-3"></div></div>
+        </div>`;
+      const toggle = el.querySelector('.ab-toggle');
+      // Details are drawn on first open (G3 perf): the collapsed card stays light on every profile switch.
+      const detailsHtml = () => `
+          <div class="pt-3 text-xs text-slate-400 font-mono tabular-nums" data-ability-rank>隊內排名 ${escHtml(card.rankText)}</div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">分數 50＝隊平均、每 10 分＝隊員間差距一個標準差（20～80）；只有樣本夠穩的項目才給分，其他項目寫出隊內差異有多少來自實力。區間是 95% 可能範圍。</p>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${card.items.map(abilityItemHtml).join('')}</div>
+          <div class="text-[11px] text-slate-400 space-y-1" data-ability-self>
+            <div class="font-bold text-slate-300">目前範圍 vs 生涯</div>
+            ${changed.map(s => `<div class="flex flex-wrap justify-between gap-x-2"><span>${escHtml(s.label)}</span><span class="font-mono tabular-nums">${escHtml(s.span)}／生涯 ${escHtml(s.career)}・${s.changed ? (s.direction === 'better' ? '變好' : '變差') : '沒有明顯變化'}</span></div>`).join('') || '<div>無資料</div>'}
+          </div>
+          <div class="text-[11px] text-slate-400" data-ability-last20>近 ${card.last20.games} 場（${card.last20.pa} 打席）：${card.last20.h} 安、${card.last20.hr} 全壘打、${card.last20.bb} 保送、${card.last20.k} 三振（只列原始數字）</div>
+          <div class="flex flex-wrap gap-1.5">${card.placeholders.map(p => `<span class="text-[10px] px-2 py-0.5 rounded-full border border-slate-700 text-slate-500">${escHtml(p.label)}：${escHtml(p.text)}</span>`).join('')}</div>
+`;
+      const inner = el.querySelector('.ab-details-inner');
+      if (toggle) toggle.addEventListener('click', () => {
+        if (inner && !inner.dataset.filled) { inner.innerHTML = detailsHtml(); inner.dataset.filled = '1'; }
+        toggleAbilityDetails(toggle);
+      });
+    }
+
 function renderPlayerProfile(agg) {
       try { // 結束後執行各模組登記的後續繪製（siteHooks）
       const pList = agg.players;
@@ -1112,7 +1285,7 @@ function renderPlayerProfile(agg) {
       if (!p) {
         if (bioEl) bioEl.textContent = '此日期範圍內沒有打擊紀錄';
         if (cardEl) cardEl.innerHTML = '';
-        for (const id of ['playerSelectAvatarBadge', 'profileSprayPointsContainer', 'profileSprayMetricsCard']) {
+        for (const id of ['playerSelectAvatarBadge', 'profileSprayPointsContainer', 'profileSprayMetricsCard', 'playerAbilityCard']) {
           const el = document.getElementById(id); if (el) el.innerHTML = '';
         }
         document.getElementById('profileSprayTitle').textContent = '此日期範圍內沒有擊球紀錄';
@@ -1132,8 +1305,9 @@ function renderPlayerProfile(agg) {
       const prPower = getPercentile(p.iso, 'iso', pList, false, {inPool: isRankable(p)});
       const prDiscipline = getPercentile(p.sdi, 'sdi', pList, false, {inPool: isRankable(p)});
       const prControl = getPercentile(k_pct, 'k_pct', pList, true, {inPool: isRankable(p)});
-      const prWrc = getPercentile(p.wrc_plus, 'wrc_plus', pList, false, {inPool: isRankable(p)});
+      const prWrc = getPercentile(p.woba, 'woba', pList, false, {inPool: isRankable(p)});
 
+      renderAbilityCard(p.name); // WO-23 ability card (own container, below the five core cards)
       const currentTags = playerTags[p.name] || [];
 
       // 1. 渲染左側個人簡介卡片 (Bio)
@@ -1228,7 +1402,7 @@ function renderPlayerProfile(agg) {
                   <span class="font-mono text-sky-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>
                 </div>
                 <div class="border-l border-slate-800">
-                  <span class="text-[10px] text-slate-400 block font-sans">標準化 OPS+</span>
+                  <span class="text-[10px] text-slate-400 block font-sans">隊內 OPS 比</span>
                   <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>
                 </div>
               </div>
@@ -1238,16 +1412,16 @@ function renderPlayerProfile(agg) {
               </div>
             </div>
 
-            <!-- 卡片 3: 得分創造 (wRC+ / wOBA) -->
+            <!-- 卡片 3: 得分創造 (綜合打擊 WO-24 補 / wOBA) -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">得分創造 (Value)</span>
-                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">wRC+ / wOBA</span>
+                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">綜合打擊 / wOBA</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div>
-                  <span class="text-[10px] text-slate-400 block font-sans">加權創造 wRC+</span>
-                  <span class="font-mono text-amber-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${p.wrc_plus.toFixed(1)}</span>
+                  <span class="text-[10px] text-slate-400 block font-sans">綜合打擊</span>
+                  <span class="font-mono text-slate-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">WO-24 補</span>
                 </div>
                 <div class="border-l border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">加權上壘 wOBA</span>
@@ -1256,7 +1430,7 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
                 <span>得分期望貢獻</span>
-                <span class="${p.wrc_plus >= 100 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${p.wrc_plus >= 100 ? '優於隊均' : '低於隊均'}</span>
+                <span class="${p.woba_idx >= 100 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${p.woba_idx >= 100 ? 'wOBA 高於隊均' : 'wOBA 低於隊均'}</span>
               </div>
             </div>
 
@@ -1264,7 +1438,7 @@ function renderPlayerProfile(agg) {
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-purple-900/50 shadow-md flex flex-col justify-between space-y-2 hover:border-purple-700/60 transition">
               <div class="flex items-center justify-between">
                 <span class="text-purple-300 text-xs font-semibold">好球帶紀律 2.0</span>
-                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">SDI 2.0</span>
+                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">SDI</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <span class="text-[10px] text-slate-400 block font-sans">慢壘淨紀律指標</span>
@@ -1364,7 +1538,7 @@ function renderPlayerProfile(agg) {
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
-          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wRC+)'],
+          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
           datasets: [{
             label: `${p.name} 能力 PR 值`,
             data: [prContact, prPower, prDiscipline, prControl, prWrc],
@@ -1576,8 +1750,8 @@ function renderPlayerProfile(agg) {
         yAvg = pList.reduce((s, p) => s + p.sdi, 0) / (pList.length || 1);
         quadrantDesc = '紀律與掌握象限：右上角兼具頂級好球帶選球與高接觸率，慢壘極端抗三振打者！';
       } else if (preset === 'wrc_iso') {
-        xKey = 'iso'; yKey = 'wrc_plus';
-        xLabel = '純長打率 (ISO)'; yLabel = '加權得分創造 (wRC+)';
+        xKey = 'iso'; yKey = 'ops_plus';
+        xLabel = '純長打率 (ISO)'; yLabel = '隊內 OPS 比 (OPS+)';
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
         quadrantDesc = '綜合產能與長打象限：右上角為長打破壞力強且進攻產能卓越之核心清壘重砲！';
@@ -1595,7 +1769,7 @@ function renderPlayerProfile(agg) {
 
       const formatVal = (v, k) => {
         if (k.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
-        if (['wrc_plus', 'ops_plus'].includes(k)) return Number(v).toFixed(1);
+        if (['ops_plus'].includes(k)) return Number(v).toFixed(1);
         return Number(v).toFixed(3);
       };
 
@@ -1924,7 +2098,7 @@ function renderCustomChart(agg) {
       const axisKeys = type === 'bubble' ? [xKey, yKey, zKey] : [xKey, yKey];
       const pList = agg.players.filter(p => (!axisKeys.some(k => BATTED_BALL_KEYS.includes(k)) || p.tracked) && (!axisKeys.some(k => ['pull_pct','cent_pct','oppo_pct'].includes(k)) || p.directionTracked));
       const cCanvas = document.getElementById('customChart'); if (!cCanvas || !cCanvas.getContext) return; const ctx = cCanvas.getContext('2d');
-      // 軸與圖例用選單上的中文名稱（例如「加權得分創造 (wRC+)」），不再顯示 WRC_PLUS 這類內部代號。
+      // 軸與圖例用選單上的中文名稱（例如「隊內 OPS 比 (OPS+)」），不再顯示 OPS_PLUS 這類內部代號。
       const labelOf = key => (document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim();
       const point = c => `${c.raw.name}：${labelOf(xKey)} ${formatMetric(xKey, c.raw.x)}、${labelOf(yKey)} ${formatMetric(yKey, c.raw.y)}`;
 
@@ -2134,7 +2308,6 @@ function renderCustomChart(agg) {
           <td class="p-3 font-mono text-sky-400 font-bold tabular-nums">${statFix(p.ops, 3)}</td>
           <td class="p-3 font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
           <td class="p-3 font-mono text-purple-300 tabular-nums">${p.woba.toFixed(3)}</td>
-          <td class="p-3 font-mono font-bold text-amber-400 tabular-nums">${p.wrc_plus.toFixed(1)}</td>
           <td class="p-3 font-mono tabular-nums">${statFix(p.iso, 3)}</td>
           <td class="p-3 font-mono text-slate-400 tabular-nums">${p.babip.toFixed(3)}</td>
           <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${p.rc.toFixed(1)}</td>

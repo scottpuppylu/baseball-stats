@@ -10,7 +10,9 @@
   // Strikeouts and walks settle fastest, power slower, batted-ball mix in between (cf. MLB stabilisation
   // research, scaled down for a team that plays a few dozen PA per player a season).
   const PRIOR = {k: 20, bb: 30, iso: 40, bip: 6};
-  const MIN_PA = 10;          // players below this are shown, but not used for team percentiles
+  // WO-23 item 6: players below the one ranking threshold (stats-thresholds.js batter.rankPa) are shown, but not used
+  // for team percentiles.
+  const MIN_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
   const sum = (list, key) => list.reduce((s, p) => s + (Number(p[key]) || 0), 0);
   const shrink = (count, n, prior, weight) => (count + prior * weight) / (n + weight);
 
@@ -70,7 +72,7 @@
       discipline: percentile(p.bb_pct, q, 'bb_pct', false, ranked),
       power: percentile(p.iso, q, 'iso', false, ranked),
       quality: p.tracked && bip ? percentile(p.ld_pct, q.filter(x => x.bip > 0), 'ld_pct', false, ranked) : null,
-      value: percentile(p.wrc_plus, q, 'wrc_plus', false, ranked)
+      value: percentile(p.woba, q, 'woba', false, ranked)
     };
     const issues = [], strengths = [], insights = [], plan = [];
     const rates = team.rates;
@@ -157,9 +159,10 @@
     }
 
     // 7. Overall value.
-    if (p.pa >= MIN_PA && Number.isFinite(p.wrc_plus)) {
-      if (p.wrc_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `wRC+ ${p.wrc_plus.toFixed(0)}（100 = 全隊平均）。`});
-      else if (p.wrc_plus < 75 && !issues.length) issues.push({key: 'value', group: 'value', severity: 1, title: `整體產值偏低（wRC+ ${p.wrc_plus.toFixed(0)}）`, evidence: '單項指標沒有明顯缺口，但整體上壘與長打都略低於全隊，先從最容易改善的擊球型態開始。'});
+    // WO-23 item 3: judged on 隊內 OPS 比 (OPS / team OPS x 100, team includes the player).
+    if (p.pa >= MIN_PA && Number.isFinite(p.ops_plus)) {
+      if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `隊內 OPS 比 ${p.ops_plus.toFixed(0)}（100 = 全隊平均，含本人）。`});
+      else if (p.ops_plus < 75 && !issues.length) issues.push({key: 'value', group: 'value', severity: 1, title: `整體產值偏低（隊內 OPS 比 ${p.ops_plus.toFixed(0)}）`, evidence: '單項指標沒有明顯缺口，但整體上壘與長打都略低於全隊，先從最容易改善的擊球型態開始。'});
     }
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
@@ -172,13 +175,13 @@
     else if (gbHeavy) archetype = {label: '滾地型', tone: 'amber'};
     else if (bbHigh) archetype = {label: '選球上壘型', tone: 'sky'};
     else if (isoLow && (p.avg || 0) >= team.avg) archetype = {label: '短打安打型', tone: 'amber'};
-    else if ((p.wrc_plus || 0) >= 110) archetype = {label: '全能穩定型', tone: 'emerald'};
+    else if ((p.ops_plus || 0) >= 110) archetype = {label: '全能穩定型', tone: 'emerald'};
     else archetype = {label: '均衡發展型', tone: 'slate'};
 
     issues.sort((a, b) => b.severity - a.severity);
     const order = new Map(issues.map((x, i) => [x.key, i]));
     plan.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99));
-    if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `wRC+ 提高到 90 以上、平飛比例達 ${pct(team.ld)}`});
+    if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `隊內 OPS 比提高到 90 以上、平飛比例達 ${pct(team.ld)}`});
     if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '先累積樣本', drill: '目前數字還不足以判斷弱點；每場確實記錄擊球型態與落點，累積後診斷會自動更新。', target: `累積 20 打席、10 球擊球型態紀錄（目前 ${p.pa} 打席、${bip} 球）`});
     if (!plan.length) plan.push({key: 'keep', focus: '維持目前打法', drill: '各項沒有明顯缺口；固定打擊練習以平飛打向外野空檔為主，維持節奏。', target: '維持目前平飛比例與三振率'});
     const severity = issues.reduce((s, x) => s + x.severity, 0) * (rel.level === 'low' ? 0.5 : 1);
@@ -204,7 +207,7 @@
     amber: 'border-amber-700/60 bg-amber-950/40 text-amber-300'
   };
   const REL_TONES = {high: 'text-emerald-300 border-emerald-700/50', mid: 'text-sky-300 border-sky-700/50', low: 'text-amber-300 border-amber-700/50'};
-  const DIMENSIONS = [['contact', '避免三振', 'K% 越低越好'], ['discipline', '選球', 'BB%'], ['power', '長打', 'ISO'], ['quality', '擊球品質', '平飛比例'], ['value', '綜合產值', 'wRC+']];
+  const DIMENSIONS = [['contact', '避免三振', 'K% 越低越好'], ['discipline', '選球', 'BB%'], ['power', '長打', 'ISO'], ['quality', '擊球品質', '平飛比例'], ['value', '綜合產值', 'wOBA']];
   const MODES = {
     single: r => r.name === selectedPlayerName,
     all: () => true,
@@ -239,7 +242,7 @@
             <span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded border ${REL_TONES[r.reliability.level]}" title="${esc(r.reliability.note)}">${esc(r.reliability.label)}</span>
           </div>
-          <div class="text-[10px] text-slate-400 font-mono">PA ${p.pa}・擊球型態 ${p.bip || 0} 球・AVG ${(p.avg || 0).toFixed(3)}・OPS ${(p.ops || 0).toFixed(3)}・wRC+ ${Number.isFinite(p.wrc_plus) ? p.wrc_plus.toFixed(0) : '—'}</div>
+          <div class="text-[10px] text-slate-400 font-mono">PA ${p.pa}・擊球型態 ${p.bip || 0} 球・AVG ${(p.avg || 0).toFixed(3)}・OPS ${(p.ops || 0).toFixed(3)}・隊內 OPS 比 ${Number.isFinite(p.ops_plus) ? p.ops_plus.toFixed(0) : '—'}</div>
         </div>
       </div>
       ${bars(r.scores)}
@@ -276,7 +279,7 @@
       <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，並用本隊實際的各型態安打率換算——平飛最容易成為安打，高飛除非飛出去，多半被接殺。</li>
       <li><b class="text-slate-200">xBA 與運氣</b>：同一批擊球，用型態預期的打擊率對照實際打擊率；差距大代表運氣成分，數字之後多半往預期靠攏。</li>
       <li><b class="text-slate-200">方向</b>：拉打／中間／反方向比例；過度集中會讓守備可以偏站。</li>
-      <li><b class="text-slate-200">wRC+</b>：整體進攻產值，100 = 全隊平均。</li>
+      <li><b class="text-slate-200">隊內 OPS 比</b>：OPS ÷ 全隊 OPS × 100，100 = 全隊平均（基準含本人）。綜合產值長條用 wOBA 的隊內排名。</li>
       <li><b class="text-slate-200">限制</b>：場記沒有球路、球數、揮棒速度，因此不判斷「追打壞球」或動作細節；改善方針是依結果推定的訓練方向，請搭配教練實際觀察。</li>
     </ul>
   </details>`;

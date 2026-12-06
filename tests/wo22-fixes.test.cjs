@@ -168,17 +168,17 @@ test('R63: the editor writes scoreTracked:true only when both scores were typed 
   assert.match(read('app-scorebook.js'), /scoreTracked: true/);
 });
 
-// ---- C#6: a real 0 wRC+ is kept ---------------------------------------------------------------
-test('C#6: the lineup tools keep a real 0 wRC+ and use 100 only when it is missing', () => {
+// ---- C#6: a real 0 index is kept (WO-23 R72: field renamed wrc_plus -> woba_idx, same number) ---------------------------------------------------------------
+test('C#6: the lineup tools keep a real 0 woba_idx and use 100 only when it is missing', () => {
   const line = read('app-lineup.js').split('\n').find(l => l.includes('const wrcOrNeutral ='));
   const w = vm.runInNewContext(`(${line.trim().replace('const wrcOrNeutral =', '').replace(/;$/, '')})`, {Number});
-  assert.equal(w({wrc_plus: 0}), 0);
-  assert.equal(w({wrc_plus: '0'}), 0);
-  assert.equal(w({wrc_plus: 87.5}), 87.5);
-  assert.equal(w({wrc_plus: null}), 100);
+  assert.equal(w({woba_idx: 0}), 0);
+  assert.equal(w({woba_idx: '0'}), 0);
+  assert.equal(w({woba_idx: 87.5}), 87.5);
+  assert.equal(w({woba_idx: null}), 100);
   assert.equal(w({}), 100);
   assert.equal(w(null), 100);
-  assert.doesNotMatch(read('app-lineup.js'), /wrc_plus \|\| 100/);
+  assert.doesNotMatch(read('app-lineup.js'), /woba_idx \|\| 100/);
 });
 
 // ---- B155: a triple play can be recorded -------------------------------------------------------

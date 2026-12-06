@@ -723,8 +723,8 @@
       if (code === 'K' || code === '界外K') return recordQuickStrikeout(code);
       if (code === 'BB') return recordQuickWalk();
       if (code === 'RO') return recordRunnerOut();
-      // 沒標落點的安打：先清掉上一打席留下的預設落點（2B），讓舊版 selectOutcome 套它自己的安打預設落點。
-      if (!pa.pos && HITS.includes(code)) window.currentPlayInput.location = '';
+      // WO-23 item 14: 沒點落點就記成「未記落點」（不補預設守位，也不必填）。
+      if (!pa.pos) Object.assign(window.currentPlayInput, {location: null, x: null, y: null});
       selectOutcome(code);
       const input = window.currentPlayInput;
       if (pa.pos) { input.location = pa.pos; input.x = pa.x; input.y = pa.y; }
@@ -972,7 +972,8 @@
   }
   const DEF_DESC = {GO: '內野滾地刺殺 (+1 出局)', FO: '外野高飛/平飛接殺 (+1 出局)', K: '投手送出漂亮三振 K！(+1 出局)', '界外K': '投手好投逼出對手界外三振 (+1 出局)',
     DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打'};
-  const HIT_SPOT = {'1H': ['2B', 240, 220], '2H': ['LF', 85, 165], '3H': ['RC', 245, 115], HR: ['SF', 155, 115]}; // selectOutcome 的自動落點
+  // WO-23 item 14: hits get no automatic spot any more; this only picks the default trajectory chip (unchanged).
+  const HIT_TRAJ_ZONE = {'1H': '2B', '2H': 'LF', '3H': 'RC', HR: 'SF'};
   // B8-5（PO-55c）：已 2 出局不能記雙殺、犧飛（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
   // 改一筆：看「那一筆之前的出局數」（照 recountHalfOuts 的算法），改了會讓這半局 outsAdded 加總超過 3 也不讓改。
   // outsFor／DEF_OUTS 的算法與資料結構都不變。
@@ -1006,10 +1007,8 @@
       else {
         const rule = TRAJ_RULES[code];
         if (!ref.trajectory || ref.trajectory === 'none' || (rule && !rule.includes(ref.trajectory))) ref.trajectory = trajDefault(code, ref.location);
-        if (HITS.includes(code) && (!ref.location || ref.location === 'C' || ref.location === 'Bases')) {
-          const [pos, x, y] = HIT_SPOT[code];
-          ref.location = pos; ref.x = parseFloat((x / 400).toFixed(3)); ref.y = parseFloat((y / 400).toFixed(3));
-        }
+        // WO-23 item 14: a strikeout/walk spot (C) is not a ball-in-play spot; clear it instead of inventing one (未記落點).
+        if (ref.location === 'C' || ref.location === 'Bases') { ref.location = null; ref.x = null; ref.y = null; }
       }
       ref.outsAdded = outsFor(code);
       ref.desc = paDesc(ref);
@@ -1535,7 +1534,7 @@
       if (blockedAtTwo('pa', code, g.currentOuts || 0)) { fail(twoOutNote([code]), btn); return; }
       if (QUICK.has(code)) { recordOffense(code, {}, btn); return; }
       haptics.fire('select');
-      ui.pa = {code, pos: '', x: null, y: null, traj: trajDefault(code, HITS.includes(code) ? HIT_SPOT[code][0] : '2B'), trajPicked: false, runs: 0};
+      ui.pa = {code, pos: '', x: null, y: null, traj: trajDefault(code, HITS.includes(code) ? HIT_TRAJ_ZONE[code] : '2B'), trajPicked: false, runs: 0};
       openSheet('pa');
     },
     def(btn) {

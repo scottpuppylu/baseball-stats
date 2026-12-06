@@ -59,7 +59,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261206.1935</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261207.0211</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -291,7 +291,6 @@
                   <th class="p-3">OPS</th>
                   <th class="p-3">隊內指數</th>
                   <th class="p-3">wOBA</th>
-                  <th class="p-3">wRC+</th>
                   <th class="p-3">ISO</th>
                   <th class="p-3">BABIP</th>
                   <th class="p-3">RC</th>
@@ -354,7 +353,7 @@
                 <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">PLAYER STUDIO</span>
                 <h2 class="pf-studio-title text-base font-black text-white tracking-tight">球員個人深度能力檔案</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">慢壘五維能力雷達圖採用 SDI 2.0：保送 +1、界外三振 −1、揮空／站立三振 −2，與全站紀律指標一致</p>
+              <p class="text-xs text-slate-400 mt-1">慢壘五維能力雷達圖採用 SDI：保送 +1、界外K與揮空K各 −1、未分類K −2，與全站紀律指標一致</p>
             </div>
             <div id="playerSelectAvatarBadge" class="pf-badge-home shrink-0" hidden></div>
           </div>
@@ -381,6 +380,7 @@
 
           <!-- 下層：全寬 5 大核心數據指標卡片 (無 truncate，徹底解決字元截斷與UI遮蓋問題) -->
           <div id="playerProfileCard" class="space-y-4"></div>
+          <div id="playerAbilityCard" class="space-y-3" data-ability-card></div>
         </section>
 
 
@@ -539,8 +539,7 @@
               <label for="leaderboardMetricSelect" class="text-xs text-slate-400 font-medium shrink-0">排行指標：</label>
               <select id="leaderboardMetricSelect" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500 font-medium w-full sm:w-auto">
                 <optgroup label="綜合產值">
-                  <option value="wrc_plus" selected>加權得分創造 (wRC+)</option>
-                  <option value="ops_plus">標準化攻擊指數 (OPS+)</option>
+                  <option value="ops_plus" selected>隊內 OPS 比 (OPS+)</option>
                   <option value="woba">加權上壘率 (wOBA)</option>
                   <option value="ops">整體攻擊指數 (OPS)</option>
                   <option value="rc">預估創造得分 (RC)</option>
@@ -604,7 +603,7 @@
                   <th class="p-3 text-center">上壘率</th>
                   <th class="p-3 text-center">長打率</th>
                   <th class="p-3 text-center">OPS</th>
-                  <th class="p-3 text-center">wRC+</th>
+                  <th class="p-3 text-center">隊內 OPS 比</th>
                   <th class="p-3 text-center font-bold text-amber-400">當前排行指標</th>
                 </tr>
               </thead>
@@ -629,8 +628,8 @@
                   <select id="quadrantPresetSelect" aria-label="象限圖預設組合" onchange="renderQuadrantChart(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-emerald-300 font-medium focus:outline-none focus:border-emerald-500">
                     <option value="obp_slg" selected>經典攻擊象限 (OBP vs. SLG)</option>
                     <option value="ld_xba">Statcast 擊球品質象限 (LD% vs. xBA)</option>
-                    <option value="contact_sdi">紀律與好球帶控制 (Contact% vs. SDI 2.0)</option>
-                    <option value="wrc_iso">得分產能與長打破壞 (wRC+ vs. ISO)</option>
+                    <option value="contact_sdi">紀律與好球帶控制 (Contact% vs. SDI)</option>
+                    <option value="wrc_iso">隊內 OPS 比與長打 (OPS+ vs. ISO)</option>
                     <option value="babip_xba">運氣偏差檢驗象限 (實際 AVG vs. xBA)</option>
                   </select>
                 </div>
@@ -697,7 +696,7 @@
                   <label for="customYVar" class="block text-[10px] text-slate-400 mb-0.5">Y 軸變量</label>
                   <select id="customYVar" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
                     <optgroup label="綜合產值">
-                      <option value="wrc_plus" selected>加權得分創造 (wRC+)</option>
+                      <option value="ops_plus" selected>隊內 OPS 比 (OPS+)</option>
                       <option value="woba">加權上壘率 (wOBA)</option>
                       <option value="ops">整體攻擊指數 (OPS)</option>
                       <option value="rc">預估創造得分 (RC)</option>
@@ -729,7 +728,7 @@
                     <option value="hr">全壘打 (HR)</option>
                     <option value="rc">創造得分 (RC)</option>
                     <option value="h">安打數 (H)</option>
-                    <option value="wrc_plus">wRC+</option>
+                    <option value="ops_plus">隊內 OPS 比</option>
                     <option value="ld_pct">平飛球率 (LD%)</option>
                     <option value="xba">預期打擊 (xBA)</option>
                   </select>
@@ -1018,7 +1017,7 @@
                   <th class="p-3 text-center">OBP</th>
                   <th class="p-3 text-center">SLG</th>
                   <th class="p-3 text-center">OPS</th>
-                  <th class="p-3 text-center">wRC+</th>
+                  <th class="p-3 text-center">隊內 OPS 比</th>
                   <th class="p-3">排棒科學依據</th>
                 </tr>
               </thead>
@@ -1075,7 +1074,7 @@
                     <th class="p-2.5 text-center">OBP</th>
                     <th class="p-2.5 text-center">SLG</th>
                     <th class="p-2.5 text-center">OPS</th>
-                    <th class="p-2.5 text-center">wRC+</th>
+                    <th class="p-2.5 text-center">隊內 OPS 比</th>
                     <th class="p-2.5 text-center">ISO</th>
                     <th class="p-2.5 text-center">SDI</th>
                     <th class="p-2.5 text-center">Contact%</th>
@@ -1093,7 +1092,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-7 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-200">1~10 棒進攻破壞力流暢度曲線 (OPS & wRC+)</span>
+                <span class="text-xs font-bold text-slate-200">1~10 棒進攻破壞力流暢度曲線 (OPS & 隊內 OPS 比)</span>
                 <span class="text-[10px] text-slate-500 font-mono">越平滑斷層越少</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
@@ -1244,7 +1243,7 @@
                 <h2 class="text-xl font-black text-white tracking-tight">投手總覽</h2>
               </div>
               <p class="text-xs text-slate-400 mt-1">
-                <b class="text-teal-300">「壘球被打是常態，保送自爆才是死罪！」</b> 告別毫無參考價值的傳統棒球 ERA，以好球帶好投率 (ZCR)、慢壘獨立防禦 (sFIP)、兩好球界外誘殺 (FKR) 與出局轉化率重構慢壘投手真實身價！
+                <b class="text-teal-300">「壘球被打是常態，保送自爆才是死罪！」</b> 告別毫無參考價值的傳統棒球 ERA，以控球（不保送比例，ZCR）、慢壘獨立防禦 (sFIP)與場內出局數比重構慢壘投手真實身價；三振另拆成界外K、揮空K、未分類K三格。
               </p>
             </div>
             <div class="flex items-center space-x-3 bg-slate-950/80 p-2 sm:p-2.5 rounded-xl border border-slate-800 w-full md:w-auto justify-between md:justify-start">
@@ -1256,6 +1255,7 @@
 
           <!-- 4 大慢壘投手進階核心指標看板 -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="pitchingHeroCards"></div>
+          <div id="pitcherAbilityCard" class="space-y-3" data-ability-card></div>
 
           <!-- 投手身份簡介與兩大專業圖表 (出局型態堆疊圖 + 五維投手雷達) -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -1275,17 +1275,17 @@
 
             <!-- 右側：慢壘投手五維能力 PR 百分位雷達 (6 欄) -->
             <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
                   <span>🎯</span> 慢壘投手五維能力 PR 百分位雷達
                 </span>
-                <span id="pitcherRadarNote" class="text-[10px] text-slate-500 font-mono">全隊投手常模對比 0–100 PR</span>
+                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">全隊投手常模對比 0–100 PR</span>
               </div>
               <div class="h-60 sm:h-64 relative w-full">
                 <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
               </div>
               <span class="text-[10px] text-slate-500 font-mono text-center block">
-                ZCR好投率 (控球) | K%奪三振力 | FKR界外誘殺 | BIP Out%出局轉化 | IP局數耐力
+                ZCR控球（不保送） | K%奪三振力 | Outs/BIP場內出局數比 | IP局數耐力
               </span>
             </div>
           </div>
@@ -1313,11 +1313,11 @@
                   <th class="p-3 text-center text-teal-300 font-bold">局數 (IP)</th>
                   <th class="p-3 text-center">出局數</th>
                   <th class="p-3 text-center">面對打席 (TBF)</th>
-                  <th class="p-3 text-center font-bold text-emerald-400">好球好投率 (ZCR)</th>
+                  <th class="p-3 text-center font-bold text-emerald-400">控球 (ZCR)（保送）</th>
                   <th class="p-3 text-center font-bold text-purple-300">慢壘獨立防禦 (sFIP)</th>
                   <th class="p-3 text-center text-amber-300 font-bold">每局保送 (BB/3出局)</th>
-                  <th class="p-3 text-center text-sky-400 font-bold">場內轉出局 (BIP Out%)</th>
-                  <th class="p-3 text-center text-amber-400 font-bold">界外K誘陷 (FKR)</th>
+                  <th class="p-3 text-center text-sky-400 font-bold">場內出局數比 (Outs/BIP)</th>
+                  <th class="p-3 text-center text-amber-400 font-bold">界外K占比（描述）</th>
                   <th class="p-3 text-center">三振（合計・界外／揮空）</th>
                   <th class="p-3 text-center">滾地出局 (GO%)</th>
                   <th class="p-3 text-center">雙殺 (DP)</th>
@@ -1389,7 +1389,7 @@
                     <span class="font-mono text-[10px] text-slate-500 text-right">Base on Balls / Strikeouts</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>選到幾次保送、被三振幾次。</p>
-                  <p><span class="text-slate-400">定義：</span>三振包含揮空、站著不動被判好球，以及兩好球後打界外（界外K）。</p>
+                  <p><span class="text-slate-400">定義：</span>三振包含揮空、站著不動被判好球，以及兩好球後打界外（界外K）。三振一律分三格：界外K、揮空K、未分類K（紙本只記總數的），合計＝三格相加；排名和分數用合計。</p>
                   <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>BB 多代表選球有耐心；K 多代表常白白送掉出局數。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
@@ -1492,21 +1492,12 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">加權得分創造 (wRC+)</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Weighted Runs Created Plus</span>
-                  </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>這名打者的攻擊產值，相當於全隊平均的幾 %。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">wRC+ = (wOBA / Team_wOBA) × 100</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>100 是全隊平均；120 代表比平均多 20%，80 代表少 20%。最適合用來比較打者的攻擊力。</p>
-                </div>
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
-                  <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">標準化攻擊指數 (OPS+)</span>
+                    <span class="font-bold text-white text-sm">隊內 OPS 比 (OPS+)</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">OPS Plus</span>
                   </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>用 OPS 和全隊平均比較。</p>
+                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>用 OPS 和全隊平均比較；全隊平均（基準）含本人。</p>
                   <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">OPS+ = (OPS / Team_OPS) × 100</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>100 是全隊平均。算法比 wRC+ 簡單，兩者的結論通常一致。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>100 是全隊平均。基準含本人，所以強打者會把基準拉高一點、自己的比值略低；人數少的隊伍這個影響較明顯。舊的「加權得分創造」和它幾乎完全同步（相關 .999），已下架。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1563,12 +1554,12 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">慢壘好球帶紀律指數 (SDI 2.0)</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Softball Discipline Index 2.0</span>
+                    <span class="font-bold text-white text-sm">慢壘好球帶紀律指數 (SDI)</span>
+                    <span class="font-mono text-[10px] text-slate-500 text-right">Softball Discipline Index</span>
                   </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>選球紀律的綜合分數：保送加分、三振扣分，揮空三振扣得比界外三振重。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">SDI 2.0 = (BB − 1.0×界外K − 2.0×揮空K) / PA</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好。兩好球後打界外出局，至少有碰到球；揮空或站著被三振代表沒跟上，所以扣兩倍。</p>
+                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>選球紀律的綜合分數：保送加分、三振扣分。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">SDI = (BB − 界外K − 揮空K − 2×未分類K) / PA</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好。有分類的界外K和揮空K扣一樣多：目前沒有證據顯示哪一種比較傷（原本揮空K扣兩倍，2026-12 起取消）。紙本只記三振總數的「未分類K」照舊扣兩倍，並在表上標註。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1595,7 +1586,7 @@
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>打出去的球往拉打邊、中間、推打邊各佔多少。</p>
                   <p><span class="text-slate-400">定義：</span>右打者打向左邊是拉打、右邊是推打，左打者相反；落點 x &lt; .40、.40–.60、&gt; .60 分成三區。</p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>太偏向一邊，對手容易針對布陣。打擊側優先用該打席的紀錄，沒有就用「球員健康資料」的固定左／右打；左右開弓或未設定、又沒有逐打席紀錄的人不判斷方向，百分比只計已判斷的球。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>太偏向一邊，對手容易針對布陣。打擊側優先用該打席的紀錄，沒有就用「球員健康資料」的固定左／右打；左右開弓或未設定、又沒有逐打席紀錄的人不判斷方向，百分比只計已判斷的球。沒點落點的擊球記為「未記落點」，不放到任何守位、不算方向；場記不必點落點。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1621,7 +1612,7 @@
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>慢壘特有規則：兩好球後打出界外球，打者直接出局。</p>
                   <p><span class="text-slate-400">紀錄：</span>記為 1 次三振、1 打數、1 打席。</p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>所以兩好球後要確保把球打進界內。本站把界外K和揮空三振分開記錄，SDI 和 sFIP 都會用到。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>所以兩好球後要確保把球打進界內。本站把界外K、揮空K、未分類K分開記錄；投手的「界外K占比」只描述三振怎麼來，不排名。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1665,8 +1656,8 @@
                     <span class="font-mono text-[10px] text-slate-500 text-right">Percentile Rank</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>這項能力贏過全隊幾 % 的隊友。</p>
-                  <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 10 打席的隊友比較。</p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>50 是隊上中間，90 以上是全隊頂尖。五維是擊球率 (AVG)、長打 (ISO)、好球帶紀律 (SDI)、擊球掌握 (1 − K%)、進攻產出 (wRC+)。比較人數少於 5 人時（例如投手），PR 會往 50 收斂。</p>
+                  <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 40 打席的隊友比較；未滿寫「未排名（n/40 打席）」。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>50 是隊上中間，90 以上是全隊頂尖。五維是擊球率 (AVG)、長打 (ISO)、好球帶紀律 (SDI)、擊球掌握 (1 − K%)、進攻產出 (wOBA)。比較人數少於 5 人時（例如投手），PR 會往 50 收斂。</p>
                 </div>
               </div>
             </div>
@@ -1690,30 +1681,30 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">好球帶好投率 (ZCR)</span>
+                    <span class="font-bold text-white text-sm">控球（不保送比例，ZCR）</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">Zone Control Rate</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>面對的打者中，沒有被投成保送的比例。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (TBF − BB) / TBF</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好，頂尖投手在 93% 以上。慢壘保送等於直接送對手上壘。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (TBF − BB) / TBF ＝ 1 − 保送率（BB / TBF）</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好，頂尖投手在 93% 以上。和保送率是同一個數字的兩面：控球 91% 就是保送 9%，頁面寫成「控球 91%（保送 9%）」。慢壘保送等於直接送對手上壘。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">界外K誘陷率 (FKR)</span>
+                    <span class="font-bold text-white text-sm">界外K占比 (FKR，只描述)</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">Foul-K Ratio</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>投手的三振中，有多少是兩好球後讓打者打成界外而出局。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">FKR = 界外K / (揮空K + 界外K)</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>高代表擅長在兩好球後投出難打進界內的球。這是看三振怎麼來，不是越高越好的總評。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">FKR = 界外K / (界外K + 揮空K + 未分類K)</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>只描述三振怎麼來，不排名、不畫雷達、不下評語；界外K主要看打者，投手能控制的部分還沒有研究證據。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">場內擊球轉出局率 (BIP Out%)</span>
+                    <span class="font-bold text-white text-sm">場內出局數比 (Outs/BIP)＋至少一出局比例</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">Balls In Play Out Rate</span>
                   </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>被打進場內的球，有多少被守成出局。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">BIP Out% = (GO + FO + 2×DP) / (GO + FO + 2×DP + 被安打)</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好，代表打者多打出容易處理的球；但其中也包含隊友的守備貢獻。</p>
+                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>被打進場內的球，平均換到幾個出局；另列「至少一出局」的比例。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">Outs/BIP = (GO + FO + 2×DP) / (GO + FO + DP + 被安打)</span><br><span class="font-mono text-sky-400">至少一出局 = (GO + FO + DP) / (GO + FO + DP + 被安打)</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好；雙殺一球算 2 出局，所以出局數比可以超過 100%，至少一出局比例不會。數字也包含隊友的守備貢獻。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1938,6 +1929,8 @@
   <!-- WO-03 B7: Chart.js loads after the page markup (it no longer holds up the first paint); everything that draws a chart comes after it. -->
   <script src="stats-core.js"></script>
   <script src="stats-thresholds.js"></script>
+  <script src="ability-card.js"></script>
+  <script src="ability-params.js"></script>
   <script src="vendor/chart.umd-4.5.1.min.js"></script>
   <script src="scorebook-lineup.js"></script>
   <script src="player-health.js"></script>
@@ -2104,8 +2097,10 @@
 
     // A runner out keeps the batter at the plate, so it is never the batter's PA. The runner-out button
     // stored these as result 'OUT' without the flag, which is the only place 'OUT' is written.
+    // WO-23 item 11: the old review editor saved some runner outs as a 1H with a playId starting play_runner_ (survey B,
+    // 6 records). They are read as runner outs here, in the calculation layer; the stored records are not rewritten.
     function isRunnerOutPlay(pa) {
-      return pa.result === 'RUNNER_OUT' || pa.result === 'OUT' || pa.isRunnerOut === true;
+      return pa.result === 'RUNNER_OUT' || pa.result === 'OUT' || pa.isRunnerOut === true || /^play_runner_/.test(String(pa.playId || ''));
     }
 
     // Aggregate charts follow the header date range, like every other number on the page.

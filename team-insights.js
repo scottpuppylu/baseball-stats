@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   // Rate stats below this many PA swing heavily; about six or seven games for this team.
-  const SAMPLE_PA = 20;
+  const SAMPLE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.smallSamplePa : 20; // WO-23 item 6
   const RECENT_GAMES = 5;
   // A stored score may be text ("10"): compare and add it as a number, and let nothing else reach the page (V-40).
   const scoreOf = game => ({us: Number(game?.finalScore?.us) || 0, opp: Number(game?.finalScore?.opp) || 0});
@@ -21,7 +21,7 @@
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>
-      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（wRC+、xwOBA、PR 百分位…）波動大，僅供參考。</span>
+      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、xwOBA、PR 百分位…）波動大，僅供參考。</span>
     </div>`;
   }
 
@@ -153,7 +153,7 @@
       : Math.abs(diff) < 0.05 ? '<span class="text-slate-300">與本期相近</span>'
         : diff > 0 ? `<span class="text-emerald-400">▲ 近況較佳（OPS +${rate(diff)}）</span>`
           : `<span class="text-rose-400">▼ 近況下滑（OPS −${rate(-diff)}）</span>`;
-    return {season, played, recentCount, recent, diff, trend};
+    return {season, base, played, recentCount, recent, diff, trend};
   }
   const line = s => `${rate(s.avg)} / ${rate(s.obp)} / ${rate(s.slg)}`;
 
@@ -442,8 +442,9 @@
       const games = playerGames(p.name);
       const f = games.length ? form(games) : null;
       if (!f || !f.recent) return null;
-      return {name: p.name, games: f.played.length, recentCount: f.recentCount, recent: f.recent, season: f.season,
-        diff: f.recent.ops - f.season.ops, comparable: f.played.length > RECENT_GAMES};
+      // WO-23 item 5: the board uses the same single-game baseline as form() (no season-summary rows).
+      return {name: p.name, games: f.played.length, recentCount: f.recentCount, recent: f.recent, season: f.base,
+        diff: f.diff, comparable: f.played.length > RECENT_GAMES};
     }).filter(Boolean).sort((a, b) => (b.comparable - a.comparable) || (b.diff - a.diff) || (b.recent.ops - a.recent.ops));
   }
 
@@ -866,9 +867,9 @@
     const chipLines = chips.map(ch => wrap(ch.body, leftW - 44, 23));
     const chipH = lines => 58 + lines.length * 34 + 12;
     const chipsH = chips.length ? chipLines.reduce((a, lines) => a + chipH(lines), 0) + (chips.length - 1) * 14 : 0;
-    const totals = {pa: 0, ab: 0, h: 0, xb: 0, bb: 0, k: 0};
+    const totals = {pa: 0, ab: 0, h: 0, xb: 0, bb: 0, k: 0, kf: 0};
     for (const r of s.rows) {
-      totals.pa += r.pa; totals.ab += r.ab; totals.h += r.h; totals.xb += r.h2 + r.h3 + r.hr; totals.bb += r.bb; totals.k += r.k;
+      totals.pa += r.pa; totals.ab += r.ab; totals.h += r.h; totals.xb += r.h2 + r.h3 + r.hr; totals.bb += r.bb; totals.k += r.k; totals.kf += r.kf || 0;
     }
     const leftH = chips.length ? chipsH : 236;
     const HERO = {y: 0, h: 284};
@@ -1027,6 +1028,8 @@
       c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(P + 20, totalTop, W - P * 2 - 40, 1.5);
       title('合計', cols[1][1], base(s.rows.length + 1), fs);
       [totals.pa, totals.ab, totals.h, totals.xb, totals.bb, totals.k].forEach((v, j) => text(v, cols[j + 2][1], base(s.rows.length + 1), fs, IMG.ink, 'center', 700));
+      // WO-23 item 9 / K-07: the K total also shows its split (界外K / 揮空K; live-scored K is always classified).
+      if (totals.k > 0) text(`界${totals.kf}／揮${totals.k - totals.kf}`, cols[7][1], base(s.rows.length + 1) + Math.round(rowH * 0.34) + 4, Math.max(13, fs - 9), IMG.muted, 'center', 500);
     });
 
     // Highlights (or the team's batting line) on the left, the MVP on the right.

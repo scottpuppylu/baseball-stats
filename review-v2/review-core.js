@@ -144,7 +144,9 @@
     const score = ['none', 'live'].includes(r)
       ? `<p class="v2r-noscore">${r === 'live' ? '比賽進行中' : '這場沒有記錄比分'}</p>`
         // R63 (G2 ruling 6): say why there is no result and how to fill it in.
-        + (r === 'none' ? '<p class="v2r-note v2r-score-missing">比分未記錄，所以這場不判勝負、不選 MVP。按「比賽資訊」填入兩隊得分即可補上。</p>' : '')
+        + (r === 'none' ? `<p class="v2r-note v2r-score-missing">${typeof StatsCore !== 'undefined' && StatsCore.isScoreOverride && StatsCore.isScoreOverride(g)
+          ? '<span>這場比分待確認，不判勝負、不選 MVP。</span>' // WO-23: PO-ruled override game
+          : '<span>比分未記錄，所以這場不判勝負、不選 MVP。</span><span>按「比賽資訊」補上兩隊得分，就會判定。</span>'}</p>` : '')
       : `<div class="v2r-score"><span class="v2r-team v2r-us">${US}</span><b data-v2r-us>${s.score.us}</b><span class="v2r-colon">:</span><b>${s.score.opp}</b><span class="v2r-team">${esc(g.opponent || '對手')}</span></div>`;
     return `<section class="v2r-hero v2r-card" aria-label="比賽結果"><div class="v2r-meta"><span>${meta}</span>${pill(RESULT[r][0], RESULT[r][1])}</div>${score}${lineScore(g, s)}</section>`;
   }

@@ -23,6 +23,10 @@
   'use strict';
 
   const MIN_POOL = 6;        // G42 / R05: a pool of fewer players than this gives no percentile, value only
+  // A runner out recorded by the runner-out button (OUT / RUNNER_OUT / isRunnerOut), or by the old review editor as a
+  // 1H with a playId starting play_runner_ (WO-23 item 11; the records are read this way, never rewritten).
+  const isRunnerOutRecord = pa => !!pa && (pa.isRunnerOut === true || pa.result === 'RUNNER_OUT' || pa.result === 'OUT' ||
+    /^play_runner_/.test(String(pa.playId || '')));
   const MIN_RATE_OUTS = 6;   // R02 / G17: per-3-outs rates need at least 6 confirmed outs
 
   const num = v => (typeof v === 'number' ? v : Number(v));
@@ -76,7 +80,7 @@
   const OUT_RESULTS = new Set(['K', '界外K', 'K_FOUL', 'GO', 'FO', 'LO', 'PO', 'SF', 'DP', 'FC', 'OUT']);
   function batterOuts(pa) {
     // 'OUT' is only written by the runner-out button (isRunnerOutPlay in index.html), so it is a runner out too.
-    if (!pa || pa.isRunnerOut === true || pa.result === 'RUNNER_OUT' || pa.result === 'OUT') return 0;
+    if (!pa || isRunnerOutRecord(pa)) return 0;
     if (!OUT_RESULTS.has(pa.result)) return 0;
     if (finite(pa.outsAdded) && num(pa.outsAdded) >= 0) return Math.min(3, num(pa.outsAdded));
     return pa.result === 'DP' ? 2 : pa.result === 'FC' ? 0 : 1;
@@ -139,6 +143,8 @@
    */
   // OD-31 = C: games the PO ruled stay "score not fully recorded" even though a final score is filled in (id -> ruling).
   const SCORE_UNTRACKED_OVERRIDES = Object.freeze({'game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa': 'OD-31=C'});
+  // WO-23: a PO-ruled override game (10/31 kind) gets its own hint: 這場比分待確認 (no "fill in the score" advice).
+  const isScoreOverride = game => !!(game && SCORE_UNTRACKED_OVERRIDES[game.id]);
   function scoreCheck(game, isOurBat) {
     const res = {tracked: false, reason: null, us: {final: null, innings: 0, plays: null}, opp: {final: null, innings: 0, plays: null}};
     if (!game) { res.reason = 'no-game'; return res; }
@@ -200,8 +206,8 @@
       const pas = inn.plateAppearances || [];
       let onBase = 0, runnerOuts = 0;
       pas.forEach(p => {
-        if (REACH.has(p.result)) onBase++;
-        if (p.isRunnerOut === true || p.result === 'OUT' || p.result === 'RUNNER_OUT') runnerOuts += finite(p.outsAdded) && num(p.outsAdded) > 0 ? num(p.outsAdded) : 1;
+        if (REACH.has(p.result) && !isRunnerOutRecord(p)) onBase++;
+        if (isRunnerOutRecord(p)) runnerOuts += finite(p.outsAdded) && num(p.outsAdded) > 0 ? num(p.outsAdded) : 1;
         else if (p.result === 'FC' || p.result === 'DP') runnerOuts++;
       });
       const runs = num(inn.runs) || 0;
@@ -210,8 +216,13 @@
     return out;
   }
 
-  const api = {MIN_POOL, MIN_RATE_OUTS, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
-    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck};
+  // WO-23 item 6: one wording for a player below the ranking threshold (40 PA / 40 BF, stats-thresholds.js).
+  function unrankedText(n, need, unit = 'PA') {
+    return `未排名（${Math.max(0, Math.floor(Number(n) || 0))}/${need} ${unit === 'BF' ? '打者' : '打席'}）`;
+  }
+
+  const api = {MIN_POOL, MIN_RATE_OUTS, unrankedText, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
+    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
