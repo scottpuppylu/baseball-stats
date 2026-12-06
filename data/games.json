@@ -495,7 +495,7 @@
       {
         "inningNum": 4,
         "topBottom": "top",
-        "runs": 0,
+        "runs": 1,
         "hits": 1,
         "plateAppearances": [
           {
@@ -535,7 +535,7 @@
             "location": "RC",
             "x": 0.616,
             "y": 0.155,
-            "runsScored": 0,
+            "runsScored": 1,
             "outsAdded": 0,
             "outsAtEnd": 2,
             "desc": "林志豪 掃出中外野強勁大號全壘打！(+0 分)"
