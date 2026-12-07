@@ -487,6 +487,14 @@
     return {dp, chances, rate: chances ? dp / chances : null, ci95: wilson(dp, chances, 0.95), approximate: true};
   }
 
+  // Item 31 (A28): walk-free halves = complete defensive halves (one pitcher, 3 recorded outs; item 29) with no walk, over
+  // all such halves, with a Wilson 95 % interval. Root cause and definition: ROOT_CAUSE.md §16. Auxiliary only: it
+  // never ranks and is not a radar axis (a half-inning share depends on how long the half lasted).
+  function walkFreeShare(walkFree, halves) {
+    const n = Math.max(0, Number(halves) || 0), k = Math.min(n, Math.max(0, Number(walkFree) || 0));
+    return {walkFree: k, halves: n, rate: n ? k / n : null, ci95: wilson(k, n, 0.95), auxiliary: true, ranked: false};
+  }
+
   // Item 55 (C01): Cohen's kappa (Cohen 1960) for two scorers' calls on the same plays (e.g. hit vs error).
   function kappa(pairs) {
     const list = (pairs || []).filter(p => p && p[0] !== undefined && p[1] !== undefined);
@@ -584,7 +592,7 @@
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
     wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS,
-    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, kappa,
+    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;

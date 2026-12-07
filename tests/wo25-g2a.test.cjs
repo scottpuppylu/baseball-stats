@@ -375,3 +375,17 @@ test('items 23/32/53/57/59: the research re-run script runs on the snapshot, is 
   const ids = gate.list().map(r => r.id);
   for (const id of gate.RERUN) assert.ok(ids.includes(id), id);
 });
+
+// ---------------------------------------------------------------------------------------------- item 31 A28
+test('item 31 (A28): walk-free complete halves with a Wilson interval; auxiliary, never a ranking input', () => {
+  const clean = [evt('GO', {outsAdded: 1}), evt('HIT'), evt('FO', {outsAdded: 1}), evt('K', {outsAdded: 1})];
+  const walk = [evt('BB'), evt('GO', {outsAdded: 1}), evt('FO', {outsAdded: 1}), evt('K', {outsAdded: 1})];
+  const short = [evt('GO', {outsAdded: 1})]; // not a complete half: does not count either way
+  const p = pitcherAgg([gameWith(clean, 'g_a'), gameWith(walk, 'g_b'), gameWith(short, 'g_c')]).find(x => x.name === 'P01');
+  assert.deepEqual([p.walkFree.walkFree, p.walkFree.halves], [1, 2]);
+  assert.equal(p.walkFree.rate, 0.5);
+  assert.ok(p.walkFree.ci95[0] < 0.5 && 0.5 < p.walkFree.ci95[1]);
+  assert.deepEqual([p.walkFree.auxiliary, p.walkFree.ranked], [true, false]);
+  assert.deepEqual(Object.keys(p.rankInputs.rankBy).sort(), ['bbRate', 'kRate'], 'A28 is not a ranking input');
+  assert.equal(S.walkFreeShare(0, 0).rate, null);
+});

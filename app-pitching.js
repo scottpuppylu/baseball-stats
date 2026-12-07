@@ -82,7 +82,7 @@
         const entry = name => pMap[name] || (pMap[name] = {
           name, games: 0, gameIds: new Set(), outs: 0, tbf: 0, bb: 0,
           k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, errors: 0, runs: 0, untrackedHalves: 0,
-          fullHalves: 0, errorRuns: {min: 0, max: 0, runs: 0, errors: 0}, unknown: name === UNKNOWN_PITCHER
+          fullHalves: 0, walkFreeHalves: 0, errorRuns: {min: 0, max: 0, runs: 0, errors: 0}, unknown: name === UNKNOWN_PITCHER
         });
         (g.innings || []).forEach(inn => {
           const isOurDefense = !isInningOurBat(g.ourRole, inn.topBottom);
@@ -96,7 +96,11 @@
             const halfOuts = defEvents.reduce((a, evt) => a + eventOutsOf(evt), 0);
             if (owners.size === 1 && halfOuts >= 3) {
               const only = [...owners][0];
-              if (only === UNKNOWN_PITCHER || !isGuestPlayerName(only)) entry(only).fullHalves++;
+              if (only === UNKNOWN_PITCHER || !isGuestPlayerName(only)) {
+                entry(only).fullHalves++;
+                // Item 31 (A28): a complete half with no walk (auxiliary, never ranked).
+                if (!defEvents.some(evt => evt.type === 'BB')) entry(only).walkFreeHalves++;
+              }
             }
             const bounds = StatsCore.errorRunBoundsByPitcher(defEvents.map(evt => ({...evt, pitcher: evt.pitcher || defaultP || UNKNOWN_PITCHER})));
             Object.entries(bounds).forEach(([who, b]) => {
@@ -194,6 +198,8 @@
           goPct,
           // WO-25 item 15: strikeout split counts always, the foul share only from 10 K (ratioEligible).
           kSplit: StatsCore.kSplit(k_total, p.k_foul, p.k_swing),
+          // Item 31 (A28): share of complete halves without a walk, Wilson 95 %; auxiliary, never ranked.
+          walkFree: StatsCore.walkFreeShare(p.walkFreeHalves, p.fullHalves),
           // WO-25 item 27 (PO-116, C29): the ranking inputs (BB/BF, K/BF with Wilson 95 % / 68 %); PO-123 20 BF.
           rankInputs: StatsCore.pitcherRankInputs({bf: p.tbf, bb: p.bb, k: k_total}),
           // PO-122 item 1: on-base allowed split into hits, walks and our errors, each with its interval (gated B14).

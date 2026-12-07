@@ -108,8 +108,9 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // faced, PO-122 error-run bounds, B30 excluded/simulated games, B15 full halves, 未知投手 row, A30 unused goAo/sWhip
 // removed), app-scorebook.js (E key event), app-review.js (PK20 out check on a copy before saving).
 // Handlers and ids unchanged (same hashes). Details: out/WO-25 R72_TEST_CHANGES.md.
+// R72 (WO-25 G2a, item 31 A28): re-hashed once more after app-pitching.js counts walk-free complete halves (p.walkFree).
 const BASELINE = {
-  "script": "5239a677e275a8a42f75cac6c370bf432004b025d259f18956a571ef4b69836e",
+  "script": "ebe560423e63894f3ee1d755282ccbfc3cc559988ddc9469c39f307b9c18fa38",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"
