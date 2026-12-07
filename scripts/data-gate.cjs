@@ -139,6 +139,7 @@ function rows(c) {
     r('A29', '打者雙殺風險率 DP÷(GO＋DP＋FC)（近似）', G.A29.grounders, c.maxGrounders, '工單根因表；typeBip 同量級', {unit: '個人滾地球（最多者）'}),
     r('C03', '落點廣度 SSI＋團隊失分殘差', G.completeGames, c.complete, '工單根因表；G39', {unit: '完整比分場次'}),
     r('C11', 'OPS 與得分關係重驗', G.completeGames, c.complete, '工單根因表', {unit: '完整比分場次'}),
+    r('A06', '創造分不變量（全隊加權＝實際得分率 ±15%）重驗；滿門檻前縮放值不上畫面', G.completeGames, c.complete, '第 51 項；總監 G2a 裁定 4', {unit: '完整比分場次'}),
     r('K-17', '打線預期得分絕對值、校準係數', G.completeGames, c.complete, 'KNOWN_ISSUES K-17；G114 §5', {unit: '完整比分場次'}),
     r('PRIOR', '先驗格點（留一場 log-loss）重跑', G.completeGames, c.complete, 'LINEUP_MODEL_REPORT §1b', {unit: '完整比分場次'}),
     r('C06', '門檻跨季 ICC', G.seasons, c.seasons, 'G54（跨季）', {unit: '電子場記季數'}),

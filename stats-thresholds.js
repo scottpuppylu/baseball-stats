@@ -29,7 +29,7 @@
     // WO-25 item 50: data-gate thresholds (scripts/data-gate.cjs reads them; DATA_GATE_PLAN.md gives each source).
     // These are research triggers, not display thresholds: a READY row is reported, never shown automatically.
     gates: Object.freeze({
-      completeGames: 15,                    // C03, C11, K-17, PRIOR, A12 (alt): games with a complete, adding-up score
+      completeGames: 15,                    // C03, C11, A06, K-17, PRIOR, A12 (alt): games with a complete, adding-up score
       seasons: 2,                           // C06, A27-Y, B3: seasons of electronic scorebook
       errorGames: 5,                        // B14, DEF-E, E-RUNS, B17 (PO-122): games with at least one E event
       reliability: 0.3,                     // C2, C10s: odd/even-game Spearman-Brown reliability

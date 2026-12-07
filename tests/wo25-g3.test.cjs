@@ -144,3 +144,8 @@ test('G3 director ruling: the PR glossary card says radar, compare radar and bar
   const h = glossaryCards().find(c => c.title.includes('PR 百分位')).html;
   assert.ok(h.includes('比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR'));
 });
+
+test('G3 SWEEP A06: the runs-created invariant is bound to a data-gate row on complete-score games (spec item 51 stays expected-fail until then)', () => {
+  assert.match(read('scripts/data-gate.cjs'), /r\('A06', '[^']+', G\.completeGames, c\.complete/);
+  assert.equal(TH.gates.completeGames, 15);
+});
