@@ -359,3 +359,19 @@ test('item 12 (PK20): the review editor blocks a DP/SF after 2 outs and a half o
   assert.ok(src.includes('const added = reviewOutsProblems(draft).filter(p => !before.has(p));'));
   assert.ok(src.indexOf('applyReviewFormToGame(draft)') < src.indexOf('applyReviewFormToGame(game);\n\n      localCache'));
 });
+
+// ---------------------------------------------------------------------------------------------- items 23/32/53/57/59 re-run
+test('items 23/32/53/57/59: the research re-run script runs on the snapshot, is seeded, and the gate rows point to it', () => {
+  const rr = require('../scripts/research-rerun.cjs');
+  const gate = require('../scripts/data-gate.cjs');
+  const data = gate.loadData();
+  const a = rr.run(data), b = rr.run(data);
+  assert.deepEqual(a, b, 'same data -> same numbers (seeded bootstrap)');
+  assert.ok(a.A12.games > 0 && Number.isFinite(a.A12.obp.rho) && a.A12.obp.ci95.length === 2);
+  assert.ok(a.C05.pairs.length === 10 && a.C05.pairs.every(p => p.n === a.C05.appearances));
+  assert.equal(a.C11.team.games, 4, 'four complete-score games');
+  assert.ok(a.C06.seasons.length >= 1 && typeof a.C06.limit === 'string');
+  assert.ok(a.A27.leaveOneGame.rows.length === a.A12.games && a.A27.leaveOneOpponent.length >= 1);
+  const ids = gate.list().map(r => r.id);
+  for (const id of gate.RERUN) assert.ok(ids.includes(id), id);
+});

@@ -101,7 +101,7 @@ function counts(data) {
     const pa = list.length, bb = list.filter(p => p.result === 'BB').length, sf = list.filter(p => p.result === 'SF').length;
     const ab = pa - bb - sf, h = list.filter(p => HITS.includes(p.result)).length;
     const tb = list.reduce((a, p) => a + ({'1H': 1, '2H': 2, '3H': 3, HR: 4}[p.result] || 0), 0);
-    return ab > 0 && pa - sf > 0 ? (h + bb) / (pa - sf) + tb / ab : NaN;
+    return ab > 0 ? (h + bb) / (ab + bb + sf) + tb / ab : NaN; // site OBP: SF stays in the denominator
   };
   return {
     games: games.length, complete, seasons, tapped, bipOuts, eGames, eEvents,
@@ -177,7 +177,10 @@ function markdown(rowsList, when) {
   return head + rowsList.map(r => `| ${r.id} | ${r.metric} | ${r.threshold}${r.alt ? `（或 ${r.alt.threshold}）` : ''} | ${r.count}${r.alt ? `（${r.alt.count}）` : ''} | ${r.unit || ''} | ${r.status} | ${r.blocked || r.source} |`).join('\n') + '\n';
 }
 
-module.exports = {list, status, counts, loadData, markdown};
+// Gate rows whose READY means "re-run the research check" (scripts/research-rerun.cjs keys).
+const RERUN = ['A12', 'C05', 'C11', 'C06', 'A27-Y'];
+
+module.exports = {list, status, counts, loadData, markdown, RERUN};
 
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -187,6 +190,12 @@ if (require.main === module) {
   const out = list(opts);
   const ready = out.filter(r => r.status === 'READY');
   if (ready.length) console.log(`DATA GATE READY: ${ready.map(r => r.id).join(', ')}`);
+  // Items 23/32/53/57/59: a READY research row re-runs its check right away (scripts/research-rerun.cjs).
+  const rerun = ready.filter(r => RERUN.includes(r.id)).map(r => r.id);
+  if (rerun.length) {
+    const res = require('./research-rerun.cjs').run(loadData(opts));
+    for (const id of rerun) console.log(`DATA GATE RERUN ${id}: ${JSON.stringify(res[id === 'A27-Y' ? 'A27' : id])}`);
+  }
   const when = new Date().toLocaleString('sv-SE', {timeZone: 'Asia/Taipei'}).slice(0, 16) + '（台北）';
   const md = markdown(out, when);
   if (arg('--write')) fs.writeFileSync(path.resolve(arg('--write')), md);
