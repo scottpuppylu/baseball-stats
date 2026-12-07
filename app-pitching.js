@@ -342,7 +342,7 @@
               <li>三振 K/BF：<b class="text-purple-300">${fmt(ctl.kRate, v => (v * 100).toFixed(1) + '%')}</b>${ctlRange(ctl.kRange)}</li>
               <li>保送換算失分：<b class="text-purple-300">${fmt(ctl.walkRunsPerBf, v => v.toFixed(3) + ' 分／打席')}</b>${ctlRange(ctl.walkRunsRange, v => v.toFixed(3))}</li>
               <li>被長打：<span class="text-amber-300">等資料</span>（場記只記被安打總數）</li>
-              <li>我方失誤：<span class="text-amber-300">等資料</span>（守備事件沒有失誤）</li>
+              <li>我方失誤：<span class="text-amber-300">等資料</span>（E 鍵上線後才有紀錄，滿 5 場有失誤才顯示）</li>
             </ul>
             <div class="pt-1.5 border-t border-slate-800 text-[10px] text-purple-300 font-mono flex justify-between gap-2">
               <span>被上壘率 (H+BB)/BF：<b>${fmt(currentP.onBase, v => (v * 100).toFixed(1) + '%')}</b></span>
