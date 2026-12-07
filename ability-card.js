@@ -385,9 +385,12 @@
     const s = v.toFixed(it.digits ?? 3);
     return Math.abs(v) < 1 && (it.digits ?? 3) === 3 ? s.replace(/^(-?)0\./, '$1.') : s;
   }
+  // WO-28 G3 fix1 (LAYMAN_R1 §3-17): a range bound below 0 is shown as 0 for items that cannot be negative (display
+  // only; it.range itself is unchanged). bbk ((BB−K)/PA) can be negative, so it is left as is.
   function rangeText(it) {
     if (!it.range) return '';
-    return `${fmt(it, it.range[0])}～${fmt(it, it.range[1])}`;
+    const lo = it.key !== 'bbk' && finite(it.range[0]) && it.range[0] < 0 ? 0 : it.range[0];
+    return `${fmt(it, lo)}～${fmt(it, it.range[1])}`;
   }
 
   // ---------------------------------------------------------------------------------------------- WO-28 PR rows
@@ -395,7 +398,7 @@
   // are put into the pool and read with the same percentileRank) and a line where the team average lands (D4: the
   // PR of the team-average value, not a fixed 50). Only StatsCore.percentileRank is used; no new math.
   const PLAIN_LABELS = Object.freeze({woba: '綜合打擊', avg: '打擊率', obp: '上壘率', slg: '長打率', iso: '長打力',
-    k_pct: '少被三振', bb_pct: '保送率', bbk: '保送比三振多多少'});
+    k_pct: '少被三振', bb_pct: '保送率', bbk: '保送減三振（每打席）'}); // WO-28 G3 fix2 (LAYMAN_R2 §3-17): was 保送比三振多多少
   // D7: 綜合打擊 on top. The collapsed card keeps five rows (WO-23 G3 height bound); the other three open with 「詳細」.
   const PR_ORDER = Object.freeze(['woba', 'avg', 'slg', 'iso', 'k_pct', 'obp', 'bb_pct', 'bbk']);
   const PR_SUMMARY = 5;

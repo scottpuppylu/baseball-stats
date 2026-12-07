@@ -50,34 +50,41 @@
         <li>失誤造成的失分：至少 ${er.min} 分、最多 ${er.max} 分</li>${der}</ul></div>`;
     }
 
-    // Item 10 (PO-114/115, D4): one fixed-scale bar. Thin band = 95 % range, thick band = 68 % range (shares only),
-    // dashed line = the team average at its real position (not an outside standard), dot = the pitcher. Bands draw first,
-    // the dot last (CSS, 420 ms ÷ 1.75).
+    // Item 10 (PO-114/115, D4): one fixed-scale bar. WO-28 G3 (D-4 ⑤): one light band = the 95 % 「可能範圍」, the same
+    // single band as the batter ability card (the 68 % band is gone); dashed line = the team average at its real position
+    // (not an outside standard), dot = the pitcher. The band draws first, the dot last (CSS, 420 ms ÷ 1.75).
+    // r.scaleText (D-4 ④): optional plain words for the two scale ends; default = the formatted end values.
     function pitcherBarHtml(r) {
       const pos = v => Math.max(0, Math.min(100, (v - r.lo) / (r.hi - r.lo) * 100));
       const band = (x, cls) => (x ? `<span class="${cls}" style="left:${pos(x[0]).toFixed(1)}%;width:${Math.max(0.8, pos(x[1]) - pos(x[0])).toFixed(1)}%"></span>` : '');
       const has = v => v !== null && v !== undefined && Number.isFinite(v);
       const aria = `${r.title} ${has(r.value) ? r.fmt(r.value) : '無資料'}${r.range ? `，大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}` : ''}${has(r.teamAvg) ? `，本隊平均 ${r.fmt(r.teamAvg)}` : ''}`;
       return `<div class="wo28p-bar" role="img" aria-label="${escHtml(aria)}" data-range="${r.range ? r.range.map(v => +v.toFixed(4)).join(',') : ''}">
-          <span class="wo28p-track"></span>${band(r.range, 'wo28p-r95')}${band(r.range68, 'wo28p-r68')}
+          <span class="wo28p-track"></span>${band(r.range, 'wo28p-r95')}
           ${has(r.teamAvg) ? `<span class="wo28p-avg" style="left:${pos(r.teamAvg).toFixed(1)}%" data-team-avg="${+r.teamAvg.toFixed(4)}" title="本隊平均，非外部標準"></span>` : ''}
           ${has(r.value) ? `<span class="wo28p-dot" style="left:${pos(r.value).toFixed(1)}%"></span>` : ''}
         </div>
-        <div class="wo28p-scale" aria-hidden="true"><span>${r.fmt(r.lo)}</span><span>${r.fmt(r.hi)}</span></div>`;
+        <div class="wo28p-scale" aria-hidden="true"><span>${r.scaleText ? r.scaleText[0] : r.fmt(r.lo)}</span><span>${r.scaleText ? r.scaleText[1] : r.fmt(r.hi)}</span></div>`;
     }
 
     // PO-123: a rank is always a range 「第 a～b 名」; when it spans everyone the pitchers cannot be told apart yet.
+    // WO-28 G3 (D-4 ②): when both ends are the same the range is one place, written 「第 a 名」 (not 「第 a～a 名」).
     function pitcherRankText(rank) {
       if (!rank) return '';
       const all = rank.rankLo <= 1 && rank.rankHi >= rank.n;
-      return `主力 ${rank.n} 人中 第 ${rank.rankLo}～${rank.rankHi} 名${all ? (rank.n === 2 ? '，兩人目前分不出先後' : '，目前分不出先後') : ''}`;
+      const place = rank.rankLo === rank.rankHi ? `第 ${rank.rankLo} 名` : `第 ${rank.rankLo}～${rank.rankHi} 名`;
+      // WO-28 G3 fix2 (LAYMAN_R2 §8-2/§9-2/門檻-2): 「9.1% 和 24.1% 都是第 1～2 名」 was not understood; a range that covers
+      // every pitcher now says 先不排名 and why (the ranks themselves are unchanged).
+      if (all && rank.n <= 1) return '主力只有 1 人，沒有人可比，先不排名';
+      if (all) return `主力 ${rank.n} 人：先不排名（${rank.n === 2 ? '兩人' : '大家'}面對的打者還太少，名次範圍都是第 1～${rank.n} 名，分不出誰好）`;
+      return `主力 ${rank.n} 人中 ${place}`;
     }
 
     function pitcherMetricRowHtml(r) {
       const has = v => v !== null && v !== undefined && Number.isFinite(v);
       // shortText = too few to show the rate (PO-114): only the counts line, no big number.
       const body = r.shortText ? `<p class="wo28p-note">${r.shortText}</p>`
-        : pitcherBarHtml(r) + (r.range ? `<p class="wo28p-range">${r.big ? `大約在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間；也可能更低或更高。` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}`}</p>` : '');
+        : pitcherBarHtml(r) + (r.range ? `<p class="wo28p-range">${r.big ? `真正的數字大概在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間（有 95% 把握；樣本少所以範圍寬）` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}`}</p>` : '');
       const meta = [has(r.teamAvg) && !r.shortText ? `本隊平均 ${r.fmt(r.teamAvg)}` : '', r.rankLine || '', r.note || ''].filter(Boolean);
       return `<div class="wo28p-row${r.big ? ' wo28p-row-main' : ''}" data-pitcher-row="${r.key}">
           <div class="wo28p-head"><span class="wo28p-title">${r.title}${r.hint ? `<small>${r.hint}</small>` : ''}</span>${r.shortText ? '' : `<b class="wo28p-val">${has(r.value) ? r.fmt(r.value) : '無資料'}</b>`}</div>
@@ -97,6 +104,11 @@
     // ctx: {list (all pitcher rows), gate (pitcherErrorGate), team (StatsCore.defenseEfficiency)}.
     function pitcherCardHtml(p, ctx) {
       const T = pitcherThresholds();
+      // WO-28 G3 fix1 (LAYMAN_R1 §8-2): a range that is not one place also says the pitchers cannot be told apart yet
+      // (display only; pitcherRankText and the ranks are unchanged).
+      const pitcherRankPlain = rank => { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi && !/分不出先後|先不排名/.test(t) ? `${t}，和同範圍的人還分不出先後` : t; };
+      // WO-28 G3 fix1 (LAYMAN_R1 §8-1/§9-11): innings in words, 「10 局又 2 個出局」 (ipDisplay stays as data).
+      const ipPlain = outs => `${Math.floor((outs || 0) / 3)} 局${(outs || 0) % 3 ? `又 ${(outs || 0) % 3} 個出局` : ''}`;
       const fs = p && p.fixedScale;
       const list = (ctx && ctx.list) || [];
       const pct = v => (v * 100).toFixed(1) + '%';
@@ -105,8 +117,10 @@
       const rankable = list.filter(x => x.tracked && !x.unknown);
       const mainN = rankable.filter(x => x.tbf >= T.rankTbf).length;
       const shortN = rankable.filter(x => x.tbf < T.rankTbf).length;
+      // WO-28 G3 (D-4 ③): the two thresholds stay (D10: 15 and 20); one line says what each one decides.
       const head = `<div class="wo28p-cardhead"><h3>${escHtml(p.name)} 投手卡</h3>
-          <p>面對 ${p.tbf || 0} 位打者<span>主力投手 ${mainN} 人（面對滿 ${T.rankTbf} 位打者）${shortN ? `，另有 ${shortN} 位投手樣本不足` : ''}</span></p></div>`;
+          <p>面對 ${p.tbf || 0} 位打者<span>主力投手 ${mainN} 人（面對滿 ${T.rankTbf} 位打者）${shortN ? `，另有 ${shortN} 位投手樣本不足` : ''}</span></p>
+          <p class="wo28p-rule" data-pitcher-thresholds>面對滿 ${T.drawTbf} 位打者：畫長條、跟自己前後期比；滿 ${T.rankTbf} 位：才和隊友排名次。</p></div>`;
       // Under drawTbf: one line of counts, no bars (PO-114).
       if (!fs || fs.insufficient) {
         return `<div class="wo28p-card" data-pitcher-card data-tier="counts">${head}
@@ -115,8 +129,7 @@
       const M = fs.metrics;
       const ranked = p.tbf >= T.rankTbf;
       const small = (p.tbf || 0) >= T.rankTbf && (p.tbf || 0) < T.solidBf; // PO-123a: 20-39 BF
-      const rankLine = key => (ranked ? pitcherRankText(M[key].rank) : `未滿 ${T.rankTbf} 位打者，先不排名`);
-      const w68 = (k, n) => StatsCore.wilson(k, n, 0.68);
+      const rankLine = key => (ranked ? pitcherRankPlain(M[key].rank) : `未滿 ${T.rankTbf} 位打者，先不排名`);
       const per3Short = (key, label, count) => (M[key].insufficient ? `出局數 ${p.outs || 0}（未滿 ${T.rateOuts} 個，先不畫長條）：${label} ${count} 次` : '');
       const sumOf = (rows, f) => rows.reduce((a, x) => a + (Number(f(x)) || 0), 0);
       const bipIn = x => (x.go || 0) + (x.fo || 0) + (x.dp || 0);
@@ -126,44 +139,45 @@
       const goStyle = p.goPct === null ? '' : p.goPct >= 0.60 ? '本期滾地出局較多' : p.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
       const rows = [
         {key: 'bbRate', big: true, title: '保送率', hint: '越低越好', fmt: pct, lo: M.bbRate.scaleLo, hi: M.bbRate.scaleHi,
-          value: M.bbRate.value, range: M.bbRate.range, range68: w68(p.bb, p.tbf), teamAvg: M.bbRate.teamAvg, rankLine: rankLine('bbRate'),
+          value: M.bbRate.value, range: M.bbRate.range, teamAvg: M.bbRate.teamAvg, rankLine: rankLine('bbRate'),
           note: small ? `樣本還不多（${p.tbf} 位打者）` : ''},
-        {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
+        {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局・越低越好', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
           value: M.bbPer3.value, range: M.bbPer3.range, teamAvg: M.bbPer3.teamAvg, shortText: per3Short('bbPer3', '保送', p.bb || 0)},
-        {key: 'kRate', title: '三振率', hint: '三振 ÷ 面對打者', fmt: pct, lo: M.kRate.scaleLo, hi: M.kRate.scaleHi,
-          value: M.kRate.value, range: M.kRate.range, range68: w68(p.k_total, p.tbf), teamAvg: M.kRate.teamAvg, rankLine: rankLine('kRate'),
+        {key: 'kRate', title: '三振率', hint: '三振 ÷ 面對打者・越高越好', fmt: pct, lo: M.kRate.scaleLo, hi: M.kRate.scaleHi,
+          value: M.kRate.value, range: M.kRate.range, teamAvg: M.kRate.teamAvg, rankLine: rankLine('kRate'),
           note: `三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}`}
       ];
       const more = [
         {key: 'onBase', title: '被上壘率', hint: '含守備', fmt: pct, lo: M.onBase.scaleLo, hi: M.onBase.scaleHi,
-          value: M.onBase.value, range: M.onBase.range, range68: w68((p.hits || 0) + (p.bb || 0), p.tbf), teamAvg: M.onBase.teamAvg},
-        {key: 'bipOut', title: '打進場出局率', hint: '主要看守備', fmt: pct, lo: 0, hi: 1,
-          value: p.bipOneOutPct, range: StatsCore.wilson(bipIn(p), bipN(p), 0.95), range68: w68(bipIn(p), bipN(p)),
-          teamAvg: teamBipN > 0 ? sumOf(rankable, bipIn) / teamBipN : null, note: `打進場 ${bipN(p)} 球，${bipIn(p)} 球至少一個出局；雙殺 ${p.dp || 0} 次`},
+          value: M.onBase.value, range: M.onBase.range, teamAvg: M.onBase.teamAvg},
+        {key: 'bipOut', title: '打進場的球至少換到 1 個出局', hint: '雙殺只算 1 次・主要看守備', fmt: pct, lo: 0, hi: 1,
+          value: p.bipOneOutPct, range: StatsCore.wilson(bipIn(p), bipN(p), 0.95),
+          teamAvg: teamBipN > 0 ? sumOf(rankable, bipIn) / teamBipN : null, note: `打進場的球 ${bipN(p)} 顆，其中 ${bipIn(p)} 顆至少換到 1 個出局；雙殺 ${p.dp || 0} 次`},
         {key: 'rPer3', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
           value: M.rPer3.value, range: M.rPer3.range, teamAvg: M.rPer3.teamAvg, shortText: per3Short('rPer3', '失分', p.runs || 0)},
-        {key: 'goFo', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}`, fmt: v => Math.round(v * 10) + ' 成', lo: 0, hi: 1,
-          value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95), range68: w68(p.go || 0, goFo),
-          teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 10)} 成（${goStyle}）` : ''}
+        {key: 'goFo', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
+          value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95),
+          teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 100)}%（${p.go || 0}／${goFo}）：${goStyle}` : ''}
       ];
       const half = pitcherHalfCounts(p);
       const trendLine = (key, label, fmt) => {
         const t = M[key].trend;
-        if (!t || t.insufficient) return `<li>${label}：前後期各需 ${T.drawTbf} 位打者，目前 ${half.early}／${half.late}</li>`;
+        if (!t || t.insufficient) return `<li>${label}：前期、後期各要面對滿 ${T.drawTbf} 位打者才比，目前 ${half.early}／${half.late} 位</li>`;
         return `<li>${label}：前期 ${fmt(t.early.value)}（${t.early.games} 場）→ 後期 ${fmt(t.late.value)}（${t.late.games} 場）${t.separated ? '；前後期範圍沒有重疊' : '；範圍重疊，還看不出變化'}</li>`;
       };
       return `<div class="wo28p-card" data-pitcher-card data-tier="${ranked ? 'ranked' : 'bars'}">${head}
-          <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>大約範圍 <span class="wo28p-lg-avg"></span>本隊平均，非外部標準</p>
+          <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>淡色帶＝可能範圍 <span class="wo28p-lg-avg"></span>本隊平均，非外部標準</p>
           ${rows.map(pitcherMetricRowHtml).join('')}
           <details class="wo28p-more-box" data-pitcher-more><summary>看更多（多半受守備影響，不排名）<span aria-hidden="true">›</span></summary>
             ${more.map(pitcherMetricRowHtml).join('')}
             ${pitcherErrorSplitHtml(p, ctx && ctx.gate, ctx && ctx.team)}
           </details>
           <details class="wo28p-more-box" data-pitcher-work><summary>工作量<span aria-hidden="true">›</span></summary>
-            <ul class="wo28p-list"><li>出賽 ${p.games || 0} 場</li><li>投 ${p.ipDisplay} 局（${p.outs || 0} 出局）</li><li>面對 ${p.tbf || 0} 位打者</li>
-            ${p.untrackedHalves ? `<li>另有 ${p.untrackedHalves} 個守備半局沒有逐筆紀錄，沒算進來</li>` : ''}</ul>
+            <ul class="wo28p-list"><li>出賽 ${p.games || 0} 場</li><li>投 ${ipPlain(p.outs)}（共 ${p.outs || 0} 個出局）</li><li>面對 ${p.tbf || 0} 位打者</li>
+            ${p.untrackedHalves ? `<li>另有 ${p.untrackedHalves} 局防守沒有逐筆紀錄，沒算進來</li>` : ''}</ul>
           </details>
           <details class="wo28p-more-box" data-pitcher-trend><summary>跟自己比（前期／後期）<span aria-hidden="true">›</span></summary>
+            <p class="wo28p-note">只跟自己比：把出賽照日期分成前後兩半，每半面對滿 ${T.drawTbf} 位打者就能比（和隊友排名次是另一個門檻：滿 ${T.rankTbf} 位）。</p>
             <ul class="wo28p-list">${trendLine('bbRate', '保送率', pct)}${trendLine('kRate', '三振率', pct)}</ul>
           </details>
         </div>`;
@@ -185,19 +199,29 @@
       const runs = v => v.toFixed(3) + ' 分';
       const pct = v => (v === null || v === undefined ? '無資料' : (v * 100).toFixed(1) + '%');
       const about = r => (r ? `，大約 ${pct(r[0])}～${pct(r[1])}` : '');
+      // WO-28 G3 (D-4 ①): the rank is written once, on the card's 保送率 bar (the same order); the main number has none.
+      // D-4 ④: the right end is scaleHi × bbRun (unchanged); its label says in plain words which walk rate it stands for.
+      const hi = bb && ctl.bbRun !== null ? bb.scaleHi * ctl.bbRun : 1;
       const r = {key: 'walkRuns', big: true, title: '保送估計讓對手多得幾分', hint: '每位打者・越低越好', fmt: runs,
-        lo: 0, hi: bb && ctl.bbRun !== null ? bb.scaleHi * ctl.bbRun : 1, value: ctl.walkRunsPerBf, range: ctl.walkRunsRange,
+        lo: 0, hi, value: ctl.walkRunsPerBf, range: ctl.walkRunsRange,
         teamAvg: bb && bb.teamAvg !== null && ctl.bbRun !== null ? bb.teamAvg * ctl.bbRun : null,
-        rankLine: !fs || fs.insufficient ? '' : p.tbf >= T.rankTbf ? pitcherRankText(bb.rank) : `未滿 ${T.rankTbf} 位打者，先不排名`};
+        scaleText: bb && ctl.bbRun !== null ? ['0 分（沒有保送）', `${runs(hi)}（保送率 ${Math.round(bb.scaleHi * 100)}% 時）`] : null,
+        // WO-28 G3 fix2 (LAYMAN_R2 §9-5): one sentence on how the number is made (same numbers, display only).
+        note: ctl.bbRun !== null && ctl.bbRate !== null && ctl.bbRate !== undefined ? `怎麼算：保送率 ${pct(ctl.bbRate)} × 每次保送平均讓對手多得 ${ctl.bbRun.toFixed(2)} 分` : ''};
       if (!fs || fs.insufficient) r.shortText = `面對打者 ${p.tbf || 0} 人（未滿 ${T.drawTbf} 人，先不畫長條）：保送 ${p.bb || 0}、三振 ${p.k_total || 0}。`;
+      // WO-28 G3 (D-11, NUMBER_INVENTORY 183/200): the foul-strikeout share only from kSplitK strikeouts (StatsCore.kSplit
+      // ratioEligible, data layer); below that only the counts are listed. Display only.
+      const kNeed = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter && STATS_THRESHOLDS.batter.kSplitK) || 10;
+      const fkrLine = p.kSplit && p.kSplit.ratioEligible ? `界外K占比 ${pct(p.fkr)}（只描述，不排名）`
+        : `界外K占比：資料累積中（目前 ${p.k_total || 0}／需要 ${kNeed} 次三振），先只列次數`;
       const detail = `<ul class="wo28p-list">
           <li>保送率 ${pct(ctl.bbRate)}${about(ctl.bbRange)}</li>
           <li>三振率 ${pct(ctl.kRate)}${about(ctl.kRange)}</li>
           <li>三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}</li>
-          <li>界外K占比 ${pct(p.fkr)}（只描述，不排名）</li>
+          <li data-fkr-line>${fkrLine}</li>
           <li>被上壘率（含守備）${pct(p.onBase)}</li>
-          <li>場內出局比（含守備）${p.bipOutPct === null ? '無資料' : (p.bipOutPct * 100).toFixed(1) + '%'}；至少一出局 ${pct(p.bipOneOutPct)}；雙殺 ${p.dp || 0} 次</li>
-          <li>平均每局保送 ${p.bbPer3 === null ? '無資料' : p.bbPer3.toFixed(2) + ' 次'}</li>
+          <li>打進場的球換到的出局數（雙殺算 2 個出局）÷ 打進場的球：${p.bipOutPct === null ? '無資料' : (p.bipOutPct * 100).toFixed(1) + '%'}；打進場的球至少換到 1 個出局的比例（雙殺只算 1 次）：${pct(p.bipOneOutPct)}${p.bipOutPct !== null && p.bipOneOutPct !== null && !(p.dp > 0) ? '（本期沒有雙殺，所以兩個一樣）' : ''}；雙殺 ${p.dp || 0} 次</li>
+          <li>平均每局保送 ${p.bbPer3 === null ? '無資料' : p.bbPer3.toFixed(2) + ' 次'}，越低越好</li>
         </ul>${pitcherErrorSplitHtml(p, ctx && ctx.gate, ctx && ctx.team)}
         <p class="wo28p-note">${ctl.weights ? escHtml(ctl.weights) : ''}</p>`;
       return `<div class="col-span-full wo28p-tile" data-pitcher-main>
@@ -438,6 +462,8 @@
     window.renderPitchingStudio = renderPitchingStudio;
     function renderPitchingStudio() {
       const pList = getAggregatedPitcherStats();
+      // WO-28 G3 fix1 (LAYMAN_R1 §8-1/§9-11): innings in words, 「10 局又 2 個出局」 (ipDisplay stays as data).
+      const ipPlain = outs => `${Math.floor((outs || 0) / 3)} 局${(outs || 0) % 3 ? `又 ${(outs || 0) % 3} 個出局` : ''}`;
       const heroCardsContainer = document.getElementById('pitchingHeroCards');
       const tbody = document.getElementById('pitchingTableBody');
       const advCard = document.getElementById('pitchingTacticalAdvisoryCard');
@@ -475,9 +501,10 @@
       // G112 D4: per-3-outs rates are always computed once there is an out; under 6 outs the rate keeps a
       // 「樣本少」 mark with the raw counts (n 出局、保送／失分 N).
       const PER3 = { bbPer3: ['bb', '保送'], rPer3: ['runs', '失分'] };
-      const per3Mark = (p, key) => `（樣本少・${p.outs || 0} 出局、${PER3[key][1]} ${p[PER3[key][0]] || 0}）`;
+      // WO-28 G3 fix2 (LAYMAN_R2 §8-5): the mark sits on its own two lines under the value, so the table column stays narrow.
+      const per3Mark = (p, key) => `樣本少<br>${p.outs || 0} 出局<br>${PER3[key][1]} ${p[PER3[key][0]] || 0}`;
       const per3Html = (p, key, unit = '') => (p[key] === null || p[key] === undefined ? '無資料'
-        : p[key].toFixed(2) + unit + (StatsCore.smallSample(p.outs) ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">${per3Mark(p, key)}</span>` : ''));
+        : p[key].toFixed(2) + unit + (StatsCore.smallSample(p.outs) ? `<span class="block text-[10px] leading-tight text-amber-300/80 font-normal whitespace-nowrap" data-per3-small>${per3Mark(p, key)}</span>` : ''));
 
       // 檢查當前選取的投手是否存在
       let currentP = pList.find(p => p.name === selectedPitcherName);
@@ -514,12 +541,12 @@
       renderPitcherAbilityCard(currentP, cardCtx); // WO-28 item 10: the fixed-scale pitcher card (bars, ranges, rank ranges)
       // 2. 投手總覽（B40）：一個主數字；其他數字在點開層（沒有逐筆守備事件時改為「資料不足」說明）
       const untrackedNote = currentP.untrackedHalves
-        ? `另有 ${currentP.untrackedHalves} 個守備半局沒有逐筆守備事件（出局、保送、三振），未計入指標。` : '';
+        ? `另有 ${currentP.untrackedHalves} 局防守沒有逐筆紀錄（出局、保送、三振），沒算進來。` : '';
       if (heroCardsContainer && !currentP.tracked) {
         heroCardsContainer.innerHTML = `
           <div class="col-span-full p-6 text-center bg-slate-950/60 rounded-2xl border border-amber-800/50 space-y-2" data-pitching-no-data>
             <div class="text-base font-bold text-amber-300">資料不足：${currentP.name} 沒有逐筆守備事件</div>
-            <div class="text-xs text-slate-400">本期出賽 ${currentP.games} 場，但 ${currentP.untrackedHalves} 個守備半局都沒有記錄出局、保送或三振，還算不出保送率、三振率、被上壘率。可在「實況即時記分」記錄守備事件，或於「歷史賽事覆盤」編輯補登。</div>
+            <div class="text-xs text-slate-400">本期出賽 ${currentP.games} 場，但 ${currentP.untrackedHalves} 局防守都沒有記錄出局、保送或三振，還算不出保送率、三振率、被上壘率。可在「實況即時記分」記錄守備事件，或於「歷史賽事覆盤」編輯補登。</div>
           </div>
         `;
       } else if (heroCardsContainer) {
@@ -529,7 +556,7 @@
 
       // 3. 繪製出局型態分析圖 (Pitching Out Profile Chart)
       if (countEl) countEl.textContent = currentP.tracked
-        ? `面對 ${currentP.tbf} 位打者｜投 ${currentP.ipDisplay} 局（${currentP.outs} 出局）`
+        ? `面對 ${currentP.tbf} 位打者｜投 ${ipPlain(currentP.outs)}（共 ${currentP.outs} 個出局）`
         : `出賽 ${currentP.games} 場 | 資料不足（未記錄守備事件）`;
       if (goAoEl) {
         // G112 A13a/A13b: GO% = GO / (GO + FO) (StatsCore.goShare; DP not added). 60% and 47% match the old GO/AO
@@ -537,7 +564,7 @@
         const styleText = currentP.goPct === null ? '資料不足' : currentP.goPct >= 0.60 ? '本期滾地出局較多' : currentP.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
         goAoEl.innerHTML = `
           <span>出局型態：<b class="text-teal-300">${styleText}</b></span>
-          <span>滾地出局占比：<b class="text-amber-400">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b></span>
+          <span>滾地出局占比：<b class="text-amber-400">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b>（只描述風格，不分好壞）</span>
         `;
       }
 
@@ -599,23 +626,23 @@
           const rank = isRanked(p) ? p.fixedScale.metrics.bbRate.rank : null;
           return `
             <tr class="hover:bg-slate-800/60 transition cursor-pointer ${isSelected ? 'bg-teal-950/20 border-l-4 border-teal-400' : ''} ${isRanked(p) ? '' : 'wo28p-unranked'}" onclick="selectPitcherRow(${jsArg(p.name)})" data-ranked="${isRanked(p) ? 1 : 0}">
-              <td class="p-3 font-bold text-white flex items-center space-x-2.5">
+              <td class="px-2 py-3 font-bold text-white flex items-center space-x-2.5">
                 ${renderAvatarElement(p.name, 'w-9 h-9 text-xs ring-1 ring-teal-400/80')}
-                <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}${rank ? `<small class="block text-[10px] font-normal text-slate-400" data-rank-text>保送率 <span class="wo28p-nowrap">第 ${rank.rankLo}～${rank.rankHi} 名</span></small>` : ''}</span>
+                <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}${rank ? `<small class="block text-[10px] font-normal text-slate-400" data-rank-text>保送率 <span class="wo28p-nowrap">${rank.rankLo === rank.rankHi ? `第 ${rank.rankLo} 名` : rank.rankLo <= 1 && rank.rankHi >= rank.n ? '先不排名</span><span class="wo28p-nowrap">（還分不出誰好）' : `第 ${rank.rankLo}～${rank.rankHi} 名</span><span class="wo28p-nowrap">（還分不出先後）`}</span></small>` : ''}</span>
               </td>
-              <td class="p-3 text-center">${p.games}</td>
-              <td class="p-3 text-center text-teal-300 font-bold">${p.tracked ? p.ipDisplay : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
-              <td class="p-3 text-center text-slate-400">${p.outs}</td>
-              <td class="p-3 text-center text-slate-300">${p.tbf}</td>
-              <td class="p-3 text-center font-bold text-emerald-400" title="保送率">${fmt(p.bbRate, v => (v * 100).toFixed(1) + '%')}</td>
-              <td class="p-3 text-center font-bold text-purple-300" title="被上壘率（${DEF}）" data-defense>${fmt(p.onBase, v => (v * 100).toFixed(1) + '%')}</td>
-              <td class="p-3 text-center text-amber-300 font-bold" title="平均每局保送">${per3Html(p, 'bbPer3')}</td>
-              <td class="p-3 text-center text-sky-400 font-bold" title="場內出局比（${DEF}）" data-defense>${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
-              <td class="p-3 text-center text-amber-400 font-bold" title="界外K占比（${DEF}）" data-defense>${fmt(p.fkr, v => (v * 100).toFixed(1) + '%')}</td>
-              <td class="p-3 text-center text-slate-300" title="三振">${p.k_total}</td>
-              <td class="p-3 text-center text-slate-300" title="滾地出局占比（${DEF}）" data-defense>${fmt(p.goPct, v => (v * 100).toFixed(0) + '%')}</td>
-              <td class="p-3 text-center text-slate-300" title="雙殺（${DEF}）" data-defense>${p.dp}</td>
-              <td class="p-3 text-center text-rose-400 font-bold" title="登板期間每三出局失分（${DEF}與運氣）" data-defense>${per3Html(p, 'rPer3')}</td>
+              <td class="px-2 py-3 text-center">${p.games}</td>
+              <td class="px-2 py-3 text-center text-teal-300 font-bold" data-ip-cell>${p.tracked ? ipPlain(p.outs).replace('又 ', '<br>又 ') : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
+              <td class="px-2 py-3 text-center text-slate-400">${p.outs}</td>
+              <td class="px-2 py-3 text-center text-slate-300">${p.tbf}</td>
+              <td class="px-2 py-3 text-center font-bold text-emerald-400" title="保送率">${fmt(p.bbRate, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="px-2 py-3 text-center font-bold text-purple-300" title="被上壘率（${DEF}）" data-defense>${fmt(p.onBase, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="px-2 py-3 text-center text-amber-300 font-bold" title="平均每局保送">${per3Html(p, 'bbPer3')}</td>
+              <td class="px-2 py-3 text-center text-sky-400 font-bold" title="場內出局比（${DEF}）" data-defense>${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
+              <td class="px-2 py-3 text-center text-amber-400 font-bold" title="界外K占比（${DEF}）" data-defense data-fkr-cell>${p.kSplit && p.kSplit.ratioEligible ? fmt(p.fkr, v => (v * 100).toFixed(1) + '%') : '<span class="text-slate-500 text-xs" title="三振次數還不夠，先只列次數（三振欄）">—</span>'}</td>
+              <td class="px-2 py-3 text-center text-slate-300" title="三振">${p.k_total}</td>
+              <td class="px-2 py-3 text-center text-slate-300" title="滾地出局占比（${DEF}）" data-defense>${fmt(p.goPct, v => (v * 100).toFixed(0) + '%')}</td>
+              <td class="px-2 py-3 text-center text-slate-300" title="雙殺（${DEF}）" data-defense>${p.dp}</td>
+              <td class="px-2 py-3 text-center text-rose-400 font-bold" title="登板期間每三出局失分（${DEF}與運氣）" data-defense>${per3Html(p, 'rPer3')}</td>
             </tr>
           `;
         }).join('');
@@ -643,8 +670,8 @@
 
         if (currentP.goPct !== null) {
           notes.push({
-            title: `觀察：${currentP.name} 本期滾地出局 ${Math.round(currentP.goPct * 10)} 成`,
-            desc: `滾地出局 ${currentP.go} 次、高飛出局 ${currentP.fo} 次（雙殺另計 ${currentP.dp} 次）。只描述這段期間的出局。`
+            title: `觀察：${currentP.name} 本期滾地出局 ${Math.round(currentP.goPct * 100)}%（${currentP.go}／${currentP.go + currentP.fo}）`,
+            desc: `滾地出局 ${currentP.go} 次、高飛出局 ${currentP.fo} 次（雙殺另計 ${currentP.dp} 次）。只描述這段期間的出局。${(rest => rest > 0 ? `全部 ${currentP.outs} 個出局中，另外 ${rest} 個是三振、雙殺、跑壘出局等，不算在這個比例。` : '')((Number(currentP.outs) || 0) - (Number(currentP.go) || 0) - (Number(currentP.fo) || 0))}`
           });
         }
 

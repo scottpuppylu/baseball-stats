@@ -228,6 +228,9 @@
     // (100–300 ms at CPU 4x); a scroll to (0, 0) needs no layout and does nothing when already at the top.
     if (lastPage && lastPage !== key) { window.scrollTo({top: 0, left: 0, behavior: 'instant'}); detail?.remove(); }
     lastPage = key;
+    // WO-28 G3 外行修正 1：頁尾「得分權重＝…」白話說明；名詞卡頁有完整的得分權重卡，那頁不重複（也讓名詞卡索引維持原本高度）。
+    const footerWhy = document.querySelector('[data-weights-footer-why]');
+    if (footerWhy) footerWhy.hidden = key === 'Glossary';
     const [title, description] = pages[key] || pages.Home;
     const [groupLabel, groupKeys] = groupOf(key);
     lastInGroup[groupLabel] = key;
@@ -1069,11 +1072,12 @@
   // A wide table keeps its name column(s) plus the most useful columns that fit the screen; tapping a row
   // opens the rest underneath as label–value pairs. Tables with one or two rows become a full card instead.
   // Tables with form fields (editing) or merged body cells keep sideways scrolling.
-  const KEY_COLUMNS = ['當前排行指標', '出賽率', '出賽／總場數', '近況 OPS', '差距', '狀態', '安打-打數', '單場 OPS', 'OPS', '隊內 OPS 比', '打擊率', 'AVG',
-    '領先優勢', '安打', '打數', '累計 OPS', '比分', '打席', '全壘打', '保送', '三振', '被上壘率', '局數 (IP)'];
+  const KEY_COLUMNS = ['當前排行指標', '出賽率', '出賽／總場數', '近況 OPS', '差距', '狀態', '安打-打數', '安打／打數', '單場 OPS', 'OPS', '隊內 OPS 比', '攻擊指數', '打擊率', 'AVG',
+    '領先優勢', '安打', '打數', '累計 OPS', '比分', '打席', '全壘打', '保送', '三振', '被上壘率', '局數 (IP)', '局數'];
   const keyRank = label => {
     // A column headed by a player (「#30 洪銘駿」, the two sides of a comparison) is what the table is about.
-    if (/^#\d+\s/.test(label)) return -1;
+    // The header also carries the avatar (its initial comes first in textContent), so the jersey may not lead.
+    if (/(^|\s)#\d+\s/.test(label)) return -1;
     const exact = KEY_COLUMNS.indexOf(label);
     if (exact !== -1) return exact;
     const partial = KEY_COLUMNS.findIndex(key => label.includes(key));
@@ -1255,7 +1259,9 @@
   const weightsFooter = document.querySelector('[data-weights-version-footer]');
   const footerHost = weightsFooter && weightsFooter.parentElement;
   if (footerHost) {
-    const keepFooterLast = () => { if (footerHost.lastElementChild !== weightsFooter) footerHost.append(weightsFooter); };
+    // The plain-words line under it (WO-28 G3 外行修正 1) travels with it.
+    const footerWhy = document.querySelector('[data-weights-footer-why]');
+    const keepFooterLast = () => { if (footerHost.lastElementChild !== (footerWhy || weightsFooter)) { footerHost.append(weightsFooter); if (footerWhy) footerHost.append(footerWhy); } };
     new MutationObserver(keepFooterLast).observe(footerHost, {childList: true});
     keepFooterLast();
   }

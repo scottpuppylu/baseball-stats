@@ -78,7 +78,8 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.match(html, new RegExp(`left:${(fsP.teamAvg / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
   // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
-  assert.match(html, /主力 2 人中 第 \d～\d 名/);
+  // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.
+  assert.match(html, /主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）/);
   assert.match(html, /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/);
   assert.doesNotMatch(html, /第 \d 名(?!～)/);
   // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
@@ -111,8 +112,9 @@ test('item 10: BF tiers - under 15 one line of counts, 15-19 bars without rank, 
 
 test('item 10 / PO-123: rank text is always a range; spanning everyone says 分不出先後', () => {
   const ctx = pitcherCtx();
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人中 第 1～2 名，兩人目前分不出先後');
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人中 第 1～5 名，目前分不出先後');
+  // R72 (WO-28 G3 fix2, LAYMAN_R2 §8-2): a range covering everyone now reads 先不排名 with the reason.
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人：先不排名（大家面對的打者還太少，名次範圍都是第 1～5 名，分不出誰好）');
   assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
   assert.equal(ctx.pitcherRankText(null), '');
 });
@@ -128,7 +130,9 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
   assert.match(visible, /<button type="button" class="wo28p-open" aria-haspopup="dialog"/, 'a real button: keyboard and touch');
   assert.doesNotMatch(visible, /（範圍|ZCR＝|拒絕自爆/);
   const detail = html.slice(html.indexOf('<template'));
-  for (const s of ['保送率', '三振率', '被上壘率（含守備）', '場內出局比（含守備）', '界外K占比', '我方失誤：資料累積中']) assert.ok(detail.includes(s), s);
+  // R72 (WO-28 G3 fix2, OD-33 A-39/40): the two in-play out shares get clearly different names (雙殺算 2 個出局／雙殺只算 1 次);
+  // 被上壘率（含守備） stays as it was (A-35/38 dropped, PO-137).
+  for (const s of ['保送率', '三振率', '被上壘率（含守備）', '雙殺算 2 個出局', '雙殺只算 1 次', '界外K占比', '我方失誤：資料累積中']) assert.ok(detail.includes(s), s);
   const src = read('app-pitching.js');
   const code = src.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   assert.equal((code.match(/被長打/g) || []).length, 0);

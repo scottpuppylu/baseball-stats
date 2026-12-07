@@ -685,6 +685,9 @@ body.v2-live-on .ui-app-bar { display: none !important; }
 .v2r-kicker { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--v2-run); }
 .v2r-mvp b { font-family: var(--fl-mincho, serif); font-size: 24px; font-weight: 900; }
 .v2r-mvp > span:last-child { font-size: 14px; color: var(--v2-ink-2); }
+/* WO-28 G3 fix2 (OD-33 A-29): the MVP selection rule under the name */
+.v2r-mvp > .v2r-mvp-tags { font-size: 14px; color: var(--v2-ink-2); }
+.v2r-mvp > .v2r-mvp-how { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--v2-ink-3); }
 .v2r-moments { list-style: none; display: grid; gap: 8px; }
 .v2r-moments li { display: grid; gap: 2px; padding: 8px 10px 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .03); box-shadow: inset 3px 0 0 rgb(var(--tone-rgb, 160, 168, 180)); }
 .v2r-moments b { font-size: 14.5px; font-weight: 700; }

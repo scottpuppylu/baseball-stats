@@ -96,7 +96,8 @@ async function save(p,bats) {
       // Unknown sides show missing values instead of classifying everyone as right handed.
       await save(p,'U');assert.equal((await stats(p,name)).directionTracked,false);
       const unknown=await p.evaluate(n=>{selectedPlayerName=n;renderPlayerProfile(getFullAgg());return playerProfileCard.textContent;},name);
-      assert.match(unknown,/打擊側或方向樣本待補/);
+      // R72 (WO-28 G3 fix1, LAYMAN_R1 §3-9): plain words for the same state (was 打擊側或方向樣本待補).
+      assert.match(unknown,/打擊側或方向還沒記，先不判斷/);
       // A failed write survives a reload and can be retried without losing entered measurements.
       await open(p);await p.evaluate(()=>window.__previewFailWrites=true);
       await p.locator('[name="weightKg"]').fill('74.5');await p.locator('[data-health-form] button[type="submit"]').click();

@@ -208,7 +208,8 @@ test('item 17 (B06): the team OBP / SLG agree across the aggregate, the raw rows
   assert.ok(close(a.teamObp, (sp('h') + sp('bb')) / (sp('ab') + sp('bb') + sp('sf'))), 'team OBP = sum of the player rows (leaderboard denominators)');
   // Pages: dashboard card, scatter plot average line and lineup baseline all read the same aggregate fields.
   const stats = read('app-stats.js'), lineup = read('app-lineup.js');
-  assert.match(stats, /OBP: \$\{agg\.teamObp\.toFixed\(3\)\} \| SLG: \$\{agg\.teamSlg\.toFixed\(3\)\}/);
+  // R72 WO-28 G3 (D-09, PO-124): the overview tile keeps one number; OBP / SLG moved into its tap layer (same aggregate).
+  assert.match(stats, /上壘率 \$\{NUM\(agg\.teamObp\)\}＋長打率 \$\{NUM\(agg\.teamSlg\)\}/);
   assert.match(stats, /let xAvg = agg\.teamObp, yAvg = agg\.teamSlg;/);
   assert.match(lineup, /obp: Number\(agg\.teamObp\) \|\| 0, slg: Number\(agg\.teamSlg\) \|\| 0/);
 });

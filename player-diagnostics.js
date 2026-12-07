@@ -57,12 +57,17 @@
   const pct = x => `${(x * 100).toFixed(0)}%`;
   const r3 = x => (Number.isFinite(x) ? x : 0).toFixed(3).replace(/^0\./, '.').replace(/^-0\./, '-.');
 
+  // WO-28 G3 (D-05, NUMBER_INVENTORY 120): the badge says 「樣本：夠看／還不多／不夠（n 打席、n 顆有型態的擊球）」;
+  // the levels and their thresholds are unchanged.
   function reliability(p) {
     const bip = p.bip || 0;
-    if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: '樣本可判讀', note: `打席與擊球樣本都達門檻（${TRIGGER.pa} 打席、${TRIGGER.bip} 球），以下仍只列收縮後區間明確偏離全隊的項目。`};
-    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: '樣本中等', note: `三振、保送、長打可判讀；擊球型態只有 ${bip} 球（未滿 ${TRIGGER.bip} 球），型態先不下判斷。`};
-    return {level: 'low', label: '樣本不足', note: `只有 ${p.pa} 打席、${bip} 球有型態紀錄（未滿 ${TRIGGER.pa} 打席），先不下判斷，只列數字。`};
+    const counts = `（${p.pa} 打席、${bip} 顆有型態的擊球）`;
+    if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: `樣本：夠看${counts}`, note: `打席與擊球都夠（${TRIGGER.pa} 打席、${TRIGGER.bip} 顆有型態的擊球）；下面只寫明顯和隊平均不一樣的項目。`};
+    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `樣本：還不多${counts}`, note: `三振、保送、長打可以看；擊球型態 資料累積中（目前 ${bip}／需要 ${TRIGGER.bip} 顆有型態的擊球），型態先不寫。`};
+    return {level: 'low', label: `樣本：不夠${counts}`, note: `還沒排（${p.pa}／${TRIGGER.pa} 打席）：先不寫觀察，只列數字。`};
   }
+  // WO-28 G3 (D-05): the range written as 「大約 a～b」 inside the observation sentence.
+  const about = (lo, hi) => `大約 ${lo}～${hi}`;
 
   // R64 / R51 #82: the shrunk value and its 95% range for each axis, from the same posterior the ability card uses
   // (ability-card.js betaPosterior / normalPosterior with ability-params.js tau2 and unitVar), centred on this view's
@@ -152,19 +157,20 @@
     // G3: each bar is the PR of the player's shrunk value among the pool's shrunk values (shrunkAxisValue).
     const scores = axisScores(p, team);
     const issues = [], strengths = [], insights = [], plan = [];
-    const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
+    const range = key => post[key] ? `（${about(pct(post[key].range[0]), pct(post[key].range[1]))}）` : '';
     // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
-    const rangeIso = () => post.iso ? `收縮後 ${r3(Math.max(0, post.iso.range[0]))}～${r3(post.iso.range[1])}` : '';
+    const rangeIso = () => post.iso ? `（${about(r3(Math.max(0, post.iso.range[0])), r3(post.iso.range[1]))}）` : '';
 
     // 1. Strikeouts. In slowpitch almost every K is avoidable; a foul third strike (界外K) is a separate cause.
     const kHigh = paOk && (p.k || 0) >= 2 && above('k', team.k);
     if (kHigh) {
       const foulShare = p.k ? (p.k_foul || 0) / p.k : 0;
       issues.push({key: 'k', group: 'contact', severity: kRate >= team.k * 2 ? 3 : 2,
-        title: `觀察：三振偏多（K% ${pct(p.k_pct)}，全隊 ${pct(team.k)}）`,
-        evidence: `${range('k')}，整段高於全隊。${p.k} 次三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.k_foul, p.k_swing) : '')}）／${p.pa} 打席。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
+        // WO-28 G3 (D-05, NUMBER_INVENTORY 122): plain sentence; the 界外／揮空 split and its share are in the glossary card.
+        title: `觀察：三振率 ${pct(p.k_pct)}${range('k')}，隊平均 ${pct(team.k)}`,
+        evidence: `${p.k} 次三振／${p.pa} 打席。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
       if (foulShare >= 0.5) {
-        insights.push({title: '三振主要來自兩好球後的界外', text: `界外K 占三振 ${pct(foulShare)}：不是揮空，而是兩好球後打成界外。問題在擊球時機與擊球點，而非選球。`});
+        insights.push({title: '三振主要來自兩好球後的界外', text: '多數不是揮空，而是兩好球後打成界外。問題在擊球時機與擊球點，而非選球。'});
         plan.push({key: 'k', focus: '兩好球後把球打進界內', drill: '兩好球後握短棒、站位略靠近本壘板，以「打向中外野」為目標；打擊練習用兩好球情境，每輪只計界內球。', target: `界外K 降為 0、K% 降到 ${pct(team.k)} 以下`});
       } else {
         plan.push({key: 'k', focus: '減少揮空', drill: '兩好球後縮短揮棒、以接觸為先；T座與拋打練習把目標放在「每球都碰到球心」，再逐步加速。', target: `K% 降到 ${pct(team.k)} 以下（全隊平均）`});
@@ -184,8 +190,8 @@
     if (airHeavy) {
       const power = isoRate >= team.iso * 1.15 && (p.hr || 0) >= 2;
       issues.push({key: 'air', group: 'trajectory', severity: power ? 1 : 2,
-        title: `觀察：高飛球比例偏高（${pct(air / bip)}，全隊 ${pct(team.air)}）`,
-        evidence: `${range('air')}，整段高於全隊。${bip} 球中有 ${air} 球高飛${p.pu ? `（內野飛球 ${p.pu}）` : ''}。高飛球沒飛出去多半被接殺。`});
+        title: `觀察：高飛球 ${pct(air / bip)}${range('air')}，隊平均 ${pct(team.air)}`,
+        evidence: `${bip} 球中有 ${air} 球高飛${p.pu ? `（內野飛球 ${p.pu}）` : ''}。高飛球沒飛出去多半被接殺。`});
       insights.push(power
         ? {title: '高飛＋長打：力量型打者的取捨', text: `ISO ${r3(p.iso)}、全壘打 ${p.hr}：高飛帶來長打，但沒飛出去的多半被接殺。目標是把仰角壓低成強勁平飛，保留距離、減少被接殺。`}
         : {title: '高飛但沒有長打：擊球點偏下', text: `高飛多但 ISO ${r3(p.iso)} 不高，代表球打得高卻不遠——常見於擊球點在球的下半部或揮棒軌跡過度上撈。`});
@@ -194,8 +200,8 @@
     if (gbHeavy) {
       const power = isoRate <= team.iso * 0.8;
       issues.push({key: 'gb', group: 'trajectory', severity: 2,
-        title: `觀察：滾地球比例偏高（${pct((p.gb || 0) / bip)}，全隊 ${pct(team.gb)}）`,
-        evidence: `${range('gb')}，整段高於全隊。${bip} 球中有 ${p.gb} 球滾地，滾地球容易形成封殺或雙殺。`});
+        title: `觀察：滾地球 ${pct((p.gb || 0) / bip)}${range('gb')}，隊平均 ${pct(team.gb)}`,
+        evidence: `${bip} 球中有 ${p.gb} 球滾地，滾地球容易形成封殺或雙殺。`});
       insights.push({title: power ? '滾地＋缺乏長打：擊球點太前或砍得太下' : '滾地多但仍有長打：時機不穩', text: power
         ? '球多半被打進地面且沒有長打，通常是出棒太早（在身體前方就擊球）或刻意往下砍。'
         : '有長打能力，滾地球多半來自時機忽早忽晚，修正節奏就能把部分滾地變成平飛。'});
@@ -209,14 +215,19 @@
     if (isoHigh) strengths.push({title: '長打火力', evidence: `ISO ${r3(p.iso)}（全隊 ${r3(team.iso)}）：二安 ${p.h2}、三安 ${p.h3}、全壘打 ${p.hr}，一棒就能把跑者送回。`});
     if (isoLow) {
       issues.push({key: 'iso', group: 'power', severity: (p.avg || 0) >= team.avg ? 1 : 2,
-        title: `觀察：長打不足（ISO ${r3(p.iso)}，全隊 ${r3(team.iso)}）`,
-        evidence: `${rangeIso()}，整段低於全隊。${p.h} 支安打中長打 ${p.h2 + p.h3 + p.hr} 支。外野可以前移防守，安打很難把一壘跑者送回本壘。`});
+        title: `觀察：長打力 ${r3(p.iso)}${rangeIso()}，隊平均 ${r3(team.iso)}`,
+        evidence: `${p.h} 支安打中長打 ${p.h2 + p.h3 + p.hr} 支。外野可以前移防守，安打很難把一壘跑者送回本壘。`});
       if ((p.avg || 0) >= team.avg) insights.push({title: '安打多但都是短打：能碰到球，缺的是擊球強度', text: `打擊率 ${r3(p.avg)} 不低於全隊，但 ISO 偏低，代表接觸沒問題，球打不遠。優先練下半身帶動，而不是改變擊球點。`});
       plan.push({key: 'iso', focus: '提升擊球強度', drill: '後腳蹬地帶動轉髖、完整送棒（follow-through）；以平飛打向外野手之間（左中、右中）為目標。', target: `ISO 提高到 ${r3(team.iso * 0.8)} 以上`});
     }
 
     // 6. Direction.
-    if ((p.direction_n ?? bip) >= 5 && p.directionTracked !== false) {
+    // WO-28 G3 (D-05, NUMBER_INVENTORY 125): below rateBip balls in play (data-layer flag rateEligible) no direction
+    // share is written; the sentence says 「資料累積中（目前 n／需要 m 顆擊球）」 and lists the counts.
+    const rateBip = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rateBip : 50;
+    if ((p.direction_n ?? bip) >= 5 && p.directionTracked !== false && p.rateEligible === false) {
+      insights.push({title: `擊球方向：資料累積中（目前 ${Math.max(0, Number(p.bipCount) || 0)}／需要 ${rateBip} 顆擊球）`, text: `拉打 ${p.pull || 0}、中間 ${p.cent || 0}、推打 ${p.oppo || 0} 球；比例要等球數夠了才寫。`});
+    } else if ((p.direction_n ?? bip) >= 5 && p.directionTracked !== false) {
       if ((p.pull_pct || 0) >= 0.75) insights.push({title: `幾乎都往拉打方向（${pct(p.pull_pct)}）`, text: (p.gb || 0) / bip >= 0.4
         ? '拉打又多滾地，守備可以整體往拉打側站位。練習把外角球推向中間與反方向，讓守備不能偏站。'
         : '方向集中，對手容易針對站位。拉打本身沒問題，但加入中間方向能讓防守無法偏移。'});
@@ -227,8 +238,10 @@
     // WO-23 item 3: judged on 隊內 OPS 比 (OPS / team OPS x 100, team includes the player).
     // WO-24 item 9: the low-value issue also needs the shrunk wOBA range to sit below the team.
     if (p.pa >= MIN_PA && Number.isFinite(p.ops_plus)) {
-      if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `隊內 OPS 比 ${p.ops_plus.toFixed(0)}（100 = 全隊平均，含本人）。`});
-      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：整體產值偏低（隊內 OPS 比 ${p.ops_plus.toFixed(0)}）`, evidence: '單項指標沒有明顯缺口，但 wOBA 收縮後整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
+      // WO-28 G3 (D-05, NUMBER_INVENTORY 126): in 成 against the team average (攻擊指數 100 = team average).
+      const tenths = Math.round(Math.abs(p.ops_plus - 100) / 10);
+      if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `攻擊指數比隊平均高 ${tenths} 成（隊平均有算進他自己）。`});
+      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：攻擊指數比隊平均低 ${tenths} 成`, evidence: '單項指標沒有明顯缺口，但綜合打擊拉回隊平均後仍整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
     }
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
@@ -247,7 +260,7 @@
     issues.sort((a, b) => b.severity - a.severity);
     const order = new Map(issues.map((x, i) => [x.key, i]));
     plan.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99));
-    if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `隊內 OPS 比提高到 90 以上、平飛比例達 ${pct(team.ld)}`});
+    if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `攻擊指數拉到隊平均的 9 成以上、平飛比例達 ${pct(team.ld)}`});
     if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '先累積樣本', drill: '目前數字還不足以判斷弱點；每場確實記錄擊球型態與落點，累積後診斷會自動更新。', target: `累積 ${TRIGGER.pa} 打席、${TRIGGER.bip} 球擊球型態紀錄（目前 ${p.pa} 打席、${bip} 球）`});
     if (!plan.length) plan.push({key: 'keep', focus: '維持目前打法', drill: '各項沒有明顯缺口；固定打擊練習以平飛打向外野空檔為主，維持節奏。', target: '維持目前平飛比例與三振率'});
     const severity = issues.reduce((s, x) => s + x.severity, 0) * (rel.level === 'low' ? 0.5 : 1);
@@ -267,6 +280,19 @@
 
   // ---------- Rendering ----------
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+  // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外「全能穩定型怎麼判定」): one plain sentence per type, matching the rules above.
+  const ARCHETYPE_WHY = {
+    '樣本累積中': '打席或擊球還太少，先不分類型',
+    '長打重砲型': '長打明顯比隊平均多，且至少 3 支長打、2 支全壘打',
+    '三振風險型': '被三振的比例明顯比隊平均高',
+    '平飛安打型': '平飛球比隊平均多，打擊率也不低於隊平均',
+    '高飛風險型': '高飛球比隊平均多，容易被接殺',
+    '滾地型': '滾地球比隊平均多',
+    '選球上壘型': '保送比例明顯比隊平均高',
+    '短打安打型': '打擊率不低於隊平均，但長打比隊平均少',
+    '全能穩定型': '沒有特別突出或偏低的單項，攻擊指數在 110 以上（比隊平均高約 1 成）',
+    '均衡發展型': '沒有特別突出或偏低的單項'
+  };
   const TONES = {
     slate: 'border-slate-600 bg-slate-800 text-slate-300', sky: 'border-sky-700/60 bg-sky-950/40 text-sky-300',
     rose: 'border-rose-700/60 bg-rose-950/40 text-rose-300', emerald: 'border-emerald-700/60 bg-emerald-950/40 text-emerald-300',
@@ -312,7 +338,8 @@
             <span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded border ${REL_TONES[r.reliability.level]}" title="${esc(r.reliability.note)}">${esc(r.reliability.label)}</span>
           </div>
-          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${p.bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・OPS <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・隊內 OPS 比 ${p.ops_plus.toFixed(0)}` : ''}</div>
+          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${p.bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・整體攻擊 (OPS) <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・攻擊指數 ${p.ops_plus.toFixed(0)}（隊平均 100）` : ''}</div>
+          ${ARCHETYPE_WHY[r.archetype.label] ? `<div class="text-[10px] text-slate-500" data-diag-archetype-why>${esc(r.archetype.label)}：${ARCHETYPE_WHY[r.archetype.label]}</div>` : ''}
         </div>
       </div>
       ${bars(r.scores, p.pa)}
@@ -324,7 +351,7 @@
         </div>
         <div>
           <div class="text-[11px] font-bold text-rose-400 mb-1">弱點</div>
-          ${list(r.issues, '沒有明顯弱點', s => `<li class="bg-rose-950/20 border border-rose-900/30 rounded-lg p-2" data-diag-issue="${esc(s.key)}"><b class="text-rose-300 text-[11px] block">${'●'.repeat(s.severity)} ${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.evidence)}</span></li>`)}
+          ${list(r.issues, '沒有明顯弱點', s => `<li class="bg-rose-950/20 border border-rose-900/30 rounded-lg p-2" data-diag-issue="${esc(s.key)}"><b class="text-rose-300 text-[11px] block">${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.evidence)}</span></li>`)}
         </div>
       </div>
       ${r.insights.length ? `<div>
@@ -348,7 +375,7 @@
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>
       <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，只做描述。型態是看到結果後才標記的，不拿來估算「應該有幾支安打」。</li>
       <li><b class="text-slate-200">方向</b>：拉打／中間／反方向比例；過度集中會讓守備可以偏站。</li>
-      <li><b class="text-slate-200">隊內 OPS 比</b>：OPS ÷ 全隊 OPS × 100，100 = 全隊平均（基準含本人）。綜合產值長條用 wOBA 的隊內排名。</li>
+      <li><b class="text-slate-200">攻擊指數</b>：自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100，100 = 全隊平均（隊平均有算進他自己）；「比隊平均低 3 成」就是 70 左右。綜合產值長條用 wOBA 的隊內排名。</li>
       <li><b class="text-slate-200">限制</b>：場記沒有球路、球數、揮棒速度，因此不判斷「追打壞球」或動作細節；改善方針是依結果推定的訓練方向，請搭配教練實際觀察。</li>
     </ul>
   </details>`;

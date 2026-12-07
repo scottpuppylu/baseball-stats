@@ -91,7 +91,8 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
             // "未出賽" collapses a player's five cells into one.
             const cells=[...td].slice(2);
             const first=offset===0?cells[0]:(cells[0].colSpan>1?cells[1]:cells[5]);
-            const m=first&&first.textContent.match(/^(\d+)-(\d+)$/);
+            // R72 WO-28 G3 (D-04): the H/AB cell now reads 「安打／打數」 with a full-width slash.
+            const m=first&&first.textContent.match(/^(\d+)[-／](\d+)$/);
             return m?{h:s.h+Number(m[1]),ab:s.ab+Number(m[2])}:s;
           },{h:0,ab:0});
           const pa=agg.players.find(p=>p.name===a),pb=agg.players.find(p=>p.name===b);

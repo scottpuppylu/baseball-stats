@@ -10,8 +10,16 @@
     let attendanceEdited = false;
 
 
+    // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外: 已出席 16 vs 2 ticks): the first call can come while the roster still holds the
+    // built-in jersey names, before the game logs replace them. Until the coach edits attendance by hand, the default
+    // pick is applied again whenever the roster changes, so the badge, the ticks and the lineup use the same people.
+    // The default rule itself (14+ historical PA, everyone when fewer than 10) is unchanged.
+    let attendanceRosterKey = '';
     function initAttendance(allNames, historicalPaMap) {
+      const rosterKey = allNames.slice().sort().join('|');
+      if (attendanceInitialized && !attendanceEdited && rosterKey !== attendanceRosterKey) attendanceInitialized = false;
       if (!attendanceInitialized && allNames.length > 0) {
+        attendanceRosterKey = rosterKey;
         // 預設選取歷史總 PA >= MIN_ATTENDANCE_PA 之選手；若人數小於 10 人則全選
         const pa15 = allNames.filter(n => (historicalPaMap[n] || 0) >= MIN_ATTENDANCE_PA);
         if (pa15.length >= 10) {
@@ -103,7 +111,7 @@
                 <span class="font-bold text-xs truncate ${isPresent ? 'text-white' : 'text-slate-400 line-through'}">${name}</span>
                 <span class="text-[10px] font-mono text-slate-500">#${jersey}</span>
               </div>
-              <span class="block text-[9px] font-mono ${pa >= MIN_ATTENDANCE_PA ? 'text-amber-400' : 'text-slate-500'}">歷史PA: ${pa}</span>
+              <span class="block text-[9px] font-mono ${pa >= MIN_ATTENDANCE_PA ? 'text-amber-400' : 'text-slate-500'}" data-hist-pa>歷史 ${pa} 打席</span>
             </div>
           </div>
         `;
@@ -137,31 +145,31 @@
         if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (explanationEl) {
-          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="font-bold text-emerald-400">【無 DH 制 (10 棒打線)】</span><span class="text-slate-300">10 位打者全員下場防守（攻守合一），投手 (P) 親自打擊，場上無任何純指定打擊。</span></span>';
+          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="font-bold text-emerald-400">【無指定打擊 DH (10 棒打線)】</span><span class="text-slate-300">10 位打者全員下場防守（攻守合一），投手 (P) 親自打擊，場上無任何純指定打擊。</span></span>';
         }
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-emerald-400 font-bold">10 棒攻守合一</span>：全員防守，無純DH';
         }
-        if (recTitleEl) recTitleEl.textContent = '推薦棒次（無 DH：10 棒全打全守）';
-        if (recSubtitleEl) recSubtitleEl.textContent = '融合慢壘得分期望值模型與各守位排名，推算 10 位攻守合一打者與守備位置 (歷史PA ≥ 14)';
+        if (recTitleEl) recTitleEl.textContent = '推薦棒次（無指定打擊：10 人都打擊也都守備）';
+        if (recSubtitleEl) recSubtitleEl.textContent = '融合慢壘得分期望值模型與各守位排名，推算 10 位攻守合一打者與守備位置 （歷史 14 打席以上）';
       } else {
         if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
         if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
         if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (explanationEl) {
-          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="font-bold text-amber-400">【有 DH 制 (11 棒打線)】</span><span class="text-slate-300">10 位守備員（含投手 P）全員打擊 + 1 位純打擊 DH，總共 11 棒打線！投手依然要打！</span></span>';
+          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="font-bold text-amber-400">【有指定打擊 DH (11 棒打線)】</span><span class="text-slate-300">10 位守備員（含投手 P）全員打擊 + 1 位純打擊 DH，總共 11 棒打線！投手依然要打！</span></span>';
         }
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-amber-400 font-bold">11 棒特化打線</span>：10 守備員全打 + 1 純 DH';
         }
-        if (recTitleEl) recTitleEl.textContent = '推薦棒次（有 DH：11 棒，投手也排進打線）';
-        if (recSubtitleEl) recSubtitleEl.textContent = '10 位守備員 (含投手 P) 全員上場打擊 + 1 位純打擊 DH，共推算 11 位先發棒次與最佳守位配置 (歷史PA ≥ 14)';
+        if (recTitleEl) recTitleEl.textContent = '推薦棒次（有指定打擊 DH：11 棒，投手也排進打線）';
+        if (recSubtitleEl) recSubtitleEl.textContent = '10 位守備員 (含投手 P) 全員上場打擊 + 1 位純打擊 DH，共推算 11 位先發棒次與最佳守位配置 （歷史 14 打席以上）';
       }
 
       const ruleBadge = document.getElementById('liveGameRuleBadge');
       if (ruleBadge && activeGame) {
-        ruleBadge.textContent = activeGame.hasDh ? '11棒有DH (投手打擊)' : '10棒全打全守';
+        ruleBadge.textContent = activeGame.hasDh ? '11棒有指定打擊 (投手打擊)' : '10 人都打擊也都守備';
         ruleBadge.className = activeGame.hasDh
           ? 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40'
           : 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
@@ -300,7 +308,7 @@
     function matchPositionsForLineup(lineupBatters, hasDh, designatedDhName = null) {
       const batterNames = lineupBatters.map(b => b.name);
       const result = {};
-      const rankLabels = ['第 1 順位', '第 2 順位', '第 3 順位', '第 4 順位', '第 5 順位'];
+      const rankLabels = ['第 1 優先守位', '第 2 優先守位', '第 3 優先守位', '第 4 優先守位', '第 5 優先守位']; // display words only (WO-28 G3 fix1)
 
       if (!hasDh) {
         // 無 DH 制：10 名打者必須全數守備 10 個守備位置 (P ~ RF)，無任何人為 DH
@@ -519,7 +527,7 @@
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '舊版規則：選長打力 (ISO) 與長打率 (SLG) 最高的打者' },
         { num: 5, title: '火力護衛 (Protection)', desc: '舊版規則：選長打力次高的打者' },
         { num: 6, title: '中段突穿 (Mid Punch)', desc: '舊版規則：選剩下打者中綜合打擊 (OPS) 較高的' },
-        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選不被三振率較高的打者' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選沒被三振的打數比例較高的打者' },
         { num: 8, title: '後段支撐 (Lower Core)', desc: '舊版規則：依剩下打者的排序' },
         { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
         { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
@@ -531,7 +539,7 @@
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '舊版規則：選長打力 (ISO) 與長打率 (SLG) 最高的打者' },
         { num: 5, title: '火力護衛 (Protection)', desc: '舊版規則：選長打力次高的打者' },
         { num: 6, title: '中段突穿 (Mid Punch)', desc: '舊版規則：選剩下打者中綜合打擊 (OPS) 較高的' },
-        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選不被三振率較高的打者' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選沒被三振的打數比例較高的打者' },
         { num: 8, title: '後段支撐 (Lower Core)', desc: '舊版規則：依剩下打者的排序' },
         { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
         { num: 10, title: '十棒伏兵 (Second Leadoff)', desc: '舊版規則：放後段上壘率 (OBP) 最高的打者，接回第 1、2 棒' }
@@ -622,7 +630,7 @@
               ${renderAvatarElement(item.player.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
               <div>
                 <span>#${NAME_TO_JERSEY[item.player.name] ?? ''} ${item.player.name}</span>
-                <span class="block text-[10px] text-slate-500 font-mono">歷史 PA: ${item.histPa}</span>
+                <span class="block text-[10px] text-slate-500 font-mono" data-hist-pa>歷史 ${item.histPa} 打席</span>
               </div>
             </td>
             <td class="p-3 text-center font-mono font-bold text-amber-300">
@@ -905,24 +913,24 @@
           <span class="text-[10px] text-slate-400 block font-medium">第 1～2 棒上壘率 (OBP)</span>
           <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${topObp.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>BB%: ${statPct(topBb, 1)}</span>
-            <span>不被三振率: ${(topContact * 100).toFixed(0)}%</span>
+            <span>保送率 ${statPct(topBb, 1)}</span>
+            <span data-contact-name>沒被三振的打數比例 ${(topContact * 100).toFixed(0)}%</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 3～5 棒長打率 (SLG)</span>
           <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${coreSlg.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>ISO: ${coreIso.toFixed(3)}</span>
-            <span>HR: ${coreHr} 支</span>
+            <span>純長打率 ${coreIso.toFixed(3)}</span>
+            <span>全壘打 ${coreHr} 支</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 6～8 棒 OPS</span>
           <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${midOps.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>隊內 OPS 比: ${midWrc.toFixed(1)}</span>
-            <span>K%: ${(midK * 100).toFixed(1)}%</span>
+            <span>攻擊指數: ${midWrc.toFixed(1)}</span>
+            <span>三振率: ${(midK * 100).toFixed(1)}%</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
@@ -944,19 +952,19 @@
           <span class="text-[10px] text-slate-500 block">先發各棒 OPS 的平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">全打線平均隊內 OPS 比 (${targetSize}棒)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">全打線平均攻擊指數 (${targetSize}棒)</span>
           <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${totalWrc.toFixed(1)}</span>
           <span class="text-[10px] text-slate-500 block">100 = 全隊平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比 (計時賽模擬)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比（模擬比賽估算）</span>
           <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
           <span class="text-[10px] text-slate-500 block">${vsModel}</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">各棒 OPS 差距 (標準差)</span>
-          <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">σ ${stdDevOps.toFixed(3)}</span>
-          <span class="text-[10px] text-slate-500 block">數字越大，各棒 OPS 高低差越多</span>
+          <span class="text-[10px] text-slate-400 block font-medium">各棒差距</span>
+          <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">${stdDevOps.toFixed(3)}</span>
+          <span class="text-[10px] text-slate-500 block">各棒整體攻擊 (OPS) 平均離中間多遠；數字越大，各棒高低差越多</span>
         </div>
       `;
 
@@ -967,7 +975,8 @@
       // 渲染逐棒深度數據與適配度檢驗表
       const tableBody = document.getElementById('customLineupTableBody');
       // 每棒的打席分布與換位建議都來自計時賽模型，不再套用固定的棒次角色。
-      const nd = (p, text) => (p && p.noData ? '<span title="沒有打擊紀錄，分析以全隊平均代入">無資料</span>' : text);
+      // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外, P07): noData means no plate appearance in the chosen period (the 歷史 count is all-time).
+      const nd = (p, text) => (p && p.noData ? '<span title="這段期間沒有打擊紀錄，分析以全隊平均代入">本期還沒上場</span>' : text);
       const slotRole = idx => analysis
         ? `每場 ${analysis.paBySlot[idx].toFixed(1)} 打席・打到第 3 次 ${Math.round(analysis.third[idx] * 100)}%`
         : `第 ${idx + 1} 棒`;
@@ -1112,7 +1121,7 @@
           notes.push({
             type: 'warning',
             title: `第 ${bestSlot + 1} 棒和第 ${best.partnerSlot} 棒互換：每場多約 ${best.gain.toFixed(2)} 分`,
-            desc: `${lineupPlayers[bestSlot].name} 與 ${lineupPlayers[best.partnerSlot - 1].name} 互換後，計時賽模擬每場多約 ${best.gain.toFixed(2)} 分。`
+            desc: `${lineupPlayers[bestSlot].name} 與 ${lineupPlayers[best.partnerSlot - 1].name} 互換後，模擬比賽估算每場多約 ${best.gain.toFixed(2)} 分。`
           });
         }
       }
@@ -1177,7 +1186,7 @@
             datasets: [
               {
                 type: 'bar',
-                label: '個人攻擊指數 (OPS)',
+                label: '個人整體攻擊 (OPS)',
                 data: lineupPlayers.map(p => p.ops),
                 backgroundColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? 'rgba(56, 189, 248, 0.45)' : 'rgba(244, 63, 94, 0.45)'),
                 borderColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? '#38bdf8' : '#f43f5e'),
@@ -1186,7 +1195,7 @@
               },
               {
                 type: 'line',
-                label: '隊內 OPS 比 (OPS+)',
+                label: '攻擊指數 (OPS+)',
                 data: lineupPlayers.map(p => p.ops_plus),
                 borderColor: '#f59e0b',
                 backgroundColor: '#f59e0b',
@@ -1219,7 +1228,7 @@
               },
               y1: {
                 position: 'right',
-                title: { display: true, text: '隊內 OPS 比', color: '#f59e0b' },
+                title: { display: true, text: '攻擊指數', color: '#f59e0b' },
                 grid: { drawOnChartArea: false }
               },
               x: {

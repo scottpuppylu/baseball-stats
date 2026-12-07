@@ -99,7 +99,8 @@ test('GO% card formula and thresholds = code', () => {
 
 test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
   const t = card('PR（贏過隊上幾成的人）').text; // R72 (WO-25 G2a item 26): 5 axes → 4; R72 (WO-28 G2 item 15): plain title
-  assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`n/${T.batter.rankPa} 打席`));
+  // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
+  assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`還沒排（n／${T.batter.rankPa} 打席）`));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
   assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不給 PR'));
   assert.doesNotMatch(t, /往 50 收斂/, 'no shrink-to-50 claim (the code gives no PR instead)');
@@ -107,7 +108,8 @@ test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /選球 \(BB%\)/);
   // R72 (WO-25 G2a item 26): the card lists the RADAR_AXES axes (wOBA left the radar; BABIP joined).
-  for (const a of S.RADAR_AXES) assert.ok(t.includes(a.hint === 'K% 越低越好' ? '擊球掌握 (1 − K%)' : a.label.replace('長打破壞', '長打')), a.label);
+  // R72 WO-28 G3 (D 名稱): Contact% has one name everywhere, 「沒被三振的打數比例」 (PANEL_SPEC); was 「擊球掌握 (1 − K%)」.
+  for (const a of S.RADAR_AXES) assert.ok(t.includes(a.hint === 'K% 越低越好' ? '沒被三振的打數比例 (1 − K%)' : a.label.replace('長打破壞', '長打')), a.label);
 });
 
 test('diagnosis card: 20 PA / 25 balls in play, wording 觀察', () => {
@@ -129,18 +131,21 @@ test('pitcher card: walk runs = BB rate × bb weight ÷ scale', () => {
 test('leaderboard ⓘ BB/K tip says no data when K = 0 (StatsCore.rate)', () => {
   assert.equal(S.rate(3, 0), null);
   const tip = read('app-shell.js').match(/bb_k_ratio: \{[^}]*\}/)[0];
-  assert.match(tip, /K = 0 時寫「無資料」/);
-  assert.ok(card('保送三振比 (BB/K)').text.includes('K = 0 時寫「無資料」'));
+  // R72 WO-28 G3 (D-02, PANEL_SPEC 19): K = 0 has no ratio and is listed, not ranked, as 「沒被三振（保送 n 次）」 (was 「無資料」).
+  assert.match(tip, /沒被三振時寫「沒被三振（保送 n 次）」/);
+  assert.ok(card('保送三振比 (BB/K)').text.includes('K = 0 時沒有比值：寫「沒被三振（保送 n 次）」'));
 });
 
 test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改後 block', () => {
-  const changed = ['打席 (PA) 與 打數 (AB)', '四壞 (BB) 與 三振 (K)', '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
-    '加權上壘率 (wOBA)', '隊內 OPS 比 (OPS+)', '每 3 出局估計得分 (RC/3)', '保送三振比 (BB/K)', '沒被三振的打數比例', // R72 (WO-28 G2 item 15): plain titles
+  const changed = ['打席 (PA) 與 打數 (AB)', '保送 (BB) 與 三振 (K)', // R72 WO-28 G3 (D-14): 四壞 → 保送 (display words)
+    '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
+    '加權上壘率 (wOBA)', '攻擊指數 (OPS+)', /* R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): 隊內 OPS 比 → 攻擊指數 (old name kept in the card text) */ '每 3 出局估計得分 (RC/3)', '保送三振比 (BB/K)', '沒被三振的打數比例', // R72 (WO-28 G2 item 15): plain titles
     '擊球型態（平飛、滾地、高飛、內野高飛）', '擊球方向（拉打、中間、推打）', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
     'PR（贏過隊上幾成的人）', '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
     '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
     '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與登板期間每三出局失分', '投手滾地出局比例 (GO%)',
-    '綜合打擊 (wOBA+)', '能力長條（範圍帶與隊平均線）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
+    '綜合打擊指數 (wOBA+)', '能力長條（範圍帶與隊平均線）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
+    // R72 (WO-28 G3 fix2, OD-33 A-08 / PO-136): card title 綜合打擊 (wOBA+) → 綜合打擊指數 (wOBA+), same as every label on the page
   for (const title of changed) {
     const c = card(title);
     const blocks = c.html.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
@@ -156,7 +161,8 @@ test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改�
 
 test('retired metrics keep a 已下架 card that names the replacement', () => {
   // Names in Chinese only: the locked WO-23/WO-24 grep tests keep the retired abbreviations out of the page code.
-  const want = {'加權得分創造指數': '隊內 OPS 比', '好球帶紀律指數': '四壞率 (BB%)',
+  const want = {'加權得分創造指數': '隊內 OPS 比', '好球帶紀律指數': '保送率 (BB%)', // R72 WO-28 G3 (D-14): was 四壞率 (BB%)
+   
     '預期打擊率、預期長打率與運氣指標': '場內安打率 (BABIP)', '慢壘獨立防禦率與投手壓制稱號': '投手可控表現與被上壘率'};
   assert.equal(retired.length, Object.keys(want).length);
   for (const [name, instead] of Object.entries(want)) {
@@ -173,9 +179,12 @@ test('G3 補修 (PO-111): the weights line on the page is plain Chinese; the ver
   assert.ok(!pageText.includes(W.CURRENT.version), `no visible ${W.CURRENT.version}`);
   assert.ok(!/權重 [a-z]/.test(pageText), 'no 「權重 <code>」 line left on the page');
   assert.equal(W.versionText(), `得分權重：${W.CURRENT.plain}`);
-  assert.match(W.CURRENT.plain, /^借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）$/);
+  // R72 (WO-28 G3 fix2, LAYMAN_R2 盤點表以外): the footer no longer shows the year; the glossary card keeps it.
+  assert.match(W.CURRENT.plain, /^參考公開棒球研究的比例（細節見名詞解釋）$/);
+  assert.ok(html.includes('借用大聯盟 2013 年比例'), 'the glossary card still names the source year');
   assert.ok(html.includes(`data-weights-version-footer="${W.CURRENT.version}">${W.versionText()}</p>`), 'footer: code in the attribute, plain text on screen');
-  assert.ok(html.includes(`data-weights-version="${W.CURRENT.version}">${W.CURRENT.plain}</span>`), 'glossary 現行 row likewise');
+  // R72 (WO-28 G3 fix2): the glossary 現行 row is the detail the footer points to, so it keeps the source year; the code stays in the attribute.
+  assert.ok(html.includes(`data-weights-version="${W.CURRENT.version}">借用大聯盟 2013 年比例`), 'glossary 現行 row: code in the attribute, source year on screen');
   // the scorebook v2 shell is appended to <main> after the footer; ui-comfort.js keeps the footer the last child (D7)
   assert.match(read('ui-comfort.js'), /footerHost\.append\(weightsFooter\)/);
 });

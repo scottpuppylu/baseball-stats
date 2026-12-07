@@ -158,12 +158,14 @@ test('[spec] item 5: the player form board compares recent games with single gam
 });
 
 // ================================================================================================
-// 6. One ranking threshold (40 PA / 40 BF), 「未排名（n/40 打席）」
+// 6. One ranking threshold (40 PA / 40 BF, 20 since PO-123), 「還沒排（n／20 打席）」 (R72 WO-28 G3 wording)
 // ================================================================================================
-test('[spec] item 6: StatsCore.unrankedText gives 未排名（n/40 打席） for batters and 打者 for pitchers', () => {
+test('[spec] item 6: StatsCore.unrankedText gives 還沒排（n／20 打席） for batters and 打者 for pitchers', () => {
   // R72 (WO-25 G2a, PO-123): the literal 40 followed the constant; it is read from stats-thresholds.js (20 since PO-123).
-  assert.equal(S.unrankedText(18, T.batter.rankPa), `未排名（18/${T.batter.rankPa} 打席）`);
-  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), `未排名（12/${T.pitcher.rankTbf} 打者）`);
+  // R72 WO-28 G3: B02 unified the wording with the ability card (「還沒排（n／need 打席）」, full-width slash); was 「未排名（n/need 打席）」.
+  assert.equal(S.unrankedText(18, T.batter.rankPa), `還沒排（18／${T.batter.rankPa} 打席）`);
+  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), `還沒排（12／${T.pitcher.rankTbf} 打者）`);
+  assert.doesNotMatch(S.unrankedText(5, 20), /未排名/);
 });
 test('[spec] item 6: no local ranking thresholds remain (all read stats-thresholds.js)', () => {
   assert.doesNotMatch(read('team-records.js'), /MIN_RATE_PA\s*=\s*\d/);
@@ -294,7 +296,9 @@ test('[spec] item 14: a hit without a tapped spot is not moved to a fixed field 
 test('[spec] item 14: the input reset leaves no default spot (x/y null), and the spray views say 未記落點', () => {
   const sb = read('app-scorebook.js');
   assert.doesNotMatch(sb, /location: '2B',\s*\n\s*x: 0\.60,\s*\n\s*y: 0\.55/);
-  assert.match(read('app-stats.js') + read('app-review.js'), /未記落點/);
+  // R72 (WO-28 G3 fix2, OD-33 A-44): the spray card now says 「n 顆擊球中，m 顆記了落點」 (both counts in one sentence);
+  // the untapped balls are still named, only the words changed.
+  assert.match(read('app-stats.js') + read('app-review.js'), /未記落點|顆記了落點/);
 });
 
 // ================================================================================================
@@ -344,7 +348,8 @@ test('[spec] ability card: never 「—」; no data is 「無資料」; every va
     }
   }
 });
-test('[spec] ability card: rank intervals only at 40 PA; below it 未排名（n/40 打席）', () => {
+// R72 WO-28 G3: title only - 未排名（n/40 打席） → 還沒排（n／20 打席） (B02 wording); the assertion already reads S.unrankedText.
+test('[spec] ability card: rank intervals only at 20 PA; below it 還沒排（n／20 打席）', () => {
   const {ctx, logs} = cardContext();
   for (const p of ctx.getAggregatedStats(logs).players) {
     const card = ctx.buildAbilityCard(p.name, logs);
@@ -373,7 +378,8 @@ test('[spec] ability card: no pitcher score or rank while fewer than 5 pitchers 
   assert.equal(card.rankText, undefined);
 });
 
-test('[spec] ability card (item 6, 總監 G1 ruling): below 40 PA every score is null and the score cell says 未排名（n/40 打席）', () => {
+// R72 WO-28 G3: title only - 未排名（n/40 打席） → 還沒排（n／20 打席） (B02 wording); the assertion already reads S.unrankedText.
+test('[spec] ability card (item 6, 總監 G1 ruling): below 20 PA every score is null and the score cell says 還沒排（n／20 打席）', () => {
   const {ctx, logs} = cardContext();
   let below = 0;
   for (const p of ctx.getAggregatedStats(logs).players) {

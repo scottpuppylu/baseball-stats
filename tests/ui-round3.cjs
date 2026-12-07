@@ -70,7 +70,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // STATS_THRESHOLDS.batter.rankPa (40), the same bar as the leaderboard rank, PR pool and ability score.
     // R72 (WO-25 G2a, PO-123): rankPa is 20 since PO-123 (20-39 PA ranked with smallSample); same single source.
     assert.equal(q.minPa, 20);
-    assert.ok(q.card.includes(`≥${q.minPa} 打席`) && q.card.includes(q.king), `打擊王 needs ${q.minPa} PA: ${q.card}`);
+    // R72 (WO-28 G3 fix1, LAYMAN_R1 §1-4): the tile writes 「滿 20 打席才列入」 instead of the symbol ≥.
+    assert.ok(q.card.includes(`滿 ${q.minPa} 打席才列入`) && q.card.includes(q.king), `打擊王 needs ${q.minPa} PA: ${q.card}`);
     assert.equal(q.rate.min, q.minPa, 'rate metrics default to the qualifying PA');
     assert.equal(q.rate.rows, q.players - q.tinyPlayers);
     assert.equal(q.counting.min, 0, 'counting metrics have no minimum');
@@ -127,7 +128,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       // the preview fixture is archived, so no player has a direction sample and the card says 打擊側或方向樣本待補.
       // Old: tracked[0] always expected a spray-type label. New: a player with direction data if any, and the label the card's rule gives.
       // R72 (WO-28 B20 + item 4): descriptive names, and no label below the rateBip threshold.
-      const expected = p => !p.directionTracked ? '打擊側或方向樣本待補' : p.rateEligible === false ? '樣本還不夠，先不判斷' : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
+      // R72 (WO-28 G3 fix1, LAYMAN_R1 §3-9): 打擊側或方向樣本待補 → 打擊側或方向還沒記，先不判斷 (same state, plain words).
+      const expected = p => !p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? '樣本還不夠，先不判斷' : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
       const profileType = playerProfileCard.innerText.includes(expected(shown));
@@ -135,7 +137,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
         rc27: Object.values(pages).some(t => /RC\/27|27出局|9局單兵/.test(t)), per7: Object.values(pages).some(t => /每7局|BB\/7|R\/7|7 局 \(21/.test(t)),
         // R72 (WO-28 RENAME_TABLE): old 每局創造得分 / RC/3出局; A05: 每局失分 (R/3出局) -> 登板期間每三出局失分.
         rcPer3: pages.Leaderboard.includes('每 3 出局估計得分') && pages.Glossary.includes('RC/3'),
-        pitchingHeader: /每局保送/.test(pages.Pitching) && pages.Pitching.includes('登板期間每三出局失分'),
+        pitchingHeader: /每局保送/.test(pages.Pitching) && /登板期間\s*每三出局失分/.test(pages.Pitching), // R72 (WO-28 G3 fix2 B-06): the column head is split on two lines (登板期間 / 每三出局失分)
         claim: Object.values(pages).some(t => /統計證實|\+0\.42|\.700\+|\(\.680\)/.test(t)),
         ownRates: pages.Analytics.includes('依本隊場記實際結果') && playerProfileCard.innerText.includes('本隊安打率'),
         rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), profileType
@@ -241,8 +243,9 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       return {x: c.options.scales.x.title.text, y: c.options.scales.y.title.text, tip: c.options.plugins.tooltip.callbacks.label({raw: c.data.datasets[0].data[0]})};
     });
     // WO-23 item 3 (R72): wRC+ is off the pages; the custom chart's index axis is 隊內 OPS 比.
-    assert.deepEqual([chart.x, chart.y], ['打擊率 (AVG)', '隊內 OPS 比 (OPS+)']);
-    assert.match(chart.tip, /：打擊率 \(AVG\) \d\.\d{3}、隊內 OPS 比 \(OPS\+\) \d+\.\d$/);
+    // R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): the OPS+ option is now named 攻擊指數 (OPS+).
+    assert.deepEqual([chart.x, chart.y], ['打擊率 (AVG)', '攻擊指數 (OPS+)']);
+    assert.match(chart.tip, /：打擊率 \(AVG\) \d\.\d{3}、攻擊指數 \(OPS\+\) \d+\.\d$/);
     checks.push('20-chart-labels');
 
     // ---------- 21. CSV and full backup ----------

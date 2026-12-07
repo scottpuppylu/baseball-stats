@@ -224,21 +224,22 @@
       ['三壘安打', p => p.career.h3], ['保送', p => p.career.bb], ['打席', p => p.career.pa]
     ].map(([title, f, note]) => rankCard(title, list, f, v => v, note)).join('') +
       // Many players share the same number of games, so they are grouped.
-      groupCard('出賽', list, p => p.gamesPlayed, '場', '單場紀錄');
+      groupCard('出賽', list, p => p.gamesPlayed, '場', '出賽場數');
     const rateCards = [['打擊率', p => p.career.avg], ['上壘率', p => p.career.obp], ['長打率', p => p.career.slg], ['OPS', p => p.career.ops]]
-      .map(([title, f]) => rankCard(title, rateList, f, rate, `≥ ${MIN_RATE_PA} 打席`)).join('');
+      // WO-28 G3 fix1 (LAYMAN_R1 門檻-5/門檻-8): the threshold is a full sentence and each rate says which way is better (display only).
+      .map(([title, f]) => rankCard(title, rateList, f, rate, `滿 ${MIN_RATE_PA} 打席`)).join('');
     const order = dayOrder(list);
     const singleCards = [['單場安打', s => s.h], ['單場全壘打', s => s.hr], ['單場壘打數', tb], ['單場長打', s => s.h2 + s.h3 + s.hr], ['單場保送', s => s.bb]]
       .map(([title, f]) => singleCard(title, list, f, order)).join('');
     const team = teamGameRecords();
     const teamCard = `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2" data-record-card="全隊單場紀錄">
-        <h4 class="text-sm font-black text-slate-100">全隊單場／單局紀錄 <span class="text-[10px] font-normal text-slate-500">場記</span></h4>
+        <h4 class="text-sm font-black text-slate-100">全隊單場／單局紀錄 <span class="text-[10px] font-normal text-slate-500">只看場記的比賽（手動補登沒有逐局資料）</span></h4>
         <ul class="grid grid-cols-2 gap-2">${team.map(r => `<li class="rounded-lg bg-slate-900/70 border border-slate-800 p-2" data-record-row data-value="${r.value}">
           <div class="text-[10px] text-slate-400">${r.key}</div><div class="font-mono text-xl font-black ${r.value ? 'text-white' : 'text-slate-600'}">${r.value || 0}</div>
           <div class="text-[10px] text-slate-500 truncate">${r.game ? `${esc(r.game.date)}${r.note ? `・${esc(r.note)}` : ''}` : '尚無紀錄'}</div></li>`).join('')}</ul></div>`;
     const streakCards = [
-      ['最長連續安打', p => p.streaks.bestHit], ['最長連續上壘', p => p.streaks.bestOnBase], ['最長連續無三振', p => p.fun.noK.best],
-      ['進行中：連續安打', p => p.streaks.hit], ['進行中：連續上壘', p => p.streaks.onBase]
+      ['最長連續安打', p => p.streaks.bestHit], ['最長連續有上壘的場數', p => p.streaks.bestOnBase], ['最長連續無三振', p => p.fun.noK.best],
+      ['進行中：連續安打', p => p.streaks.hit], ['進行中：連續有上壘的場數', p => p.streaks.onBase]
     ].map(([title, f]) => groupCard(title, list, f, '場')).join('');
     // Fun records: the ones somebody has, then the ones still waiting for a first holder.
     const FUN = [
@@ -267,7 +268,7 @@
       section('recordsHero', '隊史之最', '全部紀錄（不受頁首日期篩選影響）的代表性紀錄；並列時列出所有紀錄保持人。點姓名看個人檔案。', heroes.map(heroTile).join('') + latestTile, 'sm:grid-cols-2 lg:grid-cols-3') +
       section('recordsCareer', '生涯排行榜', `含年度彙總；比率類需滿 ${MIN_RATE_PA} 打席。長條為與第一名的比例。`, careerCards + rateCards, 'sm:grid-cols-2 lg:grid-cols-4') +
       section('recordsSingle', '單場紀錄', '單一比賽的最佳表現；年度彙總不算單場。', singleCards + teamCard) +
-      section('recordsStreaks', '連續紀錄', '連續安打：有打數的場次連續擊出安打（只有保送的場次不中斷也不延長）；連續上壘：每場至少一次安打或保送；連續無三振：有打席的場次沒有三振。同場數的球員合併在同一列。', streakCards) +
+      section('recordsStreaks', '連續紀錄', '連續安打：有打數的場次連續擊出安打（只有保送的場次不中斷也不延長）；連續有上壘的場數：連續幾場每場至少一次安打或保送；連續無三振：有打席的場次沒有三振。同場數的球員合併在同一列。', streakCards) +
       section('recordsFun', '趣味紀錄與里程碑', '猛打賞、多轟、安打全中與完全打擊；里程碑為每一支全壘打的序號，與第 10／25／50／75／100… 支安打。', funCards + lockedRow + feedCard);
   }
 
@@ -321,10 +322,12 @@
     const line = `<div class="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center" data-career-line>${[
       ['出賽', me.gamesPlayed + (me.hasSummary ? '+' : '')], ['打席', c.pa], ['安打', c.h], ['二安', c.h2], ['三安', c.h3], ['全壘打', c.hr], ['保送', c.bb], ['三振', `${c.k}<span class="block text-[9px] text-slate-500 font-sans font-normal" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(c.k, c.k_foul, c.k_swing, false) : ''}</span>`],
       ['打擊率', rate(c.avg)], ['上壘率', rate(c.obp)], ['長打率', rate(c.slg)], ['OPS', rate(c.ops)], ['壘打數', tb(c)], ['猛打賞', me.fun.threeHit], ['多轟場', me.fun.multiHr]
-    ].map(([k, v]) => `<div class="bg-slate-950/70 border border-slate-800 rounded-lg py-1.5"><div class="text-[10px] text-slate-400">${k}</div><div class="font-mono font-black text-white">${v}</div></div>`).join('')}</div>`;
+    ].map(([k, v]) => `<div class="bg-slate-950/70 border border-slate-800 rounded-lg py-1.5"><div class="text-[10px] text-slate-400">${k}</div><div class="font-mono font-black text-white">${v}</div></div>`).join('')}</div>`
+      // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外: 猛打賞／未分類／出賽 9+): one line of plain definitions under the career line (display only).
+      + `<p class="text-[10px] text-slate-500 mt-1" data-career-note>猛打賞＝單場 3 安以上；多轟場＝單場 2 轟以上${me.hasSummary ? '；出賽的「+」＝另有年度彙總，場數不明' : ''}；三振下面的「未分類」＝舊紀錄沒分界外三振或揮空三振。</p>`;
     const highs = card('生涯單場最佳', `<ul class="space-y-1">${me.highs.map(h => `<li class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">${h.key}</span><span class="flex items-center gap-2">${h.value ? when(h) : ''}<b class="font-mono text-white">${h.value || '—'}</b></span></li>`).join('')}</ul>`);
     const streaks = card('連續紀錄（生涯）', `<ul class="space-y-1 text-xs">${[
-      ['最長連續安打', `${me.streaks.bestHit} 場`, `進行中 ${me.streaks.hit} 場`], ['最長連續上壘', `${me.streaks.bestOnBase} 場`, `進行中 ${me.streaks.onBase} 場`],
+      ['最長連續安打', `${me.streaks.bestHit} 場`, `進行中 ${me.streaks.hit} 場`], ['最長連續有上壘的場數', `${me.streaks.bestOnBase} 場`, `進行中 ${me.streaks.onBase} 場`],
       ['最長連續無三振', `${me.fun.noK.best} 場`, `進行中 ${me.fun.noK.now} 場`]
     ].map(([k, v, now]) => `<li class="flex items-center justify-between gap-2"><span class="text-slate-300">${k}</span><span><b class="font-mono text-white">${v}</b> <span class="text-[10px] text-slate-500">${now}</span></span></li>`).join('')}</ul>`);
     const badges = [
@@ -335,7 +338,7 @@
     const fun = card('趣味紀錄與隊內排名', `${badges.length ? `<div class="flex flex-wrap gap-1.5">${badges.map(b => `<span class="text-[11px] px-2 py-0.5 rounded-full border border-amber-600/50 bg-amber-950/30 text-amber-200" data-career-badge>🏆 ${esc(b)}</span>`).join('')}</div>` : empty('還沒有趣味紀錄，繼續加油！')}
       ${ranks.length ? `<div class="text-[11px] text-slate-400">隊內生涯排名：${ranks.map(x => `${x.k}第 ${x.r.rank}／${x.r.of}`).join('・')}</div>` : ''}`);
     const marks = me.milestones.slice().reverse();
-    const milestoneCard = card('生涯里程碑', marks.length ? `<ul class="space-y-1">${marks.map(m => `<li class="flex items-center justify-between gap-2 text-xs"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span>${when(m)}</li>`).join('')}</ul>` : empty('尚未達成里程碑（首支全壘打、第 10 支安打起算）'));
+    const milestoneCard = card('生涯里程碑', marks.length ? `<ul class="space-y-1">${marks.map(m => `<li class="flex items-center justify-between gap-2 text-xs"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span>${when(m)}</li>`).join('')}</ul>` : empty(window.teamInsights && teamInsights.milestoneEmptyText ? teamInsights.milestoneEmptyText(teamInsights.playerGames(name, typeof allLogs !== 'undefined' ? allLogs : [])) : '還沒有里程碑。')); // WO-28 G3 fix2 (LAYMAN_R2 §6-8): same line as the player page (the player's career games, as there)
     section.innerHTML = `${head}${line}
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${highs}${streaks}${fun}${milestoneCard}</div>
       <p class="text-[11px] text-slate-500">生涯數字含年度彙總（出賽數後的「+」表示另有彙總紀錄）；單場、連續與趣味紀錄只看單場紀錄。</p>`;

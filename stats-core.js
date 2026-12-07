@@ -4,7 +4,7 @@
  *  - rate():            a ratio whose denominator is 0 (or missing) is "no value" (null), never 0 (R07, G63).
  *  - percentileRank():  the single team percentile (R04/R05, G42/G104): Hazen mid-rank 100 x (worse + 0.5 x same) / n
  *                       inside the qualified pool, the player counted in the pool. Whether the player is in the pool
- *                       is passed explicitly (inPool); a player outside it gets no PR (null, shown as "未排名（n/40 打席）").
+ *                       is passed explicitly (inPool); a player outside it gets no PR (null, shown as "還沒排（n／20 打席）").
  *                       A pool under minPool (6 batters; 5 pitchers, G112 A14) gives no PR at all. Missing values are
  *                       left out, never counted as 0 (R03).
  *  - sharedRanks():     standings where values equal at the displayed precision share a rank: 1, 1, 3 (G15).
@@ -142,7 +142,10 @@
    * @returns {{tracked:boolean, reason:string|null, us:object, opp:object}}
    */
   // OD-31 = C: games the PO ruled stay "score not fully recorded" even though a final score is filled in (id -> ruling).
-  const SCORE_UNTRACKED_OVERRIDES = Object.freeze({'game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa': 'OD-31=C'});
+  // PO-134 (12/8): only the 4 latest games (12/5, 12/6) have a confirmed score; the 10/16 practice game's 2:2 is not
+  // confirmed either (no W/L, no MVP, same as OD-31). A ruling table, not a formula.
+  const SCORE_UNTRACKED_OVERRIDES = Object.freeze({'game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa': 'OD-31=C',
+    'game_20261016_4140a5bd43ad9cd245311a4133c8d2d4': 'PO-134'});
   // WO-23: a PO-ruled override game (10/31 kind) gets its own hint: 這場比分待確認 (no "fill in the score" advice).
   const isScoreOverride = game => !!(game && SCORE_UNTRACKED_OVERRIDES[game.id]);
   // PO-103 (b) / WO-25 G1 verdict 6: games whose half-inning runs the PO ruled unreliable (runs entered in one half). Their
@@ -221,9 +224,10 @@
     return out;
   }
 
-  // WO-23 item 6: one wording for a player below the ranking threshold (40 PA / 40 BF, stats-thresholds.js).
+  // WO-23 item 6: one wording for a player below the ranking threshold (20 PA / 20 BF since PO-123, stats-thresholds.js).
+  // WO-28 G3 (B02): display text only, the ability card's own wording 「還沒排（n／need 打席）」; the logic is unchanged.
   function unrankedText(n, need, unit = 'PA') {
-    return `未排名（${Math.max(0, Math.floor(Number(n) || 0))}/${need} ${unit === 'BF' ? '打者' : '打席'}）`;
+    return `還沒排（${Math.max(0, Math.floor(Number(n) || 0))}／${need} ${unit === 'BF' ? '打者' : '打席'}）`;
   }
 
   // WO-24 item 8 (R12, G31): on-base allowed by a pitcher = (H + BB) / BF, the same definition as the ability card's

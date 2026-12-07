@@ -103,7 +103,10 @@ test('G114: a missing swinging count is not guessed; the rest of K shows as 未�
   assert.equal(SC.kSplitText(0, 0, 0), '合計0／界外0／揮空0');
 });
 test('G113: every screen that shows strikeouts goes through kSplitText', () => {
-  const sites = {'app-stats.js': 2, 'app-pitching.js': 2, 'game-analysis.js': 2, 'review-v2/review-core.js': 2, 'team-insights.js': 4, 'player-diagnostics.js': 1,
+  // R72 WO-28 G3 (D-06, NUMBER_INVENTORY 135): the game logs and the compare table keep one strikeout number, so
+  // team-insights.js no longer calls kSplitText (was 4); the split stays in the tap layers and the glossary.
+  // R72 WO-28 G3 (D-05, NUMBER_INVENTORY 122): the diagnosis strikeout sentence keeps the count only (was 1).
+  const sites = {'app-stats.js': 2, 'app-pitching.js': 2, 'game-analysis.js': 2, 'review-v2/review-core.js': 2, 'team-insights.js': 0, 'player-diagnostics.js': 0,
     'app-review.js': 2, 'team-records.js': 1};
   for (const [f, n] of Object.entries(sites)) assert.equal((read(f).match(/kSplitText\(/g) || []).length, n, f);
 });

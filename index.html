@@ -198,7 +198,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-slate-400 mb-1">四壞 (BB)</label>
+              <label class="block text-slate-400 mb-1">保送 (BB)</label>
               <input type="number" id="new_bb" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 font-mono">
             </div>
             <div>
@@ -288,9 +288,9 @@
                   <th class="p-3">打擊率</th>
                   <th class="p-3">上壘率</th>
                   <th class="p-3">長打率</th>
-                  <th class="p-3">整體攻擊<br>指數<br>(OPS)</th>
-                  <th class="p-3">隊內 OPS 比</th>
-                  <th class="p-3 wo28-keep-case">綜合打擊 (wOBA+)</th>
+                  <th class="p-3">整體攻擊<br>(OPS)</th>
+                  <th class="p-3">攻擊指數</th>
+                  <th class="p-3 wo28-keep-case">綜合打擊指數 (wOBA+)</th>
                   <th class="p-3">純長打率<br>(ISO)</th>
                   <th class="p-3">場內安打率 (BABIP)</th>
                   <th class="p-3">預估創造得分 (RC)</th>
@@ -449,7 +449,7 @@
               <div class="h-56 relative w-full">
                 <canvas id="profileBattedBallChart" role="img" aria-label="擊球型態圖（尚無資料）"></canvas>
               </div>
-              <span class="text-[10px] text-slate-500 font-mono text-center block">藍色: 個人 | 綠色虛線: 全隊常模</span>
+              <span class="text-[10px] text-slate-500 font-mono text-center block">彩色長條：本人（有型態的擊球夠多才畫）｜紫色虛線：全隊平均</span>
             </div>
 
             <!-- 圖表 2: 廣角方向分佈極座標圖 (Pull% / Center% / Oppo%) -->
@@ -497,7 +497,7 @@
                   <option value="power">長打不足名單</option>
                 </select>
               </div>
-              <span class="text-[10px] sm:text-[11px] text-slate-500 font-mono">慢壘診斷 3.0・隊內相對＋樣本修正</span>
+              <span class="text-[10px] sm:text-[11px] text-slate-500 ">和隊友比・打席少時會往隊平均拉</span>
             </div>
 
 
@@ -526,28 +526,28 @@
               <label for="leaderboardMetricSelect" class="text-xs text-slate-400 font-medium shrink-0">排行指標：</label>
               <select id="leaderboardMetricSelect" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500 font-medium w-full sm:w-auto">
                 <optgroup label="綜合產值">
-                  <option value="ops_plus" selected>隊內 OPS 比 (OPS+)</option>
-                  <option value="woba_idx">綜合打擊 (wOBA+)</option>
-                  <option value="ops">整體攻擊指數 (OPS)</option>
-                  <option value="rc">預估創造得分 (RC)</option>
+                  <option value="ops_plus" selected>攻擊指數（隊平均＝100）</option>
+                  <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
+                  <option value="ops">整體攻擊 (OPS)</option>
+                  <option value="rc">創造分 (RC)</option>
                   <option value="rc_3">每 3 出局估計得分 (RC/3)</option>
                 </optgroup>
                 <optgroup label="打擊三圍與長打">
                   <option value="avg">打擊率 (AVG)</option>
                   <option value="obp">上壘率 (OBP)</option>
                   <option value="slg">長打率 (SLG)</option>
-                  <option value="iso">純長打率 (ISO)</option>
-                  <option value="babip">場內安打率 (BABIP)</option>
-                  <option value="seca">次級打擊率 (SecA)</option>
+                  <option value="iso">長打力 (ISO)</option>
+                  <option value="babip">打進場變安打率 (BABIP)</option>
+                  <option value="seca">長打加保送率 (SecA)</option>
                 </optgroup>
                 <optgroup label="紀律與接觸">
-                  <option value="bb_pct">四壞率 (BB%)</option>
-                  <option value="k_pct_asc">低三振率優先 (K% ↓)</option>
-                  <option value="bb_k_ratio">保送三振比 (BB/K)</option>
+                  <option value="bb_pct">保送率 (BB%)</option>
+                  <option value="k_pct_asc">少被三振 (K% 低的在前)</option>
+                  <option value="bb_k_ratio">保送／三振 (BB/K)</option>
                   <option value="contact_pct">沒被三振的打數比例</option>
                 </optgroup>
                 <optgroup label="擊球品質與方向（場記擊球型態）">
-                  <option value="ld_pct">平飛球率 (LD%)</option>
+                  <option value="ld_pct">平飛球比例 (LD%)</option>
                   <option value="pull_pct">拉打率 (Pull%)</option>
                   <option value="oppo_pct">推打方向比例 (Oppo%)</option>
                 </optgroup>
@@ -555,14 +555,14 @@
                   <option value="pa">打席數 (PA)</option>
                   <option value="h">安打數 (H)</option>
                   <option value="hr">全壘打 (HR)</option>
-                  <option value="bb">四壞保送數 (BB)</option>
+                  <option value="bb">保送數 (BB)</option>
                 </optgroup>
               </select>
             </div>
             <div class="flex items-center space-x-2">
               <label for="leaderboardMinPa" class="text-xs text-slate-400">最低打席門檻：</label>
               <input type="number" id="leaderboardMinPa" value="0" min="0" max="100" class="w-14 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-center text-xs text-amber-400 font-mono">
-              <span class="text-[11px] text-slate-500 font-mono">PA</span>
+              <span class="text-[11px] text-slate-500">打席</span>
             </div>
           </div>
 
@@ -586,14 +586,15 @@
                   <th class="p-3 text-center">打擊率</th>
                   <th class="p-3 text-center">上壘率</th>
                   <th class="p-3 text-center">長打率</th>
-                  <th class="p-3 text-center">OPS</th>
-                  <th class="p-3 text-center">隊內 OPS 比</th>
+                  <th class="p-3 text-center">整體攻擊 (OPS)</th>
+                  <th class="p-3 text-center">攻擊指數（隊平均＝100）</th>
                   <th class="p-3 text-center font-bold text-amber-400">當前排行指標</th>
                 </tr>
               </thead>
               <tbody id="leaderboardTableBody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
             </table>
           </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed" data-leaderboard-footnote>攻擊指數：用整體攻擊 (OPS) 跟隊平均比，100＝隊平均。</p>
         </section>
       </div>
 
@@ -611,7 +612,7 @@
                 <div class="flex items-center space-x-2">
                   <select id="quadrantPresetSelect" aria-label="象限圖預設組合" onchange="renderQuadrantChart(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-emerald-300 font-medium focus:outline-none focus:border-emerald-500">
                     <option value="obp_slg" selected>經典攻擊象限 (OBP vs. SLG)</option>
-                    <option value="wrc_iso">隊內 OPS 比與長打 (OPS+ vs. ISO)</option>
+                    <option value="wrc_iso">攻擊指數與長打 (OPS+ vs. ISO)</option>
                   </select>
                 </div>
               </div>
@@ -652,7 +653,7 @@
                       <option value="babip">場內安打率 (BABIP)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
-                      <option value="bb_pct">四壞率 (BB%)</option>
+                      <option value="bb_pct">保送率 (BB%)</option>
                       <option value="k_pct">三振率 (K%)</option>
                       <option value="contact_pct">沒被三振的打數比例</option>
                     </optgroup>
@@ -674,9 +675,9 @@
                   <label for="customYVar" class="block text-[10px] text-slate-400 mb-0.5">Y 軸變量</label>
                   <select id="customYVar" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
                     <optgroup label="綜合產值">
-                      <option value="ops_plus" selected>隊內 OPS 比 (OPS+)</option>
-                      <option value="woba_idx">綜合打擊 (wOBA+)</option>
-                      <option value="ops">整體攻擊指數 (OPS)</option>
+                      <option value="ops_plus" selected>攻擊指數 (OPS+)</option>
+                      <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
+                      <option value="ops">整體攻擊 (OPS)</option>
                       <option value="rc">預估創造得分 (RC)</option>
                       <option value="rc_3">每 3 出局估計得分 (RC/3)</option>
                     </optgroup>
@@ -686,7 +687,7 @@
                       <option value="iso">純長打率 (ISO)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
-                      <option value="bb_pct">四壞率 (BB%)</option>
+                      <option value="bb_pct">保送率 (BB%)</option>
                     </optgroup>
                     <optgroup label="擊球品質與方向（場記擊球型態）">
                       <option value="ld_pct">平飛球率 (LD%)</option>
@@ -703,7 +704,7 @@
                     <option value="hr">全壘打 (HR)</option>
                     <option value="rc">創造得分 (RC)</option>
                     <option value="h">安打數 (H)</option>
-                    <option value="ops_plus">隊內 OPS 比</option>
+                    <option value="ops_plus">攻擊指數 (OPS+)</option>
                     <option value="ld_pct">平飛球率 (LD%)</option>
                   </select>
                 </div>
@@ -720,10 +721,10 @@
             <div>
               <div class="flex items-center space-x-2">
                 <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">SPATIAL DEFENSE & SHIFT</span>
-                <h3 class="text-base sm:text-lg font-black text-emerald-300 tracking-tight">全隊空間擊球噴流與防守佈陣推演實驗室</h3>
+                <h3 class="text-base sm:text-lg font-black text-emerald-300 tracking-tight" data-team-spray-title>全隊擊球方向與防守站位試算</h3>
               </div>
               <p class="text-xs text-slate-400 mt-1">慢速壘球空間防禦與打擊推進分析法：看全隊打出去的球往拉打邊、中間、推打邊各占幾成，以及對手外野可能怎麼站位</p>
-              <p class="text-xs text-amber-300 mt-1">2026/9/19、9/20 推估落點已封存，不納入噴流圖；原有守位與成績保留。</p>
+              <p class="text-xs text-amber-300 mt-1">9/19、9/20 兩天的落點是事後估的，不列入噴流圖；那兩天的守位與成績照常算。</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="teamSprayPlayerFilter" onchange="renderTeamSpatialLab(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-emerald-500 font-medium">
@@ -821,7 +822,7 @@
             <div class="lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
               <div class="w-full flex justify-between items-center mb-2">
                 <span class="text-xs font-bold text-slate-300">四維能力 PR 重疊雷達對決</span>
-                <span class="text-[10px] text-slate-500 font-mono">標準化 0–100 PR</span>
+                <span class="text-[10px] text-slate-500 ">0～100＝贏過隊上百分之幾的人</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
                 <canvas id="compareRadarChart" role="img" aria-label="兩人能力雷達圖（尚無資料）"></canvas>
@@ -955,10 +956,10 @@
                   <th class="p-3">選手</th>
                   <th class="p-3 text-center">推薦守位 (適性順位)</th>
                   <th class="p-3">打線戰術定位</th>
-                  <th class="p-3 text-center">OBP</th>
-                  <th class="p-3 text-center">SLG</th>
-                  <th class="p-3 text-center">OPS</th>
-                  <th class="p-3 text-center">隊內 OPS 比</th>
+                  <th class="p-3 text-center">上壘率</th>
+                  <th class="p-3 text-center">長打率</th>
+                  <th class="p-3 text-center">整體攻擊 (OPS)</th>
+                  <th class="p-3 text-center">攻擊指數</th>
                   <th class="p-3">排棒科學依據</th>
                 </tr>
               </thead>
@@ -977,7 +978,7 @@
                 <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">CUSTOM LINEUP ANALYZER</span>
                 <h3 class="text-xl font-black text-indigo-300 tracking-tight">自訂棒次分析</h3>
               </div>
-              <p class="text-xs text-slate-400 mt-1">自己排 1～10 棒，列出每一棒的整體攻擊指數、隊內 OPS 比，以及和基準打序比的估計得分差</p>
+              <p class="text-xs text-slate-400 mt-1">自己排 1～10 棒，列出每一棒的整體攻擊 (OPS)、攻擊指數（隊平均＝100），以及和基準打序比的估計得分差</p>
             </div>
             <button onclick="resetCustomLineupToDefault()" class="self-start md:self-auto bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 text-xs px-3 py-1.5 rounded-xl transition">
               重置配置
@@ -1011,13 +1012,13 @@
                     <th class="p-2.5">選手</th>
                     <th class="p-2.5 text-center">守備位置</th>
                     <th class="p-2.5">角色定位</th>
-                    <th class="p-2.5 text-center">AVG</th>
-                    <th class="p-2.5 text-center">OBP</th>
-                    <th class="p-2.5 text-center">SLG</th>
-                    <th class="p-2.5 text-center">OPS</th>
-                    <th class="p-2.5 text-center">隊內 OPS 比</th>
+                    <th class="p-2.5 text-center">打擊率</th>
+                    <th class="p-2.5 text-center">上壘率</th>
+                    <th class="p-2.5 text-center">長打率</th>
+                    <th class="p-2.5 text-center">整體攻擊 (OPS)</th>
+                    <th class="p-2.5 text-center">攻擊指數</th>
                     <th class="p-2.5 text-center">純長打率 (ISO)</th>
-                    <th class="p-2.5 text-center">BB%</th>
+                    <th class="p-2.5 text-center">保送率</th>
                     <th class="p-2.5 text-center">沒被三振的打數比例</th>
                     <th class="p-2.5 text-center font-bold text-indigo-400">棒次適配度</th>
                   </tr>
@@ -1029,11 +1030,11 @@
           </div>
 
 
-          <!-- 各棒整體攻擊指數圖 -->
+          <!-- 各棒整體攻擊 (OPS) 圖 -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-7 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-200">1～10 棒的整體攻擊指數與隊內 OPS 比</span>
+                <span class="text-xs font-bold text-slate-200">1～10 棒的整體攻擊 (OPS) 與攻擊指數</span>
                 <span class="text-[10px] text-slate-500 font-mono">只列數字，不評好壞</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
@@ -1126,7 +1127,7 @@
 
           <!-- 子分頁 3: 打球落點噴流圖 (Spray Chart) -->
           <div id="scoreSubPanelSpray" class="hidden space-y-6">
-            <p class="text-xs text-amber-300">2026/9/19、9/20 推估落點已封存，不納入噴流圖；原有守位與成績保留。</p>
+            <p class="text-xs text-amber-300">9/19、9/20 兩天的落點是事後估的，不列入噴流圖；那兩天的守位與成績照常算。</p>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
               <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center space-x-2">
@@ -1220,7 +1221,7 @@
                 <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
                   <span>🎯</span> 投手能力雷達（已停用）
                 </span>
-                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">全隊投手常模對比 0–100 PR</span>
+                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">和全隊投手比 0–100 PR</span>
               </div>
               <div class="h-60 sm:h-64 relative w-full">
                 <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
@@ -1247,22 +1248,23 @@
 
           <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
             <table class="w-full text-left text-xs whitespace-nowrap font-mono">
-              <thead class="bg-slate-950 text-slate-400 uppercase select-none">
+              <thead class="bg-slate-950 text-slate-400 uppercase select-none leading-tight" data-pitching-thead>
+                <!-- WO-28 G3 fix2 (LAYMAN_R2 §8-5): two-line headers keep the 14 columns inside the table width. -->
                 <tr>
-                  <th class="p-3">投手</th>
-                  <th class="p-3 text-center">出賽</th>
-                  <th class="p-3 text-center text-teal-300 font-bold">局數 (IP)</th>
-                  <th class="p-3 text-center">出局數</th>
-                  <th class="p-3 text-center">面對打者</th>
-                  <th class="p-3 text-center font-bold text-emerald-400">保送率</th>
-                  <th class="p-3 text-center font-bold text-purple-300">被上壘率</th>
-                  <th class="p-3 text-center text-amber-300 font-bold">每局保送 (BB/3出局)</th>
-                  <th class="p-3 text-center text-sky-400 font-bold">場內出局數比 (Outs/BIP)</th>
-                  <th class="p-3 text-center text-amber-400 font-bold">界外K占比（描述）</th>
-                  <th class="p-3 text-center">三振（合計）</th>
-                  <th class="p-3 text-center">滾地出局 (GO%)</th>
-                  <th class="p-3 text-center">雙殺 (DP)</th>
-                  <th class="p-3 text-center text-rose-400">登板期間每三出局失分</th>
+                  <th class="px-2 py-3">投手</th>
+                  <th class="px-2 py-3 text-center">出賽</th>
+                  <th class="px-2 py-3 text-center text-teal-300 font-bold">局數</th>
+                  <th class="px-2 py-3 text-center">出局數</th>
+                  <th class="px-2 py-3 text-center">面對<br>打者</th>
+                  <th class="px-2 py-3 text-center font-bold text-emerald-400">保送率</th>
+                  <th class="px-2 py-3 text-center font-bold text-purple-300">被上壘率</th>
+                  <th class="px-2 py-3 text-center text-amber-300 font-bold">每局保送<span class="block text-[10px] font-normal text-slate-500">越低越好</span></th>
+                  <th class="px-2 py-3 text-center text-sky-400 font-bold">打進場的球<br>換到幾成出局</th>
+                  <th class="px-2 py-3 text-center text-amber-400 font-bold">界外K占比<span class="block text-[10px] font-normal text-slate-500">只描述</span></th>
+                  <th class="px-2 py-3 text-center">三振<span class="block text-[10px] font-normal text-slate-500">合計</span></th>
+                  <th class="px-2 py-3 text-center">滾地出局<span class="block text-[10px] font-normal text-slate-500">GO%</span></th>
+                  <th class="px-2 py-3 text-center">雙殺<span class="block text-[10px] font-normal text-slate-500">DP</span></th>
+                  <th class="px-2 py-3 text-center text-rose-400">登板期間<br>每三出局失分</th>
                 </tr>
               </thead>
               <tbody id="pitchingTableBody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
@@ -1346,7 +1348,7 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-bb-k" data-gloss-key="bb-k">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">四壞 (BB) 與 三振 (K)</span>
+                    <span class="font-bold text-white text-sm">保送 (BB) 與 三振 (K)</span>
                   </div>
                   <p class="text-slate-100" data-fl-lead>保送與三振：選到幾次保送、被三振幾次；保送越多代表越會選球，三振越多代表越常白白丟掉出局。</p>
                   <p class="text-slate-300" data-fl-note="B08">依本隊規則：本隊正式比賽 1 好 1 壞開局；兩好球後的界外球＝三振。因為 1 好 1 壞開局、兩好球後界外即三振，所以三振裡有「界外三振」一類，和 MLB 不同、不能直接比。</p>
@@ -1391,7 +1393,7 @@
                       <div class="fl-algo-lead">高飛犧牲打是用一個出局換回 1 分，算正面貢獻；雙殺打是一棒丟掉 2 個出局，越少越好。</div>
                       <div><b>改了什麼：</b>在「單場最佳打者」的分數裡，高飛犧牲打以前當普通出局，改成加 0.15 分；本版起雙殺打多扣 0.5 分（以前和普通出局一樣）。</div>
                       <div><b>為什麼：</b>依大聯盟的得分統計，高飛犧牲打平均約值 0.15 分（取保守的值）；雙殺打用得分模型算，比普通出局多損失約 0.49 分，取 0.5。</div>
-                      <div><b>數字怎麼變：</b>能評的 5 場比賽，最佳打者人選都沒變；有 2 支高飛犧牲打的那場，那位球員的分數由 1.17 變 1.80。</div>
+                      <div><b>數字怎麼變：</b>能評的 5 場比賽（快照共 10 場，當時有終場比分的 5 場；現在只有比分確認的最近 4 場才選最佳打者），最佳打者人選都沒變；有 2 支高飛犧牲打的那場，那位球員的分數由 1.17 變 1.80。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935（SF）、v261207.1047（DP）</div>
                     </div>
                   </details>
@@ -1460,7 +1462,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Slugging Percentage (SLG)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">SLG = TB / AB（壘打數 TB = 1H + 2×2H + 3×3H + 4×HR）</span></p>
-                      <p><span class="text-slate-400">怎麼看：</span>一安算 1 壘、全壘打算 4 壘。期間內如果有只記安打總數（沒分一安、二安）的紙本紀錄，算不出壘打數，長打率和用到它的純長打、整體攻擊指數都會寫「無資料」。</p>
+                      <p><span class="text-slate-400">怎麼看：</span>一安算 1 壘、全壘打算 4 壘。期間內如果有只記安打總數（沒分一安、二安）的紙本紀錄，算不出壘打數，長打率和用到它的純長打、整體攻擊 (OPS)、攻擊指數都會寫「無資料」。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -1476,16 +1478,16 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-ops" data-gloss-key="ops">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">整體攻擊指數 (OPS)</span>
+                    <span class="font-bold text-white text-sm">整體攻擊 (OPS)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>整體攻擊指數：上壘率加長打率，一個數字看整體攻擊；越高代表攻擊力越強。</p>
+                  <p class="text-slate-100" data-fl-lead>整體攻擊：上壘率加長打率，一個數字看整體攻擊；越高代表攻擊力越強。和「攻擊指數」不同：攻擊指數是拿這個數字跟隊平均比（100＝隊平均）。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>On-base Plus Slugging (OPS)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">OPS = OBP + SLG</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>和長條上的隊平均線比較。要注意：OPS 會高估上壘率低的長打者，因為長打率的數字本來就比上壘率大，直接相加時長打占得比較重，但每一點上壘率對得分其實更有價值。</p>
-                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列出最近 5 場（N＝5）的整體攻擊指數，和本期一起列。回測（9 場資料）顯示最近 5 場預測下一場不比本期準，所以只列數字；差距不大時寫「跟平常看不出差別」。</p>
+                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列出最近 5 場（N＝5）的整體攻擊 (OPS)，和本期一起列。回測（9 場資料）顯示最近 5 場預測下一場不比本期準，所以只列數字；差距不大時寫「跟平常看不出差別」。</p>
                       <p><span class="text-slate-400">近況與累計：</span>個人頁「近況」旁邊的比較基準、逐場紀錄的累計 OPS 和走勢線終點，三者用同一份場記資料，數字一致。</p>
                     </div>
                   </details>
@@ -1533,7 +1535,7 @@
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">場內安打率看打進場內的球有幾成變安打，樣本少時很容易忽高忽低。</div>
-                      <div><b>改了什麼：</b>每位打者多一個「擊球滿 50 顆」的標記，未滿的比率之後會標樣本少；同時成為四維能力雷達的一軸（取代擊球率）。</div>
+                      <div><b>改了什麼：</b>每位打者多一個「擊球滿 50 顆」的標記，未滿的比率之後會標樣本少；同時成為四維能力雷達的一軸（取代擊球率；擊球率＝打到球的比例，已不顯示）。</div>
                       <div><b>為什麼：</b>少量擊球的比率幾乎是隨機的；擊球率約等於「避免三振 × 場內安打率」，畫兩軸會重複。</div>
                       <div><b>數字怎麼變：</b>比率數字不變；目前 0 人擊球滿 50 顆。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
@@ -1572,8 +1574,8 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Weighted On-Base Average (wOBA)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">wOBA = (0.69×BB + 0.89×1H + 1.27×2H + 1.62×3H + 2.10×HR) / PA</span></p>
-                      <p><span class="text-slate-400">怎麼看：</span>比上壘率公平，因為全壘打比保送更有價值。頁面上不直接列這個小數，改列跟隊平均比的「綜合打擊 (wOBA+)」。</p>
-                      <p class="text-slate-400" data-weights-note>ⓘ 權重借用 MLB 2013 比例；本隊完整比分僅 5 場，不足以自推（模型估計，未經實戰驗證）。</p>
+                      <p><span class="text-slate-400">怎麼看：</span>比上壘率公平，因為全壘打比保送更有價值。頁面上不直接列這個小數，改列跟隊平均比的「綜合打擊指數 (wOBA+)」。</p>
+                      <p class="text-slate-400" data-weights-note>ⓘ 權重借用大聯盟 2013 年的比例；資料截至 2026-12-06，本隊每局都有比分的比賽只有 5 場，不夠自己算（模型估計，未經實戰驗證）。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -1589,7 +1591,7 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-woba-plus" data-gloss-key="woba-plus">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">綜合打擊 (wOBA+)</span>
+                    <span class="font-bold text-white text-sm">綜合打擊指數 (wOBA+)</span>
                   </div>
                   <p class="text-slate-100" data-fl-lead>綜合打擊：拿你的加權上壘率跟隊平均比，100 代表和隊平均一樣，越高代表每次上場幫球隊創造的得分價值越多。</p>
                   <details class="fl-more">
@@ -1598,31 +1600,31 @@
                       <p><span class="text-slate-400">英文：</span>wOBA Plus (wOBA+)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">wOBA+ = wOBA ÷ 全隊 wOBA × 100</span>（四捨五入到整數；全隊平均含本人；0 打席寫「—」）</p>
                       <p><span class="text-slate-400">怎麼看：</span>100 是隊平均，120 代表比隊平均高兩成。20～39 打席加註樣本還不多。</p>
-                      <p><span class="text-slate-400">和隊內 OPS 比：</span>兩個數字很接近：排名相關 .976（滿 20 打席的 10 人）、.994（有打席的 16 人），資料截至 2026-12-06（10 場）。差別在綜合打擊照每種結果的得分價值加權，隊內 OPS 比是上壘率和長打率直接相加。兩個都保留是 PO 的決定。</p>
+                      <p><span class="text-slate-400">和攻擊指數 (OPS+)：</span>兩個數字很接近：排名相關（1＝兩邊排名完全一樣）.976（滿 20 打席的 10 人）、.994（有打席的 16 人），資料截至 2026-12-06（10 場）。差別在綜合打擊照每種結果的得分價值加權，攻擊指數是上壘率和長打率直接相加。兩個都保留是網站管理者的決定。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">綜合打擊是加權上壘率跟隊平均比：100 是隊平均，越高代表攻擊貢獻比隊上一般人越多。</div>
-                      <div><b>改了什麼：</b>同一個數字以前用「wRC+」（加權得分創造指數）的名稱顯示；WO-23 因為名稱和算法不符把它下架，數字只留在程式裡。這次改叫 wOBA+ 重新顯示，算法沒變。</div>
-                      <div><b>顯示改前／改後：</b>名稱由「加權得分創造指數 (wRC+)」改成「綜合打擊 (wOBA+)」；數字由不顯示改成整數。</div>
-                      <div><b>為什麼：</b>大聯盟的 wRC+ 是另一套算法（要換算成得分、扣掉聯盟平均）；本站算的其實是加權上壘率跟隊平均的比，叫 wOBA+ 才是誠實的名稱。它和隊內 OPS 比很接近，兩個都保留是 PO 的決定。</div>
-                      <div><b>數字怎麼變：</b>數字和舊版 wRC+ 一樣；頁面改列整數。和隊內 OPS 比的排名相關 .976（滿 20 打席 10 人）、.994（全部 16 人），資料截至 2026-12-06（10 場）。</div>
+                      <div><b>改了什麼：</b>同一個數字以前用「wRC+」（加權得分創造指數）的名稱顯示；之前一次改版因為名稱和算法不符把它下架，數字只留在程式裡。這次改叫 wOBA+ 重新顯示，算法沒變。</div>
+                      <div><b>顯示改前／改後：</b>名稱由「加權得分創造指數 (wRC+)」改成「綜合打擊指數 (wOBA+)」；數字由不顯示改成整數。</div>
+                      <div><b>為什麼：</b>大聯盟的 wRC+ 是另一套算法（要換算成得分、扣掉聯盟平均）；本站算的其實是加權上壘率跟隊平均的比，叫 wOBA+ 才是誠實的名稱。它和隊內 OPS 比很接近，兩個都保留是網站管理者的決定。</div>
+                      <div><b>數字怎麼變：</b>數字和舊版 wRC+ 一樣；頁面改列整數。和攻擊指數 (OPS+) 的排名相關（1＝兩邊排名完全一樣）.976（滿 20 打席 10 人）、.994（全部 16 人），資料截至 2026-12-06（10 場）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.2136</div>
                     </div>
                   </details>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-ops-plus" data-gloss-key="ops-plus">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">隊內 OPS 比 (OPS+)</span>
+                    <span class="font-bold text-white text-sm">攻擊指數 (OPS+)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>拿你的整體攻擊指數（上壘率加長打率）跟全隊平均比：100 代表和隊平均一樣，越高代表比隊上一般人越會打。</p>
+                  <p class="text-slate-100" data-fl-lead>攻擊指數：拿你的整體攻擊（上壘率加長打率）跟全隊平均比：100 代表和隊平均一樣，100 以下是低於隊平均，越高越好。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>OPS Plus (OPS+)</p>
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">OPS+ = (OPS / Team_OPS) × 100</span></p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>100 是全隊平均。全隊平均（基準）含本人，所以強打者會把基準拉高一點、自己的比值略低；人數少的隊伍這個影響較明顯。</p>
                     </div>
                   </details>
@@ -1630,8 +1632,8 @@
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">隊內 OPS 比是拿你的 OPS 跟全隊比：100 是隊平均，120 代表比隊平均高兩成。</div>
-                      <div><b>改了什麼：</b>名稱由「標準化攻擊指數」改成「隊內 OPS 比」，並寫明隊平均也包含自己；算法不變。另一個和它幾乎一樣的「加權得分創造指數」下架，改看這一項。</div>
-                      <div><b>為什麼：</b>舊名稱容易誤會成跟全聯盟比；兩個指數在本隊資料裡幾乎完全同步，留一個就好。</div>
+                      <div><b>改了什麼：</b>名稱由「標準化攻擊指數」改成「隊內 OPS 比」，之後再改成「攻擊指數」（「整體攻擊」專指 OPS 原值），並寫明隊平均也包含自己；算法不變。另一個和它幾乎一樣的「加權得分創造指數」曾經下架，現在改名「綜合打擊指數 (wOBA+)」重新顯示；兩個都保留。</div>
+                      <div><b>為什麼：</b>舊名稱容易誤會成跟全聯盟比。兩個指數在本隊資料裡幾乎完全同步，當時先只留這一個；現在的結論是兩個都保留（網站管理者決定，見「綜合打擊指數 (wOBA+)」卡）。</div>
                       <div><b>數字怎麼變：</b>多數人變動不到 1（全隊 OPS 從 1.304 變 1.298）；受跑者出局修正影響的人變動 1～8。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.0211</div>
                     </div>
@@ -1686,9 +1688,9 @@
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-bb-k-pct" data-gloss-key="bb-k-pct">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">四壞率 (BB%) 與 三振率 (K%)</span>
+                    <span class="font-bold text-white text-sm">保送率 (BB%) 與 三振率 (K%)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>四壞率與三振率：每 100 次上場選到幾次保送、被三振幾次；四壞率越高越好，三振率越低越好。</p>
+                  <p class="text-slate-100" data-fl-lead>保送率與三振率：每 100 次上場選到幾次保送、被三振幾次；保送率越高越好，三振率越低越好。</p>
                   <p class="text-slate-300" data-fl-note="B08">依本隊規則：本隊正式比賽 1 好 1 壞開局；兩好球後的界外球＝三振。和 MLB 不同，不能直接比。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
@@ -1708,7 +1710,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Walk-to-Strikeout Ratio (BB/K)</p>
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">BB / K</span>（K = 0 時寫「無資料」）</p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">BB / K</span>（K = 0 時沒有比值：寫「沒被三振（保送 n 次）」，不排名）</p>
                       <p><span class="text-slate-400">怎麼看：</span>大於 1 代表保送比三振多。</p>
                     </div>
                   </details>
@@ -1841,7 +1843,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Event Weights</p>
                       <p><span class="text-slate-400">現行：</span><span class="text-sky-400" data-weights-version="borrowed-mlb2013">借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</span></p>
-                      <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400">保送 0.69 ｜ 一安 0.89 ｜ 二安 1.27 ｜ 三安 1.62 ｜ 全壘打 2.10 ｜ 高飛犧牲打 +0.15 分 ｜ 雙殺打 −0.5 分 ｜ 換算 1.2</span></p>
+                      <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400">保送 0.69 ｜ 一安 0.89 ｜ 二安 1.27 ｜ 三安 1.62 ｜ 全壘打 2.10 ｜ 高飛犧牲打 +0.15 分 ｜ 雙殺打 −0.5 分 ｜ 換算 1.2</span>（換算 1.2＝最後再除以 1.2，把「得分價值」換成「分」）</p>
                       <p><span class="text-slate-400">怎麼看：</span>目前借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算。一季固定一版，每場用比賽當天的版本，之後加場次不會改到舊比賽的結果。高飛犧牲打、雙殺打的分數只用在單場最佳打者；高飛犧牲打 +0.15 是刻意算進去的，因為它用一個出局換回了 1 分。</p>
                     </div>
                   </details>
@@ -1878,9 +1880,9 @@
                       <div><b>為什麼：</b>界外三振主要看打者，投手能控制多少，還沒有研究證據。</div>
                       <div><b>數字怎麼變：</b>三振總數不變，只改分類和用途。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0211</div>
-                      <div><b>改了什麼（WO-25）：</b>打者的界外／揮空三振比例，三振滿 10 次才給；次數一律列出。</div>
-                      <div><b>為什麼（WO-25）：</b>只有一兩次三振時，比例只會是 0%、50%、100%，看不出習慣。</div>
-                      <div><b>數字怎麼變（WO-25）：</b>目前 0 人三振滿 10 次，畫面只列次數。</div>
+                      <div><b>改了什麼（較新的改版）：</b>打者的界外／揮空三振比例，三振滿 10 次才給；次數一律列出。</div>
+                      <div><b>為什麼（較新的改版）：</b>只有一兩次三振時，比例只會是 0%、50%、100%，看不出習慣。</div>
+                      <div><b>數字怎麼變（較新的改版）：</b>目前 0 人三振滿 10 次，畫面只列次數。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                     </div>
                   </details>
@@ -1969,8 +1971,8 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">雷達：</span>雷達每個點旁的數字就是 PR，原始數值點開才看得到。</p>
-                      <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 20 打席的隊友比較；未滿的人標出目前打席數（n/20 打席），不排名；20～39 打席另標樣本還不多。</p>
-                      <p><span class="text-slate-400">四項：</span>雷達上寫「長打力」(ISO)、「打進場變安打」(場內安打率 BABIP)、「選球」(BB%)、「避免三振」(擊球掌握 (1 − K%))；四項彼此不是對方的公式組成。雷達、比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR（和能力卡同一套拉回方式），所以同一項在每一頁都是同一個數字。</p>
+                      <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 20 打席的隊友比較；未滿的人寫「還沒排（n／20 打席）」，不排名；20～39 打席另標樣本還不多。</p>
+                      <p><span class="text-slate-400">四項：</span>雷達上寫「長打力」(ISO)、「打進場變安打」(場內安打率 BABIP)、「選球」(BB%)、「避免三振」(沒被三振的打數比例 (1 − K%))；四項彼此不是對方的公式組成。雷達、比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR（和能力卡同一套拉回方式），所以同一項在每一頁都是同一個數字。</p>
                       <p><span class="text-slate-400">人數不夠：</span>合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）就不給 PR，只列數值。</p>
                     </div>
                   </details>
@@ -1978,16 +1980,16 @@
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">PR 代表你在隊上贏過幾成的人：50 是隊上中間，90 代表贏過隊上九成的人。</div>
-                      <div><b>改了什麼：</b>比較對象由「滿 10 打席」改成「滿 40 打席」，沒滿就不給 PR；合格人數不夠時也不排。第五項改用加權上壘率；本版第三項由「好球帶紀律指數」改成「選球（保送率）」。</div>
+                      <div><b>改了什麼：</b>比較對象由「滿 10 打席」改成「滿 40 打席」（之後在下面「較新的改版」再降為 20 打席，現在是 20），沒滿就不給 PR；合格人數不夠時也不排。第五項改用加權上壘率；本版第三項由「好球帶紀律指數」改成「選球（保送率）」。</div>
                       <div><b>為什麼：</b>只打 10 打席的排名幾乎是隨機的；好球帶紀律指數的加減分沒有根據，排名幾乎等於三振率；保送率是選球能力裡最穩定的部分。</div>
                       <div><b>數字怎麼變：</b>9 人改成「未排名」（數值照列）；第三項的 PR 會變，因為現在只看保送多寡，不再混進三振。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0211、v261207.1047</div>
-                      <div><b>改了什麼（WO-25）：</b>合格門檻由 40 打席降為 20 打席（投手 40 位打者降為 20 位），20～39 打席標「樣本少」；雷達由五項改四項：拿掉擊球率和進攻產出 (wOBA)，加入場內安打率 (BABIP)。</div>
-                      <div><b>為什麼（WO-25）：</b>擊球率約等於「擊球掌握 × 場內安打率」，wOBA 是其他幾項的加權總和，畫在同一張雷達會把同一件事算兩三次；第五軸試過三種擊球方向分散度，穩定度不夠，先不畫。</div>
-                      <div><b>數字怎麼變（WO-25）：</b>有 PR 的打者由 7 人增為 10 人左右，投手仍 2 人；所有名次照舊以範圍顯示。</div>
-                      <div><b>改了什麼（WO-25 收尾）：</b>雷達和比較頁的重疊雷達改用拉回全隊平均後的數值排 PR，和個人診斷長條同一個來源。</div>
-                      <div><b>為什麼（WO-25 收尾）：</b>以前雷達用原始比率、長條用拉回後的數值，同一頁同一項會出現兩個 PR；打席少的人原始比率一場就跳到極端。</div>
-                      <div><b>數字怎麼變（WO-25 收尾）：</b>快照 10 位有 PR 的打者、40 格：11 格改變，最多移動 15（例：一位打者長打 15 → 5）。</div>
+                      <div><b>改了什麼（較新的改版）：</b>合格門檻由 40 打席降為 20 打席（投手 40 位打者降為 20 位），20～39 打席標「樣本少」；雷達由五項改四項：拿掉擊球率和進攻產出 (wOBA)，加入場內安打率 (BABIP)。</div>
+                      <div><b>為什麼（較新的改版）：</b>擊球率約等於「沒被三振的打數比例 × 場內安打率」，wOBA 是其他幾項的加權總和，畫在同一張雷達會把同一件事算兩三次；第五軸試過三種擊球方向分散度，穩定度不夠，先不畫。</div>
+                      <div><b>數字怎麼變（較新的改版）：</b>有 PR 的打者由 7 人增為 10 人左右，投手仍 2 人；所有名次照舊以範圍顯示。</div>
+                      <div><b>改了什麼（較新的改版的收尾）：</b>雷達和比較頁的重疊雷達改用拉回全隊平均後的數值排 PR，和個人診斷長條同一個來源。</div>
+                      <div><b>為什麼（較新的改版的收尾）：</b>以前雷達用原始比率、長條用拉回後的數值，同一頁同一項會出現兩個 PR；打席少的人原始比率一場就跳到極端。</div>
+                      <div><b>數字怎麼變（較新的改版的收尾）：</b>快照 10 位有 PR 的打者、40 格：11 格改變，最多移動 15（例：一位打者長打 15 → 5）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>雷達每個點旁加上 PR 數字（沒有 PR 的軸標「—」）；卡名由「四維能力 PR 百分位 (PR 0–100)」改成「PR（贏過隊上幾成的人）」；PR 的算法不變。</div>
                     </div>
@@ -2003,7 +2005,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">長條：</span>長度是 PR（贏過隊上幾成的人），直線是隊平均。範圍帶是把可能範圍的兩端各放進隊上比一次，得到 PR 的範圍；打席越少，範圍越寬。</p>
                       <p><span class="text-slate-400">以前的分數（已不顯示）：</span><span class="font-mono text-sky-400">分數 = 50 + 10 × (拉回後的估計值 − 隊平均) ÷ 隊員間真實差距</span>，取到 5 的倍數，最低 20、最高 80；三振率反過來算。只有樣本夠穩（信度滿 .5，也就是實力占比滿 50%）的項目、滿 20 打席的球員才給分。</p>
-                      <p><span class="text-slate-400">出處：</span>球探常用的 20～80 量表（50＝平均、10 分＝一個標準差；參考 FanGraphs〈Scouting Explained: The 20-80 Scale〉）。本站把標準差換成「隊員間真實能力的差距」，數字先向全隊平均收縮（拉回）。</p>
+                      <p><span class="text-slate-400">出處：</span>球探常用的 20～80 量表（50＝平均、10 分＝一個標準差，也就是一般人之間的差距；參考 FanGraphs〈Scouting Explained: The 20-80 Scale〉）。本站把標準差換成「隊員間真實能力的差距」，數字先向全隊平均收縮（拉回）。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -2011,7 +2013,7 @@
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">能力長條越長，代表贏過隊上越多人；範圍帶越寬，代表樣本越少、位置越不確定。</div>
                       <div><b>改了什麼：</b>能力卡不再顯示 20～80 的分數，改畫長條：長度是贏過隊上幾成的人，淡色範圍帶是可能的位置，直線是隊平均。</div>
-                      <div><b>為什麼：</b>20～80 分數要懂標準差才看得懂；算法留在底下，畫面只放長條、範圍和隊平均線（PO-111a）。</div>
+                      <div><b>為什麼：</b>20～80 分數要懂標準差才看得懂；算法留在底下，畫面只放長條、範圍和隊平均線。</div>
                       <div><b>數字怎麼變：</b>底下的估計值和拉回方式不變，只是畫法改了。</div>
                       <div><b>顯示改前／改後：</b>能力分「55」→「贏過隊上幾成的人」加範圍帶。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.2136</div>
@@ -2037,11 +2039,11 @@
                       <div class="fl-algo-lead">單場最佳打者的分數越高，代表這場打擊比隊平均多幫球隊拿越多分。</div>
                       <div><b>改了什麼：</b>第一批：隊平均只用這場以前的比賽、高飛犧牲打加 0.15 分、沒記比分的比賽不選。本版：三振不再多扣 0.1 分、雙殺扣 0.5 分、同分並列、名稱改成「單場最佳打者（MVP）」、照比賽當天的權重版本算。</div>
                       <div><b>為什麼：</b>三振以前被扣兩次（算出局又另外扣）；隊平均含這場，會自己影響自己；同分只列一人不公平。</div>
-                      <div><b>數字怎麼變：</b>能評的 5 場，最佳打者人選都沒變，分數最多差 0.01。</div>
+                      <div><b>數字怎麼變：</b>能評的 5 場（快照共 10 場，當時有終場比分的 5 場；現在只有比分確認的最近 4 場才選最佳打者），最佳打者人選都沒變，分數最多差 0.01。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.1047</div>
-                      <div><b>改了什麼（WO-25）：</b>雙殺扣 0.5 分以前寫在公式裡卻沒有生效（雙殺次數沒有從場記算出來）；現在從每個打席算出雙殺次數，扣分生效。</div>
-                      <div><b>為什麼（WO-25）：</b>公式寫了卻沒扣，等於雙殺沒有代價。</div>
-                      <div><b>數字怎麼變（WO-25）：</b>快照 10 場：0 場換人；1 位球員在 1 場的分數 −0.21 → −0.71，隊內名次由第 3 掉到第 8。</div>
+                      <div><b>改了什麼（較新的改版）：</b>雙殺扣 0.5 分以前寫在公式裡卻沒有生效（雙殺次數沒有從場記算出來）；現在從每個打席算出雙殺次數，扣分生效。</div>
+                      <div><b>為什麼（較新的改版）：</b>公式寫了卻沒扣，等於雙殺沒有代價。</div>
+                      <div><b>數字怎麼變（較新的改版）：</b>快照 10 場（能評的 5 場）：0 場換人；1 位球員在 1 場的分數 −0.21 → −0.71，隊內名次由第 3 掉到第 8。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>頁面不再顯示小數分數，改寫本場實際成績和「本場打擊貢獻全隊第 n」；人選和名次的算法不變。</div>
                     </div>
@@ -2067,9 +2069,9 @@
                       <div><b>為什麼：</b>打席少很容易看錯：模擬一萬次、假設每個人實力都一樣，新規則每一項誤判的機會最高 4.5%（目標是 10% 以下）。</div>
                       <div><b>數字怎麼變：</b>目前會提出觀察的人由 6 人變 1 人。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
-                      <div><b>改了什麼（WO-25）：</b>長條由五條改四條（和雷達同一份清單）：拿掉平飛比例和 wOBA，加入場內安打率；長條改用拉回全隊平均後的數值排 PR（和能力卡同一套），不再用原始比率。</div>
-                      <div><b>為什麼（WO-25）：</b>平飛靠場記員判斷、不穩；wOBA 是其他項的加總。打席少的人原始比率容易一場就跳到最高或最低，拉回後比較穩。</div>
-                      <div><b>數字怎麼變（WO-25）：</b>快照 10 位有 PR 的打者、40 格長條：11 格改變，最多移動 15 個百分點，主要是打席少的人往中間靠。</div>
+                      <div><b>改了什麼（較新的改版）：</b>長條由五條改四條（和雷達同一份清單）：拿掉平飛比例和 wOBA，加入場內安打率；長條改用拉回全隊平均後的數值排 PR（和能力卡同一套），不再用原始比率。</div>
+                      <div><b>為什麼（較新的改版）：</b>平飛靠場記員判斷、不穩；wOBA 是其他項的加總。打席少的人原始比率容易一場就跳到最高或最低，拉回後比較穩。</div>
+                      <div><b>數字怎麼變（較新的改版）：</b>快照 10 位有 PR 的打者、40 格長條：11 格改變，最多移動 15 個百分點，主要是打席少的人往中間靠。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                     </div>
                   </details>
@@ -2094,7 +2096,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF</span>（BF＝面對打者數），附 95% 範圍（Wilson 區間）。控球（不保送比例）＝ 1 − 保送率，是同一個數字的另一面。</p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF</span>（BF＝面對打者數），附 95% 範圍（用人數少時也不會算歪的算法，叫 Wilson 區間）。控球（不保送比例）＝ 1 − 保送率，是同一個數字的另一面。</p>
                       <p><span class="text-slate-400">排名：</span>投手排行預設照保送率由低排到高；面對滿 20 位打者才排名，名次用範圍表示（例如「第 1～2 名」）。</p>
                       <p><span class="text-slate-400">換算失分：</span>保送換算失分＝保送率 × 0.69 ÷ 1.2（得分權重的保送價值，借用大聯盟 2013 年比例）。</p>
                     </div>
@@ -2117,12 +2119,12 @@
                     <div class="fl-algo-body">
                       <div class="fl-algo-lead">這張卡看投手自己能控制的部分：保送越少、三振越多、被上壘越少越好。</div>
                       <div><b>改了什麼：</b>取代下架的「慢壘獨立防禦率」和投手壓制稱號：只列保送率、三振率（附 95% 範圍）、保送換算失分、面對打者數和被上壘率。</div>
-                      <div><b>為什麼：</b>舊公式裡的常數 4.5 找不到出處，研究來源也說不適合慢壘；本隊投手樣本又少，先不打分數。</div>
+                      <div><b>為什麼：</b>舊公式裡有一個固定乘數 4.5，找不到出處，研究來源也說不適合慢壘；本隊投手樣本又少，先不打分數。</div>
                       <div><b>數字怎麼變：</b>不再有投手分數和稱號；保送、三振、失分這些數字都還在，只是不評分、不排名。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
-                      <div><b>改了什麼（WO-25）：</b>被排除的場次不再算進投手數字（和打者一致）；排名門檻由面對 40 位打者降為 20 位，名次用範圍表示；新增「E」鍵記我方失誤；沒記投手的事件不再丟掉，歸「未知投手」。</div>
-                      <div><b>為什麼（WO-25）：</b>練球場次本來就不算打者數字，投手也該一樣；失誤以前被記成安打，會讓投手被上壘率偏高。</div>
-                      <div><b>數字怎麼變（WO-25）：</b>快照：一位主力投手面對打者 58 → 55、三振 3 → 2；只在練球投過的 3 位投手不再列出；兩位主力名次都是「第 1～2 名」（區間重疊）。</div>
+                      <div><b>改了什麼（較新的改版）：</b>被排除的場次不再算進投手數字（和打者一致）；排名門檻由面對 40 位打者降為 20 位，名次用範圍表示；新增「E」鍵記我方失誤；沒記投手的事件不再丟掉，歸「未知投手」。</div>
+                      <div><b>為什麼（較新的改版）：</b>練球場次本來就不算打者數字，投手也該一樣；失誤以前被記成安打，會讓投手被上壘率偏高。</div>
+                      <div><b>數字怎麼變（較新的改版）：</b>快照：一位主力投手面對打者 58 → 55、三振 3 → 2；只在練球投過的 3 位投手不再列出；兩位主力名次都是「第 1～2 名」（區間重疊）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>投手排行改照保送率由低到高排（保送最能看出投手本人）；拿掉「被長打」的說明（場記只記被安打總數）；算法不變。</div>
                     </div>
@@ -2137,7 +2139,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Zone Control Rate (ZCR)</p>
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (TBF − BB) / TBF ＝ 1 − 保送率（BB / TBF）</span></p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (BF − BB) / BF ＝ 1 − 保送率（BB / BF）</span>（BF＝面對打者數；以前寫 TBF，是同一個數）</p>
                       <p><span class="text-slate-400">怎麼看：</span>和保送率是同一個數字的兩面：控球 91% 就是保送 9%。和全隊投手平均比較。</p>
                     </div>
                   </details>
@@ -2248,7 +2250,7 @@
                       <div><b>為什麼：</b>舊比值在沒有飛球出局時直接變成滾地出局數，數字會失真；本隊資料也不支持把雙殺加進滾地。</div>
                       <div><b>數字怎麼變：</b>例如 0.53 變 34.8%、0.81 變 44.8%；沒有滾地也沒有飛球出局的 2 人改成「無資料」。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935</div>
-                      <div><b>顯示改前／改後：</b>「重度滾地球型／滾飛均衡型／高拋飛球型」改成「本期滾地出局較多／滾地飛球差不多／本期飛球出局較多」，拿掉「44% 以下」的另外提醒；門檻不變。</div>
+                      <div><b>顯示改前／改後：</b>「重度滾地球型／滾飛均衡型／高拋飛球型」改成「本期滾地出局較多／滾地飛球差不多／本期飛球出局較多」，拿掉「滾地出局占比 44% 以下」的另外提醒；門檻不變。</div>
                     </div>
                   </details>
                 </div>
@@ -2269,8 +2271,8 @@
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">縮寫：</span>wRC+（Weighted Runs Created Plus）</p>
-                      <p><span class="text-slate-400">改看：</span>綜合打擊 (wOBA+) 或隊內 OPS 比 (OPS+)，兩個都是 100 為隊平均。</p>
-                      <p><span class="text-slate-400">為什麼：</span>本站算的其實是加權上壘率跟隊平均的比，不是大聯盟的 wRC+；名字改成 wOBA+ 才誠實。和隊內 OPS 比的排名相關 .976（滿 20 打席 10 人）、.994（全部 16 人），資料截至 2026-12-06（10 場）。</p>
+                      <p><span class="text-slate-400">改看：</span>綜合打擊指數 (wOBA+) 或攻擊指數 (OPS+，舊名隊內 OPS 比)，兩個都是 100 為隊平均。</p>
+                      <p><span class="text-slate-400">為什麼：</span>本站算的其實是加權上壘率跟隊平均的比，不是大聯盟的 wRC+；名字改成 wOBA+ 才誠實。和攻擊指數 (OPS+) 的排名相關（1＝兩邊排名完全一樣）.976（滿 20 打席 10 人）、.994（全部 16 人），資料截至 2026-12-06（10 場）。</p>
                       <p><span class="text-slate-400">下架：</span>v261207.0211</p>
                     </div>
                   </details>
@@ -2279,12 +2281,12 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-slate-300 text-sm">好球帶紀律指數（已下架）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>已下架：以前把保送加分、三振扣分合成一個數字，現在改看四壞率和三振率。</p>
+                  <p class="text-slate-100" data-fl-lead>已下架：以前把保送加分、三振扣分合成一個數字，現在改看保送率和三振率。</p>
                   <details class="fl-more">
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Softball Discipline Index</p>
-                      <p><span class="text-slate-400">改看：</span>四壞率 (BB%) 和三振率 (K%) 分開看；雷達第三項改成「選球 (BB%)」。</p>
+                      <p><span class="text-slate-400">改看：</span>保送率 (BB%) 和三振率 (K%) 分開看；雷達第三項改成「選球 (BB%)」。</p>
                       <p><span class="text-slate-400">為什麼：</span>加減分的比重沒有根據，排名幾乎就等於三振率，看不出多的東西。</p>
                       <p><span class="text-slate-400">下架：</span>v261207.1047（摘要表、雷達、象限圖、排棒表都拿掉）</p>
                     </div>
@@ -2315,7 +2317,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Slowpitch FIP</p>
                       <p><span class="text-slate-400">改看：</span>「保送率（投手）」和「投手可控表現與被上壘率」：保送率、三振率、保送換算失分、被上壘率。</p>
-                      <p><span class="text-slate-400">為什麼：</span>公式裡的常數 4.5 找不到出處，研究來源都建議慢壘不要用這一類指標；本隊投手樣本也少。</p>
+                      <p><span class="text-slate-400">為什麼：</span>公式裡有一個固定乘數 4.5，找不到出處，研究來源都建議慢壘不要用這一類指標；本隊投手樣本也少。</p>
                       <p><span class="text-slate-400">下架：</span>v261207.1047</p>
                     </div>
                   </details>
@@ -2518,7 +2520,8 @@
     </div>
   </div>
 
-  <p class="text-center text-[10px] text-slate-500 py-3" data-weights-version-footer="borrowed-mlb2013">得分權重：借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</p>
+  <p class="text-center text-[10px] text-slate-500 py-3" data-weights-version-footer="borrowed-mlb2013">得分權重：參考公開棒球研究的比例（細節見名詞解釋）</p>
+  <p class="text-center text-[10px] text-slate-500 -mt-2 pb-3" data-weights-footer-why>得分權重＝每種安打、保送平均值幾分；綜合打擊和單場最佳打者會用到。</p>
 
   <!-- 隱藏式球員頭像檔案上傳 input -->
   <input type="file" id="hiddenAvatarInput" accept="image/*" class="hidden">

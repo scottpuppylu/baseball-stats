@@ -64,10 +64,12 @@ test('MVP image and game analysis carry the new award name, co-MVPs and the team
   const ti = read('team-insights.js');
   assert.ok(!ti.includes('GAME MVP') && !ti.includes('MVP 指數'), 'old image labels gone');
   assert.match(ti, /並列 \$\{mvp\.tied\.length\} 人/);
-  assert.match(ti, /以隊平均為基準/);
+  // R72 WO-28 G3 (D-07, NUMBER_INVENTORY 153): the baseline label is no longer drawn on the image or written in the game
+  // analysis; 「以隊平均為基準」 is explained in the MVP glossary card (tests/wo24-glossary.test.cjs checks it there).
+  assert.doesNotMatch(ti, /\? '以隊平均為基準'/);
   const ga = read('game-analysis.js');
   assert.match(ga, /單場最佳打者（MVP）/);
-  assert.match(ga, /以隊平均為基準/);
+  assert.doesNotMatch(ga, /（以隊平均為基準）/); // R72 WO-28 G3: was assert.match(ga, /以隊平均為基準/)
 });
 
 test('ruling 7 / PO-99: the legacy lineup keeps its inputs as hidden fields; no page shows them', () => {

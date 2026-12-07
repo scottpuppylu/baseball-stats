@@ -15,7 +15,7 @@
   const BATTER_REACHED = [...HITS, 'BB', 'FC', 'E']; // the batter ended on base (for the out-type breakdown only)
   const LABEL = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外三振', K_FOUL: '界外三振',
     GO: '滾地出局', FO: '飛球出局', LO: '平飛出局', FC: '野手選擇', E: '失誤上壘', DP: '雙殺打', SF: '高飛犧牲打', OUT: '跑壘出局', RUNNER_OUT: '跑壘出局'};
-  const SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外K', K_FOUL: '界外K', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野選', DP: '雙殺', SF: '犧飛', E: '失誤'};
+  const SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外K', K_FOUL: '界外K', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野手選擇', DP: '雙殺', SF: '犧飛', E: '失誤'};
   const TRAJ = {line: '平飛', grounder: '滾地', fly: '高飛', popup: '內野飛球'};
   const PLACE = {LF: '左外野', SF: '左中外野', RC: '右中外野', RF: '右外野', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', P: '投手', C: '捕手'};
   const COLOR = {HR: '#f59e0b', '3H': '#a855f7', '2H': '#38bdf8', '1H': '#22c55e', BB: '#cbd5e1', FC: '#cbd5e1', E: '#fbbf24', out: '#fb7185'};
@@ -94,7 +94,7 @@
     const out = [];
     const ourHalves = a.halves.filter(h => h.ours), oppHalves = a.halves.filter(h => !h.ours);
     const halfName = h => `第 ${h.num} 局${h.half === 'top' ? '上' : '下'}`;
-    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `單場最佳打者（MVP）：${(a.mvp.tied && a.mvp.tied.length > 1 ? a.mvp.tied : [a.mvp.name]).join('、')}${a.mvp.baselineKind === 'team-average' ? '（以隊平均為基準）' : ''}`, text: (mt => [mt.line, mt.rank, a.mvp.tags.length ? a.mvp.tags.join('、') : ''].filter(Boolean).join('・'))(teamInsights.mvpText ? teamInsights.mvpText(a.mvp) : {line: a.mvp.line, rank: ''})});
+    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `單場最佳打者（MVP）：${(a.mvp.tied && a.mvp.tied.length > 1 ? a.mvp.tied : [a.mvp.name]).join('、')}`, text: (mt => [mt.line, mt.rank, a.mvp.tags.length ? a.mvp.tags.join('、') : ''].filter(Boolean).join('・'))(teamInsights.mvpText ? teamInsights.mvpText(a.mvp) : {line: a.mvp.line, rank: ''})});
     // WO-28 item 9 / PO-122(4): the error-run note appears only once the E-RUNS gate is READY (team-insights decides).
     const eNote = window.teamInsights && teamInsights.errorRunNote ? teamInsights.errorRunNote(a.game) : '';
     if (eNote) out.push({icon: '🧤', color: '#94a3b8', title: eNote, text: '只能算出範圍：場記沒有記跑者是怎麼上壘的'});
@@ -106,7 +106,7 @@
       out.push({icon: p.result === 'HR' ? '💥' : '⚡', color: colorOf(p.result), title: `${p.batterName} ${LABEL[p.result]}`, text: `第 ${p.inning} 局・${[TRAJ[p.trajectory], PLACE[p.location] && `${PLACE[p.location]}方向`].filter(Boolean).join('・')}`});
     }
     const clutch = a.batting.filter(p => p.outsBefore === 2 && HITS.includes(p.result));
-    if (clutch.length) out.push({icon: '🎯', color: '#38bdf8', title: `兩出局後的安打 ${clutch.length} 支`, text: clutch.map(p => `${p.batterName}（第 ${p.inning} 局${SHORT[p.result]}）`).join('、')});
+    if (clutch.length) out.push({icon: '🎯', color: '#38bdf8', title: `已經 2 人出局時還打出安打 ${clutch.length} 支`, text: clutch.map(p => `${p.batterName}（第 ${p.inning} 局${SHORT[p.result]}）`).join('、')});
     // Three or more straight batters on base within a half-inning.
     for (const h of ourHalves) {
       let run = 0, best = 0, names = [], bestNames = [];
@@ -246,7 +246,7 @@
       return `<tr class="${ours ? 'ga-us' : ''}"><th>${esc(name)}</th>${cells}<td class="ga-total">${total}</td><td>${hits}</td></tr>`;
     };
     const first = a.game.ourRole === '先攻';
-    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${n}</th>`).join('')}<th>${a.scored ? 'R' : '合計'}</th><th>H</th></tr></thead>
+    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${n}</th>`).join('')}<th>${a.scored ? '得分' : '合計'}</th><th>安打</th></tr></thead>
       <tbody>${first ? row(true, TEAM) + row(false, a.game.opponent || '對手') : row(false, a.game.opponent || '對手') + row(true, TEAM)}</tbody></table></div>`;
   }
 
@@ -259,12 +259,18 @@
     for (let i = 0; i < defs.length; i++) if (defs[i].pitcher && pitches(defs, i)) return defs[i].pitcher;
     return defs[0]?.pitcher || '';
   }
+  // WO-28 G3 fix1 (LAYMAN_R1 §7-16): runs that do not follow from the hits (runner outs, errors) are named in the head.
+  function halfExtras(h) {
+    const runnerOuts = h.ours ? h.pas.filter(isRunnerOut).length : h.defs.filter(d => d.type === 'RUNNER_OUT').length;
+    const errors = h.ours ? h.pas.filter(p => p.result === 'E').length : h.defs.filter(d => d.type === 'E').length;
+    return `${runnerOuts ? `・${runnerOuts} 人跑壘出局` : ''}${errors ? `・${h.ours ? '對方' : '我方'}失誤 ${errors} 次` : ''}`;
+  }
   // Every half-inning, in order.
   function timeline(a) {
     return a.halves.map(h => {
       const head = `<div class="ga-half-head"><span class="ga-inning">${h.num} 局${h.half === 'top' ? '上' : '下'}</span>
           <span class="text-xs ${h.ours ? 'text-sky-300' : 'text-slate-400'}">${h.ours ? '本隊進攻' : `防守${startingPitcher(h.defs) ? `・投手 ${esc(startingPitcher(h.defs))}` : ''}`}</span>
-          <span class="ml-auto text-xs font-bold ${h.runs ? 'text-white' : 'text-slate-500'}">${a.scored ? `${h.ours ? '得' : '失'} ${h.runs} 分 · ` : ''}${h.hits} 安</span></div>`;
+          <span class="ml-auto text-xs font-bold ${h.runs ? 'text-white' : 'text-slate-500'}">${a.scored ? `${h.ours ? '得' : '失'} ${h.runs} 分・` : ''}${h.hits} 安打${halfExtras(h)}</span></div>`; // WO-28 G3 (D-07, NUMBER_INVENTORY 167)
       const subs = h.subs.map(s => `<div class="ga-note">🔄 換人：第 ${esc(s.slot)} 棒 ${esc(s.outPlayer)} → ${esc(s.inPlayer)}</div>`).join('');
       let body;
       if (h.ours) {
@@ -337,10 +343,10 @@
     if (!a.pitchers.length) return empty('這場沒有防守事件紀錄。');
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
     const oppHalves = a.halves.filter(h => !h.ours);
-    return `<div class="overflow-x-auto"><table class="ga-table"><thead><tr><th>投手</th><th>局數</th><th>面對</th><th>被安打</th><th>保送</th><th>三振</th><th>失分</th></tr></thead>
+    return `<div class="overflow-x-auto"><table class="ga-table"><thead><tr><th>投手</th><th>局數</th><th>面對打者</th><th>被安打</th><th>保送</th><th>三振</th><th>失分</th></tr></thead>
         <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}<small class="ga-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false) : '')}</small></td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
       <div class="flex flex-wrap gap-1.5">${oppHalves.map(h => chip(`${h.num} 局${a.scored ? ` 失 ${h.runs}` : ''}・被 ${h.defs.filter(d => d.type === 'HIT').length} 安`, h.runs ? '#fb7185' : '#34d399')).join('')}</div>
-      <p class="text-[11px] text-slate-500">依場記的防守事件計算；面對打席不含單獨記錄的失分事件。</p>`;
+      <p class="text-[11px] text-slate-500">依場記的防守事件計算；面對打者不算跑壘出局和單獨記錄的失分事件。</p>`;
   }
 
   // ---------- Postgame image and video, on the page ----------
@@ -358,7 +364,7 @@
       <button type="button" class="ga-download" data-ga="download-video">⬇ 下載賽後影片</button>
       <div class="flex flex-wrap gap-2 justify-center">
         <button type="button" class="s3-chip" data-ga="share-video">分享影片</button>
-      </div>${ready ? `<p class="text-[11px] text-slate-500 text-center">長 ${Math.round(m.video.result.duration)} 秒；超過 60 秒時 IG 會自動分段。</p>` : ''}${extrasBlock(g)}`, 'data-ga-part="body"');
+      </div>${ready ? `<p class="text-[11px] text-slate-500 text-center">影片長 ${Math.round(m.video.result.duration)} 秒；超過 60 秒時 IG 會自動分段。</p>` : ''}${extrasBlock(g)}`, 'data-ga-part="body"');
   }
   // The postgame image, folded under the video: the video is what people should share.
   function extrasBlock(g) {

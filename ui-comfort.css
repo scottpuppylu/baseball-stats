@@ -666,6 +666,9 @@ td.lu-reason { white-space: normal !important; overflow-wrap: anywhere; min-widt
 .wo28-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 /* WO-28 G2 pitcher (2): the rank range stays on one line inside the folded name column (overrides the shared name-column wrap) */
 #pitchingTableBody [data-rank-text] > .wo28p-nowrap { white-space: nowrap !important; }
+/* WO-28 G3 fix2 (LAYMAN_R2 §8-5): two-line pitcher-table heads, innings split before 「又」 and a three-line 樣本少 mark keep all 14 columns inside the desktop width */
+[data-pitching-thead] th { white-space: normal; vertical-align: bottom; }
+#pitchingTableBody [data-per3-small] { white-space: nowrap; }
 
 /* WO-28 G2 batter：「三振 n 次 ›」點開鈕至少 36×36（手機觸控目標） */
 .wo28-k-tap { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; min-width: 36px; }
@@ -674,3 +677,57 @@ td.lu-reason { white-space: normal !important; overflow-wrap: anywhere; min-widt
 /* WO-28 G2: a podium card at tablet-portrait width (three across, ~245 px) left the player's name 0 px wide beside the 冠軍 / 1st badge; the name keeps its full width and the badge drops under it when both do not fit. */
 #leaderboardPodium .flex-1 > .flex.justify-between:first-child { flex-wrap: wrap; row-gap: 2px; }
 #leaderboardPodium .flex-1 > .flex.justify-between:first-child > span.truncate { flex: 1 0 auto; max-width: 100%; }
+/* WO-28 G3 code */
+/* D-2: v2 覆盤 MVP 卡分三行：本場實際成績、「本場打擊貢獻全隊第 n」、標籤（和賽事分析、分享圖同一套字）。 */
+.v2r-mvp > .v2r-mvp-line { font-size: 14px; color: var(--v2-ink-2); }
+.v2r-mvp > .v2r-mvp-rank { font-size: 13px; font-weight: 600; color: var(--v2-ink-2); }
+.v2r-mvp > .v2r-mvp-tags { font-size: 13px; color: var(--v2-ink-3); }
+/* D-2: 場次列的對手名稱不再截成「…」，也不被擠成 0 寬：名稱至少保留 5 字寬，放不下時比分與勝敗換到下一行；名稱本身太長才在字間換行（ui-v2.css 的 nowrap + ellipsis 被這裡蓋掉）。 */
+.v2r-cur, .v2r-gitem { flex-wrap: wrap; row-gap: 2px; }
+.v2r-cur .v2r-gopp, .v2r-gitem .v2r-gopp { flex: 1 1 5em; min-width: 5em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+/* D-4 ⑤: 投手卡長條只留一條淡色「可能範圍」帶，樣子和打者能力卡的 .pr-band 一致。 */
+.wo28p-r95 { top: 4px; height: 10px; background: rgba(224, 242, 254, 0.28); box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.35); }
+.wo28p-lg-band { background: rgba(224, 242, 254, 0.28); box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.35); }
+/* D-4 ③: 一行說明兩個門檻各管什麼。D-4 ④: 刻度兩端的白話字可以換行。 */
+.wo28p-cardhead .wo28p-rule { display: block; margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--fl-ink-3, #8e98a6); }
+.wo28p-scale { gap: 12px; }
+.wo28p-scale > span:last-child { text-align: right; }
+/* D-4 ⑥: 平板與桌機（≥768px）投手細項點開層置中，不從底部出來；手機維持底部。 */
+@media (min-width: 768px) { .ui-touch-detail.wo28p-detail { top: 50%; bottom: auto; transform: translate(-50%, -50%); } }
+
+/* ===== WO-28 G3 code 第 2 輪（E 效能）: 能力卡「樣本還不多（n 打席）」提示移出 <h3>，放在標題旁同一列（不加高）；用內文字型，不用標題襯線字。 ===== */
+.ability-card [data-ability-hint] { white-space: nowrap; font-family: inherit; }
+/* ui-comfort.js 會把句尾「（n 打席）」標成 .ui-note（預設換第二行）；這裡留在同一行，卡片不加高。 */
+.ability-card [data-ability-hint] > .ui-note { display: inline; margin-left: 0; opacity: 1; font-weight: inherit; font-size: inherit; }
+/* D-01：總覽第 6 格「比隊平均／高 x 成」是兩行字，不截斷；字級比其他格小一號，390 寬時一行放得下「比隊平均」。 */
+html.ui-flight #teamSummaryCards span.font-black.block.leading-tight { font-size: clamp(19px, 5.2vw, 28px) !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+/* G3 全站檢查：總覽格子最下面那行（「#4 P06・≥20 打席」）在 390 寬旁邊有頭像時放不下，ui-theme.css 的手機規則會截成「…」；改成可換第二行，不截斷。 */
+html.ui-flight #teamSummaryCards > div > div:first-child > span.block:last-child { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+/* WO-28 G3 外行修正 1：手機比較表看不到兩位球員的數字（R1 §4-2）。表頭頭像疊在號碼上面，欄位變窄，兩位球員的欄位都能留在畫面上；「領先優勢」點一列才展開。 */
+@media (max-width: 767px) { #compareHeadA > div, #compareHeadB > div { flex-direction: column; gap: 2px; } }
+/* WO-28 G3 外行修正 1：「資料累積中（目前 n／需要 m 顆擊球）」加了單位後變長；在球員檔案的長打力／打進場變安打率小字裡可以換行，不再撐出 320 寬或壓到旁邊的卡。 */
+span[data-accum].font-sans.font-normal { white-space: normal !important; }
+/* WO-28 G3 外行修正 1：球員檔案「長打力／打進場變安打率」兩行說明字在卡片內換行，不再伸進右邊的整體攻擊卡（桌機 L03／L06）。 */
+[data-pf-rate-row] > span { white-space: normal !important; min-width: 0; }
+/* WO-28 G3 外行修正 1：球員檔案左側「打數＝…」小字可換行，不伸出基礎打擊累積框（桌機 L03／L05／L06）。 */
+[data-ab-def] { white-space: normal !important; }
+[data-ab-box] { min-width: 0 !important; flex: 0 1 auto !important; }
+
+/* WO-28 B-04: 桌機逐場表要整張放得下（最右欄不被切），只放寬賽事欄換行與欄距 */
+@media (min-width: 1024px) {
+  table[data-gamelog] { min-width: 0; }
+  table[data-gamelog] th, table[data-gamelog] td { padding-left: 5px; padding-right: 5px; }
+  table[data-gamelog] td[data-game-tag] { white-space: normal; }
+  table[data-gamelog] td[data-game-tag] > span { display: inline-block; white-space: nowrap !important; }
+  table[data-gamelog] td[data-to-date] > span { white-space: nowrap !important; }
+}
+/* WO-28 B-06: 1024 px 以上（含 1280 有側欄時）投手表 14 欄放得下：名次小字在「保送率」與括號說明處換行（每段仍不斷字），欄距略收 */
+@media (min-width: 1024px) {
+  #pitchingTableBody [data-rank-text] { white-space: normal; }
+  #pitchingTableBody tr > td, [data-pitching-thead] th { padding-left: 6px; padding-right: 6px; }
+}
+/* WO-28 G3 fix2 (A-27): 「全隊本期有打擊紀錄的 n 場（n 打席）」比舊句長，手機窄卡放不下一行；只有這句可換行，括號整段不拆 */
+html.ui-flight .ui-pair > span[data-team-season-head] { white-space: normal !important; }
+html.ui-flight .ui-pair > span[data-team-season-head] > .ui-note { white-space: nowrap !important; }
+/* WO-28 G3 fix2 (§4-2): the comparison table's explanation line wraps (the theme text-wrap rule would keep it on one line) */
+[data-compare-note] { white-space: normal !important; }

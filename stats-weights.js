@@ -26,7 +26,9 @@
     Object.freeze({
       version: 'borrowed-mlb2013',
       label: '借用 MLB 2013 比例',
-      plain: '借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）', // what the page shows (PO-111: no version codes on screen)
+      // WO-28 G3 fix2 (LAYMAN_R2 盤點表以外): the footer said 「2013」 on every page and nobody understood it; the year and
+      // the numbers stay in the glossary card (weights unchanged).
+      plain: '參考公開棒球研究的比例（細節見名詞解釋）', // what the page shows (PO-111: no version codes on screen)
       borrowed: true,
       date: '2026-12-07',
       snapshotCommit: 'data a6380552 (scoreTracked games checked against data 89117508)',

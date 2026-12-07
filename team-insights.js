@@ -19,10 +19,12 @@
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const statsFor = logs => getAggregatedStats(logs).players[0];
 
+  // WO-28 G3 (D-03, NUMBER_INVENTORY 79): the under-20 note uses the ability card's words (還沒排（n／20 打席）).
+  // The 20-39 PA hint 「樣本還不多（n 打席）」 is written once, on the ability card (app-stats.js), not again here.
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>
-      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、wOBA+、PR 百分位…）波動大，僅供參考。</span>
+      <span data-sample-note-text><b>${esc(name)}</b> 還沒排（${pa}／${SAMPLE_PA} 打席）：數字起伏大：先看安打、保送等次數，比率還不穩</span>
     </div>`;
   }
 
@@ -119,6 +121,17 @@
   }
 
   const careerGamesOf = name => playerGames(name, typeof allLogs !== 'undefined' ? allLogs : []);
+  // WO-28 G3 fix1 (LAYMAN_R1 §6-8): the empty list said 「尚未達成」 while the career total was past 10 hits (hits from a
+  // season summary row are not a single game where a milestone happened). Display only: say so and name the next mark.
+  function milestoneEmptyText(career) {
+    const h = career.reduce((t, g) => t + (Number(g.stats.h) || 0), 0);
+    const hr = career.reduce((t, g) => t + (Number(g.stats.hr) || 0), 0);
+    const next = HIT_MILESTONES.find(m => m > h);
+    const fromSummary = career.some(g => g.summary);
+    // WO-28 G3 fix2 (LAYMAN_R2 §6-8): the fix1 sentence read as 「很繞」; short form, the summary caveat only when it matters.
+    const nextText = [next ? `第 ${next} 支安打（目前 ${h} 支）` : '', hr === 0 ? '首支全壘打' : ''].filter(Boolean).join('或');
+    return `還沒有里程碑。${nextText ? `下一個：${nextText}。` : ''}${fromSummary && h >= HIT_MILESTONES[0] ? '年度彙總的安打沒有日期，不算里程碑。' : ''}`;
+  }
 
   function recordsHtml(name, games) {
     const single = games.filter(g => !g.summary);
@@ -135,7 +148,7 @@
     return `<div class="grid grid-cols-1 md:grid-cols-3 gap-3" data-records>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
         <div class="text-[11px] text-slate-400">目前連續紀錄（本期，由最近一場往回算）</div>
-        <div class="grid grid-cols-2 gap-2">${streakCell('連續安打', st.hit, st.bestHit)}${streakCell('連續上壘', st.onBase, st.bestOnBase)}</div>
+        <div class="grid grid-cols-2 gap-2">${streakCell('連續安打', st.hit, st.bestHit)}${streakCell('連續有上壘的場數', st.onBase, st.bestOnBase)}</div>
       </div>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
         <div class="text-[11px] text-slate-400 mb-1">本期單場最佳</div>
@@ -143,7 +156,7 @@
       </div>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
         <div class="text-[11px] text-slate-400 mb-1">生涯里程碑（全部紀錄）</div>
-        ${marks.length ? `<ul class="text-xs space-y-1">${marks.map(m => `<li class="flex justify-between gap-2"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span><span class="font-mono text-slate-500">${esc(m.date)}</span></li>`).join('')}</ul>` : '<div class="text-xs text-slate-500">尚未達成里程碑（首支全壘打、第 10 支安打起算）</div>'}
+        ${marks.length ? `<ul class="text-xs space-y-1">${marks.map(m => `<li class="flex justify-between gap-2"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span><span class="font-mono text-slate-500">${esc(m.date)}</span></li>`).join('')}</ul>` : `<div class="text-xs text-slate-500" data-milestone-empty>${esc(milestoneEmptyText(career))}</div>`}
       </div>
     </div>`;
   }
@@ -180,6 +193,9 @@
     const d = (Number(recent.obp) || 0) - (Number(base.obp) || 0);
     return {separated: true, diff: d, text: `近 ${n} 場上壘率比本期${d >= 0 ? '高' : '低'} ${rate(Math.abs(d))}（範圍不重疊）`};
   }
+  // WO-28 G3 fix2 (LAYMAN_R2 §6-1/§6-10): 「樣本誤差」 was not understood; the same plain reason follows every
+  // 「跟平常看不出差別」 (player card and team card). formCompare's text stays (PO-127a). Display only.
+  const FORM_SAME_WHY = '：打席還不夠多，這個差距還可能是運氣，先不說變好或變差';
   const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；本期上壘率 ${base ? rate(base.obp) : '無資料'}`;
   // B09: who the recent games were against (game record field `opponent`, else the scorebook tag 「賽事 vs 對手」) and
   // any rule change the data keeps (only the DH switch is recorded).
@@ -197,10 +213,13 @@
     let rule = '資料未記錄規則變動';
     if (dh.length && dh.length === games.length) {
       const on = dh.filter(r => r.hasDh).length;
-      rule = on === 0 ? '規則：都是 10 棒全打全守' : on === dh.length ? '規則：都是 11 棒有 DH' : `規則有變：${on} 場 11 棒有 DH、${dh.length - on} 場 10 棒全打全守`;
+      rule = on === 0 ? '本隊規則：先發 10 人都打擊、也都守備（換上場的替補另外算）' : on === dh.length ? '規則：都是 11 棒，有指定打擊 (DH)' : `規則有變：${on} 場 11 棒有指定打擊 (DH)、${dh.length - on} 場 10 人都打擊也都守備`;
     }
     return {opponents: opps.length ? `對手：${[...new Set(opps)].join('、')}` : '對手：資料未記錄', rule};
   }
+  // WO-28 G3 (B09 follow-up): opponents and the rule line are two lines; the old 「・」 joiner was left hanging at the end
+  // of the first line whenever the rule wrapped (「對手：友隊選手・」).
+  const opponentLines = c => `<span class="block">${esc(c.opponents)}</span><span class="block">${esc(c.rule)}</span>`;
 
   // Recent form against the whole period; season summaries never count as recent games.
   function form(games) {
@@ -220,7 +239,8 @@
       : formCompare(recent, base, recentCount);
     const numbers = recent ? formNumbersText(recent, base, recentCount) : '';
     const trend = `<span class="block text-slate-300" data-form-numbers>${esc(numbers)}</span>`
-      + `<span class="block ${compare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" data-form-verdict>${esc(compare.text)}</span>`;
+      + `<span class="block ${compare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" data-form-verdict>${esc(compare.text)}${compare.text === '跟平常看不出差別' ? `<span data-form-verdict-why>${FORM_SAME_WHY}</span>` : ''}</span>`;
+    // WO-28 G3 fix1 (LAYMAN_R1 §6-1/§4-5): the reason is appended in the display only; formCompare's text stays (PO-127a).
     return {season, base, played, recentCount, recent, diff, trend, compare, numbers};
   }
   const line = s => `${rate(s.avg)} / ${rate(s.obp)} / ${rate(s.slg)}`;
@@ -247,16 +267,15 @@
     const rows = games.slice().reverse().map(g => `
       <tr class="hover:bg-slate-800/50 ${g.summary ? 'bg-slate-800/40' : ''}">
         <td class="p-2 font-mono whitespace-nowrap">${esc(g.date)}</td>
-        <td class="p-2 text-slate-300 whitespace-nowrap">${esc(gameLabel(g.tag))}${g.summary ? ' <span class="text-[10px] text-slate-400 border border-slate-600 rounded px-1">年度彙總</span>' : ''}${(marksByGame.get(g.key) || []).map(t => ` <span class="text-[10px] text-amber-300 border border-amber-500/40 rounded px-1" data-milestone>🏅 ${esc(t)}</span>`).join('')}</td>
+        <td class="p-2 text-slate-300 whitespace-nowrap" data-game-tag>${esc(gameLabel(g.tag))}${g.summary ? ' <span class="text-[10px] text-slate-400 border border-slate-600 rounded px-1">年度彙總</span>' : ''}${(marksByGame.get(g.key) || []).map(t => ` <span class="text-[10px] text-amber-300 border border-amber-500/40 rounded px-1" data-milestone>🏅 ${esc(t)}</span>`).join('')}</td>
         <td class="p-2 text-center font-mono">${g.stats.pa}</td>
         <td class="p-2 text-center font-mono font-bold text-white">${g.stats.h}-${g.stats.ab}</td>
         <td class="p-2 text-center font-mono">${g.stats.h2}</td>
         <td class="p-2 text-center font-mono">${g.stats.h3}</td>
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
-        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
-        <td class="p-2 text-center font-mono text-emerald-300">${g.toDate ? rate(g.toDate.avg) : '無資料'}</td>
-        <td class="p-2 text-center font-mono text-sky-300">${g.toDate ? rate(g.toDate.ops) : '無資料'}</td>
+        <td class="p-2 text-center font-mono text-rose-300" data-game-k>${g.stats.k}</td>
+        <td class="p-2 text-center font-mono whitespace-nowrap" data-to-date>${g.toDate ? `<span class="block text-emerald-300">打擊率 ${rate(g.toDate.avg)}</span><span class="block text-sky-300">OPS ${rate(g.toDate.ops)}</span>` : '無資料'}</td>
       </tr>`).join('');
     section.innerHTML = `
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
@@ -266,13 +285,13 @@
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-          ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
           <div class="text-xs mt-1 space-y-0.5">${trend}</div>
-          ${(c => `<div class="text-[11px] text-slate-400 mt-1" data-form-opponents>${esc(c.opponents)}・${esc(c.rule)}</div>`)(recentContextText(played))}` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
+          ${(c => `<div class="text-[11px] text-slate-400 mt-1" data-form-opponents>${opponentLines(c)}</div>`)(recentContextText(played))}` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] text-slate-400 ui-pair"><span${games.length > played.length ? ' style="white-space:normal"' : ''}>${games.length > played.length ? `逐場合計（${season.pa} 打席，<span style="white-space:nowrap">不含年度彙總）</span>` : `本期全部（${season.pa} 打席）`}</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span${games.length > played.length ? ' style="white-space:normal"' : ''}>${games.length > played.length ? `逐場合計（${season.pa} 打席，<span style="white-space:nowrap">不含年度彙總）</span>` : `本期全部（${season.pa} 打席）`}</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-slate-200 text-lg">${line(season)}</div>
           <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}</div>
         </div>
@@ -283,14 +302,14 @@
       </div>
       ${recordsHtml(name, games)}
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
-        <table class="w-full text-xs text-slate-200 min-w-[640px]">
+        <table class="w-full text-xs text-slate-200 min-w-[640px]" data-gamelog>
           <thead class="bg-slate-950 text-slate-400">
-            <tr><th class="p-2 text-left">日期</th><th class="p-2 text-left">賽事</th><th class="p-2">打席</th><th class="p-2">安打-打數</th><th class="p-2">二安</th><th class="p-2">三安</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">累計 AVG</th><th class="p-2">累計 OPS</th></tr>
+            <tr><th class="p-2 text-left">日期</th><th class="p-2 text-left">賽事</th><th class="p-2">打席</th><th class="p-2">安打／打數</th><th class="p-2">二安</th><th class="p-2">三安</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">到這場為止</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
       </div>
-      <p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「累計」為本期到該列為止的成績，打數 = 打席 − 保送 − 高飛犧牲打，與全站算法相同。</p>`;
+      <p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「到這場為止」＝本期從第一場加到這一場的打擊率和 OPS；打數＝打席扣掉保送、高飛犧牲打，與全站算法相同。</p>`;
   }
 
   // ---------- 2. Small-sample notes ----------
@@ -357,22 +376,29 @@
         <b class="text-sm" style="color:${color}">${esc(name)}</b>
         ${better ? `<span class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-600/50 rounded px-1.5 py-0.5">${esc(better)}</span>` : ''}
       </div>
-      ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+      ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
       <div class="font-mono font-black text-white text-base">${line(recent)}<span class="text-xs text-slate-400 font-semibold">　OPS ${rate(recent.ops)}</span></div>
       <div class="text-xs space-y-0.5">${trend}</div>` : '<div class="text-xs text-slate-400">只有年度彙總，沒有單場紀錄可看近況。</div>'}
       <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">本期 ${played.length} 場${games.length > played.length ? '＋年度彙總' : ''}・${season.pa} 打席　${line(season)}　OPS ${rate(season.ops)}</div>
     </div>`;
   }
 
+  // WO-28 G3 (D-04, NUMBER_INVENTORY 107/110): plain words for the head-to-head lines. The old way of deciding the
+  // single-game winner (higher single-game OPS, A22) is kept; only the words change.
+  const h2hLine = s => `${s.h} 安打／${s.ab} 打數、${s.hr} 全壘打、${s.bb} 保送、${s.k} 三振`;
+  const sharedText = (a, b, winsA, winsB, even) => `單場整體攻擊 (OPS) 較高：<span style="color:${COLORS.a}">${esc(a)}</span> ${winsA} 場、<span style="color:${COLORS.b}">${esc(b)}</span> ${winsB} 場${even ? `、一樣 ${even} 場` : ''}`;
+
   function compareCells(game, other) {
     if (!game) return '<td class="p-2 text-center text-slate-600" colspan="5">未出賽</td>';
     const s = game.stats;
     const win = other && !game.summary && s.ops > other.stats.ops;
-    return `<td class="p-2 text-center font-mono font-bold text-white">${s.h}-${s.ab}</td>
+    // WO-28 G3 (D-04, NUMBER_INVENTORY 110): 「安打／打數」 written with the slash, K one number (the 界外／揮空 split
+    // lives in the glossary card 三振, PO-124), and the higher single-game attack index says 「較高」 instead of ▲.
+    return `<td class="p-2 text-center font-mono font-bold text-white">${s.h}／${s.ab}</td>
       <td class="p-2 text-center font-mono text-amber-300">${s.hr}</td>
       <td class="p-2 text-center font-mono">${s.bb}</td>
-      <td class="p-2 text-center font-mono text-rose-300">${s.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(s.k, s.k_foul, s.k_swing, false) : '')}</span></td>
-      <td class="p-2 text-center font-mono ${win ? 'text-emerald-300 font-black' : 'text-slate-300'}">${game.summary ? '不適用' : rate(s.ops)}${win ? ' ▲' : ''}</td>`;
+      <td class="p-2 text-center font-mono text-rose-300" data-game-k>${s.k}</td>
+      <td class="p-2 text-center font-mono ${win ? 'text-emerald-300 font-black' : 'text-slate-300'}">${game.summary ? '不適用' : rate(s.ops)}${win ? '<span class="block text-[10px] font-sans font-semibold" data-h2h-better>較高</span>' : ''}</td>`;
   }
 
   function renderCompareGameLog(agg) {
@@ -434,7 +460,7 @@
       const st = game.stats;
       const win = other && !game.summary && st.ops > other.stats.ops;
       return `<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span style="color:${color}" class="font-bold">● ${esc(name)}</span>
-        <span class="font-mono text-slate-200"><b class="text-white">${st.h}-${st.ab}</b>　HR ${st.hr}　BB ${st.bb}　K ${st.k}（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(st.k, st.k_foul, st.k_swing, false) : '')}）　OPS <b class="${win ? 'text-emerald-300' : ''}">${game.summary ? '不適用' : rate(st.ops)}${win ? ' ▲' : ''}</b></span></div>`;
+        <span class="text-slate-200" data-h2h-phone-line>${h2hLine(st)}　單場整體攻擊 (OPS) <b class="font-mono ${win ? 'text-emerald-300' : ''}">${game.summary ? '不適用' : rate(st.ops)}</b>${win ? '<span class="text-emerald-300 font-semibold" data-h2h-better>（單場整體攻擊較高）</span>' : ''}</span></div>`;
     };
     const phoneList = keys.slice().reverse().map(k => {
       const g = all.get(k), ga = byKeyA.get(k), gb = byKeyB.get(k);
@@ -443,7 +469,7 @@
         ${phoneLine(a, COLORS.a, ga, gb)}${phoneLine(b, COLORS.b, gb, ga)}
       </div>`;
     }).join('');
-    const sub = '<th class="p-2">安打-打數</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">單場 OPS</th>';
+    const sub = '<th class="p-2">安打／打數</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">單場整體攻擊 (OPS)</th>';
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         ${compareCard(a, gamesA, COLORS.a, hotter === 'a' ? hotterText : '')}
@@ -451,9 +477,8 @@
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-h2h-shared>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>同場出賽 ${shared.length} 場</span><span class="ui-pair-unit">單場 OPS 較高</span></div>
-          ${shared.length ? `<div class="font-mono font-black text-lg"><span style="color:${COLORS.a}">${winsA}</span><span class="text-slate-500"> : </span><span style="color:${COLORS.b}">${winsB}</span>${shared.length - winsA - winsB ? `<span class="text-xs text-slate-400 font-semibold">　平 ${shared.length - winsA - winsB}</span>` : ''}</div>
-          <div class="text-[11px] text-slate-500">${esc(a)} 對 ${esc(b)}</div>` : '<div class="text-xs text-slate-400 mt-1">此範圍內兩人沒有同場出賽紀錄。</div>'}
+          <div class="text-[11px] text-slate-400"><span>同場出賽 ${shared.length} 場</span></div>
+          ${shared.length ? `<div class="text-sm text-slate-200 leading-relaxed" data-h2h-shared-line>${sharedText(a, b, winsA, winsB, shared.length - winsA - winsB)}</div>` : '<div class="text-xs text-slate-400 mt-1">此範圍內兩人沒有同場出賽紀錄。</div>'}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 md:col-span-2">
           <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">累計 OPS 走勢（由舊到新）
@@ -472,7 +497,7 @@
         </table>
       </div>
       <div class="ui-phone-only rounded-xl border border-slate-800 px-3 divide-y divide-slate-800/80 text-xs" data-h2h-phone>${phoneList}</div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。▲ 為同場單場 OPS 較高者；綠色標籤只在兩人近 ${RECENT_GAMES} 場都有 ${FORM_MIN_PA} 個打席以上、且上壘率範圍不重疊時出現。年度彙總不列入近況、走勢與同場比較。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。綠字「較高」是同一場單場整體攻擊 (OPS) 較高的人；綠色標籤只在兩人近 ${RECENT_GAMES} 場都打滿 ${FORM_MIN_PA} 個打席、而且近況上壘率差得夠多（多到不像只是運氣）時才出現。年度彙總不列入近況、走勢與同場比較。</p>`;
   }
 
   // ---------- 2c. Team game log and player form board (analytics page) ----------
@@ -524,6 +549,10 @@
     }).filter(Boolean).sort((a, b) => (b.comparable - a.comparable) || (b.diff - a.diff) || (b.recent.ops - a.recent.ops));
   }
 
+  // WO-28 G3 (D-06, NUMBER_INVENTORY 143): the record in plain words, 「3 勝 6 敗 1 和；得 40 分、失 60 分」 (no 和 when 0).
+  // PO-134: ties are always written (「x 勝 y 敗 z 和」).
+  const recordText = r => `${r.w} 勝 ${r.l} 敗 ${r.t} 和；得 ${r.rs} 分、失 ${r.ra} 分`;
+
   function renderTeamGameLog(agg) {
     const panel = document.getElementById('panelAnalytics');
     if (!panel) return;
@@ -559,11 +588,16 @@
     const teamCompare = games.length <= RECENT_GAMES ? {separated: false, text: `只有 ${games.length} 場，還不能跟本期比`}
       : formCompare(recent, season, recentGames.length);
     const trend = `<span class="text-slate-300" style="white-space:normal" data-form-numbers>${esc(formNumbersText(recent, season, recentGames.length))}</span>`
-      + `<span class="${teamCompare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(teamCompare.text)}</span>`
-      + `<span class="text-[11px] text-slate-400" style="white-space:normal" data-form-opponents>${(c => `${esc(c.opponents)}・${esc(c.rule)}`)(recentContextText(games))}</span>`;
+      + `<span class="${teamCompare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(teamCompare.text)}${teamCompare.text === '跟平常看不出差別' ? `<span data-form-verdict-why>${FORM_SAME_WHY}</span>` : ''}</span>`
+      + `<span class="text-[11px] text-slate-400" style="white-space:normal" data-form-opponents>${opponentLines(recentContextText(games))}</span>`;
     // A 0:0 final means no score was kept for that game (not a real softball result).
     const hasScore = g => isGameScoreRecorded(g.game);
     const scored = games.filter(hasScore);
+    // WO-28 G3 fix2 (OD-33 A-25, PO-134): the record counts the score-confirmed games only; every other finished game
+    // in the period is named as 比分未確認 (no W/L, no MVP). The batting numbers keep every game with batting records.
+    const sd = document.getElementById('filterStartDate')?.value || '', ed = document.getElementById('filterEndDate')?.value || '';
+    const unconfirmed = (typeof allGames !== 'undefined' ? allGames : []).filter(g => g && g.status !== 'in_progress' && (!sd || g.date >= sd) && (!ed || g.date <= ed)
+      && !isGameScoreRecorded(g)).length;
     const record = scored.reduce((r, g) => {
       const s = scoreOf(g.game);
       if (s.us > s.opp) r.w++; else if (s.us < s.opp) r.l++; else r.t++;
@@ -586,7 +620,7 @@
         <td class="p-2 text-center font-mono font-bold text-white">${g.stats.h}-${g.stats.ab}</td>
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.h2 + g.stats.h3 + g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
-        <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
+        <td class="p-2 text-center font-mono text-rose-300" data-game-k>${g.stats.k}</td>
         <td class="p-2 text-center font-mono">${line(g.stats)}</td>
         <td class="p-2 text-center font-mono text-sky-300">${rate(g.stats.ops)}</td>
         <td class="p-2 text-center font-mono text-emerald-300">${rate(g.toDate.ops)}</td>
@@ -597,7 +631,7 @@
       const verdict = p.comparable ? formCompare(p.recent, p.season, p.recentCount) : null;
       const tag = !verdict ? '<span class="text-slate-500">場數不足</span>'
         : verdict.separated ? `<span class="text-sky-300 font-bold">上壘率${verdict.diff >= 0 ? '高' : '低'} ${rate(Math.abs(verdict.diff))}</span>`
-          : '<span class="text-slate-400">看不出差別</span>';
+          : '<span class="text-slate-500" data-form-same>—</span>';
       return `<tr class="hover:bg-slate-800/50" data-form-row>
         <td class="p-2 whitespace-nowrap"><button type="button" data-insight-player="${esc(p.name)}" class="font-bold text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline">${esc(p.name)}</button>${p.recent.pa < 10 ? ' <span class="text-[10px] text-amber-300/80">小樣本</span>' : ''}</td>
         <td class="p-2 text-center font-mono">${p.recentCount}／${p.games}</td>
@@ -612,14 +646,14 @@
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-recent>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
           <div class="text-xs mt-1 flex flex-col gap-0.5 whitespace-nowrap"><span>OPS ${rate(recent.ops)}</span>${trend}</div>
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-season>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊本期 ${games.length} 場（${season.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span data-team-season-head>全隊本期有打擊紀錄的 ${games.length} 場（${season.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-slate-200 text-lg">${line(season)}</div>
-          <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}${scored.length ? `　場記戰績 ${record.w} 勝 ${record.l} 敗${record.t ? ` ${record.t} 和` : ''}・得失分 ${record.rs}:${record.ra}` : ''}</div>
+          <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}<span class="block" data-team-bat-range>打擊數字用本期有打擊紀錄的全部 ${games.length} 場。</span>${scored.length ? `<span class="block" data-team-record>戰績（比分確認的 ${scored.length} 場）：${recordText(record)}</span>` : ''}${unconfirmed ? `<span class="block" data-team-unconfirmed>本期另有 ${unconfirmed} 場比分未確認，不算勝負、不選 MVP</span>` : ''}</div>
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">由舊到新 <span class="text-slate-300">▮ 單場 OPS</span><span class="text-emerald-300">● 累計 OPS</span></div>
@@ -629,7 +663,7 @@
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
         <table class="w-full text-xs text-slate-200 min-w-[860px]" data-team-log>
           <thead class="bg-slate-950 text-slate-400">
-            <tr><th class="p-2 text-left">日期</th><th class="p-2 text-left">賽事</th><th class="p-2">比分</th><th class="p-2">上場</th><th class="p-2">打席</th><th class="p-2">安打-打數</th><th class="p-2">長打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">AVG / OBP / SLG</th><th class="p-2">單場 OPS</th><th class="p-2">累計 OPS</th></tr>
+            <tr><th class="p-2 text-left">日期</th><th class="p-2 text-left">賽事</th><th class="p-2">比分</th><th class="p-2" data-team-onfield>上場<span class="block text-[9px] font-normal text-slate-500">含替補</span></th><th class="p-2">打席</th><th class="p-2">安打／打數</th><th class="p-2">長打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">打擊率／上壘率／長打率</th><th class="p-2">單場 OPS</th><th class="p-2">累計 OPS</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
@@ -639,13 +673,13 @@
         <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
           <table class="w-full text-xs text-slate-200 min-w-[680px]" data-form-board>
             <thead class="bg-slate-950 text-slate-400">
-              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 AVG / OBP / SLG</th><th class="p-2">近況 OPS</th><th class="p-2">本期 OPS</th><th class="p-2">OPS 差</th><th class="p-2">近況上壘率</th></tr>
+              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 打擊率／上壘率／長打率</th><th class="p-2">近況 OPS</th><th class="p-2">本期 OPS</th><th class="p-2">OPS 差</th><th class="p-2">近況上壘率</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-800/80">${boardRows}</tbody>
           </table>
         </div>
       </div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入常模」設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場與近況，但會算進球員的「本期 OPS」。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與本期的上壘率範圍不重疊時寫出高低，其餘寫「看不出差別」；近況打席未滿 10 標示小樣本。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場與近況，但會算進球員的「本期 OPS」。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與本期的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------
@@ -700,7 +734,7 @@
     const head = `<div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
         <span class="bg-teal-500/10 text-teal-400 border border-teal-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">ATTENDANCE</span>
         <h3 class="text-base sm:text-lg font-black text-teal-200">出賽率</h3>
-        <span class="text-xs text-slate-400">${esc(range)}・共 ${a.games} 場${a.games ? `・平均每場 ${a.perGame.toFixed(1)} 位隊員上場` : ''}</span>
+        <span class="text-xs text-slate-400">${esc(range)}・共 ${a.games} 場比賽（場記上每一場都算，含只記比分的）${a.games ? `・平均每場 ${a.perGame.toFixed(1)} 位隊員上場` : ''}</span>
       </div>`;
     if (!a.games) {
       section.innerHTML = `${head}<p class="text-xs text-slate-500">此日期範圍內沒有比賽紀錄。</p>`;
@@ -723,12 +757,12 @@
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
         <table class="w-full text-xs text-slate-200 min-w-[640px]" data-attendance>
           <thead class="bg-slate-950 text-slate-400">
-            <tr><th class="p-2 text-left">隊員</th><th class="p-2">出賽／總場數</th><th class="p-2">出賽率</th><th class="p-2">先發</th><th class="p-2">替補</th><th class="p-2">最近出賽</th><th class="p-2">連續未出賽</th></tr>
+            <tr><th class="p-2 text-left">隊員</th><th class="p-2">出賽／總場數</th><th class="p-2">出賽率</th><th class="p-2">先發<span class="block text-[9px] font-normal text-slate-500">開賽就在打線</span></th><th class="p-2">替補<span class="block text-[9px] font-normal text-slate-500">中途才上場</span></th><th class="p-2">最近出賽</th><th class="p-2">連續未出賽</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
       </div>
-      <p class="text-[11px] text-slate-500">依頁首日期範圍（可用學年按鈕切換學期）。場記賽事以先發打線與替補名單計算出場（未打到打席的替補也算）；手動補登以有打席計算，先發／替補欄只統計場記賽事。進行中的比賽與年度彙總不列入。只列正式隊員；支援選手不列入。</p>`;
+      <p class="text-[11px] text-slate-500">依頁首日期範圍（可用學年按鈕切換學期）。場記賽事以先發打線與替補名單計算出場（未打到打席的替補也算）；手動補登以有打席計算，先發＝開賽時就排在打線裡，替補＝比賽中途才上場；先發／替補欄只統計場記賽事。進行中的比賽與年度彙總不列入。只列正式隊員；支援選手不列入。</p>`;
   }
 
   // ---------- 3. Post-game image ----------
@@ -974,7 +1008,7 @@
     const records = gameRecords(game, s.rows);
     if (records.marks.length) chips.push({label: '里程碑', color: IMG.violet, body: records.marks.join('、')});
     if (records.hitStreaks.length) chips.push({label: '連續安打', color: IMG.sky, body: records.hitStreaks.join('、')});
-    if (records.onBaseStreaks.length) chips.push({label: '連續上壘', color: IMG.sky, body: records.onBaseStreaks.join('、')});
+    if (records.onBaseStreaks.length) chips.push({label: '連續有上壘的場數', color: IMG.sky, body: records.onBaseStreaks.join('、')});
 
     const canvas = options.canvas || document.createElement('canvas'); // the video reuses one canvas for every frame
     canvas.width = W;
@@ -1109,16 +1143,16 @@
       text('對手', W - P - 40, HERO.y + 224, 19, IMG.muted, 'right', 600);
       if (scored) {
         text(String(count(score.us, T.score)), W / 2 - 34, HERO.y + 208, 116, IMG.ink, 'right', 600);
-        text(':', W / 2, HERO.y + 192, 72, IMG.dim, 'center', 400);
+        text('：', W / 2, HERO.y + 192, 72, IMG.dim, 'center', 400); // WO-28 G3 (D-07, NUMBER_INVENTORY 160): 「8：5」
         text(String(count(score.opp, T.score)), W / 2 + 34, HERO.y + 208, 116, IMG.ink, 'left', 600);
         section(at(T.score + 0.8, 0.35), () => {
           round(W / 2 - 66, HERO.y + 228, 132, 40, 20); c.fillStyle = result[1] + '2e'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = result[1] + 'aa'; c.stroke();
           text(`${result[0]}・FINAL`, W / 2, HERO.y + 256, 20, result[1], 'center', 700);
         });
       } else {
-        text(`${count(teamHits, T.score)}`, W / 2 - 8, HERO.y + 200, 104, IMG.ink, 'right', 600);
-        title('安打', W / 2 + 4, HERO.y + 194, 38);
-        text(`${teamXbh} 支長打・比分未記錄`, W / 2, HERO.y + 254, 21, IMG.muted, 'center', 600);
+        // WO-28 G3 (D-07, NUMBER_INVENTORY 160): no score kept → 「這場比分待確認」 and 「安打 n、長打 n」.
+        title('這場比分待確認', W / 2, HERO.y + 196, 38, IMG.ink, 'center');
+        text(`安打 ${count(teamHits, T.score)}、長打 ${teamXbh}`, W / 2, HERO.y + 250, 24, IMG.muted, 'center', 600);
       }
     });
 
@@ -1186,8 +1220,8 @@
       c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(P + 20, totalTop, W - P * 2 - 40, 1.5);
       title('合計', cols[1][1], base(s.rows.length + 1), fs);
       [totals.pa, totals.ab, totals.h, totals.xb, totals.bb, totals.k].forEach((v, j) => text(v, cols[j + 2][1], base(s.rows.length + 1), fs, IMG.ink, 'center', 700));
-      // WO-23 item 9 / K-07: the K total also shows its split (界外K / 揮空K; live-scored K is always classified).
-      if (totals.k > 0) text(`界${totals.kf}／揮${totals.k - totals.kf}`, cols[7][1], base(s.rows.length + 1) + Math.round(rowH * 0.34) + 4, Math.max(13, fs - 9), IMG.muted, 'center', 500);
+      // WO-28 G3 (D-07, NUMBER_INVENTORY 158/162, PO-124): the K total is one number; the 界外／揮空 split is in the
+      // glossary card 三振 (it was 「界n／揮n」 under the total, WO-23 item 9).
     });
 
     // Highlights (or the team's batting line) on the left, the MVP on the right.
@@ -1264,8 +1298,8 @@
     text(`★ ${mvp.award || '單場最佳打者（MVP）'}`, x + 28, y + 46, 19, '#fcd34d', 'left', 700);
     // WO-24: ties are co-MVPs (director ruling 6); a game with no pre-game data says its baseline (G82).
     const coMvp = (mvp.tied || []).length > 1 ? `並列 ${mvp.tied.length} 人` : '';
-    const baseNote = mvp.baselineKind === 'team-average' ? '以隊平均為基準' : '';
-    text([coMvp, baseNote].filter(Boolean).join('・') || '只看打擊', x + w - 28, y + 46, 17, '#fde68a', 'right', 600);
+    // WO-28 G3 (D-07, NUMBER_INVENTORY 153): the baseline is not shown; 「以隊平均為基準」 is explained in the glossary card.
+    text(coMvp || '只看打擊', x + w - 28, y + 46, 17, '#fde68a', 'right', 600);
     // Photo with a gold ring (or the initial, as on the site).
     const size = 116, cx = x + 28 + size / 2, cy = y + 70 + size / 2;
     c.save(); c.shadowColor = 'rgba(251,191,36,0.5)'; c.shadowBlur = 20;
@@ -1421,5 +1455,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE};
+  window.teamInsights = {SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE, milestoneEmptyText};
 })();

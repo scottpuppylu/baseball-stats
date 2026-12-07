@@ -49,6 +49,13 @@
 
   // ---------- 首屏摘要（快取） ----------
   const MOMENT_TONE = {'#22c55e': 'hit', '#34d399': 'hit', '#fb7185': 'out', '#38bdf8': 'on', '#a855f7': 'on', '#fbbf24': 'run'};
+  // WO-28 G3 (D-2, PO-118): the MVP card reads the same wording as game analysis and the share image (team-insights
+  // mvpText): the game's actual line, then 「本場打擊貢獻全隊第 n」 (「並列第 n」 when shared). No decimal score, no runs-batted-in count.
+  function mvpSummary(m) {
+    const ti = window.teamInsights;
+    const t = ti && ti.mvpText ? ti.mvpText(m) : {line: m.line || '', rank: ''};
+    return {name: m.name, line: t.line || m.line || '', rank: t.rank || '', tags: m.tags || []};
+  }
   function summarize(g) {
     const ga = window.gameAnalysis;
     const a = ga.analyse(g);
@@ -57,7 +64,7 @@
     return {
       v: 1, id: g.id, scored: !!a.scored, score: scoreOf(g), result: resultOf(g),
       halves: a.halves.map(h => ({num: h.num, half: h.half, ours: h.ours, runs: Number(h.runs) || 0, hits: Number(h.hits) || 0, after: {us: h.after.us, opp: h.after.opp}})),
-      mvp: a.mvp ? {name: a.mvp.name, line: a.mvp.line, tags: a.mvp.tags || []} : null,
+      mvp: a.mvp ? mvpSummary(a.mvp) : null,
       moments,
       rows: a.rows.filter(r => r.pa > 0).map(r => ({name: r.name, slot: r.slot, isSub: !!r.isSub, pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, k: r.k, kf: r.kf || 0})),
       pitchers: a.pitchers.map(p => ({name: p.name, outs: p.outs, faced: p.faced, hits: p.hits, bb: p.bb, k: p.k, kf: p.kf || 0, ks: p.ks || 0, runs: p.runs})),
@@ -66,7 +73,8 @@
   }
   function summaryOf(g) {
     let s = cache.get(g);
-    if (!s) { s = summarize(g); cache.put(g, s); }
+    // WO-28 G3: a summary cached before the MVP rank line existed (no mvp.rank field) is rebuilt once.
+    if (!s || (s.mvp && !('rank' in s.mvp))) { s = summarize(g); cache.put(g, s); }
     return s;
   }
 
@@ -228,7 +236,7 @@
     return parts.length > 1 || /（/.test(text) ? parts.map(p => /（/.test(p) ? nb(p) : inning(p)).join('') : inning(text);
   }
   function summaryPanel(g, s) {
-    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${esc(s.mvp.name)}</b><span>${esc(s.mvp.line)}${s.mvp.tags.length ? `・${esc(s.mvp.tags.join('、'))}` : ''}</span></div>` : '';
+    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${esc(s.mvp.name)}</b>${s.mvp.line ? `<span class="v2r-mvp-line">${esc(s.mvp.line)}</span>` : ''}${s.mvp.rank ? `<span class="v2r-mvp-rank">${esc(s.mvp.rank)}</span>` : ''}${s.mvp.tags.length ? `<span class="v2r-mvp-tags">${esc(s.mvp.tags.join('、'))}</span>` : ''}<span class="v2r-mvp-how" data-mvp-how>怎麼選：每個打席換算成幫球隊拿幾分（出局會扣分），全場加總比隊平均多最多的人。</span></div>` : '';
     const moments = s.moments.length
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
@@ -279,7 +287,7 @@
     const body = s.rows.map(r => {
       const mvp = s.mvp && s.mvp.name === r.name;
       const chips = (byName.get(r.name) || []).map(p => `<span class="v2r-chip tone-${TONE[p.result] || 'out'}">${p.inning}局 ${esc(RESULT_NAME[p.result] || p.result)}</span>`).join('');
-      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${r.k}${r.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false).replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td></tr>`
+      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${r.k}${r.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false).replace('界外', '界外三振 ').replace('揮空', '揮空 ').replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td></tr>`
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;
@@ -287,10 +295,10 @@
   function pitchingPanel(g, s) {
     if (!s.pitchers.length) return '<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><p class="v2r-empty">這場沒有防守事件紀錄。</p></section>';
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
-    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}${p.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false).replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td><td>${p.runs}</td></tr>`).join('');
+    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}${p.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false).replace('界外', '界外三振 ').replace('揮空', '揮空 ').replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td><td>${p.runs}</td></tr>`).join('');
     const halves = s.halves.filter(h => !h.ours).map(h => `<span class="v2r-chip tone-${h.runs ? 'run' : 'hit'}">${halfName(h.num, h.half)}${s.scored ? ` 失 ${h.runs}` : ''}・被 ${h.hits} 安</span>`).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><div class="v2r-table" tabindex="0" role="region" aria-label="投手成績"><table><thead><tr><th scope="col">投手</th><th scope="col">局數</th><th scope="col">面對</th><th scope="col">被安打</th><th scope="col">保送</th><th scope="col">三振</th><th scope="col">失分</th></tr></thead><tbody>${rows}</tbody></table></div>`
-      + `<div class="v2r-chips">${halves}</div><p class="v2r-note">依場記的防守事件計算；面對打席和投手頁一樣，不含跑者出局與單獨記錄的失分事件。</p></section>`;
+      + `<div class="v2r-chips">${halves}</div><p class="v2r-note">依場記的防守事件計算；面對打席和投手頁一樣，不含跑者出局，也不含另外單獨記下的失分（例如暴投讓跑者回來）。</p></section>`;
   }
   const PANELS = {summary: summaryPanel, innings: inningsPanel, batters: battersPanel, pitching: pitchingPanel};
 

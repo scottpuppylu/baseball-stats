@@ -83,8 +83,9 @@ test('[spec] item 3 PO-129: label text equals PlayerDiagnostics.radarPrs (synthe
 
 // ---------- item 3 PO-130: wOBA shows as wOBA+ (reads the existing hidden field p.woba_idx; no new formula) ----------
 const PO130 = {}; // G2: todo lifted, passes
-// Still todo: the .999 expectation conflicts with director ruling D6 (glossary uses measured .976/.994); 總監 to rule.
-const PO130_OPEN = {todo: 'WO-28 G2 item 3 PO-130 (failing-first, G1)'};
+// R72 (WO-28 G3, 總監 D-1 裁定 2026-12-08): the G1 expectation (.999) conflicted with director ruling D6; the glossary
+// card now states the measured rank correlations .976 / .994 with the data date, never .999. Todo lifted, test is formal.
+const PO130_OPEN = {};
 test('guard PO-130: woba_idx stays wOBA / team wOBA x 100 and the WO-29 lineup code keeps reading it', () => {
   assert.match(read('app-stats.js'), /p\.woba_idx = teamWoba > 0 \? \(p\.woba \/ teamWoba\) \* 100 : 100;/);
   assert.ok(count(code('app-lineup.js'), /woba_idx/) >= 5, 'app-lineup.js reads woba_idx (PO-126: not touched by WO-28)');
@@ -103,9 +104,20 @@ test('[spec] PO-130: no raw wOBA (.xxx) on the page surface: profile card, batte
   assert.equal(count(src, /key: 'woba', label: '加權上壘率 \(wOBA\)', fmt: v => v\.toFixed\(3\)/), 0, 'compare metric list');
   assert.ok(src.includes('100＝隊平均'), 'plain subtitle');
 });
-test('[spec] PO-130: glossary has the wOBA+ before/after block (old wRC+ name; .999 with 隊內 OPS 比; both kept by PO)', PO130_OPEN, () => {
-  const html = read('index.html').split('\n').filter(l => !/token/i.test(l)).join('\n');
-  assert.ok(html.includes('wOBA+') && /wRC\+/.test(html) && html.includes('.999'));
+test('[spec] PO-130: glossary wOBA+ card: old name wRC+ only in the collapsed area; measured .976 / .994 with data date; no .999', PO130_OPEN, () => {
+  // R72 (WO-28 G3, 總監 D-1 2026-12-08): was `html.includes('wOBA+') && /wRC\+/ && html.includes('.999')` -> D6 wording.
+  const html = read('index.html').replace(/\r\n/g, '\n').split('\n').filter(l => !/token/i.test(l)).join('\n');
+  const start = html.indexOf('id="gloss-woba-plus"');
+  assert.ok(start > 0, 'wOBA+ glossary card exists');
+  const next = html.indexOf('data-gloss-key=', html.indexOf('data-gloss-key=', start) + 1);
+  const card = html.slice(start, next > start ? next : undefined);
+  assert.ok(card.includes('wOBA+'), 'card names wOBA+');
+  assert.ok(/wRC\+/.test(card), 'card keeps the old name wRC+');
+  const open = card.replace(/<details[\s\S]*?<\/details>/g, '');
+  assert.equal(count(open, /wRC\+/), 0, 'wRC+ only inside the collapsed <details> area');
+  assert.ok(card.includes('.976') && card.includes('.994'), 'measured rank correlations');
+  assert.match(card, /資料截至 \d{4}-\d{2}-\d{2}/, 'data date');
+  assert.equal(count(card, /\.999/), 0, 'no .999 (D6)');
 });
 
 // ---------- item 4: number inventory rules ----------

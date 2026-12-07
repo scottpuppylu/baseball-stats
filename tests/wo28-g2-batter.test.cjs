@@ -73,7 +73,10 @@ test('correlationText: n < 10 says too few; otherwise Fisher-z 95% range, crossi
   assert.equal(f(0.9, 8), '人數太少（8 人），看不出關係');
   assert.equal(f(null, 12), '人數太少（12 人），看不出關係');
   // r .80, n 12: z = 1.0986, se = 1/3 -> tanh(0.4453) .42, tanh(1.7519) .94
-  assert.equal(f(0.8, 12), 'r＝0.80（12 人，大約在 0.42～0.94 之間）');
+  // R72 (WO-28 G3 fix1, LAYMAN_R1 §14-2): a strength word after r and one sentence on what r means (same numbers).
+  // R72 (WO-28 G3 fix2, LAYMAN_R2 §14-2): the range is named (真正的 r) and its weaker end gets a strength word.
+  assert.equal(f(0.8, 12), 'r＝0.80，關係很明顯（只有 12 人，真正的 r 大約在 0.42～0.94 之間，較弱的一端算「有一些關係」）。r 越接近 1，兩項越常一起高、一起低');
+  assert.match(f(0.97, 12), /之間，整段都算關係很明顯）/);
   const weak = f(0.2, 12);
   assert.match(weak, /大約在 −0\.\d\d～0\.\d\d 之間）；人數還不夠，看不出有沒有關係$/);
   assert.doesNotMatch(f(-0.9, 20), /人數還不夠/);

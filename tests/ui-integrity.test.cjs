@@ -123,8 +123,15 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // onclick="openGlossaryCard('${info.card}')" (ⓘ link to the glossary card) and onclick="openPitcherDetail(this)" (pitcher
 // detail layer). 45 ids added, none removed or reordered: the glossary card anchors gloss-* (41 live + 4 retired), so 227 -> 272.
 // (#lineupSimTime -> #lineupSimMinutes lives in lineup-recommender.js, outside this hash.) List: out/WO-28/integrity_calc.txt.
+// R72 (WO-28 G3: code / code2 D items, fix1 LAYMAN_R1, fix2 OD-33 21 要 + 11 可選 with the PO-133/137 不用 reverts and
+// PO-138 lineup scope): re-hashed. Display strings only (labels, tap-detail lines, plain notes, A-25 戰績 lines), plus the
+// PO-134 entry in StatsCore.SCORE_UNTRACKED_OVERRIDES (a ruling table, not a formula). Handlers and ids unchanged (same hashes).
+// List: out/WO-28/g3/fix2/CHANGE_ROWS.md.
+// R72 (WO-28 G3 fix2 B-06): re-hashed again after the pitcher-table rank note was split into two nowrap spans
+// (wording unchanged) so the 14 columns fit at 1280. Handlers and ids unchanged.
 const BASELINE = {
-  "script": "393407ea13c3775448750391b0bd14ec77fa1f9883a92e2f4a8dba7de03ea110",
+  // R72 (WO-28 G3 fix2 §4-2): re-hashed after the comparison explanation line moved out of the table body and its 資料累積中 cells took the two-line A-49 form (display only).
+  "script": "decd449e1096684b2635bbd3781354bb9695984e5baab461a662377ab1c44719",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

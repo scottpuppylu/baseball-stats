@@ -77,7 +77,8 @@ const card = t => { const c = glossaryCards().find(x => x.title === t); assert.o
 const blockOf = h => { const m = h.match(/<details class="fl-algo" data-algo-change>[^]*?<\/details>/); assert.ok(m, 'algo block'); return m[0]; };
 
 test('G3 item 5: every WO-25 changed card has one closed before/after block with the four parts and a version line', () => {
-  const changed = ['上壘率 (OBP)', '整體攻擊指數 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
+  // R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): raw OPS card renamed 整體攻擊 (OPS) so 攻擊指數 means only the 100-based OPS+.
+  const changed = ['上壘率 (OBP)', '整體攻擊 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
     '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', 'PR（贏過隊上幾成的人）'];
   // R72 (WO-28 G2 item 15): the PR card was renamed to a plain title; same card, same block.
   for (const t of changed) {

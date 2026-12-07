@@ -724,7 +724,7 @@
                   <option value="界外K" ${evt.type === '界外K' ? 'selected' : ''}>🛑 界外三振 (+1 Out)</option>
                   <option value="DP" ${evt.type === 'DP' ? 'selected' : ''}>🟣 雙殺完成 (+2 Out)</option>
                   <option value="RUNNER_OUT" ${evt.type === 'RUNNER_OUT' ? 'selected' : ''}>🟣 跑者出局 (+1 Out)</option>
-                  <option value="BB" ${evt.type === 'BB' ? 'selected' : ''}>🟡 四壞保送 (BB)</option>
+                  <option value="BB" ${evt.type === 'BB' ? 'selected' : ''}>🟡 保送 (BB)</option>
                   <option value="HIT" ${evt.type === 'HIT' ? 'selected' : ''}>🟠 被擊出安打 (Hit)</option>
                   <option value="E" ${evt.type === 'E' ? 'selected' : ''}>🔷 我方失誤上壘 (E)</option>
                   <option value="RUN" ${evt.type === 'RUN' ? 'selected' : ''}>💥 對方得分 (Run)</option>
@@ -1162,26 +1162,28 @@
           <span class="text-xs font-bold text-amber-300 font-mono">噴流擊球型態與落點分析</span>
           <span class="text-[11px] font-mono text-slate-400">總有效樣本: ${totalBatted} 球</span>
         </div>
-        <div class="grid grid-cols-2 gap-3 text-xs">
+        <!-- WO-28 G3 (D-10, NUMBER_INVENTORY 262/263): one game never reaches the share thresholds (rateBip / typeBip), so
+             this panel lists counts only; 「—」 became 「無資料」. -->
+        <div class="grid grid-cols-2 gap-3 text-xs" data-review-spray-counts>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-            <span class="text-slate-400 text-[10px] block">拉打率 (Pull%)</span>
-            <span class="text-amber-400 font-mono font-black text-lg block">${directionStats.known ? pullPct + '%' : '無資料'}</span>
+            <span class="text-slate-400 text-[10px] block">拉打</span>
+            <span class="text-amber-400 font-mono font-black text-lg block">${directionStats.known ? `${pullCount} 球` : '無資料'}</span>
             <span class="text-[9px] text-slate-500">依本打席打擊側判定拉打方向</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-            <span class="text-slate-400 text-[10px] block">中線率 (Center%)</span>
-            <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? centerPct + '%' : '無資料'}</span>
+            <span class="text-slate-400 text-[10px] block">中間</span>
+            <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? `${centerCount} 球` : '無資料'}</span>
             <span class="text-[9px] text-slate-500">二游中線 / 自由中外野</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-            <span class="text-slate-400 text-[10px] block">推打率 (Oppo%)</span>
-            <span class="text-emerald-400 font-mono font-black text-lg block">${directionStats.known ? oppoPct + '%' : '無資料'}</span>
+            <span class="text-slate-400 text-[10px] block">推打</span>
+            <span class="text-emerald-400 font-mono font-black text-lg block">${directionStats.known ? `${oppoCount} 球` : '無資料'}</span>
             <span class="text-[9px] text-slate-500">依本打席打擊側判定反方向</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
-            <span class="text-slate-400 text-[10px] block">滾飛比 (GO / AO)</span>
-            <span class="text-purple-400 font-mono font-black text-lg block">${goAo}</span>
-            <span class="text-[9px] text-slate-500">滾地球 ${gbPct}% vs 飛球 ${fbPct}%</span>
+            <span class="text-slate-400 text-[10px] block">滾地／飛球</span>
+            <span class="text-purple-400 font-mono font-black text-lg block" data-review-gbfb>滾地 ${gbCount}、飛球 ${fbCount}</span>
+            <span class="text-[9px] text-slate-500">比例要累積更多球才看（單場不寫）</span>
           </div>
         </div>
         <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
