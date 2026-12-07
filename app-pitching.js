@@ -115,6 +115,15 @@
               if (pName !== UNKNOWN_PITCHER && isGuestPlayerName(pName)) return;
               const p = entry(pName);
               p.gameIds.add(g.id); // appearances = distinct games pitched
+              // Item 28 (PO-114): per-game counts for the pitcher's earlier vs later comparison (StatsCore.pitcherFixedScale).
+              const gl = (p.gameLines || (p.gameLines = {}))[g.id] || (p.gameLines[g.id] = {date: g.date || '', key: String(g.id || ''), bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0});
+              const evOuts = eventOutsOf(evt), evRuns = Number(evt.runs);
+              gl.outs += evOuts;
+              if (Number.isFinite(evRuns) && evRuns > 0) gl.runs += evRuns;
+              if (['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT', 'E'].includes(evt.type)) gl.bf++;
+              if (evt.type === 'BB') gl.bb++;
+              if (evt.type === 'K' || evt.type === '界外K') gl.k++;
+              if (evt.type === 'HIT') gl.h++;
               p.outs += eventOutsOf(evt);
               if (evt.type === 'GO') { p.go++; p.tbf++; }
               else if (evt.type === 'FO') { p.fo++; p.tbf++; }
@@ -144,6 +153,7 @@
       const list = Object.values(pMap).map(p => {
         p.games = (p.games || 0) + p.gameIds.size;
         delete p.gameIds;
+        p.gameLines = Object.values(p.gameLines || {});
         p.untrackedHalves = p.untrackedHalves || 0;
         const tracked = p.tbf > 0 || p.outs > 0;
         const ipFull = p.outs / 3;
@@ -210,6 +220,10 @@
         };
       });
 
+      // Item 28 (PO-114): fixed-scale data per pitcher (scale bounds, team average, range, rank among the main pitchers,
+      // earlier vs later, insufficient + reason). Calculation only; the card belongs to WO-28.
+      const fixed = StatsCore.pitcherFixedScale(list);
+      list.forEach(r => { r.fixedScale = fixed[r.name] || null; });
       // 有守備事件樣本的投手在前（依出局數），其餘依出賽的守備半局與場次
       list.sort((a, b) => (b.tracked - a.tracked) || (b.outs - a.outs) || (b.untrackedHalves - a.untrackedHalves) || (b.games - a.games));
       return list;

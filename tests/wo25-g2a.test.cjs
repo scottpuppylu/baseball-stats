@@ -389,3 +389,117 @@ test('item 31 (A28): walk-free complete halves with a Wilson interval; auxiliary
   assert.deepEqual(Object.keys(p.rankInputs.rankBy).sort(), ['bbRate', 'kRate'], 'A28 is not a ranking input');
   assert.equal(S.walkFreeShare(0, 0).rate, null);
 });
+
+// ---------------------------------------------------------------------------------------------- item 28 PO-114
+test('item 28 (PO-114): fixed scale, team average, range, rank among main pitchers, earlier vs later, insufficient', () => {
+  const half = (bb, k, tag) => [...Array(bb)].map(() => evt('BB', {tag}))
+    .concat([...Array(k)].map(() => evt('K', {outsAdded: 1, tag})))
+    .concat([...Array(Math.max(0, 3 - k))].map(() => evt('GO', {outsAdded: 1, tag})));
+  // P01: 4 games of 3 complete halves; walks only late. P02: one short game (under drawTbf).
+  const games = [];
+  for (let i = 0; i < 4; i++) {
+    const evs = [].concat(...[0, 1, 2, 3, 4].map(() => half(i < 2 ? 0 : 2, 1)));
+    const g = gameWith(evs, `g_fs${i}`); g.date = `2026-11-0${i + 1}`; games.push(g);
+  }
+  const g5 = gameWith([evt('BB', {pitcher: 'P02'}), evt('GO', {outsAdded: 1, pitcher: 'P02'})], 'g_fs5'); g5.date = '2026-11-09';
+  games.push(g5);
+  const list = pitcherAgg(games);
+  const p1 = list.find(p => p.name === 'P01').fixedScale, p2 = list.find(p => p.name === 'P02').fixedScale;
+  const bb = p1.metrics.bbRate;
+  assert.deepEqual([bb.scaleLo, bb.scaleHi], [S.FIXED_SCALE.bbRate.lo, S.FIXED_SCALE.bbRate.hi], 'same fixed bounds for everyone');
+  assert.deepEqual([p2.metrics.bbRate.scaleLo, p2.metrics.bbRate.scaleHi], [bb.scaleLo, bb.scaleHi]);
+  assert.ok(close(bb.value, 20 / 80), `P01 BB/BF ${bb.value}`);
+  assert.ok(bb.range[0] < bb.value && bb.value < bb.range[1], 'Wilson range around the value');
+  assert.ok(close(bb.teamAvg, 21 / 82), 'team average = team totals, all named pitchers');
+  assert.equal(bb.rank, null, 'one main pitcher: no 「1 人中第 1」');
+  const two = S.pitcherFixedScale([
+    {name: 'A', tbf: 55, bb: 5, k_total: 2, hits: 21, outs: 30, runs: 12, gameLines: []},
+    {name: 'B', tbf: 54, bb: 13, k_total: 6, hits: 13, outs: 32, runs: 12, gameLines: []},
+    {name: 'C', tbf: 19, bb: 0, k_total: 9, hits: 0, outs: 19, runs: 0, gameLines: []}]);
+  assert.deepEqual(two.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 2, n: 2}, '主力 n 人中第幾 is a range among rankTbf pitchers');
+  assert.equal(two.C.metrics.bbRate.rank, null, 'under rankTbf: listed, not ranked');
+  assert.equal(p1.mainPitcher, true);
+  assert.equal(bb.trend.insufficient, false);
+  assert.deepEqual([bb.trend.early.value, bb.trend.early.games, bb.trend.late.games], [0, 2, 2]);
+  assert.ok(bb.trend.late.value > 0 && bb.trend.separated === true, 'walks only late: the halves separate');
+  // per-3 rate: Byar range, fixed scale; defence-dependent metrics are never ranked
+  const r3 = p1.metrics.bbPer3;
+  assert.ok(close(r3.value, 20 * 3 / 60));
+  assert.ok(r3.range[0] < r3.value && r3.value < r3.range[1]);
+  assert.equal(p1.metrics.rPer3.rank, null);
+  assert.equal(p1.metrics.onBase.defenseDependent, true);
+  assert.equal(p1.metrics.onBase.rank, null);
+  // short data: whole card insufficient with one reason; the PR's 5-pitcher pool is untouched
+  assert.equal(p2.insufficient, true);
+  assert.match(p2.reason, /未滿 15 人/);
+  assert.ok(Object.values(p2.metrics).every(m => m.insufficient && m.reason && m.rank === null));
+  assert.equal(p2.metrics.bbRate.trend.insufficient, true);
+  assert.equal(TH.pitcher.minPool, 5);
+  // off-scale value is flagged, not stretched
+  const wild = S.pitcherFixedScale([{name: 'X', tbf: 20, bb: 0, k_total: 0, hits: 0, outs: 3, runs: 12, gameLines: []}]).X;
+  assert.equal(wild.metrics.rPer3.offScale, true);
+  // Byar 95 % for 0 events ≈ 3.69 (exact Poisson upper bound)
+  const zero = S.pitcherFixedScale([{name: 'Z', tbf: 30, bb: 0, k_total: 0, hits: 0, outs: 3, runs: 0, gameLines: []}]).Z;
+  assert.ok(Math.abs(zero.metrics.bbPer3.range[1] - 3.67) < 0.05, `${zero.metrics.bbPer3.range[1]}`);
+});
+
+// ---------------------------------------------------------------------------------------------- item 9 A22
+test('item 9 (A22): compare-page wins kept (no root cause, PO-99): shared single games only, summaries out, ties not won', () => {
+  const src = read('team-insights.js');
+  const body = src.slice(src.indexOf('function renderCompareGameLog'), src.indexOf('function renderCompareGameLog') + 2500);
+  assert.match(body, /const timeline = keys\.filter\(k => !all\.get\(k\)\.summary\)/, 'season-summary rows never compared');
+  assert.match(body, /const shared = timeline\.filter\(k => byKeyA\.has\(k\) && byKeyB\.has\(k\)\)/, 'only games both played');
+  assert.match(body, /if \(diff > 0\) winsA\+\+; else if \(diff < 0\) winsB\+\+;/, 'equal OPS is a tie, not a win');
+});
+
+// ---------------------------------------------------------------------------------------------- item 13 A30
+test('item 13 (A30): goAo / sWhip gone from the pitcher rows; the GO% comment matches G112 A13a', () => {
+  const src = read('app-pitching.js');
+  assert.doesNotMatch(src, /sWhip/);
+  assert.doesNotMatch(src, /\bgoAo\s*[,:=]/, 'no goAo value (the goAoEl element id stays)');
+  assert.match(src, /DP is not added \(A13a\)/);
+  const p = pitcherAgg([gameWith([evt('GO', {outsAdded: 1}), evt('FO', {outsAdded: 1}), evt('K', {outsAdded: 1})], 'g_a30')]).find(x => x.name === 'P01');
+  assert.ok(!('goAo' in p) && !('sWhip' in p));
+  assert.equal(p.goPct, 0.5);
+});
+
+// ---------------------------------------------------------------------------------------------- item 29 B15 / G83
+test('item 29 (B15): complete defensive halves counted; an event with no pitcher goes to 未知投手 and never ranks', () => {
+  const full = [evt('GO', {outsAdded: 1}), evt('FO', {outsAdded: 1}), evt('K', {outsAdded: 1})];
+  const mixed = [evt('GO', {outsAdded: 1}), evt('FO', {outsAdded: 1, pitcher: 'P02'}), evt('K', {outsAdded: 1})];
+  const g3 = gameWith([evt('BB', {pitcher: undefined}), evt('GO', {outsAdded: 1, pitcher: undefined})], 'g_unk');
+  g3.pitcherName = '';
+  const list = pitcherAgg([gameWith(full, 'g_f'), gameWith(mixed, 'g_m'), g3]);
+  const p1 = list.find(p => p.name === 'P01'), unk = list.find(p => p.name === '未知投手');
+  assert.equal(p1.fullHalves, 1, 'a half with a pitching change is not complete');
+  assert.ok(close(p1.rPer3, 0));
+  assert.ok(unk, 'unknown-pitcher row kept (G83)');
+  assert.deepEqual([unk.unknown, unk.tbf, unk.bb], [true, 2, 1]);
+  assert.equal(unk.fixedScale, null, 'the unknown row gets no fixed-scale card');
+});
+
+// ---------------------------------------------------------------------------------------------- item 34
+test('item 34: the MVP carries the actual line and a shared 「本場打擊貢獻全隊第 n」; no RBI anywhere', () => {
+  const {snap, logs} = snapshotContext();
+  const ctx = appContext({games: snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat}});
+  ctx.allLogs = logs; ctx.window = ctx; ctx.siteHooks = {after() {}};
+  ctx.StatsWeights = require('../stats-weights.js');
+  ctx.document = {getElementById: () => null, querySelectorAll: () => []};
+  try { vm.runInContext(read('team-insights.js'), ctx); } catch (e) { /* init touches the page; the API is set first */ }
+  let seen = 0;
+  for (const g of snap.games) {
+    const m = ctx.teamInsights.gameMvp(g, ctx.buildGameLogs(g));
+    if (!m) continue;
+    seen++;
+    assert.deepEqual(Object.keys(m.actual).sort(), ['ab', 'bb', 'h', 'h2', 'h3', 'hr', 'k', 'pa', 'sf'], code(g));
+    assert.equal(m.contributionRank, 1, `${code(g)} the MVP is first`);
+    assert.equal(m.contributionOf, m.ranked.length);
+    for (const r of m.ranked) {
+      const same = m.ranked.filter(x => Math.round(x.score * 100) === Math.round(r.score * 100));
+      assert.equal(r.contributionRank, m.ranked.indexOf(same[0]) + 1, 'equal scores share the rank');
+      assert.equal(r.contributionTied, same.length > 1);
+    }
+    assert.doesNotMatch(JSON.stringify(m), /"rbi"/i);
+  }
+  assert.ok(seen >= 4, `MVPs checked: ${seen}`);
+});

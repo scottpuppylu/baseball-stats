@@ -495,6 +495,99 @@
     return {walkFree: k, halves: n, rate: n ? k / n : null, ci95: wilson(k, n, 0.95), auxiliary: true, ranked: false};
   }
 
+  // Item 28 (PO-114): pitchers are not shown as an in-team PR; each metric gets a fixed scale (same bounds for every
+  // pitcher and every season), the team average, the pitcher's range, 「主力 n 人中第幾」 as a rank range, and the pitcher's
+  // own earlier vs later appearances. Short data returns insufficient + one reason (the card collapses in WO-28). The
+  // PR's 5-pitcher pool (pitcher.minPool) is unchanged and not used here.
+  // Scale bounds: chosen once to hold this league's observed spread (PITCHER_RANK.md G2a §item 28); a value outside is
+  // drawn at the edge with offScale: true. Ranges: Wilson 95 % for shares; Byar's approximation (Breslow & Day 1987,
+  // vol. II §2.2) of the exact Poisson 95 % interval for per-3-outs rates.
+  const FIXED_SCALE = Object.freeze({
+    bbRate: Object.freeze({lo: 0, hi: 0.6, lowerIsBetter: true, kind: 'share', ranked: true}),
+    kRate: Object.freeze({lo: 0, hi: 0.3, lowerIsBetter: false, kind: 'share', ranked: true}),
+    onBase: Object.freeze({lo: 0, hi: 1, lowerIsBetter: true, kind: 'share', ranked: false, defenseDependent: true}),
+    bbPer3: Object.freeze({lo: 0, hi: 6, lowerIsBetter: true, kind: 'per3', ranked: false}),
+    rPer3: Object.freeze({lo: 0, hi: 10, lowerIsBetter: true, kind: 'per3', ranked: false, defenseDependent: true})
+  });
+  function byar(k, level = 0.95) {
+    const z = zOf(level), lo = k > 0 ? k * Math.pow(1 - 1 / (9 * k) - z / (3 * Math.sqrt(k)), 3) : 0;
+    const k1 = k + 1, hi = k1 * Math.pow(1 - 1 / (9 * k1) + z / (3 * Math.sqrt(k1)), 3);
+    return [Math.max(0, lo), hi];
+  }
+  // One metric from raw counts {bf, bb, k, h, outs, runs}: {value, range} or null when the denominator is empty.
+  function fixedMetric(key, c) {
+    const bf = Number(c.bf) || 0, outs = Number(c.outs) || 0;
+    const share = (x) => (bf > 0 ? {value: x / bf, range: wilson(x, bf, 0.95), n: bf} : null);
+    const per3 = (x) => (outs > 0 ? {value: x * 3 / outs, range: byar(x).map(v => v * 3 / outs), n: outs} : null);
+    if (key === 'bbRate') return share(Number(c.bb) || 0);
+    if (key === 'kRate') return share(Number(c.k) || 0);
+    if (key === 'onBase') return share((Number(c.h) || 0) + (Number(c.bb) || 0));
+    if (key === 'bbPer3') return per3(Number(c.bb) || 0);
+    if (key === 'rPer3') return per3(Number(c.runs) || 0);
+    return null;
+  }
+  const countsOf = r => ({bf: Number(r.tbf ?? r.bf) || 0, bb: Number(r.bb) || 0, k: Number(r.k_total ?? r.k) || 0,
+    h: Number(r.hits ?? r.h) || 0, outs: Number(r.outs) || 0, runs: Number(r.runs) || 0});
+  const addCounts = (a, b) => ({bf: a.bf + b.bf, bb: a.bb + b.bb, k: a.k + b.k, h: a.h + b.h, outs: a.outs + b.outs, runs: a.runs + b.runs});
+  const ZERO = Object.freeze({bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0});
+  function pitcherFixedScale(rows) {
+    const T = th(), P = (T && T.pitcher) || {rankTbf: 20, drawTbf: 15, rateOuts: 6};
+    const list = (rows || []).filter(r => r && r.name && !r.unknown);
+    const team = list.reduce((a, r) => addCounts(a, countsOf(r)), ZERO);
+    const main = list.filter(r => countsOf(r).bf >= P.rankTbf);
+    const out = {};
+    for (const r of list) {
+      const c = countsOf(r);
+      const cardShort = c.bf < P.drawTbf;
+      // Earlier vs later: the pitcher's appearances in game order split in two halves (odd count: the middle game goes
+      // to the later half). Each half needs drawTbf batters faced, else that comparison is insufficient.
+      const lines = (r.gameLines || []).slice().sort(compareGameOrder);
+      const cut = Math.floor(lines.length / 2);
+      const early = lines.slice(0, cut).reduce((a, l) => addCounts(a, countsOf(l)), ZERO);
+      const late = lines.slice(cut).reduce((a, l) => addCounts(a, countsOf(l)), ZERO);
+      const metrics = {};
+      for (const [key, sc] of Object.entries(FIXED_SCALE)) {
+        const m = fixedMetric(key, c), tAvg = fixedMetric(key, team);
+        const need = sc.kind === 'per3' ? (c.outs >= P.rateOuts) : !cardShort;
+        const value = m ? m.value : null;
+        const rec = {
+          key, scaleLo: sc.lo, scaleHi: sc.hi, lowerIsBetter: sc.lowerIsBetter, defenseDependent: !!sc.defenseDependent,
+          value, range: m ? m.range : null, offScale: value !== null && (value < sc.lo || value > sc.hi),
+          teamAvg: tAvg ? tAvg.value : null, insufficient: cardShort || !need || !m, reason: null, rank: null, trend: null
+        };
+        if (cardShort) rec.reason = `面對打者 ${c.bf} 人，未滿 ${P.drawTbf} 人`;
+        else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${c.outs}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';
+        // Rank range among the main pitchers (rankTbf): 95 % ranges that do not overlap separate two pitchers.
+        if (sc.ranked && main.includes(r) && main.length >= 2) {
+          const mine = rec.range;
+          let better = 0, worse = 0;
+          for (const o of main) {
+            if (o === r) continue;
+            const om = fixedMetric(key, countsOf(o));
+            if (!om || !mine) continue;
+            const above = om.range[0] > mine[1], below = om.range[1] < mine[0];
+            if (sc.lowerIsBetter ? below : above) better++;
+            if (sc.lowerIsBetter ? above : below) worse++;
+          }
+          rec.rank = {rankLo: 1 + better, rankHi: main.length - worse, n: main.length};
+        }
+        const e = fixedMetric(key, early), l = fixedMetric(key, late);
+        const halfOk = (h) => (sc.kind === 'per3' ? h.outs >= P.rateOuts : h.bf >= P.drawTbf);
+        if (lines.length >= 2 && e && l && halfOk(early) && halfOk(late)) {
+          rec.trend = {early: {value: e.value, range: e.range, games: cut}, late: {value: l.value, range: l.range, games: lines.length - cut},
+            diff: l.value - e.value, separated: e.range[1] < l.range[0] || l.range[1] < e.range[0], insufficient: false};
+        } else {
+          rec.trend = {insufficient: true, reason: lines.length < 2 ? `出賽 ${lines.length} 場，前後期至少要 2 場`
+            : (sc.kind === 'per3' ? `前期或後期出局數未滿 ${P.rateOuts} 個` : `前期或後期面對打者未滿 ${P.drawTbf} 人`)};
+        }
+        metrics[key] = rec;
+      }
+      out[r.name] = {name: r.name, bf: c.bf, mainPitcher: main.includes(r), mainN: main.length, insufficient: cardShort,
+        reason: cardShort ? `面對打者 ${c.bf} 人，未滿 ${P.drawTbf} 人，資料不足` : null, metrics};
+    }
+    return out;
+  }
+
   // Item 55 (C01): Cohen's kappa (Cohen 1960) for two scorers' calls on the same plays (e.g. hit vs error).
   function kappa(pairs) {
     const list = (pairs || []).filter(p => p && p[0] !== undefined && p[1] !== undefined);
@@ -592,7 +685,7 @@
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
     wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS,
-    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, kappa,
+    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, pitcherFixedScale, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;
