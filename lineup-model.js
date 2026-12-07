@@ -32,7 +32,7 @@
     foR2ToThird: 0.30 // fly out: runner on 2nd tags to 3rd
   };
   const DEFAULTS = {
-    timeLimit: 90, // minutes for the whole game
+    timeLimit: 60, // minutes for the whole game (PO-131a: every official game is 60 minutes)
     rule: 'noNewInning', // or 'hardStop': the game ends the moment time is up
     maxInnings: 7,
     minutesPerPa: 1.8,

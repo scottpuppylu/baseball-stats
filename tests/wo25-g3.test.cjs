@@ -78,7 +78,8 @@ const blockOf = h => { const m = h.match(/<details class="fl-algo" data-algo-cha
 
 test('G3 item 5: every WO-25 changed card has one closed before/after block with the four parts and a version line', () => {
   const changed = ['上壘率 (OBP)', '整體攻擊指數 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
-    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', '四維能力 PR 百分位 (PR 0–100)'];
+    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', 'PR（贏過隊上幾成的人）'];
+  // R72 (WO-28 G2 item 15): the PR card was renamed to a plain title; same card, same block.
   for (const t of changed) {
     const h = card(t);
     const opens = h.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
@@ -95,7 +96,7 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
   const byPart = part => { const c = glossaryCards().find(x => x.title.includes(part)); assert.ok(c, part); return c.html; };
   assert.ok(byPart('BABIP').includes(`擊球滿 ${TH.batter.rateBip} 顆`), 'BABIP card: rateBip');
   assert.ok(byPart('界外K').includes(`三振滿 ${TH.batter.kSplitK} 次`), 'K split card: kSplitK');
-  const pr = byPart('PR 百分位');
+  const pr = byPart('PR（贏過隊上幾成的人）'); // R72 (WO-28 G2 item 15): renamed from 四維能力 PR 百分位
   assert.ok(pr.includes(`滿 ${TH.batter.rankPa} 打席`), 'PR card: rankPa');
   const pit = byPart('投手可控');
   assert.ok(pit.includes(`${TH.pitcher.rankTbf} 位`), 'pitcher card: rankTbf');
@@ -109,7 +110,7 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
   const abilitySrc = read('ability-card.js');
   assert.match(abilitySrc, /Math\.min\(80, Math\.max\(20, Math\.round\(\(50 \+ 10 \* z\) \/ 5\) \* 5\)\)/);
   assert.match(abilitySrc, /MIN_RELIABILITY = 0\.5;/);
-  const ab = byPart('能力卡分數');
+  const ab = byPart('能力長條'); // R72 (WO-28 G2 item 15): 能力卡分數 card is now 能力長條（範圍帶與隊平均線）; the old score formula stays in its closed block
   for (const s of ['50 + 10 ×', '5 的倍數', '最低 20、最高 80', '實力占比滿 50%', `滿 ${TH.batter.rankPa} 打席`, 'FanGraphs']) assert.ok(ab.includes(s), `ability card: ${s}`);
   // diagnosis bars = the four radar axes ranked on shrunk values
   const D = diagnostics();
@@ -141,7 +142,7 @@ test('G3 director ruling: radar PR = diagnosis-bar PR (one shrunk-value source f
 });
 
 test('G3 director ruling: the PR glossary card says radar, compare radar and bars share the shrunk-value PR', () => {
-  const h = glossaryCards().find(c => c.title.includes('PR 百分位')).html;
+  const h = glossaryCards().find(c => c.title.includes('PR（贏過隊上幾成的人）')).html; // R72 (WO-28 G2 item 15): renamed card
   assert.ok(h.includes('比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR'));
 });
 

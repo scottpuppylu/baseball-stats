@@ -86,7 +86,8 @@ async function sit(page,...selectors){
     // R72 (WO-24 G3, PO-108): two cards added (單場最佳打者 MVP, 個人診斷（觀察）) -> 37 live cards, plus a new
     // 已下架的指標 section with 4 retired cards (wRC+, SDI, xStats/luck, sFIP) pointing to their replacements -> 41 drawn.
     // R72 (WO-25 G3 item 5, director order): +2 live cards 學年度 and 能力卡分數 (A02 source) -> 43 drawn.
-    assert.equal(order.cards,43,'39 live glossary entries + 4 retired-metric cards');
+    // R72 (WO-28 G2 item 15): +2 live cards 綜合打擊 (wOBA+, PO-130) and 保送率（投手） (PO-116) -> 45 drawn.
+    assert.equal(order.cards,45,'41 live glossary entries + 4 retired-metric cards');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar label is the same plain name as the page title it opens.
@@ -115,7 +116,8 @@ async function sit(page,...selectors){
     assert.ok(stats.gone,'expected stats are no longer computed');
     if (stats.untracked.length) {
       const text=await page.evaluate(name=>{selectedPlayerName=name;renderPlayerProfile(getFullAgg());return document.getElementById('panelProfile').textContent;},stats.untracked[0]);
-      assert.match(text,/Statcast 擊球型態：無資料/,'manual-only player shows no-data instead of fake Statcast');
+      // R72 (WO-28 B21): the panel is no longer called Statcast; old /Statcast 擊球型態：無資料/.
+      assert.match(text,/擊球型態：還沒有資料/,'manual-only player shows no-data instead of fake batted-ball shares');
     }
 
     // Leaderboard and glossary: no duplicate metric options, rate stats shown as rates, 5 categories.
@@ -130,7 +132,8 @@ async function sit(page,...selectors){
     assert.deepEqual(board.dupes,[],'leaderboard metric options are unique');
     // R72 (WO-24 G3): the header now states the real count (37 live cards; it said 37 while 35 were drawn) and the retired count.
     // R72 (WO-25 G3 item 5): header follows the 2 new live cards (37 -> 39).
-    assert.match(board.glossary,/5 大分類・共 39 項說明・4 項已下架/);
+    // R72 (WO-28 G2 item 15): +2 live cards (綜合打擊 wOBA+, 保送率（投手）) -> 共 41 項; old /共 39 項說明/.
+    assert.match(board.glossary,/5 大分類・共 41 項說明・4 項已下架/);
     assert.doesNotMatch(board.glossary,/超級二棒/,'glossary no longer teaches the super #2 doctrine');
 
     // Pitching appearances count distinct games, not one per season (the fixture's pitcher is a guest, so use a team copy).
@@ -158,7 +161,9 @@ async function sit(page,...selectors){
     await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer')&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
     await click(page,'button[onclick="applyRecommendedToCustom()"]');
     const evalText=await page.locator('#lineupEvalMetrics').textContent();
-    assert.match(evalText,/推薦打線 \d+\.\d{2} 分/,'custom lineup shows model runs');
+    // R72 (WO-28 第 14 項，old /推薦打線 \d+\.\d{2} 分/)：只講和基準打序的相對差（差不到 0.05 分寫「一樣」），不顯示絕對得分。
+    assert.match(evalText,/和基準打序比[\s\S]*(和基準打序一樣|比基準打序每場[多少]約 \d+\.\d{2} 分)/,'custom lineup shows runs relative to the baseline order');
+    assert.doesNotMatch(evalText,/推薦打線 \d+\.\d{2} 分/,'no absolute runs per game');
     assert.doesNotMatch(await page.locator('#panelLineup').textContent(),/超級二棒/);
 
     // Live game: diamond layout, runner-out undo, FC outs, opponent line score.

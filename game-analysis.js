@@ -94,7 +94,10 @@
     const out = [];
     const ourHalves = a.halves.filter(h => h.ours), oppHalves = a.halves.filter(h => !h.ours);
     const halfName = h => `第 ${h.num} 局${h.half === 'top' ? '上' : '下'}`;
-    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `單場最佳打者（MVP）：${(a.mvp.tied && a.mvp.tied.length > 1 ? a.mvp.tied : [a.mvp.name]).join('、')}${a.mvp.baselineKind === 'team-average' ? '（以隊平均為基準）' : ''}`, text: `${a.mvp.line}${a.mvp.tags.length ? `・${a.mvp.tags.join('、')}` : ''}`});
+    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `單場最佳打者（MVP）：${(a.mvp.tied && a.mvp.tied.length > 1 ? a.mvp.tied : [a.mvp.name]).join('、')}${a.mvp.baselineKind === 'team-average' ? '（以隊平均為基準）' : ''}`, text: (mt => [mt.line, mt.rank, a.mvp.tags.length ? a.mvp.tags.join('、') : ''].filter(Boolean).join('・'))(teamInsights.mvpText ? teamInsights.mvpText(a.mvp) : {line: a.mvp.line, rank: ''})});
+    // WO-28 item 9 / PO-122(4): the error-run note appears only once the E-RUNS gate is READY (team-insights decides).
+    const eNote = window.teamInsights && teamInsights.errorRunNote ? teamInsights.errorRunNote(a.game) : '';
+    if (eNote) out.push({icon: '🧤', color: '#94a3b8', title: eNote, text: '只能算出範圍：場記沒有記跑者是怎麼上壘的'});
     const best = ourHalves.filter(h => h.runs > 0).sort((x, y) => y.runs - x.runs || y.hits - x.hits)[0];
     if (best && a.scored) out.push({icon: '🔥', color: '#22c55e', title: `${halfName(best)} 攻下 ${best.runs} 分`, text: `這半局 ${best.hits} 支安打，比分來到 ${best.after.us} : ${best.after.opp}`});
     const worst = oppHalves.filter(h => h.runs > 0).sort((x, y) => y.runs - x.runs)[0];
@@ -190,7 +193,7 @@
   function hero(a) {
     const g = a.game, s = scoreOf(a.game); // B99: numbers, same as resultOf
     const res = !a.scored ? ['比分未記錄', '#94a3b8'] : s.us > s.opp ? ['勝利', '#22c55e'] : s.us < s.opp ? ['落敗', '#fb7185'] : ['平手', '#fbbf24'];
-    const avg = a.ab ? (a.hits / a.ab).toFixed(3).replace(/^0/, '') : '—';
+    const avg = a.ab ? (a.hits / a.ab).toFixed(3).replace(/^0/, '') : '無資料';
     const stat = (v, label, color = '#f3f5f8') => `<div class="ga-stat"><b style="color:${color}">${v}</b><span>${label}</span></div>`;
     return `<div class="ga-hero">
         <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -198,7 +201,7 @@
             <p class="text-xl sm:text-2xl font-black text-white mt-1">${TEAM} <span class="text-slate-500 font-medium">vs</span> ${esc(g.opponent || '對手')}</p></div>
           <div class="text-right">${a.scored ? `<p class="ga-score">${esc(s.us)}<span>:</span>${esc(s.opp)}</p>` : ''}<p class="text-sm font-bold" style="color:${res[1]}">${res[0]}</p></div>
         </div>
-        <div class="ga-stats">${stat(a.batting.length, '打席')}${stat(a.hits, '安打', '#22c55e')}${stat(avg, '打擊率')}${stat(a.batting.filter(p => ['2H', '3H', 'HR'].includes(p.result)).length, '長打', '#f3c766')}${stat(a.batting.filter(p => p.result === 'BB').length, '保送', '#cbd5e1')}${stat(a.mvp ? esc(a.mvp.name) : '—', 'MVP', '#fbbf24')}</div>
+        <div class="ga-stats">${stat(a.batting.length, '打席')}${stat(a.hits, '安打', '#22c55e')}${stat(avg, '打擊率')}${stat(a.batting.filter(p => ['2H', '3H', 'HR'].includes(p.result)).length, '長打', '#f3c766')}${stat(a.batting.filter(p => p.result === 'BB').length, '保送', '#cbd5e1')}${stat(a.mvp ? esc(a.mvp.name) : '不選', 'MVP', '#fbbf24')}</div>
         <div class="flex flex-wrap gap-2">
           ${window.spray3d ? '<button type="button" class="s3-chip s3-primary" data-ga="replay">🎬 3D 擊球重播</button>' : ''}
           <button type="button" class="s3-chip" data-ga="download-video">⬇ 下載賽後影片</button>
@@ -296,10 +299,13 @@
       const list = byName.get(r.name) || [];
       const isMvp = a.mvp && a.mvp.name === r.name;
       const xb = r.h2 + r.h3 + r.hr;
+      // WO-28 item 9: each batter card also reads the shared rank wording (「本場打擊貢獻全隊第 n」／「並列第 n」).
+      const ranked = a.mvp && a.mvp.ranked ? a.mvp.ranked.find(x => x.name === r.name) : null;
+      const rankText = ranked && window.teamInsights && teamInsights.mvpRankText ? teamInsights.mvpRankText(ranked) : '';
       return `<div class="ga-batter${isMvp ? ' ga-mvp' : ''}">
           <div class="flex items-center gap-2.5"><span class="ga-slot">${esc(r.isSub ? '替' : r.slot)}</span>
             <div class="min-w-0"><div class="flex items-center gap-2 whitespace-nowrap"><b class="text-sm text-white">${esc(r.name)}</b>${isMvp ? '<span class="text-[11px] text-amber-300">🏆 MVP</span>' : ''}</div>
-            <div class="ga-batter-line text-xs text-slate-400 whitespace-nowrap">${r.ab} 打數 ${r.h} 安${xb ? `・${xb} 長打` : ''}${r.bb ? `・${r.bb} 保送` : ''}${r.k ? `・${r.k} 三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false) : '')}）` : ''}</div></div></div>
+            <div class="ga-batter-line text-xs text-slate-400 whitespace-nowrap">${r.ab} 打數 ${r.h} 安${xb ? `・${xb} 長打` : ''}${r.bb ? `・${r.bb} 保送` : ''}${r.k ? `・${r.k} 三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false) : '')}）` : ''}</div>${rankText ? `<div class="text-[11px] text-amber-200/80" data-contribution-rank>${esc(rankText)}</div>` : ''}</div></div>
           <div class="flex flex-wrap gap-1.5 mt-2">${list.map(p => chip(`${p.inning}局 ${SHORT[p.result] || p.result}`, colorOf(p.result))).join('')}</div>
         </div>`;
     }).join('')}</div>`;

@@ -116,11 +116,18 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // R72 (WO-28 G1, B42): re-hashed after app-stats.js radarSampleNote keeps the radar note inside its card (the card grows),
 // hides a radar with no PR on any axis behind one plain line, and lists the four values in a tap-open <details>
 // (radarRawText, radarEmptyText added). No number changes. Handlers and ids unchanged.
+// R72 (WO-28 G2, director G2 order items 1-16, PO-125/129/130/131/132, B39/B44/B45): re-hashed. The business script carries
+// the WO-28 G2 display changes (PR bars + team-average line, radar PR labels, wOBA+, plain names, 無資料 / 資料累積中,
+// recent-form card, MVP line, pitcher bar card, lineup relative runs and fixed 60 minutes, glossary rewrite); no calculation
+// function changes except PO-131 timeLimit (AC-2: out/WO-28/calc_diff.json). Two handlers added, none removed or reordered:
+// onclick="openGlossaryCard('${info.card}')" (ⓘ link to the glossary card) and onclick="openPitcherDetail(this)" (pitcher
+// detail layer). 45 ids added, none removed or reordered: the glossary card anchors gloss-* (41 live + 4 retired), so 227 -> 272.
+// (#lineupSimTime -> #lineupSimMinutes lives in lineup-recommender.js, outside this hash.) List: out/WO-28/integrity_calc.txt.
 const BASELINE = {
-  "script": "e229d11f0d5ad8392b55c8ada91b68b13cab29f21f0a3e210a0953c3014ab2b5",
-  "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
-  "idCount": 227,
-  "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"
+  "script": "393407ea13c3775448750391b0bd14ec77fa1f9883a92e2f4a8dba7de03ea110",
+  "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
+  "idCount": 272,
+  "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

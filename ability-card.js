@@ -9,9 +9,9 @@
  *  Shrinkage: prior mean = this season's team average (G114 B3); a player with no earlier season starts 5 % worse
  *    (G114 B8); tau comes from all seasons pooled with a weak prior on tau (Chung et al. 2013), fixed once per season
  *    in ability-params.js (never re-fitted between games).
- *  Ability score (20-80, steps of 5, 50 = team average, 10 = one between-player SD): only SLG, ISO, wOBA, K%, AVG
- *    (G114 D2) and only when the season's reliability is at least .5. Every other item gets the sentence
- *    「這項隊內差異 n% 來自實力」 instead (n = reliability). No raw-SD fallback (G112 §6).
+ *  Score (20-80, steps of 5, 50 = team average, 10 = one between-player SD): only SLG, ISO, wOBA, K%, AVG
+ *    (G114 D2) and only when the season's reliability is at least .5. It stays in the data; since WO-28 the card shows
+ *    PR bars instead (prSummary / prRowHtml below) and the score lives on the glossary card only.
  *  Ranks: only players at the rank threshold (stats-thresholds.js rankPa / rankTbf: 20 PA / 20 BF since PO-123; G114 A4 had 40), as rank intervals (csranks-style marginal sets; G114 B14).
  *    No pitcher ranks or scores while fewer than 5 pitchers reach rankTbf (G111 §8).
  *  Self-comparison: this season vs career, both with ranges; 「有變化」 only when the ranges do not overlap.
@@ -389,14 +389,85 @@
     if (!it.range) return '';
     return `${fmt(it, it.range[0])}～${fmt(it, it.range[1])}`;
   }
-  function realShareText(it) {
-    return `這項隊內差異 ${it.realShare ?? 0}% 來自實力`;
+
+  // ---------------------------------------------------------------------------------------------- WO-28 PR rows
+  // Item 1 / D1-D4: the card shows 「贏過隊上 x 成的人」 (PR rounded to 成), a band for the 95% range (D2: the range ends
+  // are put into the pool and read with the same percentileRank) and a line where the team average lands (D4: the
+  // PR of the team-average value, not a fixed 50). Only StatsCore.percentileRank is used; no new math.
+  const PLAIN_LABELS = Object.freeze({woba: '綜合打擊', avg: '打擊率', obp: '上壘率', slg: '長打率', iso: '長打力',
+    k_pct: '少被三振', bb_pct: '保送率', bbk: '保送比三振多多少'});
+  // D7: 綜合打擊 on top. The collapsed card keeps five rows (WO-23 G3 height bound); the other three open with 「詳細」.
+  const PR_ORDER = Object.freeze(['woba', 'avg', 'slg', 'iso', 'k_pct', 'obp', 'bb_pct', 'bbk']);
+  const PR_SUMMARY = 5;
+  // value the PR is read from: the shrunk estimate where there is one, else the raw rate (D3).
+  function prValue(it) {
+    if (!it || it.noData) return null;
+    if (finite(it.estimate)) return it.estimate;
+    return finite(it.raw) ? it.raw : null;
+  }
+  // S = StatsCore; others = the other ranked players' values; teamVal = the team-average value.
+  function prSummary(S, it, others, teamVal, ranked) {
+    const v = prValue(it);
+    const out = {state: 'no-data', pr: null, prRange: null, teamPr: null, poolN: 0};
+    if (v === null) return out;
+    if (!ranked) { out.state = 'unranked'; return out; }
+    const lib = !!it.lowerIsBetter;
+    const pool = others.filter(finite).concat([v]);
+    const own = S.percentileRank(v, pool, {inPool: true, lowerIsBetter: lib});
+    out.poolN = own.n;
+    if (own.pr === null) { out.state = own.reason === 'small-pool' ? 'small-pool' : 'no-data'; return out; }
+    out.state = 'ranked';
+    out.pr = own.pr;
+    const at = x => (finite(x) ? S.percentileRank(x, pool.concat([x]), {inPool: true, lowerIsBetter: lib}).pr : null);
+    if (it.range && finite(it.range[0]) && finite(it.range[1])) {
+      const ends = [at(it.range[0]), at(it.range[1])];
+      if (ends.every(finite)) out.prRange = ends.sort((a, b) => a - b);
+    }
+    out.teamPr = at(teamVal);
+    return out;
+  }
+  function cheng(pr) { return Math.round(pr / 10); }                         // D1: PR -> 「x 成」, rounded
+  function escText(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  }
+  // row = {key, label, state, pr, prRange, teamPr, pa, need}. Returns the HTML string of one summary row.
+  function prRowHtml(row) {
+    const label = escText(row.label || PLAIN_LABELS[row.key] || row.key);
+    const pct = x => Math.max(0, Math.min(100, x)).toFixed(1);
+    let value, plain = '', track = '';
+    if (row.state === 'ranked') {
+      value = `贏過隊上 <b class="pr-num">${cheng(row.pr)}</b> 成的人`;
+      if (row.prRange) {
+        const a = cheng(row.prRange[0]), b = cheng(row.prRange[1]);
+        plain = a === b ? '' : `大約 ${a}～${b} 成`;
+      }
+      const band = row.prRange
+        ? `<span class="pr-band" data-pr-range="${Math.round(row.prRange[0])}-${Math.round(row.prRange[1])}" style="left:${pct(row.prRange[0])}%;width:${pct(row.prRange[1] - row.prRange[0])}%"></span>`
+        : '<span class="pr-band" data-pr-range="none" hidden></span>';
+      const team = finite(row.teamPr)
+        ? `<span class="pr-team" data-team-avg="${Math.round(row.teamPr)}" style="left:${pct(row.teamPr)}%"></span>`
+        : '<span class="pr-team" data-team-avg="none" hidden></span>';
+      track = `<div class="pr-track" aria-hidden="true">${band}<span class="pr-fill" style="width:${pct(row.pr)}%"></span>${team}</div>`;
+    } else if (row.state === 'unranked') {
+      value = `<span class="pr-unranked"><span class="pr-ring" aria-hidden="true"></span>還沒排（${row.pa}／${row.need} 打席）</span>`;
+      track = '<div class="pr-track pr-track-empty" aria-hidden="true"></div>';
+    } else if (row.state === 'small-pool') {
+      value = '<span class="pr-unranked">先不比</span>';
+      track = '<div class="pr-track pr-track-empty" aria-hidden="true"></div>';
+    } else {
+      value = '<span class="pr-unranked">無資料</span>';
+    }
+    return `<div class="pr-row${row.top ? ' pr-row-top' : ''}" data-ability-row="${escText(row.key)}">
+      <div class="pr-head"><span class="pr-name">${label}</span><span class="pr-val">${value}${plain ? `<span class="pr-plain">（${plain}）</span>` : ''}</span></div>
+      ${track}
+    </div>`;
   }
 
   const api = {WOBA_WEIGHTS, emptyCounts, addRow, SCORED, MIN_RELIABILITY, NEW_PLAYER_SHIFT, OBP_DESIGN_EFFECT, MIN_PITCHER_POOL, ITEMS, PITCHER_ITEMS,
     lnGamma, betaCdf, betaQuantile, normInv, wilson, betaPosterior, normalPosterior, obpRange,
     fitBinomialTau, fitNormalTau, reliability, unitVariance, item, rankIntervals, rankText, selfCompare,
-    pitcherScoresAllowed, seasonOf, fmt, rangeText, realShareText, median};
+    pitcherScoresAllowed, seasonOf, fmt, rangeText, median,
+    PLAIN_LABELS, PR_ORDER, PR_SUMMARY, prValue, prSummary, prRowHtml, cheng};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AbilityCard = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,151 @@
+// WO-28 G2 pitcher zone: the pitcher card (item 10), the ranking table order (item 11), the observation lines (item 12),
+// the PO-122 error gate (item 13) and the overview main number (B40 / PO-125). Display only; the numbers come from the
+// app's own aggregation on the anonymised snapshot (P09 55 BF, P12 54 BF, P14 14 BF). Players are codes, never names.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const S = require('../stats-core.js');
+const TH = require('../stats-thresholds.js');
+const W = require('../stats-weights.js');
+const AC = require('../ability-card.js');
+const {extract, appContext, snapshotContext} = require('./helpers/stats-harness.cjs');
+
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+const FNS = ['defaultOutsForDefenseEvent', 'getAggregatedPitcherStats', 'pitcherControllable', 'pitcherThresholds', 'pitcherErrorGate',
+  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
+
+function pitcherCtx(games) {
+  const {snap} = snapshotContext();
+  const ctx = appContext({games: games || snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat, escHtml,
+    STATS_THRESHOLDS: TH, StatsWeights: W, AbilityCard: AC, document: {getElementById: () => null}}});
+  ctx.window = ctx;
+  ctx.baselinePitchingStats = [];
+  for (const f of FNS) vm.runInContext(extract(f), ctx);
+  return ctx;
+}
+const byName = (list, n) => list.find(p => p.name === n);
+const gameWithE = (id, extra = {}) => ({id, date: '2026-12-08', ourRole: '先攻', ...extra,
+  innings: [{inningNum: 1, topBottom: 'bottom', defensiveEvents: [{type: 'E', pitcher: 'P01'}]}]});
+
+test('item 13 (PO-122, D8): the page counts E games like data-gate.cjs; constant date with its source', () => {
+  const ctx = pitcherCtx();
+  const src = read('app-pitching.js');
+  assert.match(src, /ERROR_KEY_SINCE = '2026-12-07'; \/\/ .*WO-25 launch date/);
+  const wait = ctx.pitcherErrorGate([gameWithE('a'), gameWithE('b'), gameWithE('c', {excludedFromLogs: true}), gameWithE('d', {gameType: '練習賽'}), gameWithE('e', {isSimulated: true})]);
+  assert.deepEqual([wait.ready, wait.n, wait.need], [false, 2, TH.gates.errorGames]);
+  assert.equal(wait.waitText, `資料累積中（從 12 月 7 日加了失誤鍵後開始算，目前 2 場／需要 ${TH.gates.errorGames} 場）`);
+  const ready = ctx.pitcherErrorGate(Array.from({length: TH.gates.errorGames}, (_, i) => gameWithE(`g${i}`)));
+  assert.equal(ready.ready, true);
+});
+
+test('item 13: synthetic gate states - WAIT renders no numbers, READY renders the split, bounds and team defence', () => {
+  const ctx = pitcherCtx();
+  const p = {onBaseSplit: S.onBaseSplit({bf: 40, h: 8, bb: 4, e: 2}), errorRuns: {min: 1, max: 3}};
+  const team = S.defenseEfficiency([{type: 'GO'}, {type: 'FO'}, {type: 'HIT'}, {type: 'E'}]);
+  const wait = ctx.pitcherErrorSplitHtml(p, {ready: false, waitText: '資料累積中（從 12 月 7 日加了失誤鍵後開始算，目前 0 場／需要 5 場）'}, team);
+  assert.match(wait, /data-gate-wait/);
+  assert.doesNotMatch(wait, /data-gate-ready|%|至少|被安打/);
+  const ready = ctx.pitcherErrorSplitHtml(p, {ready: true}, team);
+  assert.match(ready, /data-gate-ready/);
+  assert.match(ready, /被安打 8 次（20\.0%/);
+  assert.match(ready, /我方失誤 2 次（5\.0%/);
+  assert.match(ready, /至少 1 分、最多 3 分/);
+  assert.match(ready, /全隊守備：打進場的球有 50\.0% 變成出局/);
+  assert.doesNotMatch(ready + wait, /自責分|ERA\b/);
+});
+
+test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, team-average line, ranges and rank ranges', () => {
+  const ctx = pitcherCtx();
+  const list = ctx.getAggregatedPitcherStats();
+  const html = ctx.pitcherCardHtml(byName(list, 'P09'), {list, gate: {ready: false, waitText: 'x'}, team: null});
+  const rows = [...html.matchAll(/data-pitcher-row="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(rows, ['bbRate', 'bbPer3', 'kRate', 'onBase', 'bipOut', 'rPer3', 'goFo']);
+  assert.match(html, /wo28p-row wo28p-row-main" data-pitcher-row="bbRate"/, 'first row is the large one');
+  assert.match(html, /越低越好/);
+  const more = html.indexOf('<details class="wo28p-more-box" data-pitcher-more>');
+  assert.ok(more > html.indexOf('data-pitcher-row="kRate"') && more < html.indexOf('data-pitcher-row="onBase"'), 'rows 4-7 sit inside a closed details');
+  assert.doesNotMatch(html.slice(more, more + 80), /\bopen\b/);
+  assert.match(html, /登板期間每三出局失分<small>結果，含守備與運氣<\/small>/);
+  assert.match(html, /本隊平均，非外部標準/);
+  // D4: the line sits at the real team average, not at the middle.
+  const fsP = byName(list, 'P09').fixedScale.metrics.bbRate;
+  assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAvg.toFixed(4)}"`));
+  assert.match(html, new RegExp(`left:${(fsP.teamAvg / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
+  assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
+  // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
+  assert.match(html, /主力 2 人中 第 \d～\d 名/);
+  assert.match(html, /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/);
+  assert.doesNotMatch(html, /第 \d 名(?!～)/);
+  // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
+  assert.doesNotMatch(html, /樣本還不多/);
+  const p30 = {...byName(list, 'P09'), tbf: 30};
+  assert.match(ctx.pitcherCardHtml(p30, {list}), /樣本還不多（30 位打者）/);
+});
+
+test('item 10: BF tiers - under 15 one line of counts, 15-19 bars without rank, 20+ ranked', () => {
+  const ctx = pitcherCtx();
+  const list = ctx.getAggregatedPitcherStats();
+  const p14 = byName(list, 'P14');
+  const short = ctx.pitcherCardHtml(p14, {list});
+  assert.match(short, /data-tier="counts"/);
+  assert.doesNotMatch(short, /wo28p-bar/);
+  assert.match(short, /面對打者 14 人（未滿 15 人，先不畫長條）：出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
+  // The overview under 15 BF: the counts line only, no big number.
+  const ov = ctx.pitcherOverviewHtml(p14, ctx.pitcherControllable(p14), {list, gate: {ready: false, waitText: 'x'}});
+  const ovSurface = ov.slice(0, ov.indexOf('<template'));
+  assert.doesNotMatch(ovSurface, /wo28p-val|wo28p-bar/);
+  assert.match(ovSurface, /面對打者 14 人（未滿 15 人，先不畫長條）/);
+  // A 17 BF pitcher (synthetic: the same rows with BF lifted into the 15-19 band through fixedScale).
+  const mid = {...p14, tbf: 17, fixedScale: {...byName(list, 'P09').fixedScale, insufficient: false}};
+  const midHtml = ctx.pitcherCardHtml(mid, {list});
+  assert.match(midHtml, /data-tier="bars"/);
+  assert.match(midHtml, /wo28p-bar/);
+  assert.match(midHtml, /未滿 20 位打者，先不排名/);
+  assert.doesNotMatch(midHtml, /第 \d～\d 名/);
+});
+
+test('item 10 / PO-123: rank text is always a range; spanning everyone says 分不出先後', () => {
+  const ctx = pitcherCtx();
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人中 第 1～2 名，兩人目前分不出先後');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人中 第 1～5 名，目前分不出先後');
+  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
+  assert.equal(ctx.pitcherRankText(null), '');
+});
+
+test('B40 / PO-125: overview has one main number; the rest is in the tap / keyboard detail layer; no 被長打', () => {
+  const ctx = pitcherCtx();
+  const list = ctx.getAggregatedPitcherStats();
+  const p = byName(list, 'P09');
+  const html = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: '資料累積中'}});
+  const visible = html.slice(0, html.indexOf('<template'));
+  assert.equal((visible.match(/data-pitcher-row=/g) || []).length, 1, 'one main indicator on the surface');
+  assert.match(visible, /保送估計讓對手多得幾分/);
+  assert.match(visible, /<button type="button" class="wo28p-open" aria-haspopup="dialog"/, 'a real button: keyboard and touch');
+  assert.doesNotMatch(visible, /（範圍|ZCR＝|拒絕自爆/);
+  const detail = html.slice(html.indexOf('<template'));
+  for (const s of ['保送率', '三振率', '被上壘率（含守備）', '場內出局比（含守備）', '界外K占比', '我方失誤：資料累積中']) assert.ok(detail.includes(s), s);
+  const src = read('app-pitching.js');
+  const code = src.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  assert.equal((code.match(/被長打/g) || []).length, 0);
+  assert.doesNotMatch(src, /xbh:/);
+  assert.doesNotMatch(src, /自責分|\bERA\b/, 'not even in comments');
+});
+
+test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; below-threshold rows carry no rank', () => {
+  const src = read('app-pitching.js');
+  assert.doesNotMatch(src, /type: 'radar'|吃局耐力|這不是投手排名|警戒/);
+  assert.match(src, /pList\.filter\(isRanked\)\.sort\(\(a, b\) => a\.fixedScale\.metrics\.bbRate\.value - b\.fixedScale\.metrics\.bbRate\.value\)/);
+  // The rank text in the table comes only from isRanked rows.
+  assert.match(src, /const rank = isRanked\(p\) \? p\.fixedScale\.metrics\.bbRate\.rank : null;/);
+  // 14 cells per row, as the header (structure unchanged).
+  const body = src.slice(src.indexOf('tbody.innerHTML = tableRows.map'), src.indexOf("}).join('');", src.indexOf('tbody.innerHTML = tableRows.map')));
+  assert.equal((body.match(/<td /g) || []).length, 14);
+  assert.ok((src.match(/登板期間每三出局失分/g) || []).length >= 2, 'A05 name in the card and the table');
+  for (const w of ['優異', '斷崖', '高度相關', '中度相關', '低度相關', '來自實力', 'Statcast', '極限好球帶', '重度滾地球型', '高拋飛球型']) assert.ok(!src.includes(w), w);
+  assert.doesNotMatch(src, /'—'\s*:|: '—'/);
+});

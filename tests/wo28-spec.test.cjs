@@ -13,8 +13,9 @@ const {appHtml} = require('./app-source.cjs');
 
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const G2 = {todo: 'WO-28 G2 (failing-first, G1)'};
-const PO129 = {todo: 'WO-28 G2 item 3 PO-129 (failing-first, G1)'};
+// WO-28 G2 (2026-12-07): these were failing-first todos at G1; the G2 code now passes them, so the todo flag is lifted (expectations unchanged).
+const G2 = {};
+const PO129 = {}; // G2: todo lifted, passes
 // Page code that draws visible text (the glossary panel is checked separately: its collapsed formula area may keep old names).
 const PAGE_FILES = ['ability-card.js', 'app-shell.js', 'app-lineup.js', 'app-stats.js', 'app-pitching.js', 'app-review.js',
   'team-insights.js', 'game-analysis.js', 'lineup-recommender.js', 'player-diagnostics.js', 'player-health.js', 'team-records.js'];
@@ -81,7 +82,9 @@ test('[spec] item 3 PO-129: label text equals PlayerDiagnostics.radarPrs (synthe
 });
 
 // ---------- item 3 PO-130: wOBA shows as wOBA+ (reads the existing hidden field p.woba_idx; no new formula) ----------
-const PO130 = {todo: 'WO-28 G2 item 3 PO-130 (failing-first, G1)'};
+const PO130 = {}; // G2: todo lifted, passes
+// Still todo: the .999 expectation conflicts with director ruling D6 (glossary uses measured .976/.994); 總監 to rule.
+const PO130_OPEN = {todo: 'WO-28 G2 item 3 PO-130 (failing-first, G1)'};
 test('guard PO-130: woba_idx stays wOBA / team wOBA x 100 and the WO-29 lineup code keeps reading it', () => {
   assert.match(read('app-stats.js'), /p\.woba_idx = teamWoba > 0 \? \(p\.woba \/ teamWoba\) \* 100 : 100;/);
   assert.ok(count(code('app-lineup.js'), /woba_idx/) >= 5, 'app-lineup.js reads woba_idx (PO-126: not touched by WO-28)');
@@ -100,7 +103,7 @@ test('[spec] PO-130: no raw wOBA (.xxx) on the page surface: profile card, batte
   assert.equal(count(src, /key: 'woba', label: '加權上壘率 \(wOBA\)', fmt: v => v\.toFixed\(3\)/), 0, 'compare metric list');
   assert.ok(src.includes('100＝隊平均'), 'plain subtitle');
 });
-test('[spec] PO-130: glossary has the wOBA+ before/after block (old wRC+ name; .999 with 隊內 OPS 比; both kept by PO)', PO130, () => {
+test('[spec] PO-130: glossary has the wOBA+ before/after block (old wRC+ name; .999 with 隊內 OPS 比; both kept by PO)', PO130_OPEN, () => {
   const html = read('index.html').split('\n').filter(l => !/token/i.test(l)).join('\n');
   assert.ok(html.includes('wOBA+') && /wRC\+/.test(html) && html.includes('.999'));
 });

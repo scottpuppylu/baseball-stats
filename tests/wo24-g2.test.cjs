@@ -35,7 +35,7 @@ test('ruling 1: the current version is the borrowed MLB 2013 one and the page sh
   assert.match(html, /借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算/);
 });
 
-test('item 8: pitcher controllable figures are numbers + range + sample only, with 等資料 for missing data', () => {
+test('item 8: pitcher controllable figures are numbers + range + sample only, with 資料累積中 for missing data', () => {
   const src = read('app-pitching.js').replace(/\r\n/g, '\n');
   const start = src.indexOf('    function pitcherControllable(');
   const end = src.indexOf('\n    }', start);
@@ -48,16 +48,16 @@ test('item 8: pitcher controllable figures are numbers + range + sample only, wi
   assert.equal(c.kRate, 5 / 40);
   assert.ok(c.bbRange[0] < c.bbRate && c.bbRate < c.bbRange[1], 'BB range around the rate');
   assert.ok(Math.abs(c.walkRunsPerBf - 6 / 40 * 0.69 / 1.2) < 1e-12, 'walk runs follow the weights version');
-  assert.equal(c.xbh, null);
+  assert.ok(!('xbh' in c), 'R72 (WO-28 PO-125): the 被長打 field is gone');
   assert.equal(c.ourErrors, null);
   assert.equal(c.weights, W.versionText());
   const none = ctx.pitcherControllable({tbf: 0});
   assert.equal(none.bbRate, null);
   assert.equal(none.walkRunsRange, null);
   assert.ok(!/score|grade|評分/.test(Object.keys(c).join(',')), 'no score field');
-  // The card itself: 等資料 for the two missing rows, no rating words.
-  assert.match(src, /data-pitcher-controllable/);
-  assert.ok((src.match(/等資料/g) || []).length >= 2);
+  // R72: the card itself (WO-28 B40 replaced it with the one-number overview + detail layer; PO-122 wording 資料累積中).
+  assert.match(src, /data-pitcher-main/);
+  assert.match(src, /資料累積中/);
 });
 
 test('MVP image and game analysis carry the new award name, co-MVPs and the team-average label', () => {

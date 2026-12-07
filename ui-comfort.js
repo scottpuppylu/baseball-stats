@@ -617,26 +617,57 @@
     if (window.innerWidth >= 768) closeNavigation();
   });
   // SVG title tooltips are otherwise difficult to discover on touch screens.
-  let detail;
-  document.addEventListener('click', event => {
-    const point = event.target.closest?.('svg circle');
-    const title = point?.querySelector('title');
-    if (!title || !title.textContent.trim()) return;
-    detail?.remove();
+  // WO-28 G2 (B39, PO-124b): the same tap-open layer also serves any element marked [data-touch-detail="text"] (a record
+  // row, a tile's breakdown). The page code gives such a trigger tabindex="0" and role="button" in its markup (no extra
+  // observer here); Enter or Space on it opens the layer, Esc closes it and focus goes back to the trigger.
+  // window.uiTouchDetail.open(text) opens the layer from code.
+  let detail, detailFrom = null;
+  function closeDetail(restoreFocus) {
+    if (!detail) return;
+    detail.remove();
+    detail = null;
+    if (detailFrom) detailFrom.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && detailFrom && detailFrom.isConnected) detailFrom.focus({preventScroll: true});
+    detailFrom = null;
+  }
+  function openDetail(text, label = '關閉詳情', from = null) {
+    if (!String(text || '').trim()) return;
+    closeDetail(false);
     detail = document.createElement('div');
     detail.className = 'ui-touch-detail';
     detail.setAttribute('role', 'status');
     const content = document.createElement('span');
-    content.textContent = title.textContent;
+    content.textContent = text;
     const close = document.createElement('button');
     close.type = 'button';
     close.textContent = '×';
-    close.setAttribute('aria-label', '關閉落點詳情');
-    close.addEventListener('click', () => detail.remove());
+    close.setAttribute('aria-label', label);
+    close.addEventListener('click', () => closeDetail(true));
     detail.append(content, close);
+    detailFrom = from;
+    if (from) from.setAttribute('aria-expanded', 'true');
     document.body.append(detail);
+  }
+  const DETAIL_TRIGGER = '[data-touch-detail]';
+  const openTrigger = el => openDetail(el.dataset.touchDetail, el.dataset.touchDetailLabel || '關閉詳情', el);
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest?.(DETAIL_TRIGGER);
+    if (trigger && !event.target.closest('[data-record-player]')) { openTrigger(trigger); return; }
+    const point = event.target.closest?.('svg circle');
+    const title = point?.querySelector('title');
+    if (!title || !title.textContent.trim()) return;
+    openDetail(title.textContent, '關閉落點詳情');
   });
-  navigation.addEventListener('click', () => detail?.remove());
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && detail) { closeDetail(true); return; }
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const trigger = event.target.closest?.(DETAIL_TRIGGER);
+    if (!trigger || event.target !== trigger) return; // a button inside the row keeps its own Enter
+    event.preventDefault();
+    openTrigger(trigger);
+  });
+  window.uiTouchDetail = {open: text => openDetail(text), close: () => closeDetail(false)};
+  navigation.addEventListener('click', () => closeDetail(false));
   function watchToastContainer(container) {
     container.setAttribute('aria-live', 'polite');
     container.setAttribute('aria-relevant', 'additions');

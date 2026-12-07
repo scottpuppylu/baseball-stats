@@ -144,15 +144,43 @@
   }
 
   // Single-game bests: value, player and the game.
-  function singleCard(title, list, value) {
+  // WO-28 B39: the event name is never cut (it wraps); two games on one day read 「第 1／2 場」 (team-insights game
+  // order); the game line opens the tap layer (.ui-touch-detail, keyboard too) with that game's real line as a sentence.
+  function dayOrder(list) {
+    const byDay = new Map();
+    for (const p of list) for (const g of p.single) {
+      const day = byDay.get(g.date) || new Map();
+      if (!day.has(g.key)) day.set(g.key, {key: g.key, date: g.date});
+      byDay.set(g.date, day);
+    }
+    const order = new Map();
+    for (const [, day] of byDay) {
+      const games = [...day.values()].sort(TI.byGameOrder || ((a, b) => String(a.key).localeCompare(String(b.key))));
+      if (games.length > 1) games.forEach((g, i) => order.set(g.key, {n: i + 1, of: games.length}));
+    }
+    return order;
+  }
+  const gameNumberText = (order, key) => (order.has(key) ? `第 ${order.get(key).n} 場` : '');
+  function gameSentence(x, order) {
+    const s = x.g.stats || {};
+    const line = TI.mvpLineText ? TI.mvpLineText(s) : `${s.ab || 0} 打數 ${s.h || 0} 安打`;
+    const no = gameNumberText(order, x.g.key);
+    return `${x.p.name}・${x.g.date}${no ? ` ${no}` : ''}・${gameLabel(x.g.tag)}：${s.pa || 0} 打席，${line || '沒有打數'}`;
+  }
+  function singleCard(title, list, value, order = dayOrder(list)) {
     const rows = list.flatMap(p => p.single.map(g => ({p, g, v: value(g.stats)}))).filter(x => x.v > 0)
       .sort((a, b) => b.v - a.v || (a.g.date < b.g.date ? -1 : 1)).slice(0, 3);
     return `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5" data-record-card="${esc(title)}">
         <h4 class="text-sm font-black text-slate-100">${title}</h4>
-        ${rows.length ? `<ol class="space-y-1.5">${rows.map((x, i) => `<li class="flex items-center gap-2.5 ${i === 0 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${x.v}">
-            <b class="font-mono w-8 text-center ${i === 0 ? 'text-xl text-amber-200' : 'text-base text-slate-200'}">${x.v}</b>
-            <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 flex-1 text-left">${renderAvatarElement(x.p.name, 'w-7 h-7 text-[10px] ring-1 ring-slate-700')}
-              <span class="flex flex-col min-w-0"><span class="text-xs font-bold text-white truncate">${esc(x.p.name)}</span><span class="text-[10px] text-slate-500 font-mono truncate">${esc(x.g.date)}・${esc(gameLabel(x.g.tag))}</span></span></button></li>`).join('')}</ol>` : empty('尚無紀錄')}</div>`;
+        ${rows.length ? `<ol class="space-y-1.5">${rows.map((x, i) => {
+          const no = gameNumberText(order, x.g.key);
+          return `<li class="flex items-start gap-2.5 ${i === 0 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${x.v}">
+            <b class="font-mono w-8 shrink-0 text-center ${i === 0 ? 'text-xl text-amber-200' : 'text-base text-slate-200'}">${x.v}</b>
+            <span class="flex flex-col min-w-0 flex-1">
+              <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 text-left">${renderAvatarElement(x.p.name, 'w-7 h-7 text-[10px] ring-1 ring-slate-700')}<span class="text-xs font-bold text-white ui-record-wrap">${esc(x.p.name)}</span></button>
+              <button type="button" class="ui-record-game" data-record-game data-touch-detail="${esc(gameSentence(x, order))}" data-touch-detail-label="關閉這場成績" aria-label="看這場成績：${esc(x.g.date)}${no ? ` ${no}` : ''}・${esc(gameLabel(x.g.tag))}"><span class="font-mono">${esc(x.g.date)}</span>${no ? `<span class="ui-record-game-no">${no}</span>` : ''}・${esc(gameLabel(x.g.tag))}<span class="ui-record-game-more" aria-hidden="true">看成績 ›</span></button>
+            </span></li>`;
+        }).join('')}</ol>` : empty('尚無紀錄')}</div>`;
   }
 
   // ---------- Records page ----------
@@ -199,13 +227,14 @@
       groupCard('出賽', list, p => p.gamesPlayed, '場', '單場紀錄');
     const rateCards = [['打擊率', p => p.career.avg], ['上壘率', p => p.career.obp], ['長打率', p => p.career.slg], ['OPS', p => p.career.ops]]
       .map(([title, f]) => rankCard(title, rateList, f, rate, `≥ ${MIN_RATE_PA} 打席`)).join('');
+    const order = dayOrder(list);
     const singleCards = [['單場安打', s => s.h], ['單場全壘打', s => s.hr], ['單場壘打數', tb], ['單場長打', s => s.h2 + s.h3 + s.hr], ['單場保送', s => s.bb]]
-      .map(([title, f]) => singleCard(title, list, f)).join('');
+      .map(([title, f]) => singleCard(title, list, f, order)).join('');
     const team = teamGameRecords();
     const teamCard = `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2" data-record-card="全隊單場紀錄">
         <h4 class="text-sm font-black text-slate-100">全隊單場／單局紀錄 <span class="text-[10px] font-normal text-slate-500">場記</span></h4>
         <ul class="grid grid-cols-2 gap-2">${team.map(r => `<li class="rounded-lg bg-slate-900/70 border border-slate-800 p-2" data-record-row data-value="${r.value}">
-          <div class="text-[10px] text-slate-400">${r.key}</div><div class="font-mono text-xl font-black ${r.value ? 'text-white' : 'text-slate-600'}">${r.value || '—'}</div>
+          <div class="text-[10px] text-slate-400">${r.key}</div><div class="font-mono text-xl font-black ${r.value ? 'text-white' : 'text-slate-600'}">${r.value || 0}</div>
           <div class="text-[10px] text-slate-500 truncate">${r.game ? `${esc(r.game.date)}${r.note ? `・${esc(r.note)}` : ''}` : '尚無紀錄'}</div></li>`).join('')}</ul></div>`;
     const streakCards = [
       ['最長連續安打', p => p.streaks.bestHit], ['最長連續上壘', p => p.streaks.bestOnBase], ['最長連續無三振', p => p.fun.noK.best],

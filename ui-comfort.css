@@ -349,6 +349,11 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #panelGlossary .ui-shelf:not(.ui-shelf-open) > .grid { display: none; } /* retired shelf: one row until 展開 */
   #panelGlossary .ui-shelf-btn { display: inline-flex; align-items: center; margin-left: auto; min-height: 36px; min-width: 64px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,.35); color: #7dd3fc; font-size: 12px; font-weight: 700; justify-content: center; }
   #panelGlossary .grid > .ui-fold:not(.ui-open)::after { content: '點一下看公式與怎麼判讀'; display: block; color: #7dd3fc; font-size: 11px; margin-top: 2px; }
+  /* WO-28 G2: every card now leads with a plain sentence (data-fl-lead, often two lines), so in the phone index the abbreviation stays on the term's line (打擊率 (AVG)) and the open-me cue sits beside the term instead of taking a line of its own: the index stays as short as before. */
+  #panelGlossary .grid > div > div:first-child .ui-note { display: inline; margin-left: .2em; }
+  #panelGlossary .grid > .ui-fold:not([data-retired]):not(.ui-open)::after { content: none; }
+  html.ui-flight #panelGlossary .grid > .ui-fold:not([data-retired]):not(.ui-open) > div:first-child { flex-direction: row; align-items: baseline !important; } /* the theme stacks title rows on phones (ui-theme.css 1681); the folded index keeps term and cue on one line */
+  #panelGlossary .grid > .ui-fold:not([data-retired]):not(.ui-open) > div:first-child::after { content: '看公式 ›'; flex: none; white-space: nowrap; color: #7dd3fc; font-size: 11px; line-height: 20px; }
   /* Custom lineup: two pickers per row. */
   #customLineupPickersContainer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #customLineupPickersContainer > * { margin: 0 !important; }
@@ -547,3 +552,125 @@ main .radar-card-noted { height: auto !important; min-height: 220px; } /* beats 
 main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 10px; } /* no radar drawn: no tall blank box */
 .radar-sample-note .radar-raw summary { list-style: none; }
 .radar-sample-note .radar-raw summary::-webkit-details-marker { display: none; }
+
+/* WO-28 G2 insights */
+/* B39: single-game record rows keep the whole event name (wraps, never 「…」); the game line is a button that opens the
+   tap layer with that game's line (keyboard: Tab, Enter／Space, Esc). */
+.ui-record-wrap { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+.ui-record-game {
+  display: block; width: 100%; margin-top: 2px; padding: 4px 0; min-height: 28px;
+  text-align: left; font-size: 11px; line-height: 1.45; color: #94a3b8;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word; border-radius: 6px;
+}
+.ui-record-game:hover { color: #cbd5e1; }
+.ui-record-game:focus-visible, [data-touch-detail]:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.ui-record-game-no { margin-left: 4px; color: #fcd34d; font-weight: 700; white-space: nowrap; }
+.ui-record-game-more { margin-left: 6px; color: #7dd3fc; white-space: nowrap; }
+/* WO-28 G2 pitcher：投手總覽一個主數字＋投手卡固定尺度長條（item 10–13、B40）。範圍先出、點最後出：420 ms ÷ 1.75 = 240 ms。
+   不用 :has()；雷達卡用 JS 標記 class 隱藏，出局型態卡佔滿一列。 */
+.wo28p-tile, .wo28p-card { background: rgba(10, 16, 28, .62); border: 1px solid var(--fl-line-2, rgba(255,255,255,.13)); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.wo28p-card { display: grid; gap: 12px; }
+.wo28p-tilehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--fl-ink-2, #b4bcc8); min-width: 0; }
+.wo28p-tilehead > span { min-width: 0; overflow-wrap: anywhere; }
+.wo28p-open { flex: none; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--fl-line-3, rgba(255,255,255,.2)); color: var(--fl-accent, #7cc0ff); font-size: 13px; font-weight: 600; background: rgba(124, 192, 255, .06); }
+.wo28p-open:focus-visible, .wo28p-more-box > summary:focus-visible { outline: 2px solid var(--fl-accent, #7cc0ff); outline-offset: 2px; }
+.wo28p-cardhead h3 { font-size: 15px; font-weight: 700; color: var(--fl-ink, #e8ebf0); margin: 0; overflow-wrap: anywhere; }
+.wo28p-cardhead p { margin: 2px 0 0; font-size: 13px; color: var(--fl-ink-2, #b4bcc8); }
+.wo28p-cardhead p span { display: block; font-size: 12px; color: var(--fl-ink-3, #8e98a6); }
+.wo28p-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11px; color: var(--fl-ink-3, #8e98a6); margin: 0; }
+.wo28p-lg-dot, .wo28p-lg-band, .wo28p-lg-avg { display: inline-block; vertical-align: middle; margin-right: 3px; }
+.wo28p-lg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--fl-ink, #e8ebf0); }
+.wo28p-lg-band { width: 18px; height: 7px; border-radius: 4px; background: rgba(124, 192, 255, .45); }
+.wo28p-lg-avg { width: 0; height: 12px; border-left: 2px dashed var(--fl-amber, #f3c766); }
+.wo28p-row { display: grid; gap: 4px; min-width: 0; }
+.wo28p-row + .wo28p-row { border-top: 1px solid var(--fl-line, rgba(255,255,255,.085)); padding-top: 10px; }
+.wo28p-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.wo28p-title { font-size: 13px; font-weight: 600; color: var(--fl-ink-soft, #d2d8e0); min-width: 0; overflow-wrap: anywhere; }
+.wo28p-title small { display: block; font-size: 11px; font-weight: 400; color: var(--fl-ink-3, #8e98a6); }
+.wo28p-val { flex: none; font-size: 17px; font-weight: 700; color: var(--fl-ink, #e8ebf0); font-variant-numeric: tabular-nums; }
+.wo28p-row-main .wo28p-val { font-size: 30px; letter-spacing: -.01em; font-family: var(--fl-mincho, inherit); }
+.wo28p-row-main .wo28p-title { font-size: 15px; }
+.wo28p-bar { position: relative; height: 18px; margin: 4px 7px 0; }
+.wo28p-track { position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .12); }
+.wo28p-r95, .wo28p-r68 { position: absolute; border-radius: 4px; transform-origin: center; animation: wo28p-band 240ms cubic-bezier(.16, 1, .3, 1) both; }
+.wo28p-r95 { top: 7px; height: 4px; background: rgba(124, 192, 255, .32); }
+.wo28p-r68 { top: 4px; height: 10px; background: rgba(124, 192, 255, .55); }
+.wo28p-avg { position: absolute; top: -6px; height: 30px; /* taller than the dot, so it stays visible when the dot sits on it */ width: 0; border-left: 2px dashed var(--fl-amber, #f3c766); margin-left: -1px; }
+.wo28p-dot { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--fl-ink, #e8ebf0); box-shadow: 0 0 0 2px rgba(10, 16, 28, .9); animation: wo28p-dot 240ms cubic-bezier(.16, 1, .3, 1) 240ms both; }
+.wo28p-scale { display: flex; justify-content: space-between; margin: 0 2px; font-size: 10px; color: var(--fl-ink-3, #8e98a6); font-variant-numeric: tabular-nums; }
+.wo28p-range, .wo28p-meta, .wo28p-note, .wo28p-sub { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fl-ink-2, #b4bcc8); overflow-wrap: anywhere; text-wrap: pretty; }
+.wo28p-meta { color: var(--fl-ink-3, #8e98a6); }
+.wo28p-sub { color: var(--fl-ink-soft, #d2d8e0); font-weight: 600; }
+.wo28p-list { margin: 0; padding-left: 1.1em; list-style: disc; display: grid; gap: 3px; font-size: 12px; line-height: 1.5; color: var(--fl-ink-2, #b4bcc8); overflow-wrap: anywhere; }
+.wo28p-more-box { border-top: 1px solid var(--fl-line, rgba(255,255,255,.085)); padding-top: 4px; }
+.wo28p-more-box > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--fl-accent, #7cc0ff); }
+.wo28p-more-box > summary::-webkit-details-marker { display: none; }
+.wo28p-more-box > summary > span { transition: transform 240ms cubic-bezier(.16, 1, .3, 1); }
+.wo28p-more-box[open] > summary > span { transform: rotate(90deg); }
+.wo28p-more-box[open] { display: grid; gap: 10px; padding-bottom: 4px; }
+.ui-touch-detail.wo28p-detail { max-height: min(70dvh, 520px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; }
+.ui-touch-detail.wo28p-detail .wo28p-list, .ui-touch-detail.wo28p-detail .wo28p-note, .ui-touch-detail.wo28p-detail .wo28p-sub { font-size: 13px; color: #e2e8f0; }
+.wo28p-no-radar > .wo28p-radar-off { display: none !important; }
+@media (min-width: 1024px) { .wo28p-no-radar > :first-child { grid-column: 1 / -1; } }
+#pitchingTableBody tr.wo28p-unranked td { opacity: .62; }
+@keyframes wo28p-band { from { opacity: 0; transform: scaleX(.2); } }
+@keyframes wo28p-dot { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .wo28p-r95, .wo28p-r68, .wo28p-dot, .wo28p-more-box > summary > span { animation: none; transition: none; }
+}
+
+/* WO-28 G2 batter：能力卡 PR 長條（item 1、D2 範圍帶、D4 隊平均虛線）、未排名空心圈、圖例；相關係數徽章可換行。
+   不加動畫（沿用卡片既有 1.75× 節奏）；不用 :has()。 */
+.pr-row { display: grid; gap: 3px; padding: 4px 0; min-width: 0; }
+.pr-row + .pr-row { border-top: 1px solid rgba(148, 163, 184, 0.08); }
+.pr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.pr-name { color: #cbd5e1; font-size: 13px; font-weight: 700; min-width: 0; }
+.pr-row-top .pr-name { color: #f1f5f9; font-size: 14px; }
+.pr-val { color: #94a3b8; font-size: 12px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.pr-num { font-family: "Serif Flight", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 16px; line-height: 1; color: #e0f2fe; font-variant-numeric: tabular-nums; }
+.pr-track { position: relative; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+.pr-band { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(224, 242, 254, 0.28); box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.35); border-radius: 999px; }
+.pr-fill { position: absolute; left: 0; top: 2px; bottom: 2px; background: linear-gradient(90deg, rgba(14, 116, 144, 0.7), #0ea5e9); border-radius: 999px; }
+.pr-team { position: absolute; top: -1px; bottom: -1px; width: 0; z-index: 2; border-left: 2px dashed rgba(251, 191, 36, 0.9); transform: translateX(-1px); }
+.pr-track-empty { background: transparent; border: 1px dashed rgba(148, 163, 184, 0.28); }
+.pr-unranked { display: inline-flex; align-items: center; gap: 6px; color: #94a3b8; }
+.pr-ring { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #94a3b8; flex: none; }
+.pr-plain { color: #64748b; font-size: 11px; white-space: nowrap; }
+.pr-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; color: #64748b; font-size: 11px; margin-top: 4px; }
+.pr-legend > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.pr-legend-band, .pr-legend-team { display: inline-block; flex: none; } /* spans, not <i>: ui-round3 counts any main i as injected markup */
+.pr-legend-band { width: 18px; height: 6px; border-radius: 999px; background: rgba(224, 242, 254, 0.28); box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.35); }
+.pr-legend-team { width: 0; height: 10px; border-left: 2px dashed rgba(251, 191, 36, 0.9); }
+.ab-hint { display: inline-block; margin-left: 6px; color: #fbbf24; font-size: 11px; font-weight: 600; }
+.ab-note-line { color: #94a3b8; font-size: 12px; margin: 4px 0; overflow-wrap: anywhere; }
+#correlationIndicator { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+/* WO-28 G2 lineup */
+/* 推薦打線的理由欄：B11 後理由句完整寫出（打席越少越往全隊平均拉），改成換行顯示，不截斷。 */
+td.lu-reason { white-space: normal !important; overflow-wrap: anywhere; min-width: 10rem; max-width: 15rem; }
+/* WO-28 G2 glossary */
+/* Each card: one plain lead sentence; formulas, abbreviations and the model live in a closed 「公式與算法」 (PO-111c). */
+#panelGlossary details.fl-more { margin-top: 6px; }
+#panelGlossary details.fl-more > summary { cursor: pointer; color: #7dd3fc; font-size: 12px; font-weight: 700; list-style-position: inside; }
+#panelGlossary .fl-more-body { margin-top: 6px; display: grid; gap: 4px; color: #cbd5e1; overflow-wrap: anywhere; }
+#panelGlossary .fl-more-body .font-mono { overflow-wrap: anywhere; word-break: break-word; }
+#panelGlossary [data-fl-note] { color: #cbd5e1; font-size: 11.5px; }
+/* Phone fold: the collapsed card hides every <p> inside its details too (computed display, not only the hidden parent). */
+#panelGlossary .ui-fold:not(.ui-open) details.fl-more p { display: none; } /* beats the phone index's p:first-of-type clamp (the first <p> inside the block is first-of-type too) */
+/* ⓘ link from a leaderboard tip to its glossary card, and the brief mark on the card it opens. */
+.fl-gloss-link { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 36px; padding: 0 8px; vertical-align: middle; color: #7dd3fc; font-weight: 700; white-space: nowrap; border-radius: 6px; }
+.fl-gloss-link:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 1px; }
+/* wOBA+ keeps its lower-case w inside the upper-cased table head */
+.wo28-keep-case { text-transform: none; }
+#panelGlossary .fl-gloss-target { box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.75); transition: box-shadow 0.2s; }
+/* WO-28 G2 batter：三振格只留一個數字（PO-124），細項放點開層；這段文字只給螢幕閱讀器 */
+.wo28-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* WO-28 G2 pitcher (2): the rank range stays on one line inside the folded name column (overrides the shared name-column wrap) */
+#pitchingTableBody [data-rank-text] > .wo28p-nowrap { white-space: nowrap !important; }
+
+/* WO-28 G2 batter：「三振 n 次 ›」點開鈕至少 36×36（手機觸控目標） */
+.wo28-k-tap { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; min-width: 36px; }
+/* WO-28 G2: the top cards' small line (「#8 P12・≥20 打席」) wraps between its phrases on a phone instead of ending in 「…」 (the theme clips every block span in these cards, ui-theme.css 1683; the big number keeps its single line). */
+@media (max-width: 767px) { html.ui-flight #teamSummaryCards span.font-mono.block { white-space: normal !important; text-overflow: clip; } }
+/* WO-28 G2: a podium card at tablet-portrait width (three across, ~245 px) left the player's name 0 px wide beside the 冠軍 / 1st badge; the name keeps its full width and the badge drops under it when both do not fit. */
+#leaderboardPodium .flex-1 > .flex.justify-between:first-child { flex-wrap: wrap; row-gap: 2px; }
+#leaderboardPodium .flex-1 > .flex.justify-between:first-child > span.truncate { flex: 1 0 auto; max-width: 100%; }

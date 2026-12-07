@@ -187,11 +187,12 @@ let externalGitHub = 0;
     });
     await check('7-unrecorded-diagnosis', async page => {
       const labels = await page.evaluate(() => { switchMainTab('tabScorebook'); switchScorebookSubTab('review'); return allGames.map(g => { g.finalScore = {us: 0, opp: 0}; renderSelectedGameReview(g.id); return gameReviewDetailContainer.textContent; }); });
-      assert.ok(labels.every(t => t.includes('比分未記錄，無法評估得分效率')));
+      // R72 (WO-28 G2 item 8): the review block lists only numbers, 「全場 x 安打、y 保送，得 z 分」, no verdict.
+      assert.ok(labels.every(t => t.includes('比分未記錄，得分不寫')));
       assert.ok(labels.every(t => !/攻下 0 分|換得 0 分/.test(t)));
       // R72 (WO-22 G49): a final score counts only when the half-inning runs agree, so the recorded case also sets one clean half per side.
       const recorded = await page.evaluate(() => { const halves = (g, us, opp) => { const top = g.ourRole === '先攻'; return [{inningNum: 1, topBottom: 'top', runs: top ? us : opp, hits: 0, plateAppearances: [], defensiveEvents: []}, {inningNum: 1, topBottom: 'bottom', runs: top ? opp : us, hits: 0, plateAppearances: [], defensiveEvents: []}]; }; const g = allGames[0]; g.finalScore = {us: 8, opp: 3}; g.innings = halves(g, 8, 3); renderSelectedGameReview(g.id); return gameReviewDetailContainer.textContent; });
-      assert.match(recorded, /攻下 8 分/); assert.doesNotMatch(recorded, /比分未記錄，無法/);
+      assert.match(recorded, /全場 \d+ 安打、\d+ 保送，得 8 分/); assert.doesNotMatch(recorded, /比分未記錄，得分不寫/);
     });
     await check('8-final-score-record', async page => {
       // R72 (WO-22 G49, then G2 supplement ruling 1 / PO-103): 12:8 typed in the editor counts as recorded even while the half-innings
@@ -249,7 +250,7 @@ let externalGitHub = 0;
     });
     await check('12-bubble-zero', async page => {
       const values = await page.evaluate(() => { customChartType.value = 'bubble'; customXVar.value = 'avg'; customYVar.value = 'ops'; customZVar.value = 'hr'; const agg = getFullAgg(); const zero = agg.players.find(p => p.hr === 0); renderCustomChart(agg); const c = Chart.getChart('customChart'); const point = c.data.datasets[0].data.find(p => p.name === zero.name); const tooltip = c.options.plugins.tooltip.callbacks.label({raw: point}); zero.hr = null; renderCustomChart(agg); const missing = Chart.getChart('customChart'); const m = missing.data.datasets[0].data.find(p => p.name === zero.name); return {point, tooltip, min: Math.min(...c.data.datasets[0].data.map(p => p.r)), missing: missing.options.plugins.tooltip.callbacks.label({raw: m})}; });
-      assert.equal(values.point.rawZ, 0); assert.equal(values.point.r, values.min); assert.match(values.tooltip, /全壘打 \(HR\) 0$/); assert.match(values.missing, /全壘打 \(HR\) —$/);
+      assert.equal(values.point.rawZ, 0); assert.equal(values.point.r, values.min); assert.match(values.tooltip, /全壘打 \(HR\) 0$/); assert.match(values.missing, /全壘打 \(HR\) 無資料$/); // R72 (WO-28 G2 D6): a missing value reads 無資料; 0 still reads 0
     });
     await check('13-unused-z', async page => {
       const values = await page.evaluate(() => ['scatter', 'dual_axis'].map(type => { customChartType.value = type; customXVar.value = 'avg'; customYVar.value = 'ops'; const counts = ['hr', 'ld_pct'].map(z => { customZVar.value = z; renderCustomChart(getFullAgg()); const c = Chart.getChart('customChart'); return type === 'scatter' ? c.data.datasets[0].data.length : c.data.labels.length; }); const disabled = customZVar.disabled; customChartType.value = 'bubble'; renderCustomChart(getFullAgg()); return {counts, disabled, restored: !customZVar.disabled, selected: customZVar.value}; }));

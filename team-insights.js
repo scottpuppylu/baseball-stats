@@ -22,7 +22,7 @@
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>
-      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、wOBA、PR 百分位…）波動大，僅供參考。</span>
+      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、wOBA+、PR 百分位…）波動大，僅供參考。</span>
     </div>`;
   }
 
@@ -163,6 +163,45 @@
     </svg>`;
   }
 
+  // WO-28 item 5 (B18, B09, PO-127a; RECENT_FORM_BACKTEST option 甲): the recent card always shows the real numbers
+  // first. A comparison sentence appears only when the recent games' on-base range (Wilson 95%, on base = H + BB over PA,
+  // StatsCore.wilson) and the period's range do not overlap (touching ends count as overlap) AND the recent window has
+  // at least 15 PA; it is written as a quantity. Otherwise the card says 「跟平常看不出差別」 (VIS P4: overlap is not
+  // "no change"). The backtest found the recent OBP no better than the period OBP at predicting the next game.
+  const FORM_MIN_PA = 15;
+  const onBaseRange = s => (s && s.pa > 0 && typeof StatsCore !== 'undefined' && StatsCore.wilson
+    ? StatsCore.wilson((Number(s.h) || 0) + (Number(s.bb) || 0), s.pa, 0.95) : null);
+  function rangesApart(a, b) {
+    const x = onBaseRange(a), y = onBaseRange(b);
+    return !!(x && y && (x[1] < y[0] || y[1] < x[0]));
+  }
+  function formCompare(recent, base, n = RECENT_GAMES) {
+    if (!recent || !base || !(recent.pa >= FORM_MIN_PA) || !rangesApart(recent, base)) return {separated: false, text: '跟平常看不出差別'};
+    const d = (Number(recent.obp) || 0) - (Number(base.obp) || 0);
+    return {separated: true, diff: d, text: `近 ${n} 場上壘率比本期${d >= 0 ? '高' : '低'} ${rate(Math.abs(d))}（範圍不重疊）`};
+  }
+  const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；本期上壘率 ${base ? rate(base.obp) : '無資料'}`;
+  // B09: who the recent games were against (game record field `opponent`, else the scorebook tag 「賽事 vs 對手」) and
+  // any rule change the data keeps (only the DH switch is recorded).
+  function opponentOf(g) {
+    const rec = (typeof allGames !== 'undefined' ? allGames : []).find(x => x.id === g.key);
+    if (rec && rec.opponent) return String(rec.opponent);
+    const m = String(g.tag || '').match(/vs\.?\s*(.+)$/i);
+    return m ? m[1].trim() : '';
+  }
+  function recentContextText(played) {
+    const games = played.slice(-RECENT_GAMES);
+    const opps = games.map(opponentOf).filter(Boolean);
+    const recs = games.map(g => (typeof allGames !== 'undefined' ? allGames : []).find(x => x.id === g.key)).filter(Boolean);
+    const dh = recs.filter(r => typeof r.hasDh === 'boolean');
+    let rule = '資料未記錄規則變動';
+    if (dh.length && dh.length === games.length) {
+      const on = dh.filter(r => r.hasDh).length;
+      rule = on === 0 ? '規則：都是 10 棒全打全守' : on === dh.length ? '規則：都是 11 棒有 DH' : `規則有變：${on} 場 11 棒有 DH、${dh.length - on} 場 10 棒全打全守`;
+    }
+    return {opponents: opps.length ? `對手：${[...new Set(opps)].join('、')}` : '對手：資料未記錄', rule};
+  }
+
   // Recent form against the whole period; season summaries never count as recent games.
   function form(games) {
     const played = games.filter(g => !g.summary);
@@ -176,11 +215,13 @@
     // season summary row (e.g. 114年度總數據) no longer moves it.
     const base = season;
     const diff = recent && recent.ops !== null && base.ops !== null ? recent.ops - base.ops : 0;
-    const trend = played.length <= RECENT_GAMES ? '<span class="text-slate-400">場數不足以比較近況</span>'
-      : Math.abs(diff) < 0.05 ? '<span class="text-slate-300">與本期相近</span>'
-        : diff > 0 ? `<span class="text-emerald-400">▲ 近況較佳（OPS +${rate(diff)}）</span>`
-          : `<span class="text-rose-400">▼ 近況下滑（OPS −${rate(-diff)}）</span>`;
-    return {season, base, played, recentCount, recent, diff, trend};
+    // WO-28 item 5: real numbers first, then either the quantity sentence or 「跟平常看不出差別」 (formCompare).
+    const compare = played.length <= RECENT_GAMES ? {separated: false, text: `只有 ${played.length} 場，還不能跟本期比`}
+      : formCompare(recent, base, recentCount);
+    const numbers = recent ? formNumbersText(recent, base, recentCount) : '';
+    const trend = `<span class="block text-slate-300" data-form-numbers>${esc(numbers)}</span>`
+      + `<span class="block ${compare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" data-form-verdict>${esc(compare.text)}</span>`;
+    return {season, base, played, recentCount, recent, diff, trend, compare, numbers};
   }
   const line = s => `${rate(s.avg)} / ${rate(s.obp)} / ${rate(s.slg)}`;
 
@@ -214,8 +255,8 @@
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
         <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
-        <td class="p-2 text-center font-mono text-emerald-300">${g.toDate ? rate(g.toDate.avg) : '—'}</td>
-        <td class="p-2 text-center font-mono text-sky-300">${g.toDate ? rate(g.toDate.ops) : '—'}</td>
+        <td class="p-2 text-center font-mono text-emerald-300">${g.toDate ? rate(g.toDate.avg) : '無資料'}</td>
+        <td class="p-2 text-center font-mono text-sky-300">${g.toDate ? rate(g.toDate.ops) : '無資料'}</td>
       </tr>`).join('');
     section.innerHTML = `
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
@@ -227,7 +268,8 @@
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
-          <div class="text-xs mt-1">${trend}</div>` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
+          <div class="text-xs mt-1 space-y-0.5">${trend}</div>
+          ${(c => `<div class="text-[11px] text-slate-400 mt-1" data-form-opponents>${esc(c.opponents)}・${esc(c.rule)}</div>`)(recentContextText(played))}` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400 ui-pair"><span${games.length > played.length ? ' style="white-space:normal"' : ''}>${games.length > played.length ? `逐場合計（${season.pa} 打席，<span style="white-space:nowrap">不含年度彙總）</span>` : `本期全部（${season.pa} 打席）`}</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
@@ -313,11 +355,11 @@
     return `<div class="bg-slate-950/70 border rounded-xl p-3 space-y-1.5 ${better ? 'border-emerald-500/50' : 'border-slate-800'}" data-h2h-card>
       <div class="flex items-center justify-between gap-2">
         <b class="text-sm" style="color:${color}">${esc(name)}</b>
-        ${better ? '<span class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-600/50 rounded px-1.5 py-0.5">近況較熱</span>' : ''}
+        ${better ? `<span class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-600/50 rounded px-1.5 py-0.5">${esc(better)}</span>` : ''}
       </div>
       ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
       <div class="font-mono font-black text-white text-base">${line(recent)}<span class="text-xs text-slate-400 font-semibold">　OPS ${rate(recent.ops)}</span></div>
-      <div class="text-xs">${trend}</div>` : '<div class="text-xs text-slate-400">只有年度彙總，沒有單場紀錄可看近況。</div>'}
+      <div class="text-xs space-y-0.5">${trend}</div>` : '<div class="text-xs text-slate-400">只有年度彙總，沒有單場紀錄可看近況。</div>'}
       <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">本期 ${played.length} 場${games.length > played.length ? '＋年度彙總' : ''}・${season.pa} 打席　${line(season)}　OPS ${rate(season.ops)}</div>
     </div>`;
   }
@@ -330,7 +372,7 @@
       <td class="p-2 text-center font-mono text-amber-300">${s.hr}</td>
       <td class="p-2 text-center font-mono">${s.bb}</td>
       <td class="p-2 text-center font-mono text-rose-300">${s.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(s.k, s.k_foul, s.k_swing, false) : '')}</span></td>
-      <td class="p-2 text-center font-mono ${win ? 'text-emerald-300 font-black' : 'text-slate-300'}">${game.summary ? '—' : rate(s.ops)}${win ? ' ▲' : ''}</td>`;
+      <td class="p-2 text-center font-mono ${win ? 'text-emerald-300 font-black' : 'text-slate-300'}">${game.summary ? '不適用' : rate(s.ops)}${win ? ' ▲' : ''}</td>`;
   }
 
   function renderCompareGameLog(agg) {
@@ -368,9 +410,16 @@
       const diff = byKeyA.get(k).stats.ops - byKeyB.get(k).stats.ops;
       if (diff > 0) winsA++; else if (diff < 0) winsB++;
     }
-    const recentOps = games => { const f = games.length ? form(games) : null; return f && f.recent ? f.recent.ops : null; };
-    const opsA = recentOps(gamesA), opsB = recentOps(gamesB);
-    const hotter = opsA !== null && opsB !== null && Math.abs(opsA - opsB) >= 0.05 ? (opsA > opsB ? 'a' : 'b') : '';
+    // WO-28 item 6/5: the recent badge follows the item 5 rule (both recent windows >= 15 PA and on-base ranges apart),
+    // written as a quantity; otherwise no badge.
+    const recentOf = games => { const f = games.length ? form(games) : null; return f && f.recent ? f : null; };
+    const fa = recentOf(gamesA), fb = recentOf(gamesB);
+    let hotter = '', hotterText = '';
+    if (fa && fb && fa.recent.pa >= FORM_MIN_PA && fb.recent.pa >= FORM_MIN_PA && rangesApart(fa.recent, fb.recent)) {
+      const d = (Number(fa.recent.obp) || 0) - (Number(fb.recent.obp) || 0);
+      hotter = d >= 0 ? 'a' : 'b';
+      hotterText = `近 ${RECENT_GAMES} 場上壘率高 ${rate(Math.abs(d))}`;
+    }
     const rows = keys.slice().reverse().map(k => {
       const g = all.get(k), ga = byKeyA.get(k), gb = byKeyB.get(k);
       return `<tr class="hover:bg-slate-800/50 ${g.summary ? 'bg-slate-800/40' : ''}">
@@ -385,7 +434,7 @@
       const st = game.stats;
       const win = other && !game.summary && st.ops > other.stats.ops;
       return `<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span style="color:${color}" class="font-bold">● ${esc(name)}</span>
-        <span class="font-mono text-slate-200"><b class="text-white">${st.h}-${st.ab}</b>　HR ${st.hr}　BB ${st.bb}　K ${st.k}（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(st.k, st.k_foul, st.k_swing, false) : '')}）　OPS <b class="${win ? 'text-emerald-300' : ''}">${game.summary ? '—' : rate(st.ops)}${win ? ' ▲' : ''}</b></span></div>`;
+        <span class="font-mono text-slate-200"><b class="text-white">${st.h}-${st.ab}</b>　HR ${st.hr}　BB ${st.bb}　K ${st.k}（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(st.k, st.k_foul, st.k_swing, false) : '')}）　OPS <b class="${win ? 'text-emerald-300' : ''}">${game.summary ? '不適用' : rate(st.ops)}${win ? ' ▲' : ''}</b></span></div>`;
     };
     const phoneList = keys.slice().reverse().map(k => {
       const g = all.get(k), ga = byKeyA.get(k), gb = byKeyB.get(k);
@@ -397,8 +446,8 @@
     const sub = '<th class="p-2">安打-打數</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">單場 OPS</th>';
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        ${compareCard(a, gamesA, COLORS.a, hotter === 'a')}
-        ${compareCard(b, gamesB, COLORS.b, hotter === 'b')}
+        ${compareCard(a, gamesA, COLORS.a, hotter === 'a' ? hotterText : '')}
+        ${compareCard(b, gamesB, COLORS.b, hotter === 'b' ? hotterText : '')}
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-h2h-shared>
@@ -423,7 +472,7 @@
         </table>
       </div>
       <div class="ui-phone-only rounded-xl border border-slate-800 px-3 divide-y divide-slate-800/80 text-xs" data-h2h-phone>${phoneList}</div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。▲ 為同場單場 OPS 較高者；「近況較熱」為近 ${RECENT_GAMES} 場 OPS 相差 .050 以上的一方。年度彙總不列入近況、走勢與同場比較。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。▲ 為同場單場 OPS 較高者；綠色標籤只在兩人近 ${RECENT_GAMES} 場都有 ${FORM_MIN_PA} 個打席以上、且上壘率範圍不重疊時出現。年度彙總不列入近況、走勢與同場比較。</p>`;
   }
 
   // ---------- 2c. Team game log and player form board (analytics page) ----------
@@ -506,11 +555,12 @@
     const season = games[games.length - 1].toDate;
     const recentGames = games.slice(-RECENT_GAMES);
     const recent = teamStats(recentGames.flatMap(g => g.logs));
-    const diff = recent.ops - season.ops;
-    const trend = games.length <= RECENT_GAMES ? '<span class="text-slate-400">場數不足以比較近況</span>'
-      : Math.abs(diff) < 0.05 ? '<span class="text-slate-300">與本期相近</span>'
-        : diff > 0 ? `<span class="text-emerald-400">▲ 近況較佳（OPS +${rate(diff)}）</span>`
-          : `<span class="text-rose-400">▼ 近況下滑（OPS −${rate(-diff)}）</span>`;
+    // WO-28 item 5: the same rule as the player card (numbers first; a quantity sentence only when the ranges are apart).
+    const teamCompare = games.length <= RECENT_GAMES ? {separated: false, text: `只有 ${games.length} 場，還不能跟本期比`}
+      : formCompare(recent, season, recentGames.length);
+    const trend = `<span class="text-slate-300" style="white-space:normal" data-form-numbers>${esc(formNumbersText(recent, season, recentGames.length))}</span>`
+      + `<span class="${teamCompare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(teamCompare.text)}</span>`
+      + `<span class="text-[11px] text-slate-400" style="white-space:normal" data-form-opponents>${(c => `${esc(c.opponents)}・${esc(c.rule)}`)(recentContextText(games))}</span>`;
     // A 0:0 final means no score was kept for that game (not a real softball result).
     const hasScore = g => isGameScoreRecorded(g.game);
     const scored = games.filter(hasScore);
@@ -521,7 +571,7 @@
       return r;
     }, {w: 0, l: 0, t: 0, rs: 0, ra: 0});
     const result = g => {
-      if (!hasScore(g)) return '<span class="text-slate-600">—</span>';
+      if (!hasScore(g)) return '<span class="text-slate-500">比分未記</span>';
       const s = scoreOf(g.game);
       const [label, cls] = s.us > s.opp ? ['勝', 'text-emerald-300'] : s.us < s.opp ? ['敗', 'text-rose-300'] : ['和', 'text-amber-300'];
       return `<span class="${cls} font-bold">${label}</span> <span class="font-mono">${s.us}:${s.opp}</span>`;
@@ -543,9 +593,11 @@
       </tr>`).join('');
     const board = formBoard(agg);
     const boardRows = board.map(p => {
-      const tag = !p.comparable ? '<span class="text-slate-500">場數不足</span>'
-        : p.diff >= 0.05 ? `<span class="text-emerald-300 font-bold">▲ 手感火熱</span>`
-          : p.diff <= -0.05 ? `<span class="text-rose-300 font-bold">▼ 手感下滑</span>` : '<span class="text-slate-300">持平</span>';
+      // WO-28 item 5: no fixed ±.050 arrow and no 火熱／下滑 words; the item 5 rule decides whether anything is said.
+      const verdict = p.comparable ? formCompare(p.recent, p.season, p.recentCount) : null;
+      const tag = !verdict ? '<span class="text-slate-500">場數不足</span>'
+        : verdict.separated ? `<span class="text-sky-300 font-bold">上壘率${verdict.diff >= 0 ? '高' : '低'} ${rate(Math.abs(verdict.diff))}</span>`
+          : '<span class="text-slate-400">看不出差別</span>';
       return `<tr class="hover:bg-slate-800/50" data-form-row>
         <td class="p-2 whitespace-nowrap"><button type="button" data-insight-player="${esc(p.name)}" class="font-bold text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline">${esc(p.name)}</button>${p.recent.pa < 10 ? ' <span class="text-[10px] text-amber-300/80">小樣本</span>' : ''}</td>
         <td class="p-2 text-center font-mono">${p.recentCount}／${p.games}</td>
@@ -553,7 +605,7 @@
         <td class="p-2 text-center font-mono">${line(p.recent)}</td>
         <td class="p-2 text-center font-mono text-white font-bold">${rate(p.recent.ops)}</td>
         <td class="p-2 text-center font-mono text-slate-400">${rate(p.season.ops)}</td>
-        <td class="p-2 text-center font-mono ${p.comparable ? (p.diff >= 0 ? 'text-emerald-300' : 'text-rose-300') : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '—'}</td>
+        <td class="p-2 text-center font-mono ${p.comparable ? 'text-slate-200' : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '場數不足'}</td>
         <td class="p-2 text-center whitespace-nowrap">${tag}</td>
       </tr>`;
     }).join('');
@@ -587,13 +639,13 @@
         <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
           <table class="w-full text-xs text-slate-200 min-w-[680px]" data-form-board>
             <thead class="bg-slate-950 text-slate-400">
-              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 AVG / OBP / SLG</th><th class="p-2">近況 OPS</th><th class="p-2">本期 OPS</th><th class="p-2">差距</th><th class="p-2">狀態</th></tr>
+              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 AVG / OBP / SLG</th><th class="p-2">近況 OPS</th><th class="p-2">本期 OPS</th><th class="p-2">OPS 差</th><th class="p-2">近況上壘率</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-800/80">${boardRows}</tbody>
           </table>
         </div>
       </div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入常模」設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場與近況，但會算進球員的「本期 OPS」。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不判斷升降；近況打席未滿 10 標示小樣本。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入常模」設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場與近況，但會算進球員的「本期 OPS」。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與本期的上壘率範圍不重疊時寫出高低，其餘寫「看不出差別」；近況打席未滿 10 標示小樣本。</p>`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------
@@ -663,7 +715,7 @@
         <td class="p-2 min-w-[140px]"><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden"><div class="${color} h-full rounded-full" style="width:${pct}%"></div></div><span class="font-mono text-xs w-10 text-right">${pct}%</span></div></td>
         <td class="p-2 text-center font-mono">${r.start}</td>
         <td class="p-2 text-center font-mono">${r.sub}</td>
-        <td class="p-2 text-center font-mono text-slate-300 whitespace-nowrap">${r.last ? esc(r.last) : '—'}</td>
+        <td class="p-2 text-center font-mono text-slate-300 whitespace-nowrap">${r.last ? esc(r.last) : '未出賽'}</td>
         <td class="p-2 text-center font-mono ${r.since >= 3 ? 'text-rose-300 font-bold' : 'text-slate-400'}">${r.since}</td>
       </tr>`;
     }).join('');
@@ -815,10 +867,10 @@
     if (m.bb >= 2) tags.push(`${m.bb} 次保送`);
     tags.push(...own(rec.hitStreaks).map(t => `連續 ${t}安打`));
     if (!tags.length) tags.push(`全隊最高打擊貢獻`);
-    const line = `${m.ab} 打數 ${m.h} 安打${m.xbh ? `・${m.xbh} 長打` : ''}${m.bb ? `・${m.bb} 保送` : ''}・壘打數 ${m.tb}`;
     // WO-25 item 34: the game's actual line (no RBI: the scorebook does not record it) and 「本場打擊貢獻全隊第 n」 as a
     // shared rank (equal scores at 2 decimals share the rank; G15). Display is WO-28's.
     const actualOf = r => ({pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, sf: r.sf || 0, k: r.k});
+    const line = mvpLineText(actualOf(m)); // WO-28 item 9: the one formatter shared by the site card and the share image
     ranked.forEach((r, i) => {
       const key = Math.round(r.score * 100);
       const first = ranked.findIndex(x => Math.round(x.score * 100) === key);
@@ -829,6 +881,51 @@
     return {name: m.name, slot: m.slot, score: m.score, line, actual: actualOf(m), contributionRank: m.contributionRank,
       contributionOf: ranked.length, tags: [...new Set(tags)].slice(0, 3), ranked, baseline: base,
       baselineKind, tied, weightsVersion: weights.version, weightsLabel: weights.label, award: '單場最佳打者（MVP）'};
+  }
+
+  // WO-28 item 9 (PO-118, ruling D9): ONE formatter for the website card (game analysis) and the share image.
+  // Main line: the game's actual line, zero items left out, 壘打數 kept; never runs batted in (not recorded by the
+  // scorebook) and never a decimal score. Sub line: 「本場打擊貢獻全隊第 n」, 「並列第 n」 when the rank is shared.
+  function mvpLineText(a) {
+    if (!a) return '';
+    const n = k => Math.max(0, Math.round(Number(a[k]) || 0));
+    const tb = n('h') + n('h2') + 2 * n('h3') + 3 * n('hr');
+    const head = [n('ab') ? `${n('ab')} 打數` : '', n('h') ? `${n('h')} 安打` : ''].filter(Boolean).join(' ');
+    return [head, n('h2') && `${n('h2')} 二壘安打`, n('h3') && `${n('h3')} 三壘安打`, n('hr') && `${n('hr')} 全壘打`,
+      n('bb') && `${n('bb')} 保送`, n('sf') && `${n('sf')} 高飛犧牲打`, n('k') && `${n('k')} 三振`, tb && `壘打數 ${tb}`]
+      .filter(Boolean).join('、');
+  }
+  function mvpRankText(m) {
+    const rank = m && Math.round(Number(m.contributionRank));
+    if (!(rank >= 1)) return '';
+    const tied = !!(m.contributionTied || (m.tied && m.tied.length > 1) || (m.ranked && m.ranked[0] && m.ranked[0].contributionTied));
+    return `本場打擊貢獻全隊${tied ? '並列' : ''}第 ${rank}`;
+  }
+  const mvpText = m => (m ? {line: mvpLineText(m.actual) || m.line || '', rank: mvpRankText(m)} : {line: '', rank: ''});
+
+  // PO-122(4) / ruling D8: the 「失誤導致失分」 note shows only when the data gate row E-RUNS is READY. The gate itself
+  // runs in Node (scripts/data-gate.cjs), so the page counts on its own: finished games dated on or after the day the
+  // scorebook error key went live (WO-25 go-live day, 2026-12-07) that hold at least one E in our defensive halves,
+  // against STATS_THRESHOLDS.gates.errorGames (5). Below that nothing is shown and no space is kept.
+  const ERROR_KEY_SINCE = '2026-12-07'; // WO-25 go-live day (error key in the scorebook)
+  const defensiveEventsOf = game => (game && game.innings || [])
+    .filter(inn => !(typeof isInningOurBat === 'function' ? isInningOurBat(game.ourRole, inn.topBottom) : (inn.plateAppearances || []).length > 0))
+    .map(inn => inn.defensiveEvents || []);
+  function errorGateCount(games) {
+    return (games || []).filter(g => g && g.status !== 'in_progress' && !g.excludedFromLogs && !g.isSimulated
+      && String(g.date || '') >= ERROR_KEY_SINCE && defensiveEventsOf(g).some(list => list.some(e => e && e.type === 'E'))).length;
+  }
+  function errorGateReady(games) {
+    const T = typeof STATS_THRESHOLDS !== 'undefined' ? STATS_THRESHOLDS : (typeof window !== 'undefined' && window.STATS_THRESHOLDS);
+    const need = (T && T.gates && T.gates.errorGames) || 5;
+    return errorGateCount(games !== undefined ? games : (typeof allGames !== 'undefined' ? allGames : [])) >= need;
+  }
+  function errorRunNote(game, games) {
+    if (!game || !errorGateReady(games) || typeof StatsCore === 'undefined' || !StatsCore.errorRunBounds) return '';
+    const b = defensiveEventsOf(game).map(list => StatsCore.errorRunBounds(list))
+      .reduce((a, x) => ({min: a.min + x.min, max: a.max + x.max, errors: a.errors + x.errors}), {min: 0, max: 0, errors: 0});
+    if (!b.errors) return '';
+    return b.min === b.max ? `失誤導致失分：${b.min} 分` : `失誤導致失分：至少 ${b.min} 分、最多 ${b.max} 分`;
   }
 
   // ---------- Post-game image ----------
@@ -1111,7 +1208,7 @@
       section(at(T.band), () => {
         panel(P, BAND.y, leftW, BAND.h, 22);
         text('全隊打擊', P + 26, BAND.y + 46, 19, IMG.muted, 'left', 600);
-        const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '—';
+        const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '無資料';
         const tiles = [['安打', totals.h, IMG.green], ['長打', totals.xb, IMG.amber], ['保送', totals.bb, IMG.sky], ['打擊率', avg, IMG.ink]];
         const tw = (leftW - 52) / tiles.length;
         tiles.forEach(([label, v, color], i) => {
@@ -1191,13 +1288,14 @@
     const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[mvp.name] !== undefined ? `#${NAME_TO_JERSEY[mvp.name]}` : '';
     if (jersey) { round(nx, y + 80, 70, 32, 16); c.fillStyle = 'rgba(251,191,36,0.2)'; c.fill(); text(jersey, nx + 35, y + 103, 19, '#fcd34d', 'center', 700); }
     text(mvp.name, nx, y + 160, 44, '#ffffff', 'left', 900, MINCHO);
-    text(`比平均多貢獻 ${mvp.score.toFixed(1)} 分`, nx, y + 190, 19, '#fcd34d', 'left', 600);
+    const mt = mvpText(mvp);
+    text(mt.rank, nx, y + 190, 19, '#fcd34d', 'left', 600);
     // Game line and what stood out.
     c.fillStyle = 'rgba(251,191,36,0.3)'; c.fillRect(x + 28, y + 212, w - 56, 1.5);
     let lineSize = 22;
     c.font = `600 ${lineSize}px ${SANS}`;
-    while (lineSize > 17 && c.measureText(mvp.line).width > w - 56) c.font = `600 ${--lineSize}px ${SANS}`;
-    text(mvp.line, x + 28, y + 250, lineSize, '#f8fafc', 'left', 600);
+    while (lineSize > 15 && c.measureText(mt.line).width > w - 56) c.font = `600 ${--lineSize}px ${SANS}`;
+    text(mt.line, x + 28, y + 250, lineSize, '#f8fafc', 'left', 600);
     tagLines.forEach((t, i) => {
       const ty = y + 288 + i * 38;
       c.beginPath(); c.arc(x + 40, ty - 8, 9, 0, Math.PI * 2); c.fillStyle = '#fbbf24'; c.fill();
@@ -1323,5 +1421,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, gameMvp, mvpScore, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE};
+  window.teamInsights = {SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE};
 })();

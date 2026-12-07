@@ -208,29 +208,58 @@
     const CROP_CENTER = 150;
 
 
+    // WO-28 G2 item 16: each leaderboard tip names its glossary card (card: data-gloss-key); the ⓘ link under the
+    // tip opens that card. Fixed "good player" cut-offs are gone: compare with the team-average line instead.
     const leaderboardGlossary = {
-      ops: { title: "整體攻擊指數 (OPS)", formula: "OPS = OBP + SLG", desc: "上壘能力加長打能力，一個數字看整體攻擊力。慢壘 1.200 以上算優異。" },
-      ops_plus: { title: "隊內 OPS 比 (OPS+)", formula: "隊內 OPS 比 = (OPS / Team_OPS) × 100", desc: "用 OPS 和全隊平均比較，100 是全隊平均；全隊平均（基準）含本人。" },
-      woba: { title: "加權上壘率 (wOBA)", formula: "wOBA = (0.69×BB + 0.89×1H + 1.27×2H + 1.62×3H + 2.10×HR) / PA", desc: "按得分價值替保送和各種安打加權，看平均每打席的攻擊價值。權重借用 MLB 2013 比例；本隊完整比分僅 5 場，不足以自推。" },
-      rc: { title: "預估創造得分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },
-      rc_3: { title: "每局創造得分 (RC/3出局)", formula: "RC/局 = (RC × 3) / 出局", desc: "如果一整局都由他來打，預期能得幾分。本隊為計時賽、局數不固定，所以用 3 個出局當一局。出局：場記照實際記錄（失誤上壘不算、雙殺算 2）；紙本紀錄沒有細項，用 AB − H + SF。不到 6 個出局會標「樣本少」。" },
-      avg: { title: "打擊率 (AVG)", formula: "AVG = H / AB", desc: "打數中打成安打的比例。慢壘隊均約 .500。" },
-      obp: { title: "上壘率 (OBP)", formula: "OBP = (H + BB) / (AB + BB + SF)", desc: "每次上場沒有出局、成功上壘的比例，排前段棒次的首要依據。" },
-      slg: { title: "長打率 (SLG)", formula: "SLG = TB / AB", desc: "平均每個打數推進幾個壘包，看球打得多遠。" },
-      iso: { title: "純長打率 (ISO)", formula: "ISO = SLG - AVG", desc: "扣掉一壘安打後還剩多少打遠的能力。慢壘 .250 以上屬頂級。" },
-      babip: { title: "場內安打率 (BABIP)", formula: "BABIP = (H - HR) / (AB - K - HR + SF)", desc: "打進場內的球有多少變成安打。偏高可能是運氣好，也可能是擊球強、跑得快。" },
-      seca: { title: "次級打擊率 (SecA)", formula: "SecA = (TB - H + BB) / AB", desc: "打擊率看不到的貢獻：長打多推進的壘包加上保送。" },
-      ld_pct: { title: "平飛球率 (LD%)", formula: "LD% = Line Drives / BIP", desc: "打進場內的球裡平飛球的比例。平飛球最容易變安打（各型態的實際安打率見個人檔案的擊球型態卡片）。" },
-      pull_pct: { title: "拉打率 (Pull%)", formula: "Pull% = 拉打邊落點 / 已判斷方向的擊球", desc: "打出去的球往拉打邊的比例：右打者是左邊（三壘側），左打者是右邊（一壘側），依每個打席記的左右打判斷。只描述打球方向，不評好壞；太高時對手容易針對布陣。" },
-      oppo_pct: { title: "反向推打率 (Oppo%)", formula: "Oppo% = 推打邊落點 / 已判斷方向的擊球", desc: "打出去的球往推打邊的比例：右打者是右邊（一壘側），左打者是左邊（三壘側），依慣用手（左右打）判斷。只描述打球方向，不評好壞。" },
-      contact_pct: { title: "擊球掌握率 (Contact%)", formula: "Contact% = (AB - K) / AB", desc: "打數中把球打出去、沒被三振的比例。慢壘好打者約 90% 以上。" },
-      bb_pct: { title: "四壞保送率 (BB%)", formula: "BB% = BB / PA", desc: "每次上場選到保送的比例，看選球耐心。" },
-      k_pct_asc: { title: "三振率 (K%) [低至高排序]", formula: "K% = K / PA", desc: "每次上場被三振的比例，越低越好，所以由低排到高。" },
-      bb_k_ratio: { title: "保送三振比 (BB/K)", formula: "BB/K = BB / K（K = 0 時寫「無資料」）", desc: "保送和三振的比例。大於 1 代表保送比三振多。" },
-      h: { title: "安打數 (H)", formula: "H = 1H + 2H + 3H + HR (自算)", desc: "打出安打的總次數。" },
-      hr: { title: "全壘打數 (HR)", formula: "全壘打累計總支數", desc: "打出全壘打的總支數。" },
-      bb: { title: "四壞保送數 (BB)", formula: "四壞保送累計次數", desc: "選到保送的總次數。" },
-      pa: { title: "打席數 (PA)", formula: "PA = AB + BB + SF", desc: "上場打擊的總次數。打席越多，比率數據越可信。" }
+      ops: { card: "ops", title: "整體攻擊指數 (OPS)", formula: "OPS = OBP + SLG", desc: "上壘率加長打率，一個數字看整體攻擊力；越高越好。和本隊平均比較，看長條上的隊平均線。" },
+      ops_plus: { card: "ops-plus", title: "隊內 OPS 比 (OPS+)", formula: "隊內 OPS 比 = (OPS / Team_OPS) × 100", desc: "用 OPS 和全隊平均比較，100 是全隊平均；全隊平均（基準）含本人。" },
+      woba_idx: { card: "woba-plus", title: "綜合打擊 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
+      woba: { card: "woba-plus", title: "綜合打擊 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
+      rc: { card: "rc", title: "預估創造得分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },
+      rc_3: { card: "rc3", title: "每 3 出局估計得分 (RC/3)", formula: "每 3 出局估計得分 = (RC × 3) / 出局", desc: "如果 3 個出局都由他來打，估計大約能幫球隊拿幾分；越高越好。本隊為計時賽、局數不固定，所以用 3 個出局當單位。出局：場記照實際記錄（失誤上壘不算、雙殺算 2）；紙本紀錄沒有細項，用 AB − H + SF。不到 6 個出局會標「樣本少」。" },
+      avg: { card: "avg", title: "打擊率 (AVG)", formula: "AVG = H / AB", desc: "打數中打成安打的比例；越高越好。和本隊平均比較，看長條上的隊平均線。" },
+      obp: { card: "obp", title: "上壘率 (OBP)", formula: "OBP = (H + BB) / (AB + BB + SF)", desc: "每次上場沒有出局、成功上壘的比例，排前段棒次的首要依據。" },
+      slg: { card: "slg", title: "長打率 (SLG)", formula: "SLG = TB / AB", desc: "平均每個打數推進幾個壘包，看球打得多遠。" },
+      iso: { card: "iso", title: "純長打率 (ISO)", formula: "ISO = SLG - AVG", desc: "扣掉一壘安打後還剩多少打遠的能力；越高越像長打者。和本隊平均比較，看長條上的隊平均線。" },
+      babip: { card: "babip", title: "場內安打率 (BABIP)", formula: "BABIP = (H - HR) / (AB - K - HR + SF)", desc: "打進場內的球有多少變成安打。偏高可能是運氣好，也可能是擊球強、跑得快。" },
+      seca: { card: "seca", title: "次級打擊率 (SecA)", formula: "SecA = (TB - H + BB) / AB", desc: "打擊率看不到的貢獻：長打多推進的壘包加上保送。" },
+      ld_pct: { card: "batted", title: "平飛球率 (LD%)", formula: "LD% = Line Drives / BIP", desc: "打進場內的球裡平飛球的比例。平飛球最容易變安打（各型態的實際安打率見個人檔案的擊球型態卡片）。" },
+      pull_pct: { card: "spray", title: "拉打率 (Pull%)", formula: "Pull% = 拉打邊落點 / 已判斷方向的擊球", desc: "打出去的球往拉打邊的比例：右打者是左邊（三壘側），左打者是右邊（一壘側），依每個打席記的左右打判斷。只描述打球方向，不評好壞；太高時對手容易針對布陣。" },
+      oppo_pct: { card: "spray", title: "推打方向比例 (Oppo%)", formula: "Oppo% = 推打邊落點 / 已判斷方向的擊球", desc: "打出去的球往推打邊的比例：右打者是右邊（一壘側），左打者是左邊（三壘側），依慣用手（左右打）判斷。只描述打球方向，不評好壞。" },
+      contact_pct: { card: "contact", title: "沒被三振的打數比例", formula: "(AB - K) / AB", desc: "打數中把球打出去、沒被三振的比例；越高越好。和本隊平均比較，看長條上的隊平均線。" },
+      bb_pct: { card: "bb-k-pct", title: "四壞率 (BB%)", formula: "BB% = BB / PA", desc: "每次上場選到保送的比例，看選球耐心；越高越好。" },
+      k_pct_asc: { card: "bb-k-pct", title: "三振率 (K%) [低至高排序]", formula: "K% = K / PA", desc: "每次上場被三振的比例，越低越好，所以由低排到高。" },
+      bb_k_ratio: { card: "bb-k-ratio", title: "保送三振比 (BB/K)", formula: "BB/K = BB / K（K = 0 時寫「無資料」）", desc: "保送和三振的比例。大於 1 代表保送比三振多。" },
+      h: { card: "h", title: "安打數 (H)", formula: "H = 1H + 2H + 3H + HR (自算)", desc: "打出安打的總次數。" },
+      hr: { card: "h", title: "全壘打數 (HR)", formula: "全壘打累計總支數", desc: "打出全壘打的總支數。" },
+      bb: { card: "bb-k", title: "四壞保送數 (BB)", formula: "四壞保送累計次數", desc: "選到保送的總次數。" },
+      pa: { card: "pa", title: "打席數 (PA)", formula: "PA = AB + BB + SF", desc: "上場打擊的總次數。打席越多，比率數據越可信。" }
+    };
+    // ⓘ link to the full glossary card (the leaderboard card draws desc as HTML).
+    Object.values(leaderboardGlossary).forEach(info => {
+      if (info.card) info.desc += ` <button type="button" class="fl-gloss-link" data-gloss-link="${info.card}" onclick="openGlossaryCard('${info.card}')">ⓘ 看完整說明</button>`;
+    });
+
+    // WO-28 G2 item 16: open the glossary tab at one card (data-gloss-key), unfold it on a phone, and mark it briefly.
+    window.openGlossaryCard = function(key) {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('tabGlossary');
+      const card = document.getElementById('gloss-' + key);
+      if (!card) return false;
+      const shelf = card.closest('[data-retired-section]');
+      if (shelf && shelf.classList.contains('ui-shelf') && !shelf.classList.contains('ui-shelf-open')) {
+        const btn = shelf.querySelector('.ui-shelf-btn');
+        if (btn) btn.click();
+      }
+      if (card.classList.contains('ui-fold') && !card.classList.contains('ui-open')) {
+        card.classList.add('ui-open');
+        card.setAttribute('aria-expanded', 'true');
+      }
+      requestAnimationFrame(() => {
+        card.scrollIntoView({block: 'center', behavior: 'smooth'});
+        card.classList.add('fl-gloss-target');
+        setTimeout(() => card.classList.remove('fl-gloss-target'), 2400);
+      });
+      return true;
     };
 
 

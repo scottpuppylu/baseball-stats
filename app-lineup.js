@@ -142,7 +142,7 @@
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-emerald-400 font-bold">10 棒攻守合一</span>：全員防守，無純DH';
         }
-        if (recTitleEl) recTitleEl.textContent = '賽伯計量最佳棒次推薦 (無 DH 制・10 棒全打全守)';
+        if (recTitleEl) recTitleEl.textContent = '推薦棒次（無 DH：10 棒全打全守）';
         if (recSubtitleEl) recSubtitleEl.textContent = '融合慢壘得分期望值模型與各守位排名，推算 10 位攻守合一打者與守備位置 (歷史PA ≥ 14)';
       } else {
         if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
@@ -155,7 +155,7 @@
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-amber-400 font-bold">11 棒特化打線</span>：10 守備員全打 + 1 純 DH';
         }
-        if (recTitleEl) recTitleEl.textContent = '賽伯計量最佳棒次推薦 (有 DH 制・11 棒打線・投手含入打線)';
+        if (recTitleEl) recTitleEl.textContent = '推薦棒次（有 DH：11 棒，投手也排進打線）';
         if (recSubtitleEl) recSubtitleEl.textContent = '10 位守備員 (含投手 P) 全員上場打擊 + 1 位純打擊 DH，共推算 11 位先發棒次與最佳守位配置 (歷史PA ≥ 14)';
       }
 
@@ -513,37 +513,37 @@
       const assignedPositions = matchPositionsForLineup(rawBatters, isDhEnabled);
 
       const roles = isDhEnabled ? [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP、多保送少三振，首局首出局前不輕易出局，為最強二棒鋪路' },
-        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
-        { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
-        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
-        { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
-        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (OPS／wOBA)，擊破對方後段防線' },
-        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
-        { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
-        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
-        { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '【深層壘包堆積】：與十一棒形成後段雙伏兵，擴大前段重砲得分機會' },
-        { num: 11, title: '十一棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '舊版規則：選上壘率高、保送多、三振少的打者' },
+        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '舊版規則：放全隊綜合打擊最好的打者；第 2 棒整場打席數多' },
+        { num: 3, title: '全能軸心 (All-Around)', desc: '舊版規則：選打擊率 (AVG) 高的打者' },
+        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '舊版規則：選長打力 (ISO) 與長打率 (SLG) 最高的打者' },
+        { num: 5, title: '火力護衛 (Protection)', desc: '舊版規則：選長打力次高的打者' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '舊版規則：選剩下打者中綜合打擊 (OPS) 較高的' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選不被三振率較高的打者' },
+        { num: 8, title: '後段支撐 (Lower Core)', desc: '舊版規則：依剩下打者的排序' },
+        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
+        { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
+        { num: 11, title: '十一棒伏兵 (Second Leadoff)', desc: '舊版規則：放後段上壘率 (OBP) 最高的打者，接回第 1、2 棒' }
       ] : [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP、多保送少三振，首局首出局前不輕易出局，為最強二棒鋪路' },
-        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
-        { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
-        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
-        { num: 5, title: '火力護衛 (Protection)', desc: '【長打保護傘】：強大長打推進力迫使對手正面對決四棒，清掃殘留壘包' },
-        { num: 6, title: '中段突穿 (Mid Punch)', desc: '【重啟第二波攻勢】：優異進攻產能 (OPS／wOBA)，擊破對方後段防線' },
-        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '【打線流暢關鍵】：穩定擊球掌握度 (Contact%)，避免攻勢中段斷層' },
-        { num: 8, title: '後段支撐 (Lower Core)', desc: '【穩健施壓】：具備纏鬥與消耗球數能力，延續局數出局數' },
-        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '【輪轉先驅】：極力避免出局，為打線輪回十棒與前段重砲鋪路' },
-        { num: 10, title: '十棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '舊版規則：選上壘率高、保送多、三振少的打者' },
+        { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '舊版規則：放全隊綜合打擊最好的打者；第 2 棒整場打席數多' },
+        { num: 3, title: '全能軸心 (All-Around)', desc: '舊版規則：選打擊率 (AVG) 高的打者' },
+        { num: 4, title: '終極清道夫 (Clean-Up)', desc: '舊版規則：選長打力 (ISO) 與長打率 (SLG) 最高的打者' },
+        { num: 5, title: '火力護衛 (Protection)', desc: '舊版規則：選長打力次高的打者' },
+        { num: 6, title: '中段突穿 (Mid Punch)', desc: '舊版規則：選剩下打者中綜合打擊 (OPS) 較高的' },
+        { num: 7, title: '戰術銜接 (Rally Anchor)', desc: '舊版規則：選不被三振率較高的打者' },
+        { num: 8, title: '後段支撐 (Lower Core)', desc: '舊版規則：依剩下打者的排序' },
+        { num: 9, title: '伏兵前哨 (Pre-Turn)', desc: '舊版規則：選上壘率較高的打者，接回打線前段' },
+        { num: 10, title: '十棒伏兵 (Second Leadoff)', desc: '舊版規則：放後段上壘率 (OBP) 最高的打者，接回第 1、2 棒' }
       ];
 
       const items = rawBatters.map((p, idx) => {
         const posInfo = assignedPositions[p.name] || { posKey: 'DH', label: 'DH/指定打擊', rankText: '純打擊', isDh: false };
-        let reason = roles[idx]?.desc || '打線戰術支援';
+        let reason = roles[idx]?.desc || '舊版規則排序';
         if (posInfo.isDh) {
-          reason = '【專職 DH 指定打擊】：純打擊不守備，免除守備奔波與體力消耗，極大化打線重砲輸出';
+          reason = '專職 DH：純打擊，不守備';
         } else if (posInfo.posKey === 'P') {
-          reason += '【投手兼任打擊】：符合慢壘規程投手登板投球同時扛起進攻責任';
+          reason += '；投手兼任打擊（慢壘規則投手也要打擊）';
         }
         return {
           slot: idx + 1,
@@ -633,7 +633,7 @@
             <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${statFix(item.player.slg, 3)}</td>
             <td class="p-3 text-center font-mono font-bold tabular-nums">${statFix(item.player.ops, 3)}</td>
             <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${statFix(item.player.ops_plus, 1)}</td>
-            <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs truncate" title="${item.reason}">${item.reason}</td>
+            <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs lu-reason" title="${item.reason}">${item.reason}</td>
           </tr>
         `;
       }).join('');
@@ -666,7 +666,7 @@
           recDedInfo.innerHTML = `
             <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
               <span class="flex items-center gap-1.5">
-                <span>✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+                <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
               </span>
               <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
             </div>
@@ -705,7 +705,7 @@
       }
       renderCustomLineupPickers(agg.players);
       evaluateCustomLineup(agg);
-      showToast(`已成功將賽伯計量建議打線 (${rec.items.length} 棒) 與守位配置帶入自訂分析引擎！`);
+      showToast(`已把推薦棒次（${rec.items.length} 棒）和守位帶進自訂棒次分析`);
     };
 
     window.resetCustomLineupToDefault = function() {
@@ -797,7 +797,7 @@
               ${
                 isCurrentDh
                   ? '<span class="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-600/70">DH (純打)</span>'
-                  : `<span class="text-[10px] text-slate-500 font-mono">BATTER ${slot}</span>`
+                  : `<span class="text-[10px] text-slate-500">第 ${slot} 棒</span>`
               }
             </div>
             <select onchange="updateCustomLineupSlot(${i}, this.value)" class="w-full bg-slate-900 border text-slate-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none font-medium ${
@@ -889,24 +889,28 @@
 
       // 預估單場得分：與推薦打線使用同一個計時賽模型 (lineup-model.js)；模型尚未載入時顯示「—」
       const analysis = typeof window.analyzeLineupOrder === 'function' ? window.analyzeLineupOrder(customLineup.slice(0, targetSize), pList) : null;
-      const projectedRuns = analysis ? analysis.runs.toFixed(2) : '—';
+      // WO-28 第 14 項：只講相對差（和基準打序、和模型找到的打序），不顯示每場得分絕對值；差不到 0.05 分寫「一樣」。
+      const relText = typeof window.lineupRelativeRunsText === 'function' ? window.lineupRelativeRunsText : null;
+      const vsBase = analysis && relText && analysis.baseRuns != null ? relText(analysis.runs - analysis.baseRuns, '基準打序') : '無資料';
+      const vsModel = analysis && relText ? relText(analysis.runs - analysis.recommendedRuns, '模型找到的打序') : '模型還沒算好';
+      const SAME_SHOWN = 0.05;
 
-      // 打線流暢係數 (斷層標準差)
+      // 各棒 OPS 差距（標準差）
       const variance = lineupPlayers.reduce((sum, p) => sum + Math.pow(p.ops - totalOps, 2), 0) / targetSize;
       const stdDevOps = Math.sqrt(variance);
 
       // 渲染 8 大核心戰力指標卡片
       document.getElementById('lineupEvalMetrics').innerHTML = `
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">前段上壘發動 (1~2棒 OBP)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">第 1～2 棒上壘率 (OBP)</span>
           <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${topObp.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>BB%: ${statPct(topBb, 1)}</span>
-            <span>Contact: ${(topContact * 100).toFixed(0)}%</span>
+            <span>不被三振率: ${(topContact * 100).toFixed(0)}%</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">中心長打火力 (3~5棒 SLG)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">第 3～5 棒長打率 (SLG)</span>
           <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${coreSlg.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>ISO: ${coreIso.toFixed(3)}</span>
@@ -914,7 +918,7 @@
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">中段突穿銜接 (6~8棒 OPS)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">第 6～8 棒 OPS</span>
           <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${midOps.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>隊內 OPS 比: ${midWrc.toFixed(1)}</span>
@@ -922,37 +926,37 @@
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">${isDhEnabled ? '十一棒伏兵 (11棒 OBP)' : '十棒伏兵 (10棒 OBP)'}</span>
+          <span class="text-[10px] text-slate-400 block font-medium">${isDhEnabled ? '第 11 棒上壘率 (OBP)' : '第 10 棒上壘率 (OBP)'}</span>
           <span class="font-mono text-rose-400 font-black text-lg block tabular-nums">${pLastObp.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>伏兵區均值: ${turnObp.toFixed(3)}</span>
-            <span>${pLastObp >= 0.500 ? '頂級開路伏兵' : '堆疊一般'}</span>
+            <span>第 9～${isDhEnabled ? 11 : 10} 棒平均: ${turnObp.toFixed(3)}</span>
+            <span>隊平均: ${(Number(agg.teamObp) || 0).toFixed(3)}</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">全打線平均 OPS (${targetSize}棒)</span>
           <div class="flex items-baseline space-x-1.5">
             <span class="font-mono text-white font-black text-lg block tabular-nums">${totalOps.toFixed(3)}</span>
-            <span class="text-[10px] font-mono ${totalOps >= agg.teamOps ? 'text-emerald-400' : 'text-rose-400'}">
-              (${totalOps >= agg.teamOps ? '+' : ''}${((totalOps - agg.teamOps) * 1000).toFixed(0)} vs隊均)
+            <span class="text-[10px] font-mono text-slate-400">
+              (隊平均 ${(Number(agg.teamOps) || 0).toFixed(3)})
             </span>
           </div>
-          <span class="text-[10px] text-slate-500 block truncate">慢壘綜合攻擊基準</span>
+          <span class="text-[10px] text-slate-500 block">先發各棒 OPS 的平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">全打線平均隊內 OPS 比 (${targetSize}棒)</span>
           <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${totalWrc.toFixed(1)}</span>
-          <span class="text-[10px] text-slate-500 block">${totalWrc >= 100 ? '優於團隊歷史平均' : '低於團隊歷史平均'}</span>
+          <span class="text-[10px] text-slate-500 block">100 = 全隊平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">模擬預期得分 (計時賽)</span>
-          <span class="font-mono text-cyan-400 font-black text-lg block tabular-nums">${projectedRuns} 分</span>
-          <span class="text-[10px] text-slate-500 block">${analysis ? `推薦打線 ${analysis.recommendedRuns.toFixed(2)} 分・約 ${analysis.innings.toFixed(1)} 局` : '與推薦打線同一模型'}</span>
+          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比 (計時賽模擬)</span>
+          <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
+          <span class="text-[10px] text-slate-500 block">${vsModel}</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">打線流暢係數 (斷層標準差)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">各棒 OPS 差距 (標準差)</span>
           <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">σ ${stdDevOps.toFixed(3)}</span>
-          <span class="text-[10px] text-slate-500 block">${stdDevOps < 0.280 ? '非常平順・無顯著斷層' : stdDevOps < 0.400 ? '正常落差・中心棒次偏重' : '劇烈落差・攻勢易驟斷'}</span>
+          <span class="text-[10px] text-slate-500 block">數字越大，各棒 OPS 高低差越多</span>
         </div>
       `;
 
@@ -963,7 +967,7 @@
       // 渲染逐棒深度數據與適配度檢驗表
       const tableBody = document.getElementById('customLineupTableBody');
       // 每棒的打席分布與換位建議都來自計時賽模型，不再套用固定的棒次角色。
-      const nd = (p, text) => (p && p.noData ? '<span title="沒有打擊紀錄，分析以全隊平均代入">—</span>' : text);
+      const nd = (p, text) => (p && p.noData ? '<span title="沒有打擊紀錄，分析以全隊平均代入">無資料</span>' : text);
       const slotRole = idx => analysis
         ? `每場 ${analysis.paBySlot[idx].toFixed(1)} 打席・打到第 3 次 ${Math.round(analysis.third[idx] * 100)}%`
         : `第 ${idx + 1} 棒`;
@@ -972,15 +976,15 @@
         const slot = idx + 1;
         const posInfo = assignedPositions[p.name] || { posKey: 'DH', label: 'DH/指定打擊', rankText: '彈性支援', isDh: false };
 
-        let fitGrade = '—';
+        let fitGrade = '無資料';
         let fitClass = 'bg-slate-800 text-slate-400 border-slate-700';
         if (analysis) {
           const swap = analysis.swaps[idx];
-          if (swap.gain >= 0.02) {
-            fitGrade = `與第 ${swap.partnerSlot} 棒互換 +${swap.gain.toFixed(2)} 分`;
+          if (swap.gain >= SAME_SHOWN) {
+            fitGrade = `和第 ${swap.partnerSlot} 棒互換，每場多約 ${swap.gain.toFixed(2)} 分`;
             fitClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
           } else {
-            fitGrade = '位置適當';
+            fitGrade = '換到別棒一樣';
             fitClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
           }
         }
@@ -1043,7 +1047,7 @@
           customDedInfo.innerHTML = `
             <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
               <span class="flex items-center gap-1.5">
-                <span>✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+                <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
               </span>
               <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
             </div>
@@ -1070,14 +1074,14 @@
       if (!pitcherBatter) {
         notes.push({
           type: 'danger',
-          title: '【致命防守漏洞】：沒有合格投手守投手位置',
+          title: '沒有排投手',
           desc: `守位配對後，投手 (P) 位置不是由投手排名中的球員擔任（排名內的投手可能被更優先的守位占走或不在打線中）。請把投手排名中的球員排入打線，或調整守位排名。`
         });
       } else {
         notes.push({
           type: 'success',
-          title: '【投手戰力就緒】：打線已包含合格投手',
-          desc: `先發打線中包含投手 #${NAME_TO_JERSEY[pitcherBatter.name] ?? ''} ${pitcherBatter.name}，符合慢壘規程投手登板投球同時扛起進攻責任之作戰需求。`
+          title: '已排投手',
+          desc: `先發打線中包含投手 #${NAME_TO_JERSEY[pitcherBatter.name] ?? ''} ${pitcherBatter.name}（慢壘規則投手也要打擊）。`
         });
       }
 
@@ -1086,15 +1090,15 @@
         const dhPlayer = lineupPlayers[customDhSlot - 1];
         if (dhPlayer.woba_idx < 100 || dhPlayer.ops < agg.teamOps) {
           notes.push({
-            type: 'warning',
-            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 打擊產能不足`,
-            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} 被指派為指定打擊 (DH)，但攻擊產出 (OPS ${statFix(dhPlayer.ops, 3)}／wOBA ${statFix(dhPlayer.woba, 3)}) 低於隊均，未能發揮 DH 免除守備奔波、專注重砲清壘之核心戰術效益，建議更換長打或上壘率更頂尖之強打者！`
+            type: 'info',
+            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name})`,
+            desc: `OPS ${statFix(dhPlayer.ops, 3)}，隊平均 ${statFix(agg.teamOps, 3)}。`
           });
         } else if (dhPlayer.woba_idx >= 120 || dhPlayer.iso >= 0.250) {
           notes.push({
-            type: 'success',
-            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name}) 展現頂級重砲價值`,
-            desc: `第 ${customDhSlot} 棒 ${dhPlayer.name} (隊內 OPS 比 ${statFix(dhPlayer.ops_plus, 1)} / OPS ${statFix(dhPlayer.ops, 3)}) 專職指定打擊，有效免除守備體力消耗，極大化打線重砲清壘破壞力！`
+            type: 'info',
+            title: `第 ${customDhSlot} 棒 DH (${dhPlayer.name})`,
+            desc: `OPS ${statFix(dhPlayer.ops, 3)}，隊平均 ${statFix(agg.teamOps, 3)}；長打力 (ISO) ${statFix(dhPlayer.iso, 3)}。`
           });
         }
       }
@@ -1104,45 +1108,45 @@
         let bestSlot = -1;
         analysis.swaps.forEach((swap, i) => { if (bestSlot < 0 || swap.gain > analysis.swaps[bestSlot].gain) bestSlot = i; });
         const best = analysis.swaps[bestSlot];
-        if (best && best.gain >= 0.02) {
+        if (best && best.gain >= SAME_SHOWN) {
           notes.push({
             type: 'warning',
-            title: `建議互換第 ${bestSlot + 1} 棒與第 ${best.partnerSlot} 棒`,
-            desc: `${lineupPlayers[bestSlot].name} 與 ${lineupPlayers[best.partnerSlot - 1].name} 互換後，計時賽模型預期每場多 ${best.gain.toFixed(2)} 分。`
+            title: `第 ${bestSlot + 1} 棒和第 ${best.partnerSlot} 棒互換：每場多約 ${best.gain.toFixed(2)} 分`,
+            desc: `${lineupPlayers[bestSlot].name} 與 ${lineupPlayers[best.partnerSlot - 1].name} 互換後，計時賽模擬每場多約 ${best.gain.toFixed(2)} 分。`
           });
         }
       }
 
-      // 相鄰棒次落差檢驗
+      // 相鄰棒次 OPS 差距（B17：只寫數字；差距對得分有沒有影響交 WO-29 判斷）
       for (let i = 0; i <= targetSize - 2; i++) {
         const gap = lineupPlayers[i].ops - lineupPlayers[i + 1].ops;
         if (gap >= 0.450) {
           notes.push({
-            type: 'warning',
-            title: `第 ${i + 1} 棒至第 ${i + 2} 棒斷崖式斷層`,
-            desc: `${lineupPlayers[i].name} (OPS ${statFix(lineupPlayers[i].ops, 3)}) 到 ${lineupPlayers[i + 1].name} (OPS ${statFix(lineupPlayers[i + 1].ops, 3)}) 攻擊指數驟降，容易使該局進攻瞬間中斷。`
+            type: 'info',
+            title: `第 ${i + 1} 棒和第 ${i + 2} 棒 OPS 相差 ${statFix(gap, 3)}`,
+            desc: `${lineupPlayers[i].name} OPS ${statFix(lineupPlayers[i].ops, 3)}；${lineupPlayers[i + 1].name} OPS ${statFix(lineupPlayers[i + 1].ops, 3)}。`
           });
           break;
         }
       }
 
-      // 連續高三振區間檢驗
+      // 相鄰兩棒三振率（B17：只寫數字；不寫「追打壞球」，我們沒記球的位置）
       for (let i = 0; i <= targetSize - 2; i++) {
         if (lineupPlayers[i].k_pct >= 0.10 && lineupPlayers[i+1].k_pct >= 0.10) {
           notes.push({
-            type: 'warning',
-            title: `第 ${i+1}～${i+2} 棒連續高三振區間`,
-            desc: `${lineupPlayers[i].name} 與 ${lineupPlayers[i+1].name} 三振率均偏高，慢壘中容易因追打壞球快速送出兩出局。`
+            type: 'info',
+            title: `第 ${i+1}～${i+2} 棒三振率`,
+            desc: `${lineupPlayers[i].name} ${statPct(lineupPlayers[i].k_pct, 1)}、${lineupPlayers[i+1].name} ${statPct(lineupPlayers[i+1].k_pct, 1)}（全隊平均 ${statPct(teamMean('k_pct'), 1)}）。`
           });
           break;
         }
       }
 
-      if (notes.filter(n => n.type !== 'success').length === 0) {
+      if (notes.filter(n => n.type === 'danger' || n.type === 'warning').length === 0) {
         notes.push({
           type: 'success',
           title: '打線順序已接近最佳',
-          desc: analysis ? `任兩棒互換每場預期得分都提升不到 0.02 分（模擬 ${analysis.runs.toFixed(2)} 分）。` : `1~${targetSize} 棒無重複且投手已就位。`
+          desc: analysis ? '任兩棒互換，每場都多不到 0.05 分（一樣）。' : `1~${targetSize} 棒無重複且投手已就位。`
         });
       }
 
@@ -1152,6 +1156,8 @@
             ? 'bg-rose-950/30 border-rose-800/60 text-rose-300'
             : n.type === 'warning'
             ? 'bg-amber-950/30 border-amber-800/60 text-amber-300'
+            : n.type === 'info'
+            ? 'bg-slate-900/60 border-slate-700 text-slate-200'
             : 'bg-emerald-950/30 border-emerald-800/60 text-emerald-300'
         }">
           <span class="font-bold block text-xs mb-0.5">${n.title}</span>

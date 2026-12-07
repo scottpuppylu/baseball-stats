@@ -61,17 +61,17 @@
     return out;
   }
   function sampleText(s) { return `方向已判定 ${s.known} 球／待補打擊側或落點 ${s.unknown} 球；拉／中／推比例只計已判定樣本。`; }
+  // WO-28 item 8 (B17): descriptive sentences only (counts this period); no drill or defence-shift advice.
   function tendencyText(s) {
-    if (!s.known && !s.unknown) return '尚無擊球落點。';
+    if (!s.known && !s.unknown) return '還沒有擊球落點。';
     if (!s.known) return '尚未設定打擊側，暫不判定拉打／推打；請至「球員健康資料」補填，左右開弓者須補記各打席實際側。';
-    return s.pull / s.known > .55 ? '拉打比例較高，可增加中線與反方向練習。守備站位請依實際左／右落點判斷。'
-      : s.oppo / s.known > .38 ? '反方向比例較高；拉／推已依各打席打擊側判定。' : '拉／中／推分布較均衡；仍應搭配實際落點與樣本數判讀。';
+    return `本期拉 ${s.pull}／中 ${s.cent}／推 ${s.oppo} 球。`;
   }
   function fieldAdvice(s) {
     const n = s.left+s.center+s.right;
-    if (!n) return '尚無有效球場落點，維持標準守備。';
-    const prefix = `實際落點：左 ${s.left}／中 ${s.center}／右 ${s.right} 球。`;
-    return prefix + (s.left/n > .55 ? '落點偏左，守備可向左側調整。' : s.right/n > .55 ? '落點偏右，守備可向右側調整。' : '落點未集中於單一側，維持均衡覆蓋。');
+    if (!n) return '還沒有球場落點。';
+    const prefix = `實際落點：左 ${s.left}／中 ${s.center}／右 ${s.right} 球`;
+    return prefix + (s.left/n > .55 ? '，偏向左邊。' : s.right/n > .55 ? '，偏向右邊。' : '。');
   }
   return {BATS,today,validBirthDate,normalize,zodiac,age,battingSide,fieldSide,direction,summarize,sampleText,tendencyText,fieldAdvice};
 });

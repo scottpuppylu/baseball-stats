@@ -71,23 +71,26 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.ok(rec.runs>=rec.legacy-1e-9 && rec.runs>=rec.book-1e-9 && rec.runs>rec.random,'recommended order scores at least as much as every baseline');
       assert.ok(rec.innings>2 && rec.innings<=7);
       for(let i=1;i<rec.pa.length;i++) assert.ok(rec.pa[i]<=rec.pa[i-1]+1e-9,'plate appearances fall down the order');
-      assert.ok(rec.summary.includes('分／場') && rec.summary.includes('模型如何計算'));
+      // R72 (WO-28 item 14): only the difference from the base order (The Book) is shown, never runs per game.
+      assert.ok(rec.summary.includes('基準打序') && !rec.summary.includes('分／場') && rec.summary.includes('模型如何計算'));
       assert.ok(rec.roles.every(r=>/每場 [\d.]+ 打席/.test(r)) && rec.reasons.every(r=>r.includes('校正後上壘率')));
       // Chance of a third plate appearance: shown for every slot and falling down the order.
       assert.ok(rec.roles.every(r=>/打到第 3 次 \d+%/.test(r)));
       for(let i=1;i<rec.third.length;i++) assert.ok(rec.third[i]<=rec.third[i-1]+1e-9);
       assert.ok(rec.third[0]>0.5 && rec.third[0]-rec.third[rec.third.length-1]>0.3);
-      assert.ok(rec.summary.includes('打到第 3 次的機率') && /全隊每場約 \d+ 打席/.test(rec.summary));
-      // Changing the game length re-renders with fewer innings; the setting is stored only as a preference.
-      const shorter=await page.evaluate(()=>{
-        const input=document.getElementById('lineupSimTime');input.value='60';input.dispatchEvent(new Event('change'));
-        return {innings:calculateRecommendedLineup(getFullAgg().players).model.detail.innings,saved:JSON.parse(localStorage.getItem('rebas_lineup_sim_settings')).timeLimit,
-          subtitle:document.getElementById('recLineupSubtitle').textContent};
+      assert.ok(rec.summary.includes('打到第 3 次的機率') && /全隊每場大約 \d+～\d+ 個打席/.test(rec.summary));
+      // R72 (WO-28 PO-131b): the game is always 60 minutes. There is no game-length input, and an old stored length (90) is ignored.
+      const fixed=await page.evaluate(()=>{
+        localStorage.setItem('rebas_lineup_sim_settings',JSON.stringify({timeLimit:90,maxInnings:7,rule:'noNewInning'}));
+        const r=calculateRecommendedLineup(getFullAgg().players);renderLineupAnalysis(getFullAgg());
+        return {timeLimit:r.model.cfg.timeLimit,innings:r.model.detail.innings,input:!!document.getElementById('lineupSimTime'),
+          shown:document.getElementById('lineupSimMinutes')?.textContent||'',subtitle:document.getElementById('recLineupSubtitle').textContent};
       });
-      assert.ok(shorter.innings<rec.innings);
-      assert.equal(shorter.saved,60);
-      assert.ok(shorter.subtitle.includes('60 分鐘'));
-      await page.evaluate(()=>{const input=document.getElementById('lineupSimTime');input.value='90';input.dispatchEvent(new Event('change'));});
+      assert.equal(fixed.timeLimit,60);
+      assert.equal(fixed.input,false,'no game-length input');
+      assert.ok(fixed.shown.includes('60 分鐘') && fixed.subtitle.includes('60 分鐘'));
+      assert.ok(Math.abs(fixed.innings-rec.innings)<1e-9,'a stored 90 changes nothing');
+      await page.evaluate(()=>localStorage.removeItem('rebas_lineup_sim_settings'));
       // The custom lineup card compares against the recommendation, and applying it gives the same value.
       const custom=await page.evaluate(()=>{
         const before=document.getElementById('customLineupModelCard').textContent;
@@ -98,8 +101,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         evaluateCustomLineup(getFullAgg());
         return {before:before.length>0,applied,reversed:document.getElementById('customLineupModelCard').textContent};
       });
-      assert.ok(custom.before && custom.applied.includes('與推薦打線幾乎相同'));
-      assert.ok(custom.reversed.includes('比推薦打線少'));
+      assert.ok(custom.before && custom.applied.includes('和模型找到的打序一樣') && custom.applied.includes('基準打序'));
+      assert.ok(custom.reversed.includes('比模型找到的打序每場少約'));
+      assert.ok(!/分／場|推薦/.test(custom.applied+custom.reversed),'relative difference only, no 推薦');
       // Loading the recommendation into game setup uses the optimised order.
       const setup=await page.evaluate(()=>{loadLineupIntoGameSetup('recommended');return [...setupLineupList];});
       assert.deepEqual(setup,rec.names);
@@ -145,7 +149,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.equal(lock.select,'2');
       assert.ok(lock.role.includes('🔒') && lock.row.includes('🔒') && lock.reason.includes('教練鎖定第 2 棒'));
       assert.ok(Math.abs(lock.freeRunsAfter-lock.freeRuns)<1e-9 && lock.lockedRuns<=lock.freeRuns+1e-9);
-      assert.ok(lock.cost.includes('完全最佳化'));
+      assert.ok(lock.cost.includes('不鎖定'));
       assert.equal(lock.replacedSecond,'盧宣嘉');
       assert.deepEqual(lock.stored,{'盧宣嘉':2});
       if(lock.bench) assert.equal(lock.benchSlot9,lock.bench);

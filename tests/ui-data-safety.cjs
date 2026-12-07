@@ -231,7 +231,8 @@ const cloud = (page, file) => page.evaluate(async file => {
       selectedPitcherName = allGames[0].pitcherName; renderPitchingStudio();
       const p = getAggregatedPitcherStats().find(x => x.name === allGames[0].pitcherName);
       const mixed = {tracked: p.tracked, outs: p.outs, tbf: p.tbf, zcr: p.zcr, untracked: p.untrackedHalves, halves, otherHalves,
-        note: !!document.querySelector('[data-pitching-untracked]'), heroText: pitchingHeroCards.textContent.replace(/\s+/g, ' ')};
+        note: !!document.querySelector('[data-pitching-untracked]'), heroText: pitchingHeroCards.textContent.replace(/\s+/g, ' '),
+        detailText: (pitchingHeroCards.querySelector('template[data-pitcher-detail]')?.innerHTML || '').replace(/\s+/g, ' ')};
       // A game with no recorded pitcher: its events are not credited to anyone.
       allGames = window.allGames = original.map(g => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = ''; c.innings.forEach(inn => { if (!isInningOurBat(c.ourRole, inn.topBottom)) inn.defensiveEvents = [{type: 'GO', outsAdded: 1}]; }); return c; });
       // R72 (WO-25 G2a item 29, G83): such events go to the one 未知投手 row (unknown: true, never ranked), no named pitcher.
@@ -250,7 +251,9 @@ const cloud = (page, file) => page.evaluate(async file => {
     assert.equal(pitching.mixed.tbf, 4 * pitching.mixed.halves);
     assert.equal(pitching.mixed.zcr, 0.75);
     assert.ok(pitching.mixed.otherHalves > 0); assert.equal(pitching.mixed.untracked, pitching.mixed.otherHalves, 'the second game of the same pitcher is untracked');
-    assert.ok(pitching.mixed.note && pitching.mixed.heroText.includes('75.0%'));
+    // R72 (WO-28 G2 B40／PO-115／PO-124): the overview tile shows one number; the old 控球 75.0% (ZCR) is now 保送率 25.0%
+    // in the tap-open detail layer (same tracked events, 1 walk in 4 batters). Old: heroText.includes('75.0%').
+    assert.ok(pitching.mixed.note && pitching.mixed.detailText.includes('保送率 25.0%'));
     assert.equal(pitching.unattributed, 0, 'events without a pitcher are not credited to anyone');
     assert.equal(pitching.unknownRow.length, 1, 'they are kept on the 未知投手 row (G83)');
     assert.equal(pitching.unknownRow[0].name, '未知投手');

@@ -126,13 +126,16 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       // R72 (WO-22 A12): archived (estimated) spray points no longer count toward pull/centre/oppo, and every spray point in
       // the preview fixture is archived, so no player has a direction sample and the card says 打擊側或方向樣本待補.
       // Old: tracked[0] always expected a spray-type label. New: a player with direction data if any, and the label the card's rule gives.
-      const expected = p => !p.directionTracked ? '打擊側或方向樣本待補' : ({pull: '強力拉打型', oppo: '反向推打型', balanced: '全方位廣角型'})[sprayTendency(p.pull_pct, p.oppo_pct)];
+      // R72 (WO-28 B20 + item 4): descriptive names, and no label below the rateBip threshold.
+      const expected = p => !p.directionTracked ? '打擊側或方向樣本待補' : p.rateEligible === false ? '樣本還不夠，先不判斷' : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
       const profileType = playerProfileCard.innerText.includes(expected(shown));
       return {
         rc27: Object.values(pages).some(t => /RC\/27|27出局|9局單兵/.test(t)), per7: Object.values(pages).some(t => /每7局|BB\/7|R\/7|7 局 \(21/.test(t)),
-        rcPer3: pages.Leaderboard.includes('每局創造得分') && pages.Glossary.includes('RC/3出局'), pitchingHeader: pages.Pitching.includes('每局保送 (BB/3出局)') && pages.Pitching.includes('每局失分 (R/3出局)'),
+        // R72 (WO-28 RENAME_TABLE): old 每局創造得分 / RC/3出局; A05: 每局失分 (R/3出局) -> 登板期間每三出局失分.
+        rcPer3: pages.Leaderboard.includes('每 3 出局估計得分') && pages.Glossary.includes('RC/3'),
+        pitchingHeader: /每局保送/.test(pages.Pitching) && pages.Pitching.includes('登板期間每三出局失分'),
         claim: Object.values(pages).some(t => /統計證實|\+0\.42|\.700\+|\(\.680\)/.test(t)),
         ownRates: pages.Analytics.includes('依本隊場記實際結果') && playerProfileCard.innerText.includes('本隊安打率'),
         rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), profileType

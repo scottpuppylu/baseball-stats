@@ -118,7 +118,7 @@ test('[spec] ability score only for SLG, ISO, wOBA, K%, AVG at reliability >= .5
     const it = A.item(key, c, {params: P, teamMean: 0.4});
     assert.equal(it.scored, false, key);
     assert.equal(it.score, undefined);
-    assert.equal(A.realShareText(it), '這項隊內差異 62% 來自實力');
+    assert.equal(it.realShare, 62); // R72 (WO-28 item 2): the 來自實力 sentence left the page; the data field stays
   }
   const low = A.item('avg', c, {params: {tau2: 0.004, reliability: 0.49}, teamMean: 0.45});
   assert.equal(low.scored, false, 'reliability under .5 -> no score');

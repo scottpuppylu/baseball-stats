@@ -524,20 +524,12 @@
       const totalHits = Object.values(ourInnHits).reduce((a, b) => a + b, 0);
       const totalRuns = shownScore.us;
 
+      // WO-28 item 8 (FIXED_COMMENTS D, B17/B23): only the numbers, no verdict. The scorebook keeps no runners left on
+      // base, so the old 「殘壘偏高」／「效率良好」 lines were guesses.
       if (!scoreRecorded) {
-        diagnosisNotes.push({ type: 'neutral', title: '得分效率尚無法評估', desc: `比分未記錄，無法評估得分效率（全場 ${totalHits} 支安打）。` });
-      } else if (totalHits >= 10 && totalRuns < 6) {
-        diagnosisNotes.push({
-          type: 'danger',
-          title: '得點圈打擊串聯斷層 (殘壘偏高)',
-          desc: `全場累計擊出 ${totalHits} 支安打，卻僅換得 ${totalRuns} 分，得點圈長打推進力不足，攻勢多終結於二三壘有人之無效滾地或高飛球接殺。`
-        });
+        diagnosisNotes.push({ type: 'neutral', title: '全場攻擊', desc: `全場 ${totalHits} 安打、${teamTotalBb} 保送；比分未記錄，得分不寫。` });
       } else {
-        diagnosisNotes.push({
-          type: 'success',
-          title: '得分效率轉換佳',
-          desc: `全場擊出 ${totalHits} 支安打即攻下 ${totalRuns} 分，攻勢串聯效率良好。`
-        });
+        diagnosisNotes.push({ type: 'neutral', title: '全場攻擊', desc: `全場 ${totalHits} 安打、${teamTotalBb} 保送，得 ${totalRuns} 分` });
       }
 
       container.innerHTML = `
@@ -562,26 +554,26 @@
                   <tr>
                     <td class="p-2 text-left font-bold text-sky-400">淡江航太</td>
                     ${ourLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '—'}</td>
+                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '未記'}</td>
                     <td class="p-2 font-bold text-sky-400">${totalHits}</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-left font-bold text-slate-300">${game.opponent}</td>
                     ${oppLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '—'}</td>
+                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '未記'}</td>
                     <td class="p-2 font-bold text-slate-500">-</td>
                   </tr>
                 ` : `
                   <tr>
                     <td class="p-2 text-left font-bold text-slate-300">${game.opponent}</td>
                     ${oppLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '—'}</td>
+                    <td class="p-2 font-bold text-rose-400 border-l border-slate-800">${scoreRecorded ? shownScore.opp : '未記'}</td>
                     <td class="p-2 font-bold text-slate-500">-</td>
                   </tr>
                   <tr>
                     <td class="p-2 text-left font-bold text-sky-400">淡江航太</td>
                     ${ourLineScoreCells.join('')}
-                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '—'}</td>
+                    <td class="p-2 font-bold text-amber-400 border-l border-slate-800">${scoreRecorded ? shownScore.us : '未記'}</td>
                     <td class="p-2 font-bold text-sky-400">${totalHits}</td>
                   </tr>
                 `}
@@ -607,7 +599,7 @@
                   <th class="p-2.5 text-center">打席</th>
                   <th class="p-2.5 text-center">打數</th>
                   <th class="p-2.5 text-center">安打</th>
-                  <th class="p-2.5 text-center">得分</th>
+                  <th class="p-2.5 text-center" title="這個打者的打席讓幾分回來（含自己的全壘打與送回的跑者）">帶回分數</th>
                   <th class="p-2.5 text-center">保送</th>
                   <th class="p-2.5 text-center">三振</th>
                   <th class="p-2.5 text-center">打擊率</th>
@@ -640,7 +632,7 @@
 
           <div class="lg:col-span-6 bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-4 shadow-xl">
             <div class="border-b border-slate-800 pb-2">
-              <span class="text-xs font-bold text-amber-400 font-mono">🧠 賽伯計量教練賽事覆盤診斷</span>
+              <span class="text-xs font-bold text-amber-400 font-mono">📋 本場攻擊數字</span>
             </div>
             <div class="space-y-3">
               ${diagnosisNotes.map(n => `
@@ -701,7 +693,7 @@
               </select>
             </td>
             <td class="p-2 text-center">
-              <input type="number" id="edit_play_r_${innIdx}_${playIdx}" value="${p.runsScored || 0}" min="0" max="4" class="w-12 bg-slate-900 border border-slate-700 text-center text-sky-400 font-bold rounded py-1 text-xs">
+              <input type="number" id="edit_play_r_${innIdx}_${playIdx}" aria-label="這打席回來幾分" title="這打席回來幾分" value="${p.runsScored || 0}" min="0" max="4" class="w-12 bg-slate-900 border border-slate-700 text-center text-sky-400 font-bold rounded py-1 text-xs">
             </td>
             <td class="p-2 text-center">
               <button type="button" onclick="deletePlayFromReviewInning('${game.id}', ${innIdx}, ${playIdx})" class="text-rose-400 hover:text-rose-300 text-xs transition">🗑️ 刪除</button>
@@ -780,7 +772,7 @@
                       <th class="p-2 text-center">打擊結果</th>
                       <th class="p-2 text-center">球型</th>
                       <th class="p-2 text-center">落點</th>
-                      <th class="p-2 text-center">得分</th>
+                      <th class="p-2 text-center">這打席回來幾分</th>
                       <th class="p-2 text-center">操作</th>
                     </tr>
                   </thead>
@@ -1163,7 +1155,7 @@
       const oppoPct = totalBatted > 0 ? (oppoCount / (directionStats.known || 1) * 100).toFixed(1) : '0.0';
       const gbPct = totalBatted > 0 ? (gbCount / totalBatted * 100).toFixed(1) : '0.0';
       const fbPct = totalBatted > 0 ? (fbCount / totalBatted * 100).toFixed(1) : '0.0';
-      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : '—'; // WO-25 item 10 (C09): no fly outs → no ratio (the counts stay below)
+      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : '無資料'; // WO-25 item 10 (C09): no fly outs → no ratio (the counts stay below)
 
       metricsContainer.innerHTML = `
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -1173,17 +1165,17 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
             <span class="text-slate-400 text-[10px] block">拉打率 (Pull%)</span>
-            <span class="text-amber-400 font-mono font-black text-lg block">${directionStats.known ? pullPct + '%' : '—'}</span>
+            <span class="text-amber-400 font-mono font-black text-lg block">${directionStats.known ? pullPct + '%' : '無資料'}</span>
             <span class="text-[9px] text-slate-500">依本打席打擊側判定拉打方向</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
             <span class="text-slate-400 text-[10px] block">中線率 (Center%)</span>
-            <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? centerPct + '%' : '—'}</span>
+            <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? centerPct + '%' : '無資料'}</span>
             <span class="text-[9px] text-slate-500">二游中線 / 自由中外野</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
             <span class="text-slate-400 text-[10px] block">推打率 (Oppo%)</span>
-            <span class="text-emerald-400 font-mono font-black text-lg block">${directionStats.known ? oppoPct + '%' : '—'}</span>
+            <span class="text-emerald-400 font-mono font-black text-lg block">${directionStats.known ? oppoPct + '%' : '無資料'}</span>
             <span class="text-[9px] text-slate-500">依本打席打擊側判定反方向</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">

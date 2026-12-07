@@ -283,15 +283,20 @@
     trajectory: r => r.groups.includes('trajectory')
   };
 
-  function bars(scores) {
-    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label, hint]) => {
+  // WO-28 item 2/3: the bar reads 「贏過 x 成」 (D1: PR rounded to 成), or 「還沒排（n／20 打席）」 below rankPa, or
+  // 「先不比」 when the pool is too small. The label is the radar's own (RADAR_AXES label), no 「PR n」 text.
+  function bars(scores, pa) {
+    const need = rankPa();
+    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label]) => {
       const v = scores[key];
       const width = v === null ? 0 : Math.round(v); // PR is 0–100 (G104)
       const color = v === null ? 'bg-slate-700' : v >= 67 ? 'bg-emerald-500' : v >= 34 ? 'bg-sky-500' : 'bg-rose-500';
-      return `<div class="text-center" title="${esc(hint)}：隊內百分位">
+      let text = `贏過 ${Math.round(width / 10)} 成`;
+      if (v === null) text = (Number(pa) || 0) < need ? `還沒排（${Number(pa) || 0}／${need} 打席）` : '先不比';
+      return `<div class="text-center" title="${esc(label)}：贏過隊上幾成的人">
         <div class="h-12 w-full bg-slate-900 rounded-md overflow-hidden flex items-end border border-slate-800"><div class="${color} w-full" style="height:${width}%"></div></div>
-        <div class="text-[10px] text-slate-400 mt-1 leading-tight">${label}</div>
-        <div class="text-[10px] font-mono ${v === null ? 'text-slate-600' : 'text-slate-200'}">${v === null ? '未排名' : `PR ${width}`}</div>
+        <div class="text-[10px] text-slate-400 mt-1 leading-tight">${esc(label)}</div>
+        <div class="text-[10px] leading-tight ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${text}</div>
       </div>`;
     }).join('')}</div>`;
   }
@@ -307,10 +312,10 @@
             <span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded border ${REL_TONES[r.reliability.level]}" title="${esc(r.reliability.note)}">${esc(r.reliability.label)}</span>
           </div>
-          <div class="text-[10px] text-slate-400 font-mono">PA ${p.pa}・擊球型態 ${p.bip || 0} 球・AVG ${(p.avg || 0).toFixed(3)}・OPS ${(p.ops || 0).toFixed(3)}・隊內 OPS 比 ${Number.isFinite(p.ops_plus) ? p.ops_plus.toFixed(0) : '—'}</div>
+          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${p.bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・OPS <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・隊內 OPS 比 ${p.ops_plus.toFixed(0)}` : ''}</div>
         </div>
       </div>
-      ${bars(r.scores)}
+      ${bars(r.scores, p.pa)}
       ${r.reliability.level !== 'high' ? `<p class="text-[11px] text-amber-200/80 bg-amber-950/20 border border-amber-900/40 rounded-lg px-2.5 py-1.5">${esc(r.reliability.note)}</p>` : ''}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>

@@ -58,13 +58,14 @@ test('SF / DP card and the MVP card give the MVP values used by the code', () =>
   const mvp = card('單場最佳打者 (MVP)').text;
   assert.ok(mvp.includes(`÷ ${W.CURRENT.scale} + ${v.sf} × SF − ${Math.abs(v.dp)} × DP`), 'MVP formula = code');
   assert.ok(mvp.includes('比平均多貢獻幾分') && mvp.includes('以隊平均為基準') && mvp.includes('同分並列') && mvp.includes('0 打席不評'));
-  // the code side: team-insights.js reads sf / dp from the weights version and shows 「比平均多貢獻」
+  // the code side: team-insights.js reads sf / dp from the weights version. R72 (WO-28 G2 item 9, PO-118): the page no
+  // longer shows 「比平均多貢獻 x 分」 (no decimal score); it shows 「本場打擊貢獻全隊第 n」. The glossary card keeps the formula.
   const ti = read('team-insights.js');
-  assert.match(ti, /比平均多貢獻/);
+  assert.match(ti, /本場打擊貢獻全隊/);
 });
 
 test('RC/3 card: double play = 2 outs, error = no out, 6-out small sample, 0 outs = no data', () => {
-  const rc = card('每局創造得分 (RC/3出局)').text;
+  const rc = card('每 3 出局估計得分 (RC/3)') /* R72 (WO-28 G2 item 15/B29): RC/3 name unified */.text;
   assert.ok(rc.includes('雙殺算 2 個出局') && rc.includes('失誤上壘不算出局'));
   assert.ok(rc.includes(`不到 ${S.MIN_RATE_OUTS} 個出局照算並標「樣本少」`) && rc.includes('0 個出局寫「無資料」'));
   // and the code agrees
@@ -76,7 +77,7 @@ test('RC/3 card: double play = 2 outs, error = no out, 6-out small sample, 0 out
 });
 
 test('BB/3 and R/3 card states the same 6-out rule', () => {
-  const t = card('每局保送與每局失分 (BB/3出局、R/3出局)').text;
+  const t = card('每局保送與登板期間每三出局失分') /* R72 (WO-28 G2 A05) */.text;
   assert.equal(T.pitcher.rateOuts, S.MIN_RATE_OUTS);
   assert.ok(t.includes(`不到 ${T.pitcher.rateOuts} 個出局照算並標「樣本少」`) && t.includes('0 個出局寫「無資料」'));
 });
@@ -88,16 +89,16 @@ test('GO% card formula and thresholds = code', () => {
   assert.equal(S.goShare(3, 1), 0.75);
   assert.equal(S.goShare(0, 0), null);
   const ap = read('app-pitching.js');
-  const hi = Number(ap.match(/goPct >= (0\.\d+) \? '重度滾地球型/)[1]);
-  const mid = Number(ap.match(/goPct > (0\.\d+) \? '滾飛均衡型'/)[1]);
-  const low = Number(ap.match(/goPct <= (0\.\d+)\)/)[1]);
-  assert.ok(t.includes(`${pct(hi)} 以上標滾地球型`), `high threshold ${hi}`);
-  assert.ok(t.includes(`${pct(mid)}～${pct(hi)} 是均衡型`) && t.includes(`${pct(mid)} 以下是飛球型`), `mid threshold ${mid}`);
-  assert.ok(t.includes(`${pct(low)} 以下另外提醒`), `advice threshold ${low}`);
+  // R72 (WO-28 item 8): the style labels only describe the outs now; the 0.44 advice note is gone (observation lines).
+  const hi = Number(ap.match(/goPct >= (0\.\d+) \? '本期滾地出局較多'/)[1]);
+  const mid = Number(ap.match(/goPct > (0\.\d+) \? '滾地飛球差不多'/)[1]);
+  // R72 (WO-28 G2 round 2 item 3): the card uses the page labels instead of 滾地球型／均衡型／飛球型
+  assert.ok(t.includes(`${pct(hi)} 以上標「本期滾地出局較多」`), `high threshold ${hi}`);
+  assert.ok(t.includes(`${pct(mid)}～${pct(hi)} 標「滾地飛球差不多」`) && t.includes(`${pct(mid)} 以下標「本期飛球出局較多」`), `mid threshold ${mid}`);
 });
 
 test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
-  const t = card('四維能力 PR 百分位 (PR 0–100)').text; // R72 (WO-25 G2a item 26): 5 axes → 4, title follows
+  const t = card('PR（贏過隊上幾成的人）').text; // R72 (WO-25 G2a item 26): 5 axes → 4; R72 (WO-28 G2 item 15): plain title
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`n/${T.batter.rankPa} 打席`));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
   assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不給 PR'));
@@ -134,11 +135,12 @@ test('leaderboard ⓘ BB/K tip says no data when K = 0 (StatsCore.rate)', () => 
 
 test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改後 block', () => {
   const changed = ['打席 (PA) 與 打數 (AB)', '四壞 (BB) 與 三振 (K)', '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
-    '加權上壘率 (wOBA)', '隊內 OPS 比 (OPS+)', '每局創造得分 (RC/3出局)', '保送三振比 (BB/K)', '擊球掌握率 (Contact%)',
-    '擊球型態分佈 (LD% / GB% / FB% / PU%)', '擊球方向 (Pull% / Center% / Oppo%)', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
-    '四維能力 PR 百分位 (PR 0–100)', '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
+    '加權上壘率 (wOBA)', '隊內 OPS 比 (OPS+)', '每 3 出局估計得分 (RC/3)', '保送三振比 (BB/K)', '沒被三振的打數比例', // R72 (WO-28 G2 item 15): plain titles
+    '擊球型態（平飛、滾地、高飛、內野高飛）', '擊球方向（拉打、中間、推打）', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
+    'PR（贏過隊上幾成的人）', '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
     '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
-    '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與每局失分 (BB/3出局、R/3出局)', '投手滾地出局比例 (GO%)'];
+    '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與登板期間每三出局失分', '投手滾地出局比例 (GO%)',
+    '綜合打擊 (wOBA+)', '能力長條（範圍帶與隊平均線）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
   for (const title of changed) {
     const c = card(title);
     const blocks = c.html.match(/<details[^>]*data-algo-change[^>]*>/g) || [];

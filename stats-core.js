@@ -674,11 +674,12 @@
   // diagnosis bars (player-diagnostics.js). No axis is a formula part of another: AVG (≈ (1−K%)·BABIP), wOBA, SLG, OBP
   // are left out (RADAR_AXES.md §3). A 5th axis was tested (spray spread / entropy / coverage) and failed PO-121 (a)/(b);
   // it is a data-gate row (RADAR5). Order keeps BB% at index 2. field: the per-player rate; lowerIsBetter flips the PR.
+  // WO-28 item 3: label = short = plain Chinese (no capitals, no brackets), the same on both radars and the diagnosis bars.
   const RADAR_AXES = Object.freeze([
-    Object.freeze({key: 'power', field: 'iso', label: '長打破壞 (ISO)', short: '長打', hint: 'ISO', lowerIsBetter: false}),
-    Object.freeze({key: 'babip', field: 'babip', label: '場內安打率 (BABIP)', short: '場內安打', hint: 'BABIP', lowerIsBetter: false}),
-    Object.freeze({key: 'discipline', field: 'bb_pct', label: '選球 (BB%)', short: '選球', hint: 'BB%', lowerIsBetter: false}),
-    Object.freeze({key: 'contact', field: 'k_pct', label: '擊球掌握 (1-K%)', short: '避免三振', hint: 'K% 越低越好', lowerIsBetter: true})
+    Object.freeze({key: 'power', field: 'iso', label: '長打力', short: '長打力', hint: 'ISO', lowerIsBetter: false}),
+    Object.freeze({key: 'babip', field: 'babip', label: '打進場變安打', short: '打進場變安打', hint: 'BABIP', lowerIsBetter: false}),
+    Object.freeze({key: 'discipline', field: 'bb_pct', label: '選球', short: '選球', hint: 'BB%', lowerIsBetter: false}),
+    Object.freeze({key: 'contact', field: 'k_pct', label: '避免三振', short: '避免三振', hint: 'K% 越低越好', lowerIsBetter: true})
   ]);
   const radarValue = (p, axis) => axis.field === 'k_pct' ? (p.pa > 0 ? (p.k || 0) / p.pa : (p.k_pct ?? null)) : p[axis.field];
 

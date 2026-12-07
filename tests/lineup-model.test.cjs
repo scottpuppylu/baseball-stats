@@ -85,7 +85,8 @@ test('the clock limits innings: slower pace or a hard stop means fewer innings',
 });
 
 test('calibration reproduces the historical number of offensive innings', () => {
-  const t = M.calibrateMinutesPerPa(team, {timeLimit: 90, rule: 'noNewInning', maxInnings: 7}, 10, 3.75);
+  // R72 (WO-28 PO-131b): games are fixed at 60 minutes (was 90); the clock still limits innings the same way.
+  const t = M.calibrateMinutesPerPa(team, {timeLimit: 60, rule: 'noNewInning', maxInnings: 7}, 10, 3.75);
   const cfg = M.makeConfig({minutesPerPa: t}, team, 10);
   const avg = M.averageBatter(team);
   const innings = M.evaluateOrder(Array(10).fill(avg), Array.from({length: 10}, (_, i) => i), cfg).innings;
@@ -170,7 +171,8 @@ test('the team-PA distribution is proper and agrees with the expected PAs of eve
 
 test('the chance of an n-th plate appearance falls down the order and with n', () => {
   const avg = M.averageBatter(team);
-  const r = M.evaluateOrder(Array(10).fill(avg), Array.from({length: 10}, (_, i) => i), M.makeConfig({minutesPerPa: 1.9}, team, 10));
+  // R72 (WO-28 PO-131b): games are 60 minutes (was 90); pace 1.25 min/PA keeps the same number of trips per game as 1.9 did in 90 minutes.
+  const r = M.evaluateOrder(Array(10).fill(avg), Array.from({length: 10}, (_, i) => i), M.makeConfig({minutesPerPa: 1.25}, team, 10));
   assert.ok(Math.abs(r.paAtLeast[0][0] - 1) < 1e-12, 'the leadoff hitter always bats');
   for (let slot = 0; slot < 10; slot++) for (let n = 1; n < 4; n++) assert.ok(r.paAtLeast[slot][n] <= r.paAtLeast[slot][n - 1] + 1e-12);
   for (let slot = 1; slot < 10; slot++) for (let n = 0; n < 4; n++) assert.ok(r.paAtLeast[slot][n] <= r.paAtLeast[slot - 1][n] + 1e-12);
@@ -190,7 +192,8 @@ test('the recommendation search gives bit-identical results on the page and afte
   const mk = (name, h, bb) => ({name, pa: 40, bb, k: 3, h1: h, h2: 2, h3: 1, hr: h > 11 ? 2 : 0, gb: 8, fb: 7, ld: 4, pu: 2});
   const players = [...Array(7)].map((_, i) => mk('p' + i, 6 + i, 2 + (i % 3)));
   const team = M.teamRates(players), models = players.map(p => M.batterModel(p, team));
-  const historyFormat = {timeLimit: 90, rule: 'noNewInning', maxInnings: 7};
+  const historyFormat = {timeLimit: 60, // R72 (WO-28 PO-131b): 60-minute games (was 90)
+    rule: 'noNewInning', maxInnings: 7};
   const cases = [
     {settings: {}, history: {games: 0, average: 0}, legacyStarts: [], lockEntries: [], legacyModels: null},
     {settings: {}, history: {games: 3, average: 3.6}, legacyStarts: [[6, 5, 4, 3, 2, 1, 0]], lockEntries: [[1, 0], [6, 2]], legacyModels: models.slice().reverse()}
@@ -222,7 +225,8 @@ test('WO-05 B7: a recommendation computed later, on demand, is identical to one 
   const players = [...Array(10)].map((_, i) => mk('q' + i, 5 + i, 1 + (i % 4)));
   const team = M.teamRates(players), models = players.map(p => M.batterModel(p, team));
   const input = {models, team, settings: {}, lineupSize: 10, history: {games: 3, average: 4.2},
-    historyFormat: {timeLimit: 90, rule: 'noNewInning', maxInnings: 7}, legacyStarts: [[...Array(10).keys()]], lockEntries: [[0, 3]], legacyModels: models};
+    // R72 (WO-28 PO-131b): 60-minute games (was 90).
+    historyFormat: {timeLimit: 60, rule: 'noNewInning', maxInnings: 7}, legacyStarts: [[...Array(10).keys()]], lockEntries: [[0, 3]], legacyModels: models};
   const eager = M.simulateRecommendation(structuredClone(input));
   // Unrelated work in between (other tabs, a custom order evaluated, a different recommendation).
   const cfg = M.makeConfig({}, team, 10);

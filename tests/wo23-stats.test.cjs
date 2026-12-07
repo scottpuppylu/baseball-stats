@@ -97,7 +97,10 @@ test('[spec] item 3: a player row has no wrc_plus field', () => {
   for (const p of ctx.getAggregatedStats(logs).players) assert.equal(Object.hasOwn(p, 'wrc_plus'), false, p.name);
 });
 test('[spec] item 3: no page text shows wRC+; OPS+ is explained as 隊內 OPS 比 including the player', () => {
-  for (const [f, text] of pageText()) assert.doesNotMatch(text, /wRC\+/, f);
+  // R72 (WO-28 G2, PO-130): the old name wRC+ may appear only inside the glossary's closed 「公式與算法」 /
+  // 「算法改前／改後」 blocks (the wOBA+ before/after note and the retired card); visible page text still never shows it.
+  const closed = t => t.replace(/<details class="fl-(?:algo|more)"[\s\S]*?<\/details>/g, '');
+  for (const [f, text] of pageText()) assert.doesNotMatch(closed(text), /wRC\+/, f);
   const all = pageText().map(([, t]) => t).join('\n');
   assert.match(all, /隊內 OPS 比/);
   assert.match(all, /含本人/);
@@ -326,7 +329,7 @@ test('[spec] ability card: scores only for AVG/SLG/ISO/wOBA/K%, every other item
   const card = ctx.buildAbilityCard(name, logs);
   for (const it of card.items) {
     if (['avg', 'slg', 'iso', 'woba', 'k_pct'].includes(it.key)) assert.ok(it.noData || (it.score >= 20 && it.score <= 80 && it.score % 5 === 0), it.key);
-    else { assert.equal(it.score, undefined, it.key); assert.match(it.realShareText, /這項隊內差異 \d+% 來自實力/, it.key); }
+    else { assert.equal(it.score, undefined, it.key); assert.ok(it.unranked || Number.isFinite(it.realShare), it.key); } // WO-28 item 2: sentence removed, field kept
   }
 });
 test('[spec] ability card: never 「—」; no data is 「無資料」; every value has n and a range', () => {
