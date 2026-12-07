@@ -1218,6 +1218,17 @@
   new MutationObserver(records => { if (meaningful(records)) queueComfort(); }).observe(workspace, {childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class']});
   window.addEventListener('resize', queueComfort);
 
+  // WO-24 G3 補修 (D7): the weights line belongs at the very end of the page. Pages built later by script (the scorebook
+  // v2 shell behind 場記／覆盤／打線) are appended to <main> after it, which left the line under the page title. Keep it
+  // the last child of <main>; the observer sees direct children only, and re-appending it is a no-op once it is last.
+  const weightsFooter = document.querySelector('[data-weights-version-footer]');
+  const footerHost = weightsFooter && weightsFooter.parentElement;
+  if (footerHost) {
+    const keepFooterLast = () => { if (footerHost.lastElementChild !== weightsFooter) footerHost.append(weightsFooter); };
+    new MutationObserver(keepFooterLast).observe(footerHost, {childList: true});
+    keepFooterLast();
+  }
+
   updateNavigation();
   enhanceTables(false); // measured by queueComfort once the page has painted (the start-up splash still covers it now)
   queueComfort();

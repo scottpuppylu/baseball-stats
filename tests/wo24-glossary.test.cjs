@@ -163,3 +163,15 @@ test('retired metrics keep a 已下架 card that names the replacement', () => {
   }
   assert.match(gloss, /<h3[^>]*>已下架的指標<\/h3>/);
 });
+
+test('G3 補修 (PO-111): the weights line on the page is plain Chinese; the version code lives only in data attributes', () => {
+  const pageText = text(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<!--[\s\S]*?-->/g, ' '));
+  assert.ok(!pageText.includes(W.CURRENT.version), `no visible ${W.CURRENT.version}`);
+  assert.ok(!/權重 [a-z]/.test(pageText), 'no 「權重 <code>」 line left on the page');
+  assert.equal(W.versionText(), `得分權重：${W.CURRENT.plain}`);
+  assert.match(W.CURRENT.plain, /^借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）$/);
+  assert.ok(html.includes(`data-weights-version-footer="${W.CURRENT.version}">${W.versionText()}</p>`), 'footer: code in the attribute, plain text on screen');
+  assert.ok(html.includes(`data-weights-version="${W.CURRENT.version}">${W.CURRENT.plain}</span>`), 'glossary 現行 row likewise');
+  // the scorebook v2 shell is appended to <main> after the footer; ui-comfort.js keeps the footer the last child (D7)
+  assert.match(read('ui-comfort.js'), /footerHost\.append\(weightsFooter\)/);
+});

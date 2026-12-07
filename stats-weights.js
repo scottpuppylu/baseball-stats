@@ -26,6 +26,7 @@
     Object.freeze({
       version: 'borrowed-mlb2013',
       label: '借用 MLB 2013 比例',
+      plain: '借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）', // what the page shows (PO-111: no version codes on screen)
       borrowed: true,
       date: '2026-12-07',
       snapshotCommit: 'data a6380552 (scoreTracked games checked against data 89117508)',
@@ -48,8 +49,9 @@
     return pick;
   }
   const CURRENT = byDate[byDate.length - 1];
-  // One line for the page footer and for the pre-game shadow record (G87 / G56, WO-25).
-  const versionText = (v = CURRENT) => `權重 ${v.version}（${v.label}）`;
+  // The one plain line the page shows (footer, glossary, pitcher card). The version code (v.version) stays in data
+  // attributes, tests and docs only (PO-111, WO-24 G3 補修); the pre-game shadow record (WO-25) stores v.version.
+  const versionText = (v = CURRENT) => `得分權重：${v.plain || v.label}`;
 
   // ------------------------------------------------------------------------------------------ derivation helpers
   // Kept in the shipped file so the season refit (and the tests) rerun the exact G1 method.

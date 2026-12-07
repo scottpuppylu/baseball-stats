@@ -59,7 +59,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261207.0953</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261207.1047</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -1368,7 +1368,7 @@
                       <div><b>改了什麼：</b>在「單場最佳打者」的分數裡，高飛犧牲打以前當普通出局，改成加 0.15 分；本版起雙殺打多扣 0.5 分（以前和普通出局一樣）。</div>
                       <div><b>為什麼：</b>依大聯盟的得分統計，高飛犧牲打平均約值 0.15 分（取保守的值）；雙殺打用得分模型算，比普通出局多損失約 0.49 分，取 0.5。</div>
                       <div><b>數字怎麼變：</b>能評的 5 場比賽，最佳打者人選都沒變；有 2 支高飛犧牲打的那場，那位球員的分數由 1.17 變 1.80。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935（SF）、v261207.0953（DP）</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935（SF）、v261207.1047（DP）</div>
                     </div>
                   </details>
                 </div>
@@ -1478,7 +1478,7 @@
                       <div><b>改了什麼：</b>計算時「每種結果值幾分」改由同一份權重檔提供，並標明借用大聯盟 2013 年的比例；數字本身沒變。</div>
                       <div><b>為什麼：</b>試過用本隊資料自己算，兩種算法算出的全壘打價值差將近一倍；本隊有完整比分的比賽只有 5 場，不夠可信，所以先借用。</div>
                       <div><b>數字怎麼變：</b>每個人的數字都不變。完整比分滿 15 場或新球季時，再試一次用本隊資料算。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1599,7 +1599,7 @@
                       <div><b>改了什麼：</b>以前用每種型態的安打機率，推算「應該有幾支安打」和運氣好壞；本版拿掉，型態只用來描述。</div>
                       <div><b>為什麼：</b>型態是看到結果才標的（平飛球的安打率 .836、高飛球只有 .033），等於拿答案去算答案。</div>
                       <div><b>數字怎麼變：</b>型態比例本身不變；「預期打擊」和「運氣」相關的數字和圖都拿掉了（見最下方「已下架的指標」）。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1645,7 +1645,7 @@
                     <span class="font-mono text-[10px] text-slate-500 text-right">Event Weights</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>保送、一安、二安、三安、全壘打、高飛犧牲打、雙殺各值幾分。</p>
-                  <p><span class="text-slate-400">現行：</span><span class="font-mono text-sky-400" data-weights-version>權重 borrowed-mlb2013（借用 MLB 2013 比例）</span></p>
+                  <p><span class="text-slate-400">現行：</span><span class="text-sky-400" data-weights-version="borrowed-mlb2013">借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</span></p>
                   <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400">保送 0.69 ｜ 一安 0.89 ｜ 二安 1.27 ｜ 三安 1.62 ｜ 全壘打 2.10 ｜ 高飛犧牲打 +0.15 分 ｜ 雙殺打 −0.5 分 ｜ 換算 1.2</span></p>
                   <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>數字越大，代表這種結果平均越能幫球隊得分（全壘打最高）。目前借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算。一季固定一版，每場用比賽當天的版本，之後加場次不會改到舊比賽的結果。高飛犧牲打、雙殺打的分數只用在單場最佳打者。</p>
                   <details class="fl-algo" data-algo-change>
@@ -1655,7 +1655,7 @@
                       <div><b>改了什麼：</b>新增這張說明。兩個地方改讀同一份權重檔；雙殺扣 0.5 分是新加的。</div>
                       <div><b>為什麼：</b>同一組數字以前散在不同地方，容易改了一處忘了另一處；固定版本才能保證舊比賽的結果不會因為新資料而改變。</div>
                       <div><b>數字怎麼變：</b>加權上壘率不變；單場最佳打者只差雙殺這一項（見「單場最佳打者」）。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1729,7 +1729,7 @@
                       <div><b>改了什麼：</b>比較對象由「滿 10 打席」改成「滿 40 打席」，沒滿就不給 PR；合格人數不夠時也不排。第五項改用加權上壘率；本版第三項由「好球帶紀律指數」改成「選球（保送率）」。</div>
                       <div><b>為什麼：</b>只打 10 打席的排名幾乎是隨機的；好球帶紀律指數的加減分沒有根據，排名幾乎等於三振率；保送率是選球能力裡最穩定的部分。</div>
                       <div><b>數字怎麼變：</b>9 人改成「未排名」（數值照列）；第三項的 PR 會變，因為現在只看保送多寡，不再混進三振。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0211、v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0211、v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1748,7 +1748,7 @@
                       <div><b>改了什麼：</b>第一批：隊平均只用這場以前的比賽、高飛犧牲打加 0.15 分、沒記比分的比賽不選。本版：三振不再多扣 0.1 分、雙殺扣 0.5 分、同分並列、名稱改成「單場最佳打者（MVP）」、照比賽當天的權重版本算。</div>
                       <div><b>為什麼：</b>三振以前被扣兩次（算出局又另外扣）；隊平均含這場，會自己影響自己；同分只列一人不公平。</div>
                       <div><b>數字怎麼變：</b>能評的 5 場，最佳打者人選都沒變，分數最多差 0.01。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1767,7 +1767,7 @@
                       <div><b>改了什麼：</b>以前打席不多就下判斷，還會寫「約多幾支安打」和運氣好壞；現在要滿上面的條件才提出，語氣一律是「觀察」。</div>
                       <div><b>為什麼：</b>打席少很容易看錯：模擬一萬次、假設每個人實力都一樣，新規則每一項誤判的機會最高 4.5%（目標是 10% 以下）。</div>
                       <div><b>數字怎麼變：</b>目前會提出觀察的人由 6 人變 1 人。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1797,7 +1797,7 @@
                       <div><b>改了什麼：</b>取代下架的「慢壘獨立防禦率」和投手壓制稱號：只列保送率、三振率（附 95% 範圍）、保送換算失分、面對打者數和被上壘率。</div>
                       <div><b>為什麼：</b>舊公式裡的常數 4.5 找不到出處，研究來源也說不適合慢壘；本隊投手樣本又少，先不打分數。</div>
                       <div><b>數字怎麼變：</b>不再有投手分數和稱號；保送、三振、失分這些數字都還在，只是不評分、不排名。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261207.0953</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                     </div>
                   </details>
                 </div>
@@ -1922,7 +1922,7 @@
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">以前在看：</span>看選球好不好：保送加分、三振扣分，合成一個數字。</p>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">改看：</span>四壞率 (BB%) 和三振率 (K%) 分開看；雷達第三項改成「選球 (BB%)」。</p>
                   <p class="text-slate-300"><span class="text-slate-400">為什麼：</span>加減分的比重沒有根據，排名幾乎就等於三振率，看不出多的東西。</p>
-                  <p><span class="text-slate-400">下架：</span>v261207.0953（摘要表、雷達、象限圖、排棒表都拿掉）</p>
+                  <p><span class="text-slate-400">下架：</span>v261207.1047（摘要表、雷達、象限圖、排棒表都拿掉）</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm opacity-90" data-retired>
                   <div class="flex items-start justify-between gap-2">
@@ -1932,7 +1932,7 @@
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">以前在看：</span>照擊球型態推算「應該」有幾支安打，再跟實際比，說是運氣好或壞。</p>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">改看：</span>場內安打率 (BABIP)：打進場的球有幾成變安打。</p>
                   <p class="text-slate-300"><span class="text-slate-400">為什麼：</span>擊球型態是看到結果才標的，等於拿答案算答案；運氣指標和場內安打率的排名完全一樣。之後獨立標記的擊球累積到 150 球以上，再考慮重新上線。</p>
-                  <p><span class="text-slate-400">下架：</span>v261207.0953（含實績對預期圖、運氣標籤與散佈圖、「約多 X 支安打」、相關象限圖）</p>
+                  <p><span class="text-slate-400">下架：</span>v261207.1047（含實績對預期圖、運氣標籤與散佈圖、「約多 X 支安打」、相關象限圖）</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm opacity-90" data-retired>
                   <div class="flex items-start justify-between gap-2">
@@ -1942,7 +1942,7 @@
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">以前在看：</span>只用保送、三振這些投手自己能控制的數字，估投手每局該丟幾分，並給「壓制」稱號。</p>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">改看：</span>「投手可控表現與被上壘率」：保送率、三振率、保送換算失分、被上壘率，只列數字不評分。</p>
                   <p class="text-slate-300"><span class="text-slate-400">為什麼：</span>公式裡的常數 4.5 找不到出處，研究來源都建議慢壘不要用這一類指標；本隊投手樣本也少。</p>
-                  <p><span class="text-slate-400">下架：</span>v261207.0953</p>
+                  <p><span class="text-slate-400">下架：</span>v261207.1047</p>
                 </div>
               </div>
             </div>
@@ -2142,7 +2142,7 @@
     </div>
   </div>
 
-  <p class="text-center text-[10px] text-slate-500 font-mono py-3" data-weights-version-footer>權重 borrowed-mlb2013（借用 MLB 2013 比例）</p>
+  <p class="text-center text-[10px] text-slate-500 py-3" data-weights-version-footer="borrowed-mlb2013">得分權重：借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</p>
 
   <!-- 隱藏式球員頭像檔案上傳 input -->
   <input type="file" id="hiddenAvatarInput" accept="image/*" class="hidden">
