@@ -145,6 +145,11 @@
   const SCORE_UNTRACKED_OVERRIDES = Object.freeze({'game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa': 'OD-31=C'});
   // WO-23: a PO-ruled override game (10/31 kind) gets its own hint: 這場比分待確認 (no "fill in the score" advice).
   const isScoreOverride = game => !!(game && SCORE_UNTRACKED_OVERRIDES[game.id]);
+  // PO-103 (b) / WO-25 G1 verdict 6: games whose half-inning runs the PO ruled unreliable (runs entered in one half). Their
+  // final score still counts as a complete score; only the per-inning split is untrusted (item 19, inningTrust).
+  const HALF_RUNS_UNTRUSTED = Object.freeze({
+    'game_20261205_dd450080ecd9ae8a08a207923cfbe14c': 'PO-103', 'game_20261205_c5e2e67180095bf59da0e3f6f1c4b942': 'PO-103',
+    'game_20261206_35e51b49c1a34f4789d1607e69e8861a': 'PO-103', 'game_20261206_ecceb3a335f737d3c21f4abbb2255d96': 'PO-103'});
   function scoreCheck(game, isOurBat) {
     const res = {tracked: false, reason: null, us: {final: null, innings: 0, plays: null}, opp: {final: null, innings: 0, plays: null}};
     if (!game) { res.reason = 'no-game'; return res; }
@@ -374,10 +379,12 @@
     (game && game.innings || []).forEach(inn => { if (isOurBat(game.ourRole, inn.topBottom)) sumUs += num(inn.runs) || 0; else sumOpp += num(inn.runs) || 0; });
     const fs = game && game.finalScore || {};
     const sumsMatch = sc.tracked && sumUs === num(fs.us) && sumOpp === num(fs.opp);
-    const trusted = !!(sc.tracked && sumsMatch && !flagged.length && !isScoreOverride(game));
+    const po103 = !!(game && HALF_RUNS_UNTRUSTED[game.id]);
+    const trusted = !!(sc.tracked && sumsMatch && !flagged.length && !isScoreOverride(game) && !po103);
     return {id: game && game.id, finalScoreComplete: !!sc.tracked, sumsMatch: !!sumsMatch, flaggedHalves: flagged.length,
       inningsTrusted: trusted, reason: trusted ? '' : !sc.tracked ? 'no final score' : !sumsMatch ? 'half-inning runs do not add up'
-        : flagged.length ? 'runs cannot match the runners (PO-103)' : 'score override (PO-103)'};
+        : flagged.length ? 'runs cannot match the runners (PO-103)' : po103 ? 'half-inning runs ruled unreliable (PO-103)'
+          : 'score override (PO-103)'};
   }
 
   // ---------------- PO-120 / PO-122: our fielding error 'E' in the defence pad ----------------

@@ -237,7 +237,16 @@ test('item 19 (B27): per-game inning trust; PO-103 four games untrusted by innin
   const trusted = table.filter(t => t.inningsTrusted).map(t => t.g);
   // A game flagged by inning (PO-103) can still have a complete final score.
   assert.ok(table.every(t => !t.inningsTrusted || t.finalScoreComplete));
-  assert.ok(trusted.length >= 1, `trusted ${trusted}`);
+  // G1 verdict 6: the four PO-103 games (12-05 x2, 12-06 x2) keep a complete final score but their innings are untrusted.
+  const po103 = table.filter(t => /^game_2026120[56]_/.test(t.id));
+  assert.equal(po103.length, 4);
+  for (const t of po103) {
+    assert.equal(t.finalScoreComplete, true, `${t.g} final score counts`);
+    assert.equal(t.inningsTrusted, false, `${t.g} innings untrusted`);
+    assert.match(t.reason, /PO-103/);
+  }
+  // 0:0 games have no final score; 10-31 is the OD-31 override; 10-16 fails the runner check. None is trusted today.
+  assert.deepEqual(trusted, [], `trusted ${trusted}`);
 });
 
 // ---------------------------------------------------------------------------------------------- items 25, 26
