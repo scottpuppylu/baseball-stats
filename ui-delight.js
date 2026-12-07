@@ -316,7 +316,11 @@
     const pending = new Map(); // section -> its pieces, hidden until it comes into view
     let first = true;
     sectionReveal = new IntersectionObserver(entries => {
-      entries.forEach(e => {
+      // Only each section's latest state counts (B41): on a slow phone one batch can hold two reports for the same
+      // section (shown, then hidden behind a tab, or the reverse); acting on the older one left it hidden for good.
+      const latest = new Map();
+      entries.forEach(e => latest.set(e.target, e));
+      latest.forEach(e => {
         const section = e.target;
         if (first) { // the first report: what is below the screen is hidden now, before anyone can see it
           if (!e.isIntersecting) {
