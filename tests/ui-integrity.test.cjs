@@ -113,8 +113,11 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // R72 (WO-25 G3): re-hashed. Only change: app-pitching.js pitcher-studio note 我方失誤 reason text (E key exists since PO-120).
 // R72 (WO-25 G3, director ruling radar = bars): re-hashed after app-stats.js profile and compare radars take their PR from
 // PlayerDiagnostics.radarPrs (shrunk values, same as the diagnosis bars). Handlers and ids unchanged.
+// R72 (WO-28 G1, B42): re-hashed after app-stats.js radarSampleNote keeps the radar note inside its card (the card grows),
+// hides a radar with no PR on any axis behind one plain line, and lists the four values in a tap-open <details>
+// (radarRawText, radarEmptyText added). No number changes. Handlers and ids unchanged.
 const BASELINE = {
-  "script": "32c3df8b8e389f2c6c8bdbf4972ace4de543465a2a6a59218cc60c3fb498756a",
+  "script": "e229d11f0d5ad8392b55c8ada91b68b13cab29f21f0a3e210a0953c3014ab2b5",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"

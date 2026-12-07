@@ -540,3 +540,10 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 #panelGlossary .fl-algo-lead { color: #f1f5f9; font-weight: 600; } /* the one-line plain meaning comes first (PO-111c) */
 #panelGlossary .fl-algo-ver { color: #94a3b8; }
 .ui-shelf-btn { display: none; } /* phone only (shown inside the phone block above) */
+/* B42: a radar card with a sample note grows with it, so the note stays inside the card instead of covering the next one. */
+main .radar-card-noted { height: auto !important; min-height: 220px; } /* beats the phone rule main :is(.h-72, .h-64) (same weight, later) */
+@media (min-width: 640px) { main .radar-card-noted { min-height: 20rem; } }
+.radar-card-noted > .radar-sample-note { flex: none; }
+main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 10px; } /* no radar drawn: no tall blank box */
+.radar-sample-note .radar-raw summary { list-style: none; }
+.radar-sample-note .radar-raw summary::-webkit-details-marker { display: none; }

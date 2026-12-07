@@ -761,7 +761,10 @@
         const radarCtx = radarCanvas.getContext('2d');
         const shortA = prsA.some(v => v === null);
         const shortB = prsB.some(v => v === null);
-        radarSampleNote(radarCanvas, shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸不給 PR，請看上方數值。` : '');
+        const emptyBoth = prsA.every(v => v === null) && prsB.every(v => v === null);
+        radarSampleNote(radarCanvas, emptyBoth ? '兩人四項都還沒有 PR，先不畫雷達（四項數值點下方看）'
+          : shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸不給 PR，數值點下方看。` : '',
+          [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);
 
 
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
@@ -968,20 +971,38 @@
       return (Number(p.pa) || 0) < n ? `${who}${StatsCore.unrankedText(p.pa, n)}`
         : `${who}部分項目未排名（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
     }
+    // B42: a radar with no PR on any axis is not drawn; say why in plain words.
+    function radarEmptyText(p) {
+      const n = rankPaNow(), pa = Math.max(0, Math.floor(Number(p.pa) || 0));
+      return pa < n ? `未滿 ${n} 打席，先不畫雷達（目前 ${pa} 打席）` : `四項都還沒有 PR（滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人），先不畫雷達`;
+    }
     function rankPaNow() { return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20; }
     // G42: a one-line note under a radar when some axes have no PR (shown blank).
-    function radarSampleNote(canvas, text) {
+    // B42: the note sits inside the radar card and the card grows with it (it used to spill onto the next card); the
+    // promised values are right there in a tap-open list. A radar with no PR on any axis is not drawn at all.
+    function radarRawText(p, axis) {
+      const v = StatsCore.radarValue(p, axis);
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return '無資料';
+      return /_pct$/.test(axis.field) ? `${(Number(v) * 100).toFixed(0)}%` : Number(v).toFixed(3).replace(/^0\./, '.');
+    }
+    function radarSampleNote(canvas, text, people = [], empty = false) {
       const host = canvas && canvas.parentElement;
-      if (!host || !host.parentElement) return;
+      const card = host && host.parentElement;
+      if (!card) return;
       let el = host.nextElementSibling;
       if (!el || !el.classList.contains('radar-sample-note')) {
-        if (!text) return;
-        el = document.createElement('p');
-        el.className = 'radar-sample-note text-[11px] text-slate-400 mt-2 leading-relaxed';
+        if (!text) { card.classList.remove('radar-card-noted', 'radar-card-empty'); host.hidden = false; return; }
+        el = document.createElement('div');
+        el.className = 'radar-sample-note text-[11px] text-slate-400 mt-2 leading-relaxed w-full';
         host.after(el);
       }
-      el.textContent = text;
       el.hidden = !text;
+      card.classList.toggle('radar-card-noted', !!text);
+      host.hidden = !!(text && empty);
+      card.classList.toggle('radar-card-empty', host.hidden);
+      if (!text) { el.textContent = ''; return; }
+      const list = people.map(({p, who}) => `<li>${who ? `<b class="text-slate-300">${escHtml(who)}</b>　` : ''}${StatsCore.RADAR_AXES.map(axis => `${escHtml(axis.short)} ${radarRawText(p, axis)}`).join('・')}</li>`).join('');
+      el.innerHTML = `<p>${escHtml(text)}</p>${list ? `<details class="radar-raw mt-1"><summary class="cursor-pointer text-sky-300 font-bold">看四項數值 ›</summary><ul class="mt-1 space-y-0.5 text-slate-300">${list}</ul></details>` : ''}`;
     }
     function isRankable(p) {
       const rankPa = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
@@ -1510,7 +1531,9 @@ function renderPlayerProfile(agg) {
       }
       
       const radarCanvas = document.getElementById('radarChart'); if (!radarCanvas || !radarCanvas.getContext) return; const radarCtx = radarCanvas.getContext('2d');
-      radarSampleNote(radarCanvas, radarPrs.some(v => v === null) ? `${unrankedText(p)}：空白的軸不給 PR，請看數值。` : '');
+      const radarEmpty = radarPrs.every(v => v === null);
+      radarSampleNote(radarCanvas, radarEmpty ? `${radarEmptyText(p)}。四項數值點下方看。`
+        : radarPrs.some(v => v === null) ? `${unrankedText(p)}：空白的軸不給 PR，數值點下方看。` : '', [{p}], radarEmpty);
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
