@@ -2,7 +2,7 @@
  * scripts/make-ability-params.cjs from data a6380552; refit once per season, never between games.
  * mu = pooled team mean (the page uses this season's team mean instead, G114 B3); tau2 = between-player variance
  * (all seasons pooled, weak prior on tau); unitVar = sampling variance of one AB/PA (normal items);
- * reliability = tau2 / (tau2 + sampling variance at exactly 40 PA or BF). Aggregates only, no names.
+ * reliability = tau2 / (tau2 + sampling variance at exactly 20 PA or BF). Aggregates only, no names.
  */
 (function (root) {
   'use strict';
@@ -20,72 +20,72 @@
       "mu": 0.465536,
       "tau2": 0.01675175,
       "unitVar": null,
-      "reliability": 0.729,
+      "reliability": 0.574,
       "units": 29,
-      "atRank": 0
+      "atRank": 9
     },
     "k_pct": {
       "kind": "binomial",
       "mu": 0.093394,
       "tau2": 0.00626983,
       "unitVar": null,
-      "reliability": 0.748,
+      "reliability": 0.597,
       "units": 29,
-      "atRank": 0
+      "atRank": 12
     },
     "obp": {
       "kind": "binomial",
       "mu": 0.529197,
       "tau2": 0.0073492,
       "unitVar": null,
-      "reliability": 0.541,
+      "reliability": 0.371,
       "units": 29,
-      "atRank": 0
+      "atRank": 12
     },
     "bb_pct": {
       "kind": "binomial",
       "mu": 0.124723,
       "tau2": 0.00273687,
       "unitVar": null,
-      "reliability": 0.501,
+      "reliability": 0.334,
       "units": 29,
-      "atRank": 0
+      "atRank": 12
     },
     "slg": {
       "kind": "normal",
       "mu": 0.665805,
       "tau2": 0.14592035,
       "unitVar": 0.982063,
-      "reliability": 0.856,
+      "reliability": 0.748,
       "units": 29,
-      "atRank": 0
+      "atRank": 9
     },
     "iso": {
       "kind": "normal",
       "mu": 0.210019,
       "tau2": 0.07164256,
       "unitVar": 0.466338,
-      "reliability": 0.86,
+      "reliability": 0.754,
       "units": 29,
-      "atRank": 0
+      "atRank": 9
     },
     "woba": {
       "kind": "normal",
       "mu": 0.509206,
       "tau2": 0.02934727,
       "unitVar": 0.319328,
-      "reliability": 0.786,
+      "reliability": 0.648,
       "units": 29,
-      "atRank": 0
+      "atRank": 12
     },
     "bbk": {
       "kind": "normal",
       "mu": 0.036252,
       "tau2": 0.00377541,
       "unitVar": 0.191797,
-      "reliability": 0.441,
+      "reliability": 0.282,
       "units": 29,
-      "atRank": 0
+      "atRank": 12
     }
   },
   "pitcherItems": {

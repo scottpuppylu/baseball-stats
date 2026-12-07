@@ -60,7 +60,7 @@ function snapshot() {
 // ================================================================================================
 // 甲 calculation fixes (G2a)
 // ================================================================================================
-test('[spec] item 1 B34: gameSummary counts DP from the plays, so the batter who hit into it loses MVP score', G2A, () => {
+test('[spec] item 1 B34: gameSummary counts DP from the plays, so the batter who hit into it loses MVP score', () => {
   const g = makeGame('g_dp', '2026-12-05', [
     pa('P01', '1H'), pa('P01', 'GO', {outsAdded: 1}), pa('P02', '1H'), pa('P02', 'DP', {outsAdded: 2})
   ], undefined, {finalScore: {us: 1, opp: 0}});
@@ -73,7 +73,7 @@ test('[spec] item 1 B34: gameSummary counts DP from the plays, so the batter who
   assert.ok(ti.mvpScore(p2, 0.3) < ti.mvpScore(p1, 0.3), 'same line, one DP more -> lower score');
 });
 
-test('[spec] item 2 B30: the pitcher totals skip the game excluded from stats, like the batter side', G2A, () => {
+test('[spec] item 2 B30: the pitcher totals skip the game excluded from stats, like the batter side', () => {
   const {snap} = snapshot();
   const ctx = appContext({games: snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat,
     document: {getElementById: () => null}}});
@@ -89,7 +89,7 @@ test('[spec] item 2 B30: the pitcher totals skip the game excluded from stats, l
   assert.equal(bf('P02'), 0, 'P02 pitched only in the excluded practice game 10-16#d2d4');
 });
 
-test('[spec] item 3 A21: one school-year start (09-16) in the date ranges', G2A, () => {
+test('[spec] item 3 A21: one school-year start (09-16) in the date ranges', () => {
   assert.ok(!/2025-09-01/.test(read('app-stats.js')), '114 學年 starts 2025-09-16 like the other years');
 });
 test('item 3 A21 guard: seasonOf boundaries 8/31, 9/1, 9/15, 9/16', () => {
@@ -98,12 +98,12 @@ test('item 3 A21 guard: seasonOf boundaries 8/31, 9/1, 9/15, 9/16', () => {
   assert.notEqual(AC.seasonOf('2026-09-15'), AC.seasonOf('2026-09-16'));
 });
 
-test('[spec] item 4 B24: FC and E do not extend an on-base streak (game-analysis uses hits + BB only)', G2A, () => {
+test('[spec] item 4 B24: FC and E do not extend an on-base streak (game-analysis uses hits + BB only)', () => {
   const line = read('game-analysis.js').split('\n').find(l => /const REACH\s*=/.test(l)) || '';
   assert.ok(!/'FC'|'E'/.test(line), `REACH: ${line.trim()}`);
 });
 
-test('[spec] item 5a: the sign of 近況 diff matches the two numbers the card shows (P02, P14)', G2A, () => {
+test('[spec] item 5a: the sign of 近況 diff matches the two numbers the card shows (P02, P14)', () => {
   const {ti, logs} = snapshot();
   for (const name of ['P02', 'P14']) {
     const f = ti.form(ti.playerGames(name, logs));
@@ -111,7 +111,7 @@ test('[spec] item 5a: the sign of 近況 diff matches the two numbers the card s
     assert.ok(f.recent.ops > f.season.ops, `${name}: recent ${f.recent.ops} must exceed the shown period OPS ${f.season.ops}`);
   }
 });
-test('[spec] item 5b: the game-log cumulative OPS and the sparkline end on the same value (P02, P14)', G2A, () => {
+test('[spec] item 5b: the game-log cumulative OPS and the sparkline end on the same value (P02, P14)', () => {
   const {ti, logs} = snapshot();
   for (const name of ['P02', 'P14']) {
     const games = ti.playerGames(name, logs);
@@ -132,7 +132,7 @@ test('item 6 A24 guard: innings[].hits equals hits recounted from the plays (sna
   }
   assert.deepEqual(diff, []);
 });
-test('[spec] item 6 A24: the player video skips games excluded from stats', G2A, () => {
+test('[spec] item 6 A24: the player video skips games excluded from stats', () => {
   assert.ok(/excludedFromLogs/.test(read('spray3d.js')), 'spray3d collectPlays checks excludedFromLogs');
 });
 
@@ -145,20 +145,21 @@ test('item 7 B36 guard: 09-19/09-20 strikeouts read back as 3 foul + 9 swinging,
   assert.equal(sum('k') - sum('k_foul'), 9);
 });
 
-test('[spec] item 8 B04: same-day games follow the first event time (12-06: 5d96 before 861a)', G2A, () => {
+test('[spec] item 8 B04: same-day games follow the first event time (12-06: 5d96 before 861a)', () => {
   const {ti, logs} = snapshot();
   const keys = ti.playerGames('P01', logs).filter(g => g.date === '2026-12-06').map(g => String(g.key).slice(-4));
-  assert.deepEqual(keys, ['5d96', '861a']);
+  // R72 (WO-25 G2a): copy the vm-realm array into this realm; deepStrictEqual compares prototypes. Expected value unchanged.
+  assert.deepEqual([...keys], ['5d96', '861a']);
 });
 
-test('[spec] item 10 C09: GO/AO never shows the ground-ball count as a ratio when there are no fly outs', G2A, () => {
+test('[spec] item 10 C09: GO/AO never shows the ground-ball count as a ratio when there are no fly outs', () => {
   for (const f of ['app-stats.js', 'app-review.js']) assert.ok(!/:\s*gbCount\.toFixed\(2\)/.test(read(f)), f);
 });
 
 // ================================================================================================
 // 丙 radar axes, 丁 pitchers (G2a)
 // ================================================================================================
-test('[spec] item 26: radar axes are one shared list without wOBA/AVG/SLG/OBP (formula parts of another axis)', G2A, () => {
+test('[spec] item 26: radar axes are one shared list without wOBA/AVG/SLG/OBP (formula parts of another axis)', () => {
   const src = read('app-stats.js');
   assert.ok(!/'進攻產出 \(wOBA\)'/.test(src), 'wOBA is the card total, not an axis');
   assert.ok(!/'擊球率 \(AVG\)'/.test(src), 'AVG ≈ (1−K%)·BABIP is not an axis');
@@ -174,7 +175,7 @@ test('item 27 guard: Wilson hand check against PITCHER_FOCUS §3 (n=55)', () => 
   assert.deepEqual(pct(wilson(2, 55, 1)), [1.8, 7.1]);
   assert.deepEqual(pct(wilson(6, 55, 1.96)), [5.1, 21.8]);
 });
-test('[spec] item 27: pitcher ranking uses only BB/BF and K/BF, with Wilson intervals; one more walk is never better', G2A, () => {
+test('[spec] item 27: pitcher ranking uses only BB/BF and K/BF, with Wilson intervals; one more walk is never better', () => {
   assert.equal(typeof S.wilson, 'function', 'StatsCore.wilson');
   assert.deepEqual(S.wilson(2, 55, 0.95).map(v => Math.round(v * 1000) / 10), [1, 12.3]);
   assert.equal(typeof S.pitcherRankInputs, 'function', 'StatsCore.pitcherRankInputs');
@@ -182,7 +183,7 @@ test('[spec] item 27: pitcher ranking uses only BB/BF and K/BF, with Wilson inte
   assert.deepEqual(Object.keys(a.rankBy).sort(), ['bbRate', 'kRate']);
   assert.ok(b.rankBy.bbRate > a.rankBy.bbRate);
 });
-test('[spec] item 15 B12/C26: strikeout split ratio only from 10 K, counts always', G2A, () => {
+test('[spec] item 15 B12/C26: strikeout split ratio only from 10 K, counts always', () => {
   assert.equal(typeof S.kSplit, 'function', 'StatsCore.kSplit');
   assert.equal(S.kSplit(9, 3, 6).ratioEligible, false);
   assert.equal(S.kSplit(10, 3, 7).ratioEligible, true);
@@ -226,7 +227,7 @@ test('[spec] item 51 A06: team weighted runs created equals the actual run rate 
   const runs = snap.games.filter(g => ids.has(g.id)).reduce((a, g) => a + g.finalScore.us, 0);
   assert.ok(Math.abs(rc / runs - 1) <= 0.15, `RC ${rc.toFixed(1)} vs runs ${runs}`);
 });
-test('[spec] item 50: the data gate lists every gated metric with threshold, count and WAIT/READY/BLOCKED', G2A, () => {
+test('[spec] item 50: the data gate lists every gated metric with threshold, count and WAIT/READY/BLOCKED', () => {
   const file = path.join(root, 'scripts', 'data-gate.cjs');
   assert.ok(fs.existsSync(file), 'scripts/data-gate.cjs');
   const gate = require(file);

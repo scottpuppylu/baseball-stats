@@ -103,8 +103,13 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // luckSampleBadge, luckRegressionChart (the expected-stats chart and the luck-regression chart, WO-24 item 7).
 // R72 (WO-24 G3): re-hashed. The only business-script change is the leaderboard BB/K tip text in app-shell.js
 // ("K=0 則計為 BB 數" -> "K = 0 時寫「無資料」", matching StatsCore.rate since WO-22). Handlers and ids unchanged.
+// R72 (WO-25 G2a): re-hashed. Business-script changes: app-stats.js (B31 known-type wOBA/SLG denominators, B32 rate/type
+// eligibility flags, B05 dedupeLogs, A04 paShare), app-pitching.js (ourErrors null when 0, PO-120 E counted as a batter
+// faced, PO-122 error-run bounds, B30 excluded/simulated games, B15 full halves, 未知投手 row, A30 unused goAo/sWhip
+// removed), app-scorebook.js (E key event), app-review.js (PK20 out check on a copy before saving).
+// Handlers and ids unchanged (same hashes). Details: out/WO-25 R72_TEST_CHANGES.md.
 const BASELINE = {
-  "script": "cd42ce94775440a8ddbd123f00c414efc436df9b677136365e4541a00e8ef732",
+  "script": "5239a677e275a8a42f75cac6c370bf432004b025d259f18956a571ef4b69836e",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"

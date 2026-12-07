@@ -9,15 +9,18 @@
   const TEAM = '淡江航太';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const HITS = ['1H', '2H', '3H', 'HR'];
-  const REACH = [...HITS, 'BB', 'FC', 'E'];
+  // WO-25 item 4 (B24): an on-base streak continues on a hit or a walk only, the same definition as team-insights
+  // streaks() (StatsCore.ON_BASE_RESULTS). FC and E put the batter on base without his own on-base event.
+  const REACH = (typeof StatsCore !== 'undefined' && StatsCore.ON_BASE_RESULTS) ? [...StatsCore.ON_BASE_RESULTS] : [...HITS, 'BB'];
+  const BATTER_REACHED = [...HITS, 'BB', 'FC', 'E']; // the batter ended on base (for the out-type breakdown only)
   const LABEL = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外三振', K_FOUL: '界外三振',
     GO: '滾地出局', FO: '飛球出局', LO: '平飛出局', FC: '野手選擇', E: '失誤上壘', DP: '雙殺打', SF: '高飛犧牲打', OUT: '跑壘出局', RUNNER_OUT: '跑壘出局'};
   const SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外K', K_FOUL: '界外K', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野選', DP: '雙殺', SF: '犧飛', E: '失誤'};
   const TRAJ = {line: '平飛', grounder: '滾地', fly: '高飛', popup: '內野飛球'};
   const PLACE = {LF: '左外野', SF: '左中外野', RC: '右中外野', RF: '右外野', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', P: '投手', C: '捕手'};
   const COLOR = {HR: '#f59e0b', '3H': '#a855f7', '2H': '#38bdf8', '1H': '#22c55e', BB: '#cbd5e1', FC: '#cbd5e1', E: '#fbbf24', out: '#fb7185'};
-  const DEF = {HIT: ['被安打', '#fb7185'], BB: ['保送', '#fbbf24'], RUN: ['失分', '#f43f5e'], K: ['三振', '#34d399'], '界外K': ['界外三振', '#34d399'],
-    FO: ['飛球出局', '#34d399'], GO: ['滾地出局', '#34d399'], LO: ['平飛出局', '#34d399'], DP: ['雙殺', '#34d399'], E: ['失誤', '#fbbf24']};
+  const DEF = {HIT: ['被安打', '#fb7185'], E: ['我方失誤上壘', '#fbbf24'], BB: ['保送', '#fbbf24'], RUN: ['失分', '#f43f5e'], K: ['三振', '#34d399'], '界外K': ['界外三振', '#34d399'],
+    FO: ['飛球出局', '#34d399'], GO: ['滾地出局', '#34d399'], LO: ['平飛出局', '#34d399'], DP: ['雙殺', '#34d399']};
   const colorOf = r => COLOR[r] || COLOR.out;
   const isRunnerOut = pa => (typeof isRunnerOutPlay === 'function' ? isRunnerOutPlay(pa) : pa.result === 'OUT');
   const tagLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '比賽';
@@ -28,7 +31,8 @@
     return (typeof allGames !== 'undefined' ? allGames : []).filter(g => g.status !== 'in_progress' && (g.innings || []).length)
       .slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
   }
-  const FACED_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT'];
+  // PO-120: our fielding error (E) is a batter faced, not a hit and not a walk (same as app-pitching TBF).
+  const FACED_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT', 'E'];
   function eventOuts(d) {
     const v = d.outsAdded;
     if (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 3) return Number(v);
@@ -45,7 +49,12 @@
       const runs = Number(inn.runs) || 0; // K-04: old data may store "3"; never concatenate
       if (ours) us += runs; else opp += runs;
       const subs = (game.substitutions || []).filter(s => s.inning === inn.inningNum && s.half === inn.topBottom);
-      return {num: inn.inningNum, half: inn.topBottom, ours, runs, hits: Number(inn.hits) || 0, before, after: {us, opp},
+      // WO-25 item 6 (A24): hits from the records (our plays; the defence's HIT events) when the half has records; a half
+      // with no records at all (counter-only entry) keeps its stored counter, read as a number (K-04).
+      const recs = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
+      const hits = !recs.length ? (Number(inn.hits) || 0) : ours ? recs.filter(p => !isRunnerOut(p) && HITS.includes(p.result)).length
+        : recs.filter(d => d.type === 'HIT').length;
+      return {num: inn.inningNum, half: inn.topBottom, ours, runs, hits, before, after: {us, opp},
         pas: inn.plateAppearances || [], defs: inn.defensiveEvents || [], subs};
     });
     // Plate appearances in order, with the outs before each.
@@ -59,7 +68,7 @@
     const pitchers = new Map();
     for (const h of halves) for (const d of h.defs) {
       const name = d.pitcher || game.pitcherName || '投手';
-      if (!pitchers.has(name)) pitchers.set(name, {name, faced: 0, outs: 0, hits: 0, bb: 0, k: 0, kf: 0, ks: 0, runs: 0, innings: new Set()});
+      if (!pitchers.has(name)) pitchers.set(name, {name, faced: 0, outs: 0, hits: 0, bb: 0, e: 0, k: 0, kf: 0, ks: 0, runs: 0, innings: new Set()});
       const p = pitchers.get(name);
       p.innings.add(h.num);
       // B94: faced counts the same events as the pitching page's TBF (a runner out or a lone run is not a batter faced).
@@ -68,6 +77,7 @@
       p.outs += eventOuts(d);
       if (d.type === 'HIT') p.hits++;
       if (d.type === 'BB') p.bb++;
+      if (d.type === 'E') p.e++; // PO-120: kept apart from hits and walks
       if (d.type === 'K' || d.type === '界外K') p.k++;
       if (d.type === '界外K') p.kf++; else if (d.type === 'K') p.ks++;
       p.runs += Number(d.runs) || 0;
@@ -304,7 +314,7 @@
     }).filter(t => t.n);
     const max = Math.max(1, ...types.map(t => t.n));
     const outs = {};
-    for (const p of a.batting) if (!REACH.includes(p.result)) outs[p.result] = (outs[p.result] || 0) + 1;
+    for (const p of a.batting) if (!BATTER_REACHED.includes(p.result)) outs[p.result] = (outs[p.result] || 0) + 1;
     const field = typeof FIELD_BASE_SVG === 'string' && typeof sprayDotsSvg === 'function' && !archived && balls.length
       ? `<div class="relative w-full max-w-[320px] mx-auto aspect-square"><svg viewBox="0 0 400 400" class="w-full h-full rounded-xl border border-slate-800/80">${FIELD_BASE_SVG}${typeof FIELD_LABELS_SVG === 'string' ? FIELD_LABELS_SVG : ''}${sprayDotsSvg(balls, {scale: 0.9, opacity: 0.9, withInning: true})}</svg></div>`
       : empty(archived ? '這場的落點為估計值，已封存不顯示。' : '這場沒有落點紀錄。');

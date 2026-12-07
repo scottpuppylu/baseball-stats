@@ -43,12 +43,22 @@
         walkRunsPerBf: bf > 0 && bbRun !== null ? (p.bb || 0) / bf * bbRun : null,
         walkRunsRange: bbRange && bbRun !== null ? [bbRange[0] * bbRun, bbRange[1] * bbRun] : null,
         xbh: null, // 等資料: the scorebook records hits allowed as one total (C12)
-        ourErrors: null, // 等資料: the defence pad has no error event, and scorer inputs are not added (PO-29)
+        // PO-120 / PO-122: our fielding errors come from the one-tap E key (from its first game on; older games have none).
+        // Data-gated (B14, scripts/data-gate.cjs): the split stays hidden until the gate is READY.
+        // A count of 0 cannot be told apart from a game before the E key, so 0 stays null (等資料, same as before WO-25).
+        ourErrors: p.errors > 0 ? p.errors : null,
+        onBaseSplit: typeof StatsCore !== 'undefined' ? StatsCore.onBaseSplit({bf, h: p.hits || 0, bb: p.bb || 0, e: p.errors || 0}) : null,
         weights: W ? StatsWeights.versionText(W) : ''
       };
     }
 
     function getAggregatedPitcherStats() {
+      const UNKNOWN_PITCHER = '未知投手';
+      // The recorded outs of one defensive event, else the type default (V-42: 0..3 only).
+      const eventOutsOf = evt => {
+        const v = evt.outsAdded;
+        return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 3 ? Number(v) : defaultOutsForDefenseEvent(evt.type);
+      };
       // 1. 初始化聚合字典 (以基準數據打底)
       const pMap = {};
       baselinePitchingStats.forEach(bp => {
@@ -63,12 +73,16 @@
       (targetGames || []).forEach(g => {
         if (s && g.date < s) return;
         if (e && g.date > e) return;
+        // WO-25 item 2 (B30): the same exclusion as the batter side (buildGameLogs): a game switched off from the stats or
+        // a simulated game never enters the pitcher totals. The switch and the player names are unchanged (PO-106).
+        if (g.excludedFromLogs || (typeof isSimulatedGame === 'function' && isSimulatedGame(g))) return;
 
         // 沒有記錄登板投手的比賽，不自動算到任何人頭上。
         const defaultP = g.pitcherName || '';
         const entry = name => pMap[name] || (pMap[name] = {
           name, games: 0, gameIds: new Set(), outs: 0, tbf: 0, bb: 0,
-          k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, runs: 0, untrackedHalves: 0
+          k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, errors: 0, runs: 0, untrackedHalves: 0,
+          fullHalves: 0, errorRuns: {min: 0, max: 0, runs: 0, errors: 0}, unknown: name === UNKNOWN_PITCHER
         });
         (g.innings || []).forEach(inn => {
           const isOurDefense = !isInningOurBat(g.ourRole, inn.topBottom);
@@ -76,15 +90,28 @@
 
           const defEvents = inn.defensiveEvents || [];
           if (defEvents.length > 0) {
+            // WO-25 item 29 (B15): a half-inning pitched whole by one pitcher with 3 recorded outs is a 完整守備半局; R/3 is
+            // shown with that count. PO-122: unearned-run bounds per half, charged to the pitcher on each event.
+            const owners = new Set(defEvents.map(evt => evt.pitcher || defaultP || UNKNOWN_PITCHER));
+            const halfOuts = defEvents.reduce((a, evt) => a + eventOutsOf(evt), 0);
+            if (owners.size === 1 && halfOuts >= 3) {
+              const only = [...owners][0];
+              if (only === UNKNOWN_PITCHER || !isGuestPlayerName(only)) entry(only).fullHalves++;
+            }
+            const bounds = StatsCore.errorRunBoundsByPitcher(defEvents.map(evt => ({...evt, pitcher: evt.pitcher || defaultP || UNKNOWN_PITCHER})));
+            Object.entries(bounds).forEach(([who, b]) => {
+              if (who !== UNKNOWN_PITCHER && isGuestPlayerName(who)) return;
+              const r = entry(who).errorRuns;
+              r.min += b.min; r.max += b.max; r.runs += b.runs; r.errors += b.errors;
+            });
             defEvents.forEach(evt => {
-              const pName = evt.pitcher || defaultP;
-              // 未指定投手的事件不歸屬；臨時球員/外援選手不進入全隊投手賽伯計量常模
-              if (!pName || isGuestPlayerName(pName)) return;
+              // G83 / item 29: an event with no pitcher (and no game pitcher) goes to 未知投手 instead of being dropped;
+              // that row never ranks. 臨時球員/外援選手不進入全隊投手賽伯計量常模。
+              const pName = evt.pitcher || defaultP || UNKNOWN_PITCHER;
+              if (pName !== UNKNOWN_PITCHER && isGuestPlayerName(pName)) return;
               const p = entry(pName);
               p.gameIds.add(g.id); // appearances = distinct games pitched
-              const defaultOuts = defaultOutsForDefenseEvent(evt.type);
-              const recordedOuts = evt.outsAdded;
-              p.outs += recordedOuts !== null && recordedOuts !== undefined && recordedOuts !== '' && Number.isFinite(Number(recordedOuts)) && Number(recordedOuts) >= 0 && Number(recordedOuts) <= 3 ? Number(recordedOuts) : defaultOuts;
+              p.outs += eventOutsOf(evt);
               if (evt.type === 'GO') { p.go++; p.tbf++; }
               else if (evt.type === 'FO') { p.fo++; p.tbf++; }
               else if (evt.type === 'K') { p.k_swing++; p.tbf++; }
@@ -93,6 +120,8 @@
               else if (evt.type === 'RUNNER_OUT') { p.runner_out++; }
               else if (evt.type === 'BB') { p.bb++; p.tbf++; }
               else if (evt.type === 'HIT') { p.hits++; p.tbf++; }
+              // PO-120: our fielding error. A batter faced, not a hit and not a walk; no out (B14 split, PO-122).
+              else if (evt.type === 'E') { p.errors++; p.tbf++; }
               const runs = Number(evt.runs); // stored text "2" still adds as 2; invalid or negative counts as 0 (V-42)
               if (Number.isFinite(runs) && runs > 0) p.runs += runs;
             });
@@ -131,7 +160,8 @@
         const onBase = StatsCore.pitcherOnBase({bf: p.tbf, h: p.hits, bb: p.bb});
         // C. 界外K占比 (FKR): K_foul / K_total — WO-23 item 2: description only, not a radar axis, rank or verdict.
         const fkr = k_total > 0 ? p.k_foul / k_total : null;
-        // D. 場內擊球出局數比 (Outs/BIP): (GO + FO + 2×DP) / BIP — counts outs, can exceed 1 with DP.
+        // D. 場內擊球出局數比 (Outs/BIP): (GO + FO + 2×DP) / BIP — counts outs, can exceed 1 with DP. Depends on the defence
+        //    (item 33): flagged defenseDependent, never ranked.
         const bipOutPct = totalBip > 0 ? totalBipOuts / totalBip : null;
         // D2. 至少一出局比例: (GO + FO + DP) / BIP — WO-23 item 4 (G38), a share that never exceeds 1.
         const bipOneOutPct = totalBip > 0 ? (p.go + p.fo + p.dp) / totalBip : null;
@@ -140,10 +170,8 @@
         const bbPer3 = StatsCore.pitcherRate(p.bb, p.outs);
         // F. 每局失分 (R/3出局): (Runs * 3) / Outs (取代傳統 9 局 ERA)
         const rPer3 = StatsCore.pitcherRate(p.runs, p.outs);
-        // G. 滾飛出局比 (GO/AO): GO / FO
-        const goAo = p.fo > 0 ? p.go / p.fo : (p.go > 0 ? p.go : null);
-        // H. 慢壘每局被上壘率 (sWHIP): (BB + Hits) / IP
-        const sWhip = ipFull > 0 ? (p.bb + p.hits) / ipFull : null;
+        // G/H. WO-25 item 13 (A30): GO/AO and sWHIP were computed and never read; removed (GO% below replaces GO/AO,
+        //    StatsCore.pitcherOnBase replaces sWHIP).
         // I. 三振率 (K%): K / TBF
         const kPct = p.tbf > 0 ? k_total / p.tbf : null;
         // G112 A13b: GO% = GO / (GO + FO) replaces GO/AO (which returned GO when FO was 0); DP is not added (A13a).
@@ -162,10 +190,17 @@
           bipOneOutPct,
           bbPer3,
           rPer3,
-          goAo,
-          sWhip,
           kPct,
-          goPct
+          goPct,
+          // WO-25 item 15: strikeout split counts always, the foul share only from 10 K (ratioEligible).
+          kSplit: StatsCore.kSplit(k_total, p.k_foul, p.k_swing),
+          // WO-25 item 27 (PO-116, C29): the ranking inputs (BB/BF, K/BF with Wilson 95 % / 68 %); PO-123 20 BF.
+          rankInputs: StatsCore.pitcherRankInputs({bf: p.tbf, bb: p.bb, k: k_total}),
+          // PO-122 item 1: on-base allowed split into hits, walks and our errors, each with its interval (gated B14).
+          onBaseSplit: StatsCore.onBaseSplit({bf: p.tbf, h: p.hits, bb: p.bb, e: p.errors || 0}),
+          // Item 33 (B30 second half): these numbers include the fielders' work; never ranked. Inherited runners are not
+          // traced to the pitcher who put them on (docs/KNOWN_ISSUES.md).
+          defenseDependent: ['runs', 'rPer3', 'hits', 'onBase', 'bipOutPct', 'bipOneOutPct', 'errorRuns']
         };
       });
 
@@ -338,7 +373,8 @@
         ? `面對 ${currentP.tbf} 打席 | 投球 ${currentP.ipDisplay} 局 (${currentP.outs} 出局)`
         : `出賽 ${currentP.games} 場 | 資料不足（未記錄守備事件）`;
       if (goAoEl) {
-        // G34: GO% = (GO + DP) / (GO + DP + FO). 60% and 47% match the old GO/AO cut-offs of 1.5 and 0.9.
+        // G112 A13a/A13b: GO% = GO / (GO + FO) (StatsCore.goShare; DP not added). 60% and 47% match the old GO/AO
+        // cut-offs of 1.5 and 0.9.
         const styleText = currentP.goPct === null ? '資料不足' : currentP.goPct >= 0.60 ? '重度滾地球型 (內野封殺高、雙殺多)' : currentP.goPct > 0.47 ? '滾飛均衡型' : '高拋飛球型 (仰仗外野接殺)';
         goAoEl.innerHTML = `
           <span>出局型態風格: <b class="text-teal-300">${styleText}</b></span>
@@ -394,8 +430,8 @@
         const ctx = radarCanvas.getContext('2d');
         // G42 / G112 A14: pitchers are ranked only among pitchers with at least STATS_THRESHOLDS.pitcher.rankTbf batters
         // faced, and only when that pool has 5 or more; otherwise there is no PR and the radar is not drawn.
-        const rankTbf = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher) ? STATS_THRESHOLDS.pitcher.rankTbf : 40;
-        const rankedPitchers = pList.filter(p => p.tracked && p.tbf >= rankTbf);
+        const rankTbf = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher) ? STATS_THRESHOLDS.pitcher.rankTbf : 20;
+        const rankedPitchers = pList.filter(p => p.tracked && !p.unknown && p.tbf >= rankTbf);
         const inPool = currentP.tbf >= rankTbf;
         const PITCHER_MIN_POOL = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.pitcher && STATS_THRESHOLDS.pitcher.minPool) || 5; // WO-23 item 6
         const pitcherPr = (key, lowerIsBetter = false) => {

@@ -734,6 +734,7 @@
                   <option value="RUNNER_OUT" ${evt.type === 'RUNNER_OUT' ? 'selected' : ''}>🟣 跑者出局 (+1 Out)</option>
                   <option value="BB" ${evt.type === 'BB' ? 'selected' : ''}>🟡 四壞保送 (BB)</option>
                   <option value="HIT" ${evt.type === 'HIT' ? 'selected' : ''}>🟠 被擊出安打 (Hit)</option>
+                  <option value="E" ${evt.type === 'E' ? 'selected' : ''}>🔷 我方失誤上壘 (E)</option>
                   <option value="RUN" ${evt.type === 'RUN' ? 'selected' : ''}>💥 對方得分 (Run)</option>
                 </select>
               </td>
@@ -1037,9 +1038,29 @@
             if (dInput) evt.desc = dInput.value.trim();
           });
           inn.runs = (inn.defensiveEvents || []).reduce((acc, cur) => acc + (cur.runs || 0), 0);
-          inn.hits = (inn.defensiveEvents || []).filter(cur => cur.type === 'HIT').length;
+          inn.hits = (inn.defensiveEvents || []).filter(cur => cur.type === 'HIT').length; // PO-120: E is not a hit
         }
       });
+    }
+
+    // WO-25 item 12 (PK20): the same two blocks as the v2 scorebook's recBlock, for the review editor. Per half-inning,
+    // outs are only the sum of the saved outsAdded: a DP (or our SF) after 2 outs, or more than 3 outs in the half, is a
+    // problem. Only problems the edit adds are blocked, so an old game that already had one can still be edited.
+    function reviewOutsProblems(game) {
+      const out = [];
+      (game && game.innings || []).forEach(inn => {
+        const ourBat = isInningOurBat(game.ourRole, inn.topBottom);
+        const list = (ourBat ? inn.plateAppearances : inn.defensiveEvents) || [];
+        const half = `${inn.inningNum} 局${inn.topBottom === 'top' ? '上' : '下'}`;
+        let outs = 0;
+        list.forEach((item, i) => {
+          const code = ourBat ? item.result : item.type;
+          if (outs >= 2 && (code === 'DP' || (ourBat && code === 'SF'))) out.push(`${half}第 ${i + 1} 筆：之前已 2 出局，不能記${code === 'DP' ? '雙殺' : '犧飛'}`);
+          outs += Number(item.outsAdded) || 0;
+        });
+        if (outs > 3) out.push(`${half}：這樣改會讓這半局超過 3 出局`);
+      });
+      return out;
     }
 
     window.saveEditedReviewGame = async function(gameId) {
@@ -1048,6 +1069,13 @@
       const typed = ['editGameOpponent', 'editGameTag'].map(id => document.getElementById(id)?.value || '')
         .concat([...document.querySelectorAll('[id^="edit_def_desc_"]')].map(input => input.value));
       if (rejectUnsafeText(...typed)) return;
+
+      // PK20: try the edit on a copy first; nothing is changed or uploaded when it adds an out problem.
+      const draft = JSON.parse(JSON.stringify(game));
+      applyReviewFormToGame(draft);
+      const before = new Set(reviewOutsProblems(game));
+      const added = reviewOutsProblems(draft).filter(p => !before.has(p));
+      if (added.length) { showToast(`沒有儲存：${added[0]}`, 'error'); return; }
 
       applyReviewFormToGame(game);
 
@@ -1135,7 +1163,7 @@
       const oppoPct = totalBatted > 0 ? (oppoCount / (directionStats.known || 1) * 100).toFixed(1) : '0.0';
       const gbPct = totalBatted > 0 ? (gbCount / totalBatted * 100).toFixed(1) : '0.0';
       const fbPct = totalBatted > 0 ? (fbCount / totalBatted * 100).toFixed(1) : '0.0';
-      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : gbCount.toFixed(2);
+      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : '—'; // WO-25 item 10 (C09): no fly outs → no ratio (the counts stay below)
 
       metricsContainer.innerHTML = `
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">

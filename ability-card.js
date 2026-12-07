@@ -12,13 +12,15 @@
  *  Ability score (20-80, steps of 5, 50 = team average, 10 = one between-player SD): only SLG, ISO, wOBA, K%, AVG
  *    (G114 D2) and only when the season's reliability is at least .5. Every other item gets the sentence
  *    「這項隊內差異 n% 來自實力」 instead (n = reliability). No raw-SD fallback (G112 §6).
- *  Ranks: only players at 40 PA / 40 BF (G114 A4), as rank intervals (csranks-style marginal sets; G114 B14).
- *    No pitcher ranks or scores while fewer than 5 pitchers reach 40 BF (G111 §8).
+ *  Ranks: only players at the rank threshold (stats-thresholds.js rankPa / rankTbf: 20 PA / 20 BF since PO-123; G114 A4 had 40), as rank intervals (csranks-style marginal sets; G114 B14).
+ *    No pitcher ranks or scores while fewer than 5 pitchers reach rankTbf (G111 §8).
  *  Self-comparison: this season vs career, both with ranges; 「有變化」 only when the ranges do not overlap.
  *    Last 20 PA: raw counts only (G112 §6).
  */
 (function (root) {
   'use strict';
+  // PO-123: the pitcher ranking threshold is read from stats-thresholds.js, never copied.
+  const rankTbfNow = () => { const T = (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require('./stats-thresholds.js') : root.STATS_THRESHOLDS; return T && T.pitcher ? T.pitcher.rankTbf : 20; };
 
   const Z95 = 1.959963984540054;
   const SCORED = Object.freeze(['avg', 'slg', 'iso', 'woba', 'k_pct']);       // G114 D2
@@ -303,7 +305,7 @@
         : normalPosterior(raw, P.unitVar / n, prior, P.tau2);
     }
     out.reliability = P && finite(P.reliability) ? P.reliability : 0;
-    // WO-23 item 6: a score only for a ranked player (40 PA); below it the item shows raw + range + n, score null.
+    // WO-23 item 6: a score only for a ranked player (rankPa, 20 PA since PO-123); below it the item shows raw + range + n, score null.
     const qualified = ctx.qualified !== false;
     out.scored = !ctx.pitcher && SCORED.includes(key) && qualified && out.reliability >= MIN_RELIABILITY && !!post;
     if (!ctx.pitcher && SCORED.includes(key) && !qualified) { out.score = null; out.unranked = true; }
@@ -363,16 +365,18 @@
     return {changed, comparable: true, direction: changed ? ((up !== !!season.lowerIsBetter) ? 'better' : 'worse') : null};
   }
 
-  function pitcherScoresAllowed(pitchers, minBf = 40) {
+  function pitcherScoresAllowed(pitchers, minBf = rankTbfNow()) {
     return (pitchers || []).filter(p => (+p.tbf || 0) >= minBf).length >= MIN_PITCHER_POOL;
   }
 
-  // Season label (學年度) of an ISO date: a season starts on 09-16 (app-stats.js setDateRange).
+  // Season label (學年度) of an ISO date: a season starts on STATS_THRESHOLDS.season.startMd (09-16, WO-25 item 3).
   function seasonOf(date) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || ''));
     if (!m) return null;
+    const th = typeof module !== 'undefined' && module.exports ? require('./stats-thresholds.js') : root.STATS_THRESHOLDS;
+    const start = ((th && th.season && th.season.startMd) || '09-16').replace('-', '');
     const y = +m[1], md = m[2] + m[3];
-    return String(md >= '0916' ? y - 1911 : y - 1912);
+    return String(md >= start ? y - 1911 : y - 1912);
   }
 
   function fmt(it, v) {

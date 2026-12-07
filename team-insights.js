@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   // Rate stats below this many PA swing heavily; about six or seven games for this team.
-  const SAMPLE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.smallSamplePa : 20; // WO-23 item 6
+  // WO-23 item 6; PO-123a: the 樣本少 hint now covers everyone under the solid-sample level (40 PA), ranked or not.
+  const SAMPLE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? (STATS_THRESHOLDS.batter.sampleSolidPa || STATS_THRESHOLDS.batter.smallSamplePa) : 40;
   const RECENT_GAMES = 5;
   // A stored score may be text ("10"): compare and add it as a number, and let nothing else reach the page (V-40).
   const scoreOf = game => ({us: Number(game?.finalScore?.us) || 0, opp: Number(game?.finalScore?.opp) || 0});
@@ -30,6 +31,23 @@
   const gameIdOf = log => log.gameId || (String(log.id || '').match(/^log_(?:game|auto)_(.+)_[^_]+$/) || [])[1] || '';
   // Manual season totals such as "114年度總數據" are not single games.
   const isSummaryTag = tag => /總數據|彙總|總計|總結/.test(String(tag || ''));
+  // WO-25 item 8 (B04): same-day games follow the first recorded event time (StatsCore.gameStartMs: play_<ms> / def_<ms>
+  // ids, used only when they fall on the game's own date); without it the old id order stays. One order for the game
+  // log, form, streaks, comparisons, attendance and the game records.
+  const startCache = new Map();
+  function gameStartOf(key) {
+    if (startCache.has(key)) return startCache.get(key);
+    const g = (typeof allGames !== 'undefined' ? allGames : []).find(x => x.id === key);
+    const v = g && typeof StatsCore !== 'undefined' && StatsCore.gameStartMs ? StatsCore.gameStartMs(g) : null;
+    startCache.set(key, v);
+    return v;
+  }
+  function byGameOrder(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    const sa = gameStartOf(a.key), sb = gameStartOf(b.key);
+    if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+    return String(a.key).localeCompare(String(b.key));
+  }
 
   function playerGames(name, logs = getFilteredLogs()) {
     const groups = new Map();
@@ -41,10 +59,12 @@
     }
     const games = [...groups.values()]
       .filter(g => g.logs.some(l => Number(l.pa) > 0)) // registration entries have no plate appearances
-      .sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1));
+      .sort(byGameOrder);
+    // WO-25 item 5b: the cumulative line runs over single games only (a season summary row such as 114年度總數據 is not
+    // a game), the same rows as form().base and the sparkline, so the table, the line and 近況 end on one value.
     const running = [];
     return games.map(game => {
-      running.push(...game.logs);
+      if (!game.summary) running.push(...game.logs);
       return {...game, stats: statsFor(game.logs), toDate: statsFor(running)};
     });
   }
@@ -128,8 +148,9 @@
   function sparkline(games) {
     if (games.length < 2) return '';
     // Cumulative over single games only, so a season summary row does not flatten the line.
-    const running = [];
-    const values = games.map(g => { running.push(...g.logs); return statsFor(running).ops; });
+    // WO-25 item 5b: the same running total as playerGames().toDate (single games only).
+    const values = games.filter(g => !g.summary).map(g => (g.toDate ? g.toDate.ops : null) ?? 0);
+    if (values.length < 2) return '';
     const max = Math.max(1, ...values);
     const step = 300 / (values.length - 1);
     const points = values.map((v, i) => `${(i * step).toFixed(1)},${(56 - (v / max) * 52).toFixed(1)}`).join(' ');
@@ -141,13 +162,16 @@
 
   // Recent form against the whole period; season summaries never count as recent games.
   function form(games) {
-    const season = games[games.length - 1].toDate;
     const played = games.filter(g => !g.summary);
+    // WO-25 item 5a: the period number shown next to 近況 is the same single-game baseline the diff is taken against
+    // (G112 A11a); before, the card showed toDate incl. the summary row while the diff used base, so the sign could
+    // contradict the two numbers on screen (ROOT_CAUSE §5).
+    const season = played.length ? statsFor(played.flatMap(g => g.logs)) : games[games.length - 1].toDate;
     const recentCount = Math.min(RECENT_GAMES, played.length);
     const recent = recentCount ? statsFor(played.slice(-RECENT_GAMES).flatMap(g => g.logs)) : null;
     // G112 A11a: the baseline for 近況 reads the same kind of rows as the recent window (single games only), so a
     // season summary row (e.g. 114年度總數據) no longer moves it.
-    const base = played.length ? statsFor(played.flatMap(g => g.logs)) : season;
+    const base = season;
     const diff = recent && recent.ops !== null && base.ops !== null ? recent.ops - base.ops : 0;
     const trend = played.length <= RECENT_GAMES ? '<span class="text-slate-400">場數不足以比較近況</span>'
       : Math.abs(diff) < 0.05 ? '<span class="text-slate-300">與本期相近</span>'
@@ -332,7 +356,7 @@
     const gamesA = playerGames(a), gamesB = playerGames(b);
     const byKeyA = new Map(gamesA.map(g => [g.key, g])), byKeyB = new Map(gamesB.map(g => [g.key, g]));
     const all = new Map([...gamesA, ...gamesB].map(g => [g.key, g]));
-    const keys = [...all.values()].sort((x, y) => (x.date === y.date ? x.key.localeCompare(y.key) : x.date < y.date ? -1 : 1)).map(g => g.key);
+    const keys = [...all.values()].sort(byGameOrder).map(g => g.key);
     const timeline = keys.filter(k => !all.get(k).summary);
     // Shared single games, compared by that game's OPS.
     const shared = timeline.filter(k => byKeyA.has(k) && byKeyB.has(k));
@@ -413,7 +437,7 @@
     }
     const games = [...groups.values()]
       .filter(g => g.logs.some(l => Number(l.pa) > 0))
-      .sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1));
+      .sort(byGameOrder);
     const running = [];
     return games.map(game => {
       running.push(...game.logs);
@@ -590,7 +614,7 @@
       if (!games.has(key)) games.set(key, {key, date: log.date, players: new Map()});
       games.get(key).players.set(log.name, 'log');
     }
-    const ordered = [...games.values()].sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1));
+    const ordered = [...games.values()].sort(byGameOrder);
     const roster = [...new Set(Object.values(typeof JERSEY_TO_NAME !== 'undefined' ? JERSEY_TO_NAME : {}))]
       .filter(name => isOfficialTeamPlayer(name) && !isGuestPlayerName(name));
     const rows = roster.map(name => {
@@ -658,19 +682,22 @@
     for (const inn of game.innings || []) {
       if (isInningOurBat(game.ourRole, inn.topBottom)) {
         ourRuns[inn.inningNum] = (ourRuns[inn.inningNum] || 0) + (inn.runs || 0);
-        ourHits[inn.inningNum] = (ourHits[inn.inningNum] || 0) + (inn.hits || 0);
+        // WO-25 item 6 (A24): hits recounted from the plays (runner outs left out), not the half-inning counter;
+        // the counter matches on every recorded game today (guard test) but an edited record can leave it stale.
+        const hitsFromPlays = (inn.plateAppearances || []).filter(p => !isRunnerOutPlay(p) && ['1H', '2H', '3H', 'HR'].includes(p.result)).length;
+        ourHits[inn.inningNum] = (ourHits[inn.inningNum] || 0) + hitsFromPlays;
       } else {
         oppRuns[inn.inningNum] = (oppRuns[inn.inningNum] || 0) + (inn.runs || 0);
       }
     }
     const batters = getGameOrderedBatters(game).map(b => ({...b}));
-    const box = new Map(batters.map(b => [b.name, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0}]));
+    const box = new Map(batters.map(b => [b.name, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0, dp: 0}]));
     // Mirrors the review box score: runner outs never count as the batter's plate appearance.
     for (const inn of game.innings || []) {
       for (const pa of inn.plateAppearances || []) {
         if (isRunnerOutPlay(pa)) continue;
         if (!box.has(pa.batterName)) {
-          box.set(pa.batterName, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0});
+          box.set(pa.batterName, {pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0, dp: 0});
           batters.push({slot: pa.slot || 99, name: pa.batterName, isSub: true});
         }
         const p = box.get(pa.batterName);
@@ -682,6 +709,7 @@
         if (pa.result === 'HR') p.hr++;
         if (pa.result === 'BB') p.bb++;
         if (pa.result === 'SF') p.sf++;
+        if (pa.result === 'DP') p.dp++; // WO-25 item 1 (B34): the MVP's double-play cost reads this (G28)
         if (['K', 'K_FOUL', '界外K'].includes(pa.result)) p.k++;
         if (['K_FOUL', '界外K'].includes(pa.result)) p.kf++;
       }
@@ -695,7 +723,7 @@
   const STREAK_SHOW = {hit: 3, onBase: 5};
   function gameRecords(game, rows) {
     const out = {marks: [], hitStreaks: [], onBaseStreaks: []};
-    const before = g => g.date < game.date || (g.date === game.date && g.key.localeCompare(game.id) < 0);
+    const before = g => byGameOrder(g, {date: game.date, key: game.id}) < 0; // WO-25 item 8: same-day order by start time
     for (const r of rows) {
       if (!r.pa || isGuestPlayerName(r.name)) continue;
       const history = careerGamesOf(r.name).filter(g => g.key !== game.id && before(g));
@@ -785,7 +813,18 @@
     tags.push(...own(rec.hitStreaks).map(t => `連續 ${t}安打`));
     if (!tags.length) tags.push(`全隊最高打擊貢獻`);
     const line = `${m.ab} 打數 ${m.h} 安打${m.xbh ? `・${m.xbh} 長打` : ''}${m.bb ? `・${m.bb} 保送` : ''}・壘打數 ${m.tb}`;
-    return {name: m.name, slot: m.slot, score: m.score, line, tags: [...new Set(tags)].slice(0, 3), ranked, baseline: base,
+    // WO-25 item 34: the game's actual line (no RBI: the scorebook does not record it) and 「本場打擊貢獻全隊第 n」 as a
+    // shared rank (equal scores at 2 decimals share the rank; G15). Display is WO-28's.
+    const actualOf = r => ({pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, sf: r.sf || 0, k: r.k});
+    ranked.forEach((r, i) => {
+      const key = Math.round(r.score * 100);
+      const first = ranked.findIndex(x => Math.round(x.score * 100) === key);
+      r.contributionRank = first + 1;
+      r.contributionTied = ranked.filter(x => Math.round(x.score * 100) === key).length > 1;
+      r.actual = actualOf(r);
+    });
+    return {name: m.name, slot: m.slot, score: m.score, line, actual: actualOf(m), contributionRank: m.contributionRank,
+      contributionOf: ranked.length, tags: [...new Set(tags)].slice(0, 3), ranked, baseline: base,
       baselineKind, tied, weightsVersion: weights.version, weightsLabel: weights.label, award: '單場最佳打者（MVP）'};
   }
 

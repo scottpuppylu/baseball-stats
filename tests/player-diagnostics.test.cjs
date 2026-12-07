@@ -38,17 +38,19 @@ test('shrinkage pulls small samples toward the team rate', () => {
   assert.ok(Math.abs(D.shrink(40, 400, 0.1, 20) - 0.1) < 0.01);
 });
 
-// WO-22 R72 (G42/G104): PR is 0–100 Hazen mid-rank over batters with >= 40 PA, the same as the stats pages;
+// WO-22 R72 (G42/G104): PR is 0–100 Hazen mid-rank over batters with >= rankPa PA, the same as the stats pages;
 // a value outside the pool, or a pool under 6, gets null (shown as 「樣本不足」).
+// R72 (WO-25 G2a, PO-123): the pool threshold is read from stats-thresholds.js (20 PA, was the literal 40).
 test('percentiles are team-relative, on 0–100, can be inverted, and need a pool of 6', () => {
-  const list = [1, 2, 3, 4, 5, 6].map(v => ({v, pa: 40}));
+  const RANK_PA = require('../stats-thresholds.js').batter.rankPa;
+  const list = [1, 2, 3, 4, 5, 6].map(v => ({v, pa: RANK_PA}));
   assert.equal(D.percentile(6, list, 'v'), 100 * 5.5 / 6);
   assert.equal(D.percentile(1, list, 'v'), 100 * 0.5 / 6);
   assert.equal(D.percentile(1, list, 'v', true), 100 * 5.5 / 6);
   assert.equal(D.percentile(99, list, 'v'), null);
   assert.equal(D.percentile(NaN, list, 'v'), null);
   assert.equal(D.percentile(5, list.slice(1), 'v'), null);
-  assert.equal(D.percentile(1, list.concat([{v: 0, pa: 39}]), 'v'), 100 * 0.5 / 6, 'a player under 40 PA is not in the pool');
+  assert.equal(D.percentile(1, list.concat([{v: 0, pa: RANK_PA - 1}]), 'v'), 100 * 0.5 / 6, 'a player under rankPa is not in the pool');
 });
 
 test('team context uses totals, not averages of averages', () => {
@@ -124,7 +126,8 @@ test('every result has a plan and never claims data the scorebook does not recor
 test('analysis works without batted-ball rates and without tracked balls', () => {
   const list = base().map(p => ({...p, bip: 0, ld: 0, gb: 0, fb: 0, pu: 0, tracked: false}));
   for (const r of D.analyze({players: list}, null).results) {
-    assert.equal(r.scores.quality, null);
+    // R72 (WO-25 G2a item 20/B35): the 平飛比例 bar left; with no balls in play the BABIP bar (same pool rule) is null.
+    assert.equal(r.scores.babip, null);
     assert.ok(r.plan.length >= 1);
   }
 });

@@ -352,18 +352,18 @@
                 <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">PLAYER STUDIO</span>
                 <h2 class="pf-studio-title text-base font-black text-white tracking-tight">球員個人深度能力檔案</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">慢壘五維能力雷達圖：擊球率、長打、選球 (BB%)、擊球掌握、進攻產出 (wOBA，權重借用 MLB 2013 比例)</p>
+              <p class="text-xs text-slate-400 mt-1">慢壘四維能力雷達圖：長打 (ISO)、場內安打率 (BABIP)、選球 (BB%)、擊球掌握 (1 − K%)</p>
             </div>
             <div id="playerSelectAvatarBadge" class="pf-badge-home shrink-0" hidden></div>
           </div>
 
 
-          <!-- 上層：球員個人身份與視覺化圖表 (五維能力雷達 + 區間長打分佈) -->
+          <!-- 上層：球員個人身份與視覺化圖表 (四維能力雷達 + 區間長打分佈) -->
           <div class="grid grid-cols-1 gap-6 items-stretch">
-            <!-- 五維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
+            <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
               <div class="sm:col-span-7 h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between">
-                <span class="text-xs text-slate-400 font-medium">全隊百分位 (PR 0–100) 五維能力雷達</span>
+                <span class="text-xs text-slate-400 font-medium">全隊百分位 (PR 0–100) 四維能力雷達</span>
                 <div class="h-56 sm:h-64 w-full relative">
                   <canvas id="radarChart" role="img" aria-label="能力雷達圖（尚無資料）"></canvas>
                 </div>
@@ -774,7 +774,7 @@
               <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">HEAD TO HEAD</span>
               <h2 class="text-xl font-black text-purple-300 tracking-tight">指標對決</h2>
             </div>
-            <p class="text-xs text-slate-400 mt-1">選取任意兩位球員進行全維度攻守數據對決、優勢指標標記與五維雷達重疊對比</p>
+            <p class="text-xs text-slate-400 mt-1">選取任意兩位球員進行全維度攻守數據對決、優勢指標標記與四維雷達重疊對比</p>
           </div>
 
 
@@ -820,7 +820,7 @@
 
             <div class="lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
               <div class="w-full flex justify-between items-center mb-2">
-                <span class="text-xs font-bold text-slate-300">五維能力 PR 重疊雷達對決</span>
+                <span class="text-xs font-bold text-slate-300">四維能力 PR 重疊雷達對決</span>
                 <span class="text-[10px] text-slate-500 font-mono">標準化 0–100 PR</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
@@ -1716,12 +1716,12 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">五維能力 PR 百分位 (PR 0–100)</span>
+                    <span class="font-bold text-white text-sm">四維能力 PR 百分位 (PR 0–100)</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">Percentile Rank</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>這項能力贏過全隊幾 % 的隊友。</p>
-                  <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 40 打席的隊友比較；未滿寫「未排名（n/40 打席）」。</p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>PR 代表贏過隊上幾成的人：50 是隊上中間，90 代表贏過隊上九成。五項是擊球率 (AVG)、長打 (ISO)、選球 (BB%)、擊球掌握 (1 − K%)、進攻產出 (wOBA)。合格人數不到 6 人（投手是面對滿 40 位打者的不到 5 人）就不給 PR，只列數值。</p>
+                  <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 20 打席的隊友比較；未滿寫「未排名（n/20 打席）」；20～39 打席另標「樣本少」。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>PR 代表贏過隊上幾成的人：50 是隊上中間，90 代表贏過隊上九成。四項是長打 (ISO)、場內安打率 (BABIP)、選球 (BB%)、擊球掌握 (1 − K%)；四項彼此不是對方的公式組成。合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）就不給 PR，只列數值。</p>
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
@@ -1730,6 +1730,10 @@
                       <div><b>為什麼：</b>只打 10 打席的排名幾乎是隨機的；好球帶紀律指數的加減分沒有根據，排名幾乎等於三振率；保送率是選球能力裡最穩定的部分。</div>
                       <div><b>數字怎麼變：</b>9 人改成「未排名」（數值照列）；第三項的 PR 會變，因為現在只看保送多寡，不再混進三振。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.0211、v261207.1047</div>
+                      <div><b>改了什麼（WO-25）：</b>合格門檻由 40 打席降為 20 打席（投手 40 位打者降為 20 位），20～39 打席標「樣本少」；雷達由五項改四項：拿掉擊球率和進攻產出 (wOBA)，加入場內安打率 (BABIP)。</div>
+                      <div><b>為什麼（WO-25）：</b>擊球率約等於「擊球掌握 × 場內安打率」，wOBA 是其他幾項的加權總和，畫在同一張雷達會把同一件事算兩三次；第五軸試過三種擊球方向分散度，穩定度不夠，先不畫。</div>
+                      <div><b>數字怎麼變（WO-25）：</b>有 PR 的打者由 7 人增為 10 人左右，投手仍 2 人；所有名次照舊以範圍顯示。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>WO-25（待發版）</div>
                     </div>
                   </details>
                 </div>

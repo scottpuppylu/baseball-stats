@@ -116,6 +116,7 @@ for (const gamesSynced of [false, true]) {
         if (name === 'saveEditedReviewGame') {
           vm.runInContext('let reviewEditSnapshot = null; const FIELD_LOCATIONS = [];', ctx);
           vm.runInContext(extract('function applyReviewFormToGame(', '\n    }'), ctx);
+          vm.runInContext(extract('function reviewOutsProblems(', '\n    }'), ctx); // WO-25 PK20: the save path checks outs on a copy first
           ctx.isInningOurBat = () => true;
         }
         install(ctx, name);

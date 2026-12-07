@@ -24,6 +24,8 @@
     const games = (typeof allGames !== 'undefined' ? allGames : []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     for (const game of games) {
       if (gameId ? game.id !== gameId : (typeof isGameInDateRange === 'function' && !isGameInDateRange(game))) continue;
+      // WO-25 item 6 (A24): outside one game's own view, games excluded from stats (excludedFromLogs / simulated) are skipped.
+      if (!gameId && (game.excludedFromLogs || (typeof isSimulatedGame === 'function' && isSimulatedGame(game)))) continue;
       const archived = typeof isSprayChartArchived === 'function' && isSprayChartArchived(game);
       for (const inn of game.innings || []) {
         for (const pa of inn.plateAppearances || []) {

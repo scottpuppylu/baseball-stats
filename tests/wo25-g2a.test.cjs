@@ -1,0 +1,349 @@
+// WO-25 G2a: tests for the calculation changes that tests/wo25-spec.test.cjs does not already lock.
+// PO-120 (E key), PO-122 (error bounds, B14 split, DER split), PO-123/123a (thresholds), items 11, 14, 16-19, 25, 51-60.
+// Players are codes (P01...), never names. Old games (no E) must give the same numbers as before WO-25.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const S = require('../stats-core.js');
+const TH = require('../stats-thresholds.js');
+const {extract, appContext, snapshotContext} = require('./helpers/stats-harness.cjs');
+
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
+const code = g => `${g.date.slice(5)}#${g.id.slice(-4)}`;
+const close = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
+
+let seq = 0;
+const evt = (type, extra = {}) => ({id: `e${++seq}`, type, runs: 0, pitcher: 'P01', ...extra});
+const pa = (batter, result, extra = {}) => ({playId: `p${++seq}`, batterName: batter, result, runsScored: 0, ...extra});
+function gameWith(defEvents, id = 'g_e') {
+  return {
+    id, date: '2026-12-05', ourRole: '先攻', opponent: 'T1', pitcherName: 'P01',
+    lineup: [{name: 'P02', slot: 1}],
+    innings: [
+      {inningNum: 1, topBottom: 'top', runs: 0, hits: 0, plateAppearances: [pa('P02', 'GO', {outsAdded: 1})], defensiveEvents: []},
+      {inningNum: 1, topBottom: 'bottom', runs: defEvents.reduce((a, e) => a + (e.runs || 0), 0),
+        hits: defEvents.filter(e => e.type === 'HIT').length, plateAppearances: [], defensiveEvents: defEvents}
+    ],
+    finalScore: {us: 0, opp: defEvents.reduce((a, e) => a + (e.runs || 0), 0)}
+  };
+}
+function pitcherAgg(games, official = ['P01', 'P02', 'P03']) {
+  const ctx = appContext({games, official, extra: {isInningOurBat, document: {getElementById: () => null}}});
+  ctx.window = ctx;
+  ctx.baselinePitchingStats = [];
+  vm.runInContext(extract('defaultOutsForDefenseEvent'), ctx);
+  vm.runInContext(extract('getAggregatedPitcherStats'), ctx);
+  return ctx.getAggregatedPitcherStats();
+}
+
+// ---------------------------------------------------------------------------------------------- PO-123 / PO-123a
+test('PO-123/123a: one threshold source; 19 not ranked, 20 ranked + small sample, 39 small, 40 solid (PA and BF)', () => {
+  assert.equal(TH.batter.rankPa, 20);
+  assert.equal(TH.pitcher.rankTbf, 20);
+  assert.equal(TH.batter.sampleSolidPa, 40);
+  assert.equal(TH.pitcher.sampleSolidBf, 40);
+  assert.equal(TH.batter.careerRankPa, 40, 'career team records keep 40 PA (MIN_RATE_PA)');
+  for (const kind of ['PA', 'BF']) {
+    const f = n => S.sampleFlag(n, kind);
+    assert.deepEqual([f(19).ranked, f(19).smallSample], [false, false], `${kind} 19`);
+    assert.deepEqual([f(20).ranked, f(20).smallSample], [true, true], `${kind} 20`);
+    assert.deepEqual([f(39).ranked, f(39).smallSample], [true, true], `${kind} 39`);
+    assert.deepEqual([f(40).ranked, f(40).smallSample], [true, false], `${kind} 40`);
+  }
+  // Pitcher ranking input follows the same constant.
+  assert.equal(S.pitcherRankInputs({bf: 19, bb: 1, k: 1}).eligible, false);
+  const at20 = S.pitcherRankInputs({bf: 20, bb: 1, k: 1});
+  assert.deepEqual([at20.eligible, at20.smallSample], [true, true]);
+});
+
+test('PO-123: a ranked pitcher gets a rank range, never a single rank', () => {
+  const rows = [{bf: 55, bb: 9, k: 6}, {bf: 54, bb: 5, k: 8}, {bf: 22, bb: 2, k: 1}].map(c => S.pitcherRankInputs(c));
+  const ranks = S.pitcherRankIntervals(rows, 'bbRate', true);
+  assert.equal(ranks.length, 3);
+  for (const r of ranks) assert.ok(Number.isInteger(r.rankLo) && Number.isInteger(r.rankHi) && r.rankLo <= r.rankHi, `range ${JSON.stringify(r)}`);
+  assert.ok(ranks.some(r => r.rankLo < r.rankHi), 'overlapping intervals share a rank range (e.g. 第 1～3 名)');
+});
+
+// ---------------------------------------------------------------------------------------------- PO-120 E key
+test('PO-120: the E key is one cell on DEF_PAD, 0 outs, not a hit; every scorer table knows it', () => {
+  const sb = read('scorebook-v2.js');
+  assert.match(sb, /\['E', '失誤', '我方失誤上壘', 'E', 0\]/, 'DEF_PAD row exactly as PO-120');
+  assert.match(sb, /E: '我方失誤'/, 'DEF_NAME');
+  assert.match(read('app-scorebook.js'), /'E': '我方失誤，打者上壘'/, 'recordDefenseEvent desc');
+  assert.match(read('review-v2/review-edit.js'), /'E'/, 'review editor type list');
+  assert.ok(read('app-review.js').includes('<option value="E" ${evt.type === ' + "'E'" + ' ?'), 'legacy review option');
+  // Undo / recount only touch hits for HIT, so E never changes inn.hits.
+  assert.match(sb, /ref\.type === 'HIT'\) at\.inn\.hits/);
+  assert.match(read('app-scorebook.js'), /if \(eventType === 'HIT'\) curInning\.hits/);
+  // Nothing new is mandatory: the E key has no sheet (only off codes open one).
+  assert.ok(!/E[^\n]*pa-submit/.test(sb.split('\n').filter(l => /'E'/.test(l)).join('\n')), 'no sheet for E');
+});
+
+test('PO-120: pitcher totals count E as a batter faced, not a hit, not a walk; old games unchanged', () => {
+  const base = [evt('BB'), evt('HIT'), evt('GO', {outsAdded: 1}), evt('FO', {outsAdded: 1}), evt('K', {outsAdded: 1})];
+  const old = pitcherAgg([gameWith(base.map(e => ({...e})), 'g_old')]).find(p => p.name === 'P01');
+  const withE = pitcherAgg([gameWith([...base.slice(0, 2), evt('E'), ...base.slice(2)].map(e => ({...e})), 'g_new')]).find(p => p.name === 'P01');
+  assert.equal(withE.tbf, old.tbf + 1, 'E is one more batter faced');
+  assert.equal(withE.hits, old.hits, 'E is not a hit');
+  assert.equal(withE.bb, old.bb, 'E is not a walk');
+  assert.equal(withE.errors, 1, 'E counted as our error');
+  assert.equal(old.errors || 0, 0);
+  assert.equal(withE.outs ?? withE.ip, old.outs ?? old.ip, 'E adds no out');
+});
+
+test('PO-120: the snapshot (all games before the E key) has no E and the pitcher BF stay as locked in item 2', () => {
+  const {snap} = snapshotContext();
+  const anyE = snap.games.some(g => (g.innings || []).some(i => (i.defensiveEvents || []).some(e => e.type === 'E')));
+  assert.equal(anyE, false);
+  const list = pitcherAgg(snap.games, snap.meta.officialCodes);
+  const bf = name => (list.find(p => p.name === name) || {tbf: 0}).tbf;
+  assert.deepEqual([bf('P09'), bf('P12'), bf('P14')], [55, 54, 14]);
+  assert.ok(list.every(p => !(p.errors > 0)), 'no errors in old games');
+});
+
+// ---------------------------------------------------------------------------------------------- PO-122
+test('PO-122: error-run bounds (OBR 9.16 reconstruction): (a) 0-0, (b) 2-2, (c) 0-1', () => {
+  const out = t => evt(t, {outsAdded: t === 'DP' ? 2 : 1});
+  // (a) E, then three outs: no run.
+  assert.deepEqual(pick(S.errorRunBounds([evt('E'), out('GO'), out('GO'), out('GO')])), {min: 0, max: 0});
+  // (b) E, two real outs (the E is the reconstructed 3rd out), then 2 runs: both unearned for sure.
+  assert.deepEqual(pick(S.errorRunBounds([evt('E'), out('GO'), out('FO'), evt('RUN', {runs: 2})])), {min: 2, max: 2});
+  // (c) E, one out, then a run before the reconstructed 3rd out: at least 0, at most 1.
+  assert.deepEqual(pick(S.errorRunBounds([evt('E'), out('GO'), evt('RUN', {runs: 1})])), {min: 0, max: 1});
+  // No E: always 0-0 (old games give the same numbers as before: nothing).
+  assert.deepEqual(pick(S.errorRunBounds([evt('HIT'), evt('RUN', {runs: 1}), out('GO')])), {min: 0, max: 0});
+  // Per pitcher and per team add up.
+  const by = S.errorRunBoundsByPitcher([evt('E', {pitcher: 'P01'}), out('GO'), evt('RUN', {runs: 1, pitcher: 'P03'})]);
+  assert.equal(by.P03.max, 1);
+  const team = S.sumBounds([{min: 0, max: 1, runs: 1, errors: 1}, {min: 2, max: 2, runs: 2, errors: 1}]);
+  assert.deepEqual(team, {min: 2, max: 3, runs: 3, errors: 2});
+  // Never one earned-run number or ERA in the code.
+  assert.doesNotMatch(read('stats-core.js'), /\bERA\b\s*[:=]|earnedRuns\s*[:=]/);
+  function pick(b) { return {min: b.min, max: b.max}; }
+});
+
+test('PO-122: B14 split (hits + walks + errors) and DER split into hit vs error, each with intervals', () => {
+  const s = S.onBaseSplit({bf: 40, h: 8, bb: 5, e: 2});
+  assert.equal(s.total.count, 15);
+  assert.ok(close(s.hits.rate + s.walks.rate + s.errors.rate, s.total.rate));
+  for (const k of ['hits', 'walks', 'errors', 'total']) assert.ok(s[k].ci95[0] <= s[k].rate && s[k].rate <= s[k].ci95[1], k);
+  const d = S.defenseEfficiency([evt('GO'), evt('FO'), evt('HIT'), evt('E'), evt('K'), evt('BB'), evt('DP')]);
+  assert.equal(d.bip, 5, 'balls in play: GO FO HIT E DP');
+  assert.ok(close(d.der + (d.hitRate ?? d.hits / d.bip) + (d.errorRate ?? d.errors / d.bip), 1), JSON.stringify(d));
+  // No E: the error part is 0 and DER is the old outs / BIP.
+  const old = S.defenseEfficiency([evt('GO'), evt('HIT')]);
+  assert.equal(old.errors, 0);
+  assert.equal(old.der, 0.5);
+});
+
+// ---------------------------------------------------------------------------------------------- items 11, 14, 16-19
+function agg(logs, games = []) {
+  const ctx = appContext({games, official: null, extra: {isInningOurBat}});
+  return ctx.getAggregatedStats(logs);
+}
+const row = (name, f) => ({id: `r${++seq}`, name, date: '2026-10-01', pa: 0, h: 0, bb: 0, sf: 0, k: 0, ...f});
+
+test('item 11 (B31): a row that kept only an H total does not move the team SLG or wOBA baselines', () => {
+  const typed = [row('P01', {pa: 10, h: 4, h1: 2, h2: 1, h3: 0, hr: 1, bb: 1}), row('P02', {pa: 8, h: 2, h1: 2, h2: 0, h3: 0, hr: 0, bb: 2})];
+  const a = agg(typed);
+  const b = agg([...typed, row('P03', {pa: 5, h: 3})]);
+  assert.ok(close(a.teamSlg, b.teamSlg), `teamSlg ${a.teamSlg} vs ${b.teamSlg}`);
+  assert.ok(close(a.teamWoba, b.teamWoba), `teamWoba ${a.teamWoba} vs ${b.teamWoba}`);
+  const p1a = a.players.find(p => p.name === 'P01'), p1b = b.players.find(p => p.name === 'P01');
+  assert.ok(close(p1a.woba_idx, p1b.woba_idx), 'another player\'s index unchanged');
+  const p3 = b.players.find(p => p.name === 'P03');
+  assert.equal(p3.slg, null, 'the untyped player keeps SLG unknown (G95)');
+  // Snapshot: no untyped rows, so the real numbers do not move.
+  const {logs} = snapshotContext();
+  assert.equal(logs.filter(l => !S.hitParts(l).known).length, 0);
+});
+
+test('item 14 (B32): rateEligible / typeEligible read stats-thresholds.js, boundary 49/50 and 24/25', () => {
+  const src = read('app-stats.js');
+  assert.match(src, /STATS_THRESHOLDS\.batter : \{rateBip: 50, typeBip: 25\}/);
+  assert.match(src, /p\.rateEligible = StatsCore\.rateEligible\(p\.bipCount, TB\.rateBip\)/);
+  assert.match(src, /p\.typeEligible = StatsCore\.rateEligible\(p\.bip, TB\.typeBip\)/);
+  assert.equal(S.rateEligible(49, TH.batter.rateBip), false);
+  assert.equal(S.rateEligible(50, TH.batter.rateBip), true);
+  assert.equal(S.rateEligible(24, TH.batter.typeBip), false);
+  assert.equal(S.rateEligible(25, TH.batter.typeBip), true);
+  const a = agg([row('P01', {pa: 60, h: 15, h1: 15, h2: 0, h3: 0, hr: 0, k: 9, bip: 24, gb: 24})]);
+  const p = a.players[0];
+  assert.equal(p.bipCount, 51);
+  assert.deepEqual([p.rateEligible, p.typeEligible], [true, false]);
+});
+
+test('item 16 (B05): source from saved data, the same import twice counts once, type coverage by source', () => {
+  assert.equal(S.logSource({id: 'log_game_x_1'}), 'scorebook');
+  assert.equal(S.logSource({id: 'a', gameId: 'g1'}), 'scorebook');
+  assert.equal(S.logSource({id: 'manual_1'}), 'paper');
+  const rows = [row('P01', {pa: 4, h: 1, h1: 1}), row('P02', {pa: 3, bb: 1})];
+  const twice = [...rows, ...rows.map(r => ({...r}))];
+  assert.equal(S.dedupeLogs(twice).length, 2);
+  assert.deepEqual(agg(S.dedupeLogs(twice)).players.map(p => p.pa), agg(rows).players.map(p => p.pa));
+  assert.match(read('app-stats.js'), /StatsCore\.dedupeLogs\(/, 'the page filter dedupes');
+  const {snap} = snapshotContext();
+  const cov = S.typeCoverage(snap.logs);
+  assert.ok(cov.share !== null && cov.share >= 0 && cov.share <= 1);
+  assert.equal(cov.bySource.paper.typed, 0, 'paper rows carry no batted-ball types');
+});
+
+test('item 17 (B06): the team OBP / SLG agree across the aggregate, the raw rows, the player rows and the pages that read them', () => {
+  const {logs} = snapshotContext();
+  const a = agg(logs);
+  const s = k => logs.reduce((t, l) => t + (Number(l[k]) || 0), 0);
+  const parts = logs.map(l => S.hitParts(l));
+  const h = parts.reduce((t, p) => t + p.h, 0), tb = parts.reduce((t, p) => t + p.h1 + 2 * p.h2 + 3 * p.h3 + 4 * p.hr, 0);
+  const ab = logs.reduce((t, l) => t + Math.max(0, (+l.pa || 0) - (+l.bb || 0) - (+l.sf || 0)), 0);
+  assert.ok(close(a.teamObp, (h + s('bb')) / (ab + s('bb') + s('sf'))), 'team OBP = raw rows (CSV columns)');
+  assert.ok(close(a.teamSlg, tb / ab), 'team SLG = raw rows');
+  const P = a.players, sp = k => P.reduce((t, p) => t + p[k], 0);
+  assert.ok(close(a.teamObp, (sp('h') + sp('bb')) / (sp('ab') + sp('bb') + sp('sf'))), 'team OBP = sum of the player rows (leaderboard denominators)');
+  // Pages: dashboard card, scatter plot average line and lineup baseline all read the same aggregate fields.
+  const stats = read('app-stats.js'), lineup = read('app-lineup.js');
+  assert.match(stats, /OBP: \$\{agg\.teamObp\.toFixed\(3\)\} \| SLG: \$\{agg\.teamSlg\.toFixed\(3\)\}/);
+  assert.match(stats, /let xAvg = agg\.teamObp, yAvg = agg\.teamSlg;/);
+  assert.match(lineup, /obp: Number\(agg\.teamObp\) \|\| 0, slg: Number\(agg\.teamSlg\) \|\| 0/);
+});
+
+test('item 18 (A04): removing or doubling any one player moves the team OBP only by that player\'s weighted gap', () => {
+  const {logs} = snapshotContext();
+  const all = agg(logs);
+  const den = p => p.ab + p.bb + p.sf;
+  const total = all.players.reduce((t, p) => t + den(p), 0);
+  for (const p of all.players) {
+    if (!(den(p) > 0)) continue;
+    const without = agg(logs.filter(l => l.name !== p.name));
+    const doubled = agg([...logs, ...logs.filter(l => l.name === p.name).map(l => ({...l, id: l.id + '_x2'}))]);
+    const w = den(p) / total, gap = Math.abs((p.obp ?? 0) - without.teamObp);
+    assert.ok(Math.abs(all.teamObp - without.teamObp) <= w * gap + 1e-9, `remove ${p.name}`);
+    assert.ok(Math.abs(doubled.teamObp - all.teamObp) <= gap + 1e-9, `double ${p.name}`);
+    assert.ok(p.paShare > 0 && p.paShare < 1, 'paShare column');
+  }
+});
+
+test('item 19 (B27): per-game inning trust; PO-103 four games untrusted by inning, final score still counts', () => {
+  const {snap} = snapshotContext();
+  const table = snap.games.map(g => ({g: code(g), ...S.inningTrust(g, isInningOurBat)}));
+  assert.equal(table.length, snap.games.length);
+  for (const t of table) assert.ok(typeof t.inningsTrusted === 'boolean' && typeof t.reason === 'string', JSON.stringify(t));
+  const trusted = table.filter(t => t.inningsTrusted).map(t => t.g);
+  // A game flagged by inning (PO-103) can still have a complete final score.
+  assert.ok(table.every(t => !t.inningsTrusted || t.finalScoreComplete));
+  assert.ok(trusted.length >= 1, `trusted ${trusted}`);
+});
+
+// ---------------------------------------------------------------------------------------------- items 25, 26
+test('item 25: a new scorebook record says whether the trajectory was tapped (optional field, old records load)', () => {
+  const sb = read('scorebook-v2.js');
+  assert.match(sb, /trajectorySource = pa\.trajPicked \? 'tapped' : 'default'/);
+  const gate = require('../scripts/data-gate.cjs');
+  const c10 = gate.list().find(r => r.id === 'C10');
+  assert.equal(c10.status, 'WAIT', 'no tapped records yet');
+});
+
+test('item 26 / PO-121: four radar axes from one constant; no axis is a formula part of another', () => {
+  assert.deepEqual(S.RADAR_AXES.map(a => a.field), ['iso', 'babip', 'bb_pct', 'k_pct']);
+  assert.ok(!S.RADAR_AXES.some(a => /avg|woba|slg|obp/i.test(a.field)));
+  assert.match(read('player-diagnostics.js'), /StatsCore\.RADAR_AXES/);
+  assert.match(read('app-stats.js'), /StatsCore\.RADAR_AXES\.map/);
+  const gate = require('../scripts/data-gate.cjs');
+  assert.ok(gate.list().some(r => r.id === 'RADAR5'), 'the failed 5th axis is a gate row');
+});
+
+// ---------------------------------------------------------------------------------------------- items 51-60
+test('item 51 (A06): team-normalised runs created sums to the actual runs (scaling kept off screen)', () => {
+  const {snap, logs} = snapshotContext();
+  const ctx = appContext({games: snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat}});
+  const ids = new Set(snap.games.filter(g => ctx.isGameScoreRecorded(g) && !g.excludedFromLogs).map(g => g.id));
+  const rows = logs.filter(l => ids.has(l.gameId));
+  const a = agg(rows);
+  const runs = snap.games.filter(g => ids.has(g.id)).reduce((t, g) => t + g.finalScore.us, 0);
+  const sc = S.scaledRunsCreated(a.players.map(p => ({name: p.name, rc: p.rc})), runs);
+  assert.ok(sc && sc.k > 0 && sc.k < 1, `RC overstates runs, so the factor is below 1 (k=${sc && sc.k})`);
+  assert.ok(close(sc.rows.reduce((t, r) => t + r.rcScaled, 0), runs, 1e-6), 'team sum = actual runs');
+  assert.equal(S.scaledRunsCreated([], 3), null);
+});
+
+test('item 54 (A29): DP risk = DP / ground-ball chances, Wilson interval, approximate flag', () => {
+  const r = S.dpRisk([pa('P01', 'GO', {outsAdded: 1, outsAtEnd: 1}), pa('P01', 'DP', {outsAdded: 2, outsAtEnd: 2}),
+    pa('P01', 'GO', {outsAdded: 1, outsAtEnd: 3}), pa('P01', '1H')]);
+  assert.deepEqual([r.dp, r.chances], [1, 2], 'a ground ball with 2 outs already is no DP chance');
+  assert.ok(r.approximate && r.ci95[0] <= r.rate && r.rate <= r.ci95[1]);
+});
+
+test('item 55 (C01): Cohen kappa hand check (po .7, pe .5 -> .4)', () => {
+  const pairs = [...Array(4).fill(['H', 'H']), ...Array(3).fill(['E', 'E']), ...Array(2).fill(['H', 'E']), ['E', 'H']];
+  const k = S.kappa(pairs);
+  assert.ok(close(typeof k === 'number' ? k : k.kappa, 0.4, 1e-12), JSON.stringify(k));
+  assert.equal(S.kappa([]), null);
+});
+
+test('item 56 (C03): spray spread (SSI) and the team runs residual', () => {
+  assert.ok(S.ssi([-30, 0, 30]).ssi > S.ssi([0, 1, 2]).ssi, 'spread across fields > one field');
+  assert.ok(close(S.ssi([-30, 0, 30]).ssi, 1), 'even spread = 1');
+  assert.equal(S.sprayAngle(0.5, 0.5) === 0 || Math.abs(S.sprayAngle(0.5, 0.5)) < 1e-9, true, 'centre line is 0°');
+  const r = S.runsResidual([{runs: 2, onBase: 0.3}, {runs: 4, onBase: 0.4}, {runs: 6, onBase: 0.5}]);
+  assert.ok(r.rows.every(x => Math.abs(x.residual) < 1e-9), 'a perfect line leaves no residual');
+});
+
+test('item 57 (C06): ICC is 1 for identical seasons and near 0 for unrelated ones', () => {
+  const same = S.icc([[0.3, 0.3], [0.4, 0.4], [0.5, 0.5]]);
+  assert.ok(close(typeof same === 'number' ? same : same.icc, 1, 1e-9), JSON.stringify(same));
+  assert.equal(S.icc([[1, 2]]), null);
+});
+
+test('item 58 (C10) / item 59 (C11) / item 60 (C04): gate rows and the growth trend interval', () => {
+  const gate = require('../scripts/data-gate.cjs');
+  const ids = gate.list().map(r => r.id);
+  for (const id of ['C10', 'C11', 'C04', 'C03', 'C06', 'C01', 'A29']) assert.ok(ids.includes(id), id);
+  const few = S.growthTrend([{pa: 4, on: 2}], 5);
+  assert.equal(few.insufficient, true);
+  const games = Array.from({length: 10}, (_, i) => ({pa: 4, on: i < 5 ? 1 : 3}));
+  const t = S.growthTrend(games, 5);
+  assert.ok(t.diff > 0 && t.ci95[0] < t.diff && t.diff < t.ci95[1]);
+});
+
+// ---------------------------------------------------------------------------------------------- item 50 data gate
+test('item 50: the data gate runs inside npm test; READY rows print at the top', () => {
+  const gate = require('../scripts/data-gate.cjs');
+  const rows = gate.list();
+  const ready = rows.filter(r => r.status === 'READY');
+  if (ready.length) console.log(`\n*** DATA GATE READY (${ready.length}): ${ready.map(r => r.id).join(', ')} — report to the director ***\n`);
+  for (const r of rows) {
+    assert.ok(r.id && r.metric !== undefined && r.threshold !== undefined && r.count !== undefined, JSON.stringify(r));
+    assert.ok(['READY', 'WAIT', 'BLOCKED'].includes(r.status), r.id);
+  }
+  // Thresholds come from stats-thresholds.js (one source).
+  assert.equal(rows.find(r => r.id === 'A29').threshold, TH.gates.A29.grounders);
+  assert.equal(rows.find(r => r.id === 'C03').threshold, TH.gates.completeGames);
+  for (const id of ['DEF-E', 'E-RUNS']) assert.ok(rows.some(r => r.id === id), id);
+});
+
+// ---------------------------------------------------------------------------------------------- item 12 PK20
+test('item 12 (PK20): the review editor blocks a DP/SF after 2 outs and a half over 3 outs; normal edits pass', () => {
+  const ctx = appContext({games: [], extra: {isInningOurBat}});
+  vm.runInContext(extract('reviewOutsProblems'), ctx);
+  const half = (pas, defs = []) => ({ourRole: '先攻', innings: [
+    {inningNum: 1, topBottom: 'top', plateAppearances: pas, defensiveEvents: []},
+    {inningNum: 1, topBottom: 'bottom', plateAppearances: [], defensiveEvents: defs}]});
+  const o = (result, outsAdded) => ({result, outsAdded});
+  const d = (type, outsAdded) => ({type, outsAdded});
+  // Scenario 1: 2 outs, then DP / SF.
+  assert.equal(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('DP', 2)])).length >= 1, true, 'DP after 2 outs');
+  assert.match(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('SF', 1)]))[0], /犧飛/);
+  assert.match(ctx.reviewOutsProblems(half([], [d('K', 1), d('K', 1), d('DP', 2)]))[0], /雙殺/);
+  // Scenario 2: more than 3 outs in the half (only outsAdded is summed).
+  assert.match(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('FO', 1), o('K', 1)])).join(), /超過 3 出局/);
+  // Normal edits: no problem.
+  assert.deepEqual([...ctx.reviewOutsProblems(half([o('K', 1), o('DP', 2)], [d('GO', 1), d('E', 0), d('FO', 1), d('K', 1)]))], []); // vm realm: spread into a local array
+  assert.deepEqual([...ctx.reviewOutsProblems(half([o('1H', 0), o('SF', 1), o('GO', 1), o('K', 1)]))], []); // vm realm: spread into a local array
+  // Save path tries the edit on a copy and only blocks problems the edit adds.
+  const src = read('app-review.js').split(String.fromCharCode(13)).join('');
+  assert.ok(src.includes('const added = reviewOutsProblems(draft).filter(p => !before.has(p));'));
+  assert.ok(src.indexOf('applyReviewFormToGame(draft)') < src.indexOf('applyReviewFormToGame(game);\n\n      localCache'));
+});

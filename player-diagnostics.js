@@ -19,7 +19,7 @@
   const TRIGGER = {pa: 20, bip: 25};
   // WO-23 item 6: players below the one ranking threshold (stats-thresholds.js batter.rankPa) are shown, but not used
   // for team percentiles.
-  const MIN_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
+  const MIN_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
   const sum = (list, key) => list.reduce((s, p) => s + (Number(p[key]) || 0), 0);
   const shrink = (count, n, prior, weight) => (count + prior * weight) / (n + weight);
 
@@ -41,7 +41,8 @@
   // G42/G104: team PR on the same 0–100 scale and pool as the stats pages (StatsCore.percentileRank): batters with at
   // least STATS_THRESHOLDS.batter.rankPa PA and a value; null when the player is not in that pool or it has fewer than
   // StatsCore.MIN_POOL players (shown as 「未排名」). inPool defaults to "the value is one of the pool's".
-  const rankPa = () => (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter ? STATS_THRESHOLDS.batter.rankPa : 40);
+  const radarAxes = () => (typeof StatsCore !== 'undefined' && StatsCore.RADAR_AXES) || []; // WO-25 item 20: StatsCore owns the list
+  const rankPa = () => (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter ? STATS_THRESHOLDS.batter.rankPa : 20);
   function percentile(value, list, key, lowerIsBetter = false, inPool) {
     const values = list.filter(p => !(Number(p.pa) < rankPa())).map(p => (typeof key === 'function' ? key(p) : p[key])).filter(Number.isFinite);
     const member = inPool === undefined ? values.includes(value) : inPool === true;
@@ -111,13 +112,10 @@
     const kRate = shrunk.k ?? team.k, isoRate = shrunk.iso ?? team.iso;
     const q = team.qualified;
     const ranked = Number(p.pa) >= rankPa();
-    const scores = {
-      contact: percentile(p.k_pct, q, 'k_pct', true, ranked),
-      discipline: percentile(p.bb_pct, q, 'bb_pct', false, ranked),
-      power: percentile(p.iso, q, 'iso', false, ranked),
-      quality: p.tracked && bip ? percentile(p.ld_pct, q.filter(x => x.bip > 0), 'ld_pct', false, ranked) : null,
-      value: percentile(p.woba, q, 'woba', false, ranked)
-    };
+    // WO-25 item 20 (B35): the bars use the radar's axis list (StatsCore.RADAR_AXES): 1−K%, BB%, ISO, BABIP. The old
+    // 平飛比例 bar (unreliable line-drive label, C07/C10) and the wOBA bar (a formula of the others, now the card total) left.
+    const scores = Object.fromEntries(radarAxes().map(a => [a.key, a.key === 'babip' && !bip ? null
+      : percentile(a.field === 'k_pct' ? p.k_pct : p[a.field], a.key === 'babip' ? q.filter(x => x.bip > 0) : q, a.field, a.lowerIsBetter, ranked)]));
     const issues = [], strengths = [], insights = [], plan = [];
     const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
     // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
@@ -240,7 +238,7 @@
     amber: 'border-amber-700/60 bg-amber-950/40 text-amber-300'
   };
   const REL_TONES = {high: 'text-emerald-300 border-emerald-700/50', mid: 'text-sky-300 border-sky-700/50', low: 'text-amber-300 border-amber-700/50'};
-  const DIMENSIONS = [['contact', '避免三振', 'K% 越低越好'], ['discipline', '選球', 'BB%'], ['power', '長打', 'ISO'], ['quality', '擊球品質', '平飛比例'], ['value', '綜合產值', 'wOBA']];
+  const dimensions = () => radarAxes().map(a => [a.key, a.short, a.hint]); // WO-25 item 20 (B35): same list as the radar
   const MODES = {
     single: r => r.name === selectedPlayerName,
     all: () => true,
@@ -251,7 +249,7 @@
   };
 
   function bars(scores) {
-    return `<div class="grid grid-cols-5 gap-1.5" data-diag-scores>${DIMENSIONS.map(([key, label, hint]) => {
+    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label, hint]) => {
       const v = scores[key];
       const width = v === null ? 0 : Math.round(v); // PR is 0–100 (G104)
       const color = v === null ? 'bg-slate-700' : v >= 67 ? 'bg-emerald-500' : v >= 34 ? 'bg-sky-500' : 'bg-rose-500';

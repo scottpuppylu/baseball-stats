@@ -34,7 +34,7 @@ function page({gamesOk, logsOk}) {
     localCache: {set: (key, value) => { cache[key] = value; }},
     confirm: () => true, renderAll() {}, renderGameReview() {}, showToast() {},
     document: {getElementById: () => null, querySelectorAll: () => []},
-    rejectUnsafeText: () => false, applyReviewFormToGame: g => { g.opponent = 'edited'; },
+    rejectUnsafeText: () => false, applyReviewFormToGame: g => { g.opponent = 'edited'; }, reviewOutsProblems: () => [], // WO-25 PK20 check (stub)
     syncAllGamesToTeamLogs() { calls.push('rebuild logs'); },
     commitGamesToGitHub: async () => { calls.push('games'); return gamesOk; },
     commitLogsToGitHub: async () => { calls.push('logs'); return logsOk; },

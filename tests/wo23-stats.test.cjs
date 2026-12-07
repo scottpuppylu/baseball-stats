@@ -158,8 +158,9 @@ test('[spec] item 5: the player form board compares recent games with single gam
 // 6. One ranking threshold (40 PA / 40 BF), 「未排名（n/40 打席）」
 // ================================================================================================
 test('[spec] item 6: StatsCore.unrankedText gives 未排名（n/40 打席） for batters and 打者 for pitchers', () => {
-  assert.equal(S.unrankedText(18, T.batter.rankPa), '未排名（18/40 打席）');
-  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), '未排名（12/40 打者）');
+  // R72 (WO-25 G2a, PO-123): the literal 40 followed the constant; it is read from stats-thresholds.js (20 since PO-123).
+  assert.equal(S.unrankedText(18, T.batter.rankPa), `未排名（18/${T.batter.rankPa} 打席）`);
+  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), `未排名（12/${T.pitcher.rankTbf} 打者）`);
 });
 test('[spec] item 6: no local ranking thresholds remain (all read stats-thresholds.js)', () => {
   assert.doesNotMatch(read('team-records.js'), /MIN_RATE_PA\s*=\s*\d/);

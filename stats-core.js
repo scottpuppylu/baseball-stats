@@ -229,8 +229,356 @@
     return ((Number(c.h ?? c.hit) || 0) + (Number(c.bb) || 0)) / bf;
   }
 
-  const api = {MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
-    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride};
+
+  // ================================================================================================================
+  // WO-25 G2a additions (pure). Root causes and sources: out\WO-25\ROOT_CAUSE.md, PITCHER_RANK.md, A06/DEFENSE/SPRAY
+  // research notes. Display of every value below belongs to WO-28 / WO-20; the data gate (scripts/data-gate.cjs) keeps
+  // the gated ones hidden until their threshold.
+  // ================================================================================================================
+
+  // Wilson score interval (Wilson 1927; Brown, Cai & DasGupta 2001). The third argument is a confidence level (< 1,
+  // e.g. 0.95, 0.68) or a z value (>= 1). Returns [lo, hi] as proportions, or null without trials.
+  const Z_OF = {0.68: 0.994458, 0.8: 1.281552, 0.9: 1.644854, 0.95: 1.959964, 0.99: 2.575829};
+  function zOf(level) {
+    const v = Number(level);
+    if (!(v > 0)) return 1.959964;
+    if (v >= 1) return v;
+    return Z_OF[Math.round(v * 100) / 100] ?? 1.959964;
+  }
+  function wilson(k, n, level = 0.95) {
+    n = Number(n) || 0; k = Math.min(n, Math.max(0, Number(k) || 0));
+    if (!(n > 0)) return null;
+    const z = zOf(level), p = k / n, d = 1 + z * z / n;
+    const c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+    return [Math.max(0, c - h), Math.min(1, c + h)];
+  }
+
+  // Item 27 (PO-116, G114 A4/B14, C29): the pitcher ranking reads BB/BF (lower is better, default) and K/BF (incl. foul
+  // strikeouts) only. Runs, hits, BIP-out share and on-base allowed depend on the defence and never rank (item 33).
+  // The ranking threshold comes from stats-thresholds.js (pitcher.rankTbf, 20 BF since PO-123); never a local copy.
+  // Read lazily: in the page stats-thresholds.js loads after this file.
+  const th = () => ((typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require('./stats-thresholds.js')
+    : (root.STATS_THRESHOLDS || null));
+  const rankTbfNow = () => { const T = th(); return T && T.pitcher ? T.pitcher.rankTbf : 20; };
+  function pitcherRankInputs(c, rankTbf = rankTbfNow()) {
+    const bf = Number(c && (c.bf ?? c.tbf)) || 0, bb = Number(c && c.bb) || 0, k = Number(c && c.k) || 0;
+    const r = (x) => (bf > 0 ? x / bf : null);
+    return {
+      bf, bb, k, eligible: bf >= rankTbf, smallSample: sampleFlag(bf, 'BF').smallSample && bf >= rankTbf,
+      rankBy: {bbRate: r(bb), kRate: r(k)},
+      bbCI95: wilson(bb, bf, 0.95), bbCI68: wilson(bb, bf, 0.68),
+      kCI95: wilson(k, bf, 0.95), kCI68: wilson(k, bf, 0.68)
+    };
+  }
+  // G114 B14 rank intervals: a pitcher's rank runs from 1 + (others certainly better) to n − (others certainly worse),
+  // "certainly" meaning the 95 % Wilson intervals do not overlap. Equal ranges show tied (e.g. 第 1～2 名).
+  function pitcherRankIntervals(rows, key = 'bbRate', lowerIsBetter = true) {
+    const list = (rows || []).filter(r => r && r.eligible && r.rankBy && r.rankBy[key] !== null);
+    const ci = r => (key === 'bbRate' ? r.bbCI95 : r.kCI95);
+    return list.map(r => {
+      const [lo, hi] = ci(r);
+      let better = 0, worse = 0;
+      for (const o of list) {
+        if (o === r) continue;
+        const [olo, ohi] = ci(o);
+        const oAbove = olo > hi, oBelow = ohi < lo;
+        if (lowerIsBetter ? oBelow : oAbove) better++;
+        if (lowerIsBetter ? oAbove : oBelow) worse++;
+      }
+      return {name: r.name, value: r.rankBy[key], rankLo: 1 + better, rankHi: list.length - worse, n: list.length};
+    });
+  }
+
+  // PO-123 / PO-123a: one flag for every ranked row. ranked from rankPa / rankTbf (20); smallSample while ranked but under
+  // sampleSolidPa / sampleSolidBf (40). The visible wording is WO-28's; pages reuse the existing 樣本少 hint.
+  function sampleFlag(n, kind = 'PA') {
+    const T = th(), t = T ? (kind === 'BF' ? T.pitcher : T.batter) : null;
+    const rank = t ? (kind === 'BF' ? t.rankTbf : t.rankPa) : 20, solid = t ? (kind === 'BF' ? t.sampleSolidBf : t.sampleSolidPa) : 40;
+    const v = Number(n) || 0, ranked = v >= rank;
+    return {n: v, ranked, smallSample: ranked && v < solid, need: rank, solid};
+  }
+
+  // Item 15 (B12 + C26, G37): strikeout split counts always; the foul share only from 10 K (ratioEligible).
+  function kSplit(k, foul, swing, minK = 10) {
+    const p = kParts(k, foul, swing);
+    const ratioEligible = p.total >= minK;
+    return {...p, ratioEligible, foulShare: ratioEligible && p.total > 0 ? p.foul / p.total : null};
+  }
+  // Item 14 (B32): a rate is given only with enough balls in play; below, the caller shows the raw counts.
+  function rateEligible(n, need) { return (Number(n) || 0) >= (Number(need) || 0); }
+
+  // Item 16 (B05, G46 / G90 / R28): the source of a log row is read from the data already saved (no scorebook field):
+  // a row carrying a gameId (or a log_game_ id) came from the electronic scorebook, any other row was typed from paper.
+  function logSource(row) {
+    return row && (row.gameId || /^log_game_/.test(String(row.id || ''))) ? 'scorebook' : 'paper';
+  }
+  // The same row imported twice (same id) counts once; rows without an id are kept as they are (nothing to match on).
+  function dedupeLogs(rows) {
+    const seen = new Set();
+    return (rows || []).filter(r => {
+      if (!r || r.id === undefined || r.id === null || r.id === '') return true;
+      const k = String(r.id);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  // Batted-ball type coverage: typed balls in play / all balls in play (AB - K - HR + SF from every row), by source.
+  function typeCoverage(rows) {
+    const out = {typed: 0, bip: 0, bySource: {paper: {rows: 0, bip: 0, typed: 0}, scorebook: {rows: 0, bip: 0, typed: 0}}};
+    (rows || []).forEach(r => {
+      const g = k => Math.max(0, Number(r && r[k]) || 0);
+      const ab = Math.max(0, g('pa') - g('bb') - g('sf'));
+      const bip = Math.max(0, ab - g('k') - g('hr') + g('sf'));
+      const typed = Math.min(bip, g('ld') + g('gb') + g('fb') + g('pu'));
+      const src = out.bySource[logSource(r)];
+      src.rows++; src.bip += bip; src.typed += typed;
+      out.bip += bip; out.typed += typed;
+    });
+    out.share = out.bip > 0 ? out.typed / out.bip : null;
+    return out;
+  }
+
+  // Item 8 (B04): same-day order. The scorebook ids carry the creation time (play_<ms>, def_<ms>_…); the earliest one
+  // is the game's start, used only when it falls on the game's own Taipei date (games typed in later keep id order).
+  const TAIPEI_MS = 8 * 3600 * 1000;
+  function gameStartMs(game) {
+    if (!game) return null;
+    let min = Infinity;
+    for (const inn of game.innings || []) {
+      for (const p of inn.plateAppearances || []) { const m = /^play_(\d{12,})/.exec(String(p.playId || '')); if (m) min = Math.min(min, +m[1]); }
+      for (const e of inn.defensiveEvents || []) { const m = /^def_(\d{12,})/.exec(String(e.id || '')); if (m) min = Math.min(min, +m[1]); }
+    }
+    if (!Number.isFinite(min)) return null;
+    const day = new Date(min + TAIPEI_MS).toISOString().slice(0, 10);
+    return day === String(game.date || '').slice(0, 10) ? min : null;
+  }
+  // Order key for {date, key, start}: date, then start time when both games have one, then the id (old fallback).
+  function compareGameOrder(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    const sa = a.start ?? null, sb = b.start ?? null;
+    if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+    return String(a.key || '').localeCompare(String(b.key || ''));
+  }
+
+  // Item 4 (B24): an on-base streak continues on a hit or a walk only (FC and E are not on-base by the batter).
+  const ON_BASE_RESULTS = Object.freeze(['1H', '2H', '3H', 'HR', 'BB']);
+
+  // Item 19 (B27, PO-103): per-game trust flags for half-inning runs. Three checks: the final score is filled in, the
+  // half-inning runs add up to it, and no half fails halfInningCheck. Games in SCORE_UNTRACKED_OVERRIDES and the PO-103
+  // games keep their final score as a complete score (G1 verdict 6) but their innings are untrusted.
+  function inningTrust(game, isOurBat) {
+    const sc = scoreCheck(game, isOurBat);
+    const flagged = halfInningCheck(game, isOurBat);
+    let sumUs = 0, sumOpp = 0;
+    (game && game.innings || []).forEach(inn => { if (isOurBat(game.ourRole, inn.topBottom)) sumUs += num(inn.runs) || 0; else sumOpp += num(inn.runs) || 0; });
+    const fs = game && game.finalScore || {};
+    const sumsMatch = sc.tracked && sumUs === num(fs.us) && sumOpp === num(fs.opp);
+    const trusted = !!(sc.tracked && sumsMatch && !flagged.length && !isScoreOverride(game));
+    return {id: game && game.id, finalScoreComplete: !!sc.tracked, sumsMatch: !!sumsMatch, flaggedHalves: flagged.length,
+      inningsTrusted: trusted, reason: trusted ? '' : !sc.tracked ? 'no final score' : !sumsMatch ? 'half-inning runs do not add up'
+        : flagged.length ? 'runs cannot match the runners (PO-103)' : 'score override (PO-103)'};
+  }
+
+  // ---------------- PO-120 / PO-122: our fielding error 'E' in the defence pad ----------------
+  // Defensive event outs (same table as app-pitching defaultOutsForDefenseEvent; E adds no out).
+  const DEF_OUTS = t => (t === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(t) ? 1 : 0);
+  const defOuts = e => (finite(e.outsAdded) ? num(e.outsAdded) : DEF_OUTS(e.type));
+  // PO-122 item 2 (correction): unearned-run BOUNDS for one defensive half-inning, never a single earned-run number and
+  // never an ERA. OBR 9.16(a)(4)/(b) reconstructs the inning without the errors: each E counts as an out. Runs after the
+  // reconstructed third out are certainly unearned (a). Runs after an E but before the reconstructed third out may or
+  // may not be unearned, because OBR 9.16 also needs the runner who scored (9.16(a)(1)-(3): reached on error, advanced by
+  // error) and the scorebook keeps no runner identity or base state; they count toward the upper bound only, at most one
+  // per E-reached batter not yet used (each such runner scores once). Returns {min: a, max: b, runs, errors}.
+  function errorRunBounds(events) {
+    let realOuts = 0, errs = 0, certain = 0, ambiguous = 0, runs = 0, slots = 0;
+    for (const e of events || []) {
+      if (!e) continue;
+      if (e.type === 'E') { errs++; slots++; continue; }
+      if (e.type === 'RUN') {
+        const r = Math.max(0, num(e.runs) || 0);
+        runs += r;
+        if (realOuts + errs >= 3) certain += r;
+        else if (errs > 0) { const take = Math.min(r, slots); ambiguous += take; slots -= take; }
+        continue;
+      }
+      realOuts += defOuts(e);
+    }
+    return {min: certain, max: certain + ambiguous, runs, errors: errs};
+  }
+  function sumBounds(list) {
+    return (list || []).reduce((a, b) => ({min: a.min + b.min, max: a.max + b.max, runs: a.runs + b.runs, errors: a.errors + b.errors}),
+      {min: 0, max: 0, runs: 0, errors: 0});
+  }
+  // Bounds per pitcher: each RUN / E event is charged to the pitcher recorded on it (inherited runners are not traced;
+  // docs/KNOWN_ISSUES.md). Half-innings are reconstructed whole, then split by pitcher.
+  function errorRunBoundsByPitcher(events) {
+    const by = {};
+    let realOuts = 0, errs = 0, slots = [];
+    for (const e of events || []) {
+      if (!e) continue;
+      const who = e.pitcher || '未知投手';
+      const b = by[who] = by[who] || {min: 0, max: 0, runs: 0, errors: 0};
+      if (e.type === 'E') { errs++; b.errors++; slots.push(who); continue; }
+      if (e.type === 'RUN') {
+        const r = Math.max(0, num(e.runs) || 0);
+        b.runs += r;
+        if (realOuts + errs >= 3) { b.min += r; b.max += r; }
+        else if (errs > 0) { const take = Math.min(r, slots.length); slots.splice(0, take); b.max += take; }
+        continue;
+      }
+      realOuts += defOuts(e);
+    }
+    return by;
+  }
+
+  // PO-122 item 1 (B14 split): on-base allowed = hits + walks + our errors, each with its own Wilson interval over BF.
+  function onBaseSplit(c) {
+    const bf = Number(c && (c.bf ?? c.tbf)) || 0, h = Number(c && (c.h ?? c.hit ?? c.hits)) || 0;
+    const bb = Number(c && c.bb) || 0, e = Number(c && (c.e ?? c.errors)) || 0;
+    const part = k => ({count: k, rate: bf > 0 ? k / bf : null, ci95: wilson(k, bf, 0.95)});
+    return {bf, hits: part(h), walks: part(bb), errors: part(e), total: part(h + bb + e)};
+  }
+  // PO-122 item 3: team defence from the defensive events. Balls in play = GO + FO + DP + HIT + E (K, BB and the
+  // runner-out button are not balls in play; RUN is not a play). Defensive efficiency = BIP outs / BIP (James 1978
+  // DER as recomputed by Tango, error counted as a non-out); HR cannot be removed because HIT keeps no hit type.
+  const BIP_DEF = new Set(['GO', 'FO', 'DP', 'HIT', 'E']);
+  function defenseEfficiency(events) {
+    let bip = 0, outs = 0, hits = 0, errors = 0;
+    for (const e of events || []) {
+      if (!e || !BIP_DEF.has(e.type)) continue;
+      bip++;
+      if (e.type === 'HIT') hits++; else if (e.type === 'E') errors++; else outs++;
+    }
+    return {bip, outs, hits, errors, der: bip ? outs / bip : null, derCI95: wilson(outs, bip, 0.95),
+      hitShare: bip ? hits / bip : null, errorShare: bip ? errors / bip : null, errorCI95: wilson(errors, bip, 0.95)};
+  }
+
+  // Item 51 (A06): team-normalised runs created (Bill James' Win Shares / Handbook practice; FanGraphs BaseRuns
+  // league calibration): k = actual team runs / sum of individual RC over the same games, RC_i' = RC_i × k, so the
+  // players add up to the team's real runs. Returns {k, rows} or null when either side is missing.
+  function scaledRunsCreated(rcList, teamRuns) {
+    const total = (rcList || []).reduce((a, r) => a + (Number(r.rc) || 0), 0);
+    const runs = Number(teamRuns);
+    if (!(total > 0) || !Number.isFinite(runs)) return null;
+    const k = runs / total;
+    return {k, total, runs, rows: rcList.map(r => ({...r, rcScaled: (Number(r.rc) || 0) * k}))};
+  }
+
+  // Item 54 (A29): double-play risk = DP / DP chances. The scorebook keeps no base state, so a chance is approximated
+  // by a ground ball (GO, DP, FC) with fewer than 2 outs before the play (outsAtEnd − outsAdded); runners on base are
+  // unknown, so the rate understates the true risk. Labelled 近似.
+  function dpRisk(pas) {
+    let chances = 0, dp = 0;
+    for (const p of pas || []) {
+      if (!p || isRunnerOutRecord(p) || !['GO', 'DP', 'FC'].includes(p.result)) continue;
+      const before = finite(p.outsAtEnd) && finite(p.outsAdded) ? num(p.outsAtEnd) - num(p.outsAdded) : null;
+      if (before !== null && before >= 2) continue;
+      chances++;
+      if (p.result === 'DP') dp++;
+    }
+    return {dp, chances, rate: chances ? dp / chances : null, ci95: wilson(dp, chances, 0.95), approximate: true};
+  }
+
+  // Item 55 (C01): Cohen's kappa (Cohen 1960) for two scorers' calls on the same plays (e.g. hit vs error).
+  function kappa(pairs) {
+    const list = (pairs || []).filter(p => p && p[0] !== undefined && p[1] !== undefined);
+    const n = list.length;
+    if (!n) return null;
+    const cats = [...new Set(list.flat())];
+    const po = list.filter(([a, b]) => a === b).length / n;
+    const pe = cats.reduce((s, c) => s + (list.filter(p => p[0] === c).length / n) * (list.filter(p => p[1] === c).length / n), 0);
+    return {n, po, pe, kappa: pe === 1 ? (po === 1 ? 1 : 0) : (po - pe) / (1 - pe)};
+  }
+
+  // Item 56 (C03): spray spread index (SSI) = normalised Shannon entropy of the left / centre / right thirds of fair
+  // territory (thirds: FanGraphs Pull/Cent/Oppo, Weinberg 2015; entropy: Shannon 1948). 0 = all one way, 1 = even.
+  // Angle from home plate at (0.5, 0.925) of the field diagram; + is the right-field side.
+  function sprayAngle(x, y) {
+    const X = Number(x), Y = Number(y);
+    if (!Number.isFinite(X) || !Number.isFinite(Y)) return null;
+    return Math.atan2(X - 0.5, 0.925 - Y) * 180 / Math.PI;
+  }
+  function ssi(angles, cuts = [-15, 15]) {
+    const a = (angles || []).filter(Number.isFinite);
+    if (!a.length) return null;
+    const bins = new Array(cuts.length + 1).fill(0);
+    a.forEach(v => { let i = 0; while (i < cuts.length && v > cuts[i]) i++; bins[i]++; });
+    let h = 0;
+    bins.forEach(c => { if (c) h -= (c / a.length) * Math.log(c / a.length); });
+    return {n: a.length, bins, ssi: h / Math.log(bins.length)};
+  }
+  // Item 56 (C03): team runs-allowed residual. Least-squares line runs ~ (H + BB + E) over complete-score games; each
+  // game's residual = actual − fitted. Needs at least 3 games; the data gate opens it at 15.
+  function runsResidual(games) {
+    const g = (games || []).filter(x => Number.isFinite(x.runs) && Number.isFinite(x.onBase));
+    if (g.length < 3) return null;
+    const mx = g.reduce((s, x) => s + x.onBase, 0) / g.length, my = g.reduce((s, x) => s + x.runs, 0) / g.length;
+    const sxx = g.reduce((s, x) => s + (x.onBase - mx) ** 2, 0);
+    const b = sxx ? g.reduce((s, x) => s + (x.onBase - mx) * (x.runs - my), 0) / sxx : 0, a = my - b * mx;
+    return {n: g.length, a, b, rows: g.map(x => ({...x, fitted: a + b * x.onBase, residual: x.runs - (a + b * x.onBase)}))};
+  }
+
+  // Item 57 (C06): ICC(1), one-way random effects (Shrout & Fleiss 1979), rows = players, columns = seasons (or
+  // halves). Rows with a missing cell are left out.
+  function icc(matrix) {
+    const rows = (matrix || []).filter(r => Array.isArray(r) && r.length >= 2 && r.every(Number.isFinite));
+    const n = rows.length;
+    if (n < 2) return null;
+    const k = Math.min(...rows.map(r => r.length));
+    const data = rows.map(r => r.slice(0, k));
+    const grand = data.flat().reduce((s, v) => s + v, 0) / (n * k);
+    const msb = k * data.reduce((s, r) => s + (r.reduce((a, v) => a + v, 0) / k - grand) ** 2, 0) / (n - 1);
+    const msw = data.reduce((s, r) => { const m = r.reduce((a, v) => a + v, 0) / k; return s + r.reduce((a, v) => a + (v - m) ** 2, 0); }, 0) / (n * (k - 1));
+    const den = msb + (k - 1) * msw;
+    return {n, k, msb, msw, icc: den ? (msb - msw) / den : null};
+  }
+
+  // Item 60 (C04): growth trend = on-base rate of the last `window` games against the player's earlier games, with a
+  // Newcombe (1998, method 10) interval for the difference of two Wilson proportions. Window 5 games = RECENT_GAMES
+  // (team-insights); OBP needs ~460 PA to stabilise (Carleton 2012), so the interval is shown with every value.
+  function growthTrend(games, window = 5) {
+    const list = (games || []).filter(g => g && Number(g.pa) > 0);
+    if (list.length <= window) return {insufficient: true, reason: `需要超過 ${window} 場`, games: list.length};
+    const recent = list.slice(-window), early = list.slice(0, -window);
+    const sum = (a, k) => a.reduce((s, g) => s + (Number(g[k]) || 0), 0);
+    const r = {on: sum(recent, 'on'), pa: sum(recent, 'pa')}, e = {on: sum(early, 'on'), pa: sum(early, 'pa')};
+    const p1 = r.on / r.pa, p2 = e.on / e.pa, w1 = wilson(r.on, r.pa), w2 = wilson(e.on, e.pa);
+    const d = p1 - p2;
+    const lo = d - Math.sqrt((p1 - w1[0]) ** 2 + (w2[1] - p2) ** 2), hi = d + Math.sqrt((w1[1] - p1) ** 2 + (p2 - w2[0]) ** 2);
+    return {insufficient: false, window, recent: {...r, rate: p1}, early: {...e, rate: p2}, diff: d, ci95: [lo, hi]};
+  }
+
+  // Spearman rank correlation (average ranks for ties); null when fewer than 3 pairs or no spread. Data gate C2/C10s/C05.
+  function spearman(xs, ys) {
+    const n = Math.min((xs || []).length, (ys || []).length);
+    if (n < 3) return null;
+    const rank = v => { const idx = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]); const r = new Array(v.length);
+      for (let i = 0; i < idx.length;) { let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++; for (let k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2 + 1; i = j + 1; } return r; };
+    const a = rank(xs.slice(0, n)), b = rank(ys.slice(0, n));
+    const ma = a.reduce((t, x) => t + x, 0) / n, mb = b.reduce((t, x) => t + x, 0) / n;
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+    return saa && sbb ? sab / Math.sqrt(saa * sbb) : null;
+  }
+
+  // WO-25 item 26 (PO-117/PO-121, B35): the one list of batter radar axes, read by both radars (app-stats.js) and the
+  // diagnosis bars (player-diagnostics.js). No axis is a formula part of another: AVG (≈ (1−K%)·BABIP), wOBA, SLG, OBP
+  // are left out (RADAR_AXES.md §3). A 5th axis was tested (spray spread / entropy / coverage) and failed PO-121 (a)/(b);
+  // it is a data-gate row (RADAR5). Order keeps BB% at index 2. field: the per-player rate; lowerIsBetter flips the PR.
+  const RADAR_AXES = Object.freeze([
+    Object.freeze({key: 'power', field: 'iso', label: '長打破壞 (ISO)', short: '長打', hint: 'ISO', lowerIsBetter: false}),
+    Object.freeze({key: 'babip', field: 'babip', label: '場內安打率 (BABIP)', short: '場內安打', hint: 'BABIP', lowerIsBetter: false}),
+    Object.freeze({key: 'discipline', field: 'bb_pct', label: '選球 (BB%)', short: '選球', hint: 'BB%', lowerIsBetter: false}),
+    Object.freeze({key: 'contact', field: 'k_pct', label: '擊球掌握 (1-K%)', short: '避免三振', hint: 'K% 越低越好', lowerIsBetter: true})
+  ]);
+  const radarValue = (p, axis) => axis.field === 'k_pct' ? (p.pa > 0 ? (p.k || 0) / p.pa : (p.k_pct ?? null)) : p[axis.field];
+
+  const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
+    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
+    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS,
+    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, kappa,
+    sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

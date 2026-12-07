@@ -97,7 +97,7 @@ test('GO% card formula and thresholds = code', () => {
 });
 
 test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
-  const t = card('五維能力 PR 百分位 (PR 0–100)').text;
+  const t = card('四維能力 PR 百分位 (PR 0–100)').text; // R72 (WO-25 G2a item 26): 5 axes → 4, title follows
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`n/${T.batter.rankPa} 打席`));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
   assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不給 PR'));
@@ -105,7 +105,8 @@ test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
   // radar axes as drawn
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /選球 \(BB%\)/);
-  assert.ok(t.includes('選球 (BB%)') && t.includes('進攻產出 (wOBA)'));
+  // R72 (WO-25 G2a item 26): the card lists the RADAR_AXES axes (wOBA left the radar; BABIP joined).
+  for (const a of S.RADAR_AXES) assert.ok(t.includes(a.hint === 'K% 越低越好' ? '擊球掌握 (1 − K%)' : a.label.replace('長打破壞', '長打')), a.label);
 });
 
 test('diagnosis card: 20 PA / 25 balls in play, wording 觀察', () => {
@@ -135,7 +136,8 @@ test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改�
   const changed = ['打席 (PA) 與 打數 (AB)', '四壞 (BB) 與 三振 (K)', '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
     '加權上壘率 (wOBA)', '隊內 OPS 比 (OPS+)', '每局創造得分 (RC/3出局)', '保送三振比 (BB/K)', '擊球掌握率 (Contact%)',
     '擊球型態分佈 (LD% / GB% / FB% / PU%)', '擊球方向 (Pull% / Center% / Oppo%)', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
-    '五維能力 PR 百分位 (PR 0–100)', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
+    '四維能力 PR 百分位 (PR 0–100)', '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
+    '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
     '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與每局失分 (BB/3出局、R/3出局)', '投手滾地出局比例 (GO%)'];
   for (const title of changed) {
     const c = card(title);

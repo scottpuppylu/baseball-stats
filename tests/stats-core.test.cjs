@@ -189,10 +189,13 @@ test('score: flagged false or a missing final score -> not tracked', () => {
 });
 
 // ---- thresholds (G25)
+// R72 (WO-25 G2a, PO-123 / PO-123a): rankPa and rankTbf 40 -> 20; new sampleSolidPa / sampleSolidBf 40 (smallSample flag)
+// and careerRankPa 40 (career team-record leaderboards keep 40).
 test('thresholds: one frozen table with the agreed numbers', () => {
-  assert.equal(T.batter.smallSamplePa, 20); assert.equal(T.batter.rankPa, 40);
+  assert.equal(T.batter.smallSamplePa, 20); assert.equal(T.batter.rankPa, 20);
+  assert.equal(T.batter.sampleSolidPa, 40); assert.equal(T.batter.careerRankPa, 40); assert.equal(T.pitcher.sampleSolidBf, 40);
   assert.equal(T.batter.rateBip, 50); assert.equal(T.batter.typeBip, 25); assert.equal(T.batter.kSplitK, 10);
-  assert.equal(T.pitcher.rankTbf, 40); assert.equal(T.pitcher.drawTbf, 15); assert.equal(T.pitcher.rateOuts, S.MIN_RATE_OUTS);
+  assert.equal(T.pitcher.rankTbf, 20); assert.equal(T.pitcher.drawTbf, 15); assert.equal(T.pitcher.rateOuts, S.MIN_RATE_OUTS);
   assert.equal(T.pool.minRanked, S.MIN_POOL); assert.equal(T.lineup.minAttendancePa, 14);
   assert.ok(Object.isFrozen(T) && Object.isFrozen(T.batter));
 });

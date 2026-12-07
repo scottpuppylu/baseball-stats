@@ -6,8 +6,9 @@
   const TI = window.teamInsights;
   if (!TI || typeof document === 'undefined') return;
 
-  // WO-23 item 6: career rate leaders use the one ranking threshold (stats-thresholds.js batter.rankPa).
-  const MIN_RATE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
+  // WO-23 item 6 / PO-123: career rate leaders span several seasons and keep 40 PA (stats-thresholds.js batter.careerRankPa);
+  // the season ranking threshold (batter.rankPa) is 20 PA since PO-123.
+  const MIN_RATE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter && STATS_THRESHOLDS.batter.careerRankPa) || 40;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const rate = value => (Number.isFinite(value) ? value : 0).toFixed(3).replace(/^0\./, '.');
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';

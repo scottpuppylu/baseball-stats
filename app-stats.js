@@ -5,12 +5,15 @@
       const e = document.getElementById('filterEndDate');
       if (range === 'all') {
         s.value = ''; e.value = '';
-      } else if (range === '114' || range === '2025') {
-        s.value = '2025-09-01'; e.value = '2026-09-15';
-      } else if (range === '115' || range === '2026') {
-        s.value = '2026-09-16'; e.value = '2027-09-15';
-      } else if (range === '116') {
-        s.value = '2027-09-16'; e.value = '2028-09-15';
+      } else {
+        // WO-25 item 3 (A21): one season start (STATS_THRESHOLDS.season.startMd) for every 學年度; ends the day before the next.
+        const roc = {'2025': 114, '2026': 115}[range] || Number(range);
+        if (Number.isFinite(roc) && roc > 100) {
+          const md = (window.STATS_THRESHOLDS && STATS_THRESHOLDS.season && STATS_THRESHOLDS.season.startMd) || '09-16';
+          const y = roc + 1911;
+          const end = new Date(Date.UTC(y + 1, Number(md.slice(0, 2)) - 1, Number(md.slice(3)) - 1));
+          s.value = `${y}-${md}`; e.value = end.toISOString().slice(0, 10);
+        }
       }
       renderAll();
     };
@@ -105,7 +108,8 @@
       const s = document.getElementById('filterStartDate')?.value || '';
       const e = document.getElementById('filterEndDate')?.value || '';
       const rawLogs = (typeof window !== 'undefined' && Array.isArray(window.allLogs)) ? window.allLogs : (Array.isArray(allLogs) ? allLogs : []);
-      const targetLogs = Array.isArray(rawLogs) ? rawLogs : [];
+      // WO-25 item 16 (B05): a row imported twice (same id) counts once (StatsCore.dedupeLogs; the real data has no repeats).
+      const targetLogs = StatsCore.dedupeLogs(Array.isArray(rawLogs) ? rawLogs : []);
       return targetLogs.filter(item => {
         if (!item || !item.name) return false;
         // 嚴格隔離：臨時球員/非隊員支援選手之日誌絕不計入全隊戰況、個人檔案、排行榜與賽伯計量常模
@@ -167,6 +171,9 @@
             // Plate appearances from scorebook games that carry batted-ball types (the xStats sample)
             t_pa: 0, t_ab: 0, t_h: 0, t_bb: 0, t_sf: 0, t_h2: 0, t_h3: 0, t_hr: 0,
             outs: 0, outRows: 0, paperOuts: 0, typesUnknown: false,
+            // WO-25 item 11 (B31): PA / BB / SF from rows whose hit types are known; the team SLG and wOBA baselines and
+            // p.woba use only these rows, so a row that kept only an H total does not pull the baselines down.
+            paK: 0, bbK: 0, sfK: 0, abK: 0,
             // WO-23 item 10: ROE / FC / DP counts exist only on scorebook rows; a player with paper rows only has them
             // unknown (null), never 0.
             roe: null, fc: null, dp: null
@@ -192,6 +199,11 @@
         grouped[l.name].hr += parts.hr;
         grouped[l.name].h += parts.h;
         if (!parts.known) grouped[l.name].typesUnknown = true;
+        else {
+          grouped[l.name].paK += Number(l.pa) || 0;
+          grouped[l.name].bbK += Number(l.bb) || 0;
+          grouped[l.name].sfK += Number(l.sf) || 0;
+        }
         // R02 / G112 A1a: scorebook rows carry the outs actually recorded (E 0, DP 2, FC as recorded): p.outs counts
         // those (確認出局). Paper rows have no play detail and keep the old count AB - H + SF (p.paperOuts).
         if (Number.isFinite(Number(l.outs)) && l.outs !== null && l.outs !== undefined) {
@@ -229,6 +241,7 @@
         grouped[l.name].oppo += Number(l.oppo) || 0;
 
         grouped[l.name].ab = Math.max(0, grouped[l.name].pa - grouped[l.name].bb - grouped[l.name].sf);
+        grouped[l.name].abK = Math.max(0, grouped[l.name].paK - grouped[l.name].bbK - grouped[l.name].sfK);
       });
 
       const list = Object.values(grouped);
@@ -242,10 +255,12 @@
       const teamSf = list.reduce((a, b) => a + b.sf, 0);
       const teamAvg = teamAb > 0 ? teamH / teamAb : 0;
       const teamObp = (teamAb + teamBb + teamSf) > 0 ? (teamH + teamBb) / (teamAb + teamBb + teamSf) : 0;
-      const teamSlg = teamAb > 0 ? (teamH1 + 2*teamH2 + 3*teamH3 + 4*teamHr) / teamAb : 0;
+      // B31: total bases exist only for rows with known hit types, so the SLG denominator is those rows' AB.
+      const teamAbK = list.reduce((a, b) => a + b.abK, 0);
+      const teamSlg = teamAbK > 0 ? (teamH1 + 2*teamH2 + 3*teamH3 + 4*teamHr) / teamAbK : 0;
       const teamOps = teamObp + teamSlg;
-      const teamPa = list.reduce((a, b) => a + b.pa, 0);
-      const teamBbVal = list.reduce((a, b) => a + b.bb, 0);
+      const teamPa = list.reduce((a, b) => a + b.paK, 0);  // B31: wOBA baseline from rows with known hit types
+      const teamBbVal = list.reduce((a, b) => a + b.bbK, 0);
       const teamH1Val = list.reduce((a, b) => a + b.h1, 0);
       const teamH2Val = list.reduce((a, b) => a + b.h2, 0);
       const teamH3Val = list.reduce((a, b) => a + b.h3, 0);
@@ -254,6 +269,7 @@
       const W = (typeof StatsWeights !== 'undefined' && StatsWeights.CURRENT) ? StatsWeights.CURRENT.values : {bb: 0.69, h1: 0.89, h2: 1.27, h3: 1.62, hr: 2.10};
       const teamWobaNum = W.bb * teamBbVal + W.h1 * teamH1Val + W.h2 * teamH2Val + W.h3 * teamH3Val + W.hr * teamHrVal;
       const teamWoba = teamPa > 0 ? teamWobaNum / teamPa : 0;
+      const teamPaAll = list.reduce((a, b) => a + b.pa, 0);
       const legacyHitRates = legacyLineupHitRates();
       list.forEach(p => {
         // R07 / G63: a zero denominator is no value (null, shown as —), never 0.
@@ -265,13 +281,17 @@
         p.slg = p.typesKnown ? StatsCore.rate(p.tb, p.ab) : null;
         p.ops = p.obp !== null && p.slg !== null ? p.obp + p.slg : null;
         p.iso = p.slg !== null && p.avg !== null ? p.slg - p.avg : null;
-        p.woba = p.pa > 0 ? (W.bb * p.bb + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.pa : 0;
+        // B31: p.woba from rows with known hit types (unchanged for a player whose rows are all typed).
+        p.woba = p.paK > 0 ? (W.bb * p.bbK + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.paK : 0;
         // WO-23 item 3: wRC-plus is off the pages (rho .999 with 隊內 OPS 比). The same number stays as the hidden field woba_idx,
         // read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
         p.woba_idx = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
         // G112 A2a: OPS+ keeps the old formula (OPS / team OPS x 100); the B-Ref style index changed no ranking among
         // qualified batters (rho 1.000), so it was not adopted. A player without OPS has no OPS+.
         p.ops_plus = p.ops !== null && teamOps > 0 ? (p.ops / teamOps) * 100 : null;
+        // WO-25 item 18 (A04): one player's weight in the team baselines (share of team PA), shown next to the raw rates;
+        // the shrunk estimates beside them come from AbilityCard.item (betaPosterior), never replacing the raw value.
+        p.paShare = teamPaAll > 0 ? p.pa / teamPaAll : 0;
         // WO-24 item 7 (R51 #12): the old discipline index left every page. The same number stays as the hidden field
         // lineup_disc, read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
         p.lineup_disc = p.pa > 0 ? (p.bb - p.k_foul - p.k_swing - 2.0 * p.k_unc) / p.pa : 0;
@@ -294,6 +314,15 @@
         // ★★★ Statcast 擊球型態與品質百分比：只有場記擊球型態的球員才有；沒有資料者標記 tracked=false，
         // 畫面改顯示「無資料」，下列中性數值只為避免舊程式出錯，不作為真實數據呈現。
         p.tracked = p.bip > 0 && p.t_ab > 0;
+        // WO-25 item 14 (B32, G25 / G44): the rate and type thresholds come from stats-thresholds.js. The calculation layer
+        // only flags them (rateEligible: ISO / BABIP / LD% from rateBip balls in play; typeEligible: type shares from
+        // typeBip); below a threshold the raw counts stay and the page shows counts only (display: WO-28 / WO-20).
+        {
+          const TB = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter : {rateBip: 50, typeBip: 25};
+          p.bipCount = Math.max(0, bipDenom);
+          p.rateEligible = StatsCore.rateEligible(p.bipCount, TB.rateBip);
+          p.typeEligible = StatsCore.rateEligible(p.bip, TB.typeBip);
+        }
         p.ld_pct = p.bip > 0 ? p.ld / p.bip : 0;
         p.gb_pct = p.bip > 0 ? p.gb / p.bip : 0;
         p.fb_pct = p.bip > 0 ? p.fb / p.bip : 0;
@@ -321,16 +350,18 @@
       return {
         players: list,
         teamAvg, teamObp, teamSlg, teamOps,
+        // WO-25 items 11 / 18 (B31, A04): the wOBA baseline and the typed-row AB behind teamSlg, read by the tests.
+        teamWoba, teamAbK,
         totalPa: list.reduce((a, b) => a + b.pa, 0),
         totalH: teamH,
         totalHr: teamHr
       };
     }
 
-    // WO-23 item 6 (G114 A4): rate leaders use the one ranking threshold, 40 PA (stats-thresholds.js batter.rankPa), in
-    // every period; below it a player is 「未排名（n/40 打席）」. The players argument is kept for the callers.
+    // WO-23 item 6 (G114 A4): rate leaders use the one ranking threshold (stats-thresholds.js batter.rankPa; 40 PA until PO-123), in
+    // every period; below it a player is 「未排名（n/門檻 打席）」 (20 PA since PO-123). The players argument is kept for the callers.
     function rateQualifyingPa(players) { // eslint-disable-line no-unused-vars
-      return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
+      return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
     }
 
     // 指標數值的顯示格式（排行榜、自訂圖表共用）：百分比、三位小數的比率、一位小數的指數，計數不帶小數。
@@ -405,7 +436,7 @@
 
     function renderLeaderboard(agg) {
       const metric = document.getElementById('leaderboardMetricSelect').value;
-      // 比率類指標預設套用區間打席門檻（單一門檻 40 打席）；累積類（打席、安打、全壘打、保送、創造得分）不設門檻。教練改過門檻就沿用教練的值。
+      // 比率類指標預設套用區間打席門檻（單一門檻 batter.rankPa，PO-123 起 20 打席）；累積類（打席、安打、全壘打、保送、創造得分）不設門檻。教練改過門檻就沿用教練的值。
       const COUNTING_METRICS = ['pa', 'h', 'hr', 'bb', 'rc'];
       const minPaInput = document.getElementById('leaderboardMinPa');
       const autoMinPa = COUNTING_METRICS.includes(metric) ? 0 : rateQualifyingPa(agg.players);
@@ -420,7 +451,7 @@
           ${info.formula ? `<span class="font-mono text-sky-400 text-[10px] sm:text-[11px] bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">${info.formula}</span>` : ''}
         </div>
         <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed">${info.desc}</p>
-        <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>最低打席門檻 ${minPa} 打席${leaderboardMinPaEdited ? '（自訂）' : COUNTING_METRICS.includes(metric) ? '（累積類指標不設門檻）' : '（比率類預設：排名門檻 40 打席）'}</p>
+        <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>最低打席門檻 ${minPa} 打席${leaderboardMinPaEdited ? '（自訂）' : COUNTING_METRICS.includes(metric) ? '（累積類指標不設門檻）' : `（比率類預設：排名門檻 ${rateQualifyingPa()} 打席）`}</p>
       `;
 
 
@@ -719,36 +750,27 @@
       });
 
 
-      const prContactA = getPercentile(pA.avg, 'avg', pList, false, {inPool: isRankable(pA)});
-      const prPowerA = getPercentile(pA.iso, 'iso', pList, false, {inPool: isRankable(pA)});
-      const prDisciplineA = getPercentile(pA.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(pA)});
-      const prControlA = getPercentile(pA.k_pct, 'k_pct', pList, true, {inPool: isRankable(pA)});
-      const prWrcA = getPercentile(pA.woba, 'woba', pList, false, {inPool: isRankable(pA)});
-
-
-      const prContactB = getPercentile(pB.avg, 'avg', pList, false, {inPool: isRankable(pB)});
-      const prPowerB = getPercentile(pB.iso, 'iso', pList, false, {inPool: isRankable(pB)});
-      const prDisciplineB = getPercentile(pB.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(pB)});
-      const prControlB = getPercentile(pB.k_pct, 'k_pct', pList, true, {inPool: isRankable(pB)});
-      const prWrcB = getPercentile(pB.woba, 'woba', pList, false, {inPool: isRankable(pB)});
+      // WO-25 item 26: one axis list (StatsCore.RADAR_AXES) for both radars and the diagnosis bars.
+      const radarPrs = q => StatsCore.RADAR_AXES.map(a => getPercentile(StatsCore.radarValue(q, a), a.field, pList, a.lowerIsBetter, {inPool: isRankable(q)}));
+      const prsA = radarPrs(pA), prsB = radarPrs(pB);
 
 
       const radarCanvas = document.getElementById('compareRadarChart');
       if (radarCanvas && radarCanvas.getContext) {
         const radarCtx = radarCanvas.getContext('2d');
-        const shortA = [prContactA, prPowerA, prDisciplineA, prControlA, prWrcA].some(v => v === null);
-        const shortB = [prContactB, prPowerB, prDisciplineB, prControlB, prWrcB].some(v => v === null);
+        const shortA = prsA.some(v => v === null);
+        const shortB = prsB.some(v => v === null);
         radarSampleNote(radarCanvas, shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸不給 PR，請看上方數值。` : '');
 
 
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
-            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '選球 (BB%)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
+            labels: StatsCore.RADAR_AXES.map(a => a.label),
             datasets: [
               {
                 label: `${pA.name} (藍方)`,
-                data: [prContactA, prPowerA, prDisciplineA, prControlA, prWrcA],
+                data: prsA,
                 backgroundColor: 'rgba(56, 189, 248, 0.25)',
                 borderColor: '#38bdf8',
                 pointBackgroundColor: '#38bdf8',
@@ -756,7 +778,7 @@
               },
               {
                 label: `${pB.name} (金方)`,
-                data: [prContactB, prPowerB, prDisciplineB, prControlB, prWrcB],
+                data: prsB,
                 backgroundColor: 'rgba(245, 158, 11, 0.25)',
                 borderColor: '#f59e0b',
                 pointBackgroundColor: '#f59e0b',
@@ -921,7 +943,7 @@
     };
     // G42: team percentile PR (0–100) = share of the pool the player is better than, ties count half
     // (StatsCore.percentileRank). The pool is batters with at least STATS_THRESHOLDS.batter.rankPa PA and a
-    // value for this key; a player outside the pool, or a pool under StatsCore.MIN_POOL, gets null (shown as 「未排名（n/40 打席）」).
+    // value for this key; a player outside the pool, or a pool under StatsCore.MIN_POOL, gets null (shown as 「未排名（n/rankPa 打席）」).
     // No shrinking toward 50 any more. opts.inPool says whether the ranked player is one of the pool.
     function getPercentile(val, key, pList, invert = false, opts = {}) {
       const valueOf = d => {
@@ -929,7 +951,7 @@
         if (key === 'k_pct') return StatsCore.rate(d.k, d.pa);
         return d[key];
       };
-      const rankPa = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
+      const rankPa = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
       const pool = (pList || []).filter(d => d.pa === undefined || d.pa >= rankPa).map(valueOf);
       try {
         return StatsCore.percentileRank(val, pool, {inPool: opts.inPool === true, lowerIsBetter: invert}).pr;
@@ -938,14 +960,14 @@
       }
     }
     // inPool for getPercentile: the player has enough PA to be ranked.
-    // G112 A3: a batter outside the PR pool shows the numbers and 「未排名（n/40 打席）」, no grey or estimated PR.
+    // G112 A3: a batter outside the PR pool shows the numbers and 「未排名（n/rankPa 打席）」, no grey or estimated PR.
     function unrankedText(p, withName = false) {
       const n = rankPaNow();
       const who = withName ? `${p.name} ` : '';
       return (Number(p.pa) || 0) < n ? `${who}${StatsCore.unrankedText(p.pa, n)}`
         : `${who}部分項目未排名（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
     }
-    function rankPaNow() { return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40; }
+    function rankPaNow() { return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20; }
     // G42: a one-line note under a radar when some axes have no PR (shown blank).
     function radarSampleNote(canvas, text) {
       const host = canvas && canvas.parentElement;
@@ -961,7 +983,7 @@
       el.hidden = !text;
     }
     function isRankable(p) {
-      const rankPa = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
+      const rankPa = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
       return !!p && Number(p.pa) >= rankPa;
     }
 
@@ -1044,7 +1066,7 @@
       const pullPct = (pullCount / (directionStats.known || 1) * 100).toFixed(1);
       const centPct = (centerCount / (directionStats.known || 1) * 100).toFixed(1);
       const oppoPct = (oppoCount / (directionStats.known || 1) * 100).toFixed(1);
-      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : gbCount.toFixed(2);
+      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : '—'; // WO-25 item 10 (C09): no fly outs → no ratio (the counts stay below)
 
       metricsCard.innerHTML = `
         <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-4">
@@ -1152,11 +1174,13 @@
         {label: '創造分', text: '停用（權重借用 MLB 比例，K-15）', status: 'off'},
         {label: '投手可控表現', text: '見投手頁', status: 'pitcher-page'}
       ];
-      return {name, pa: span.pa, isNew, season: current, items, rankText, selfCompare, last20, placeholders};
+      // PO-123a: ranked from rankPa (20), smallSample until sampleSolidPa (40); WO-28 shows the 樣本少 hint from it.
+      const smallSample = StatsCore.sampleFlag(span.pa, 'PA').smallSample;
+      return {name, pa: span.pa, isNew, season: current, items, rankText, selfCompare, last20, placeholders, smallSample};
     }
 
     // Pitcher card: rates with sample size and a Wilson range; no score and no rank while fewer than 5 pitchers reach
-    // 40 BF (G111 §8, ability-params.js pitchers.atRankTbf).
+    // STATS_THRESHOLDS.pitcher.rankTbf (20 BF since PO-123; G111 §8, ability-params.js pitchers.atRankTbf).
     function buildPitcherAbilityCard(pitcher) {
       const A = AbilityCard, P = (typeof ABILITY_PARAMS !== 'undefined' && ABILITY_PARAMS) || {};
       const c = {tbf: Number(pitcher.tbf) || 0, bb: Number(pitcher.bb) || 0, k: Number(pitcher.k) || 0, hit: Number(pitcher.hit) || 0};
@@ -1167,7 +1191,7 @@
       });
       const pool = (P.pitchers && P.pitchers.atRankTbf) || 0;
       const ranked = pool >= A.MIN_PITCHER_POOL;
-      return {name: pitcher.name, tbf: c.tbf, items, rankText: undefined,
+      return {name: pitcher.name, tbf: c.tbf, items, rankText: undefined, smallSample: StatsCore.sampleFlag(c.tbf, 'BF').smallSample,
         note: ranked ? '' : `投手達 ${STATS_THRESHOLDS.pitcher.rankTbf} 打席的只有 ${pool} 人，先不評分、不排名`};
     }
 
@@ -1275,12 +1299,8 @@ function renderPlayerProfile(agg) {
         return;
       }
 
-      const k_pct = p.pa > 0 ? p.k / p.pa : 0;
-      const prContact = getPercentile(p.avg, 'avg', pList, false, {inPool: isRankable(p)});
-      const prPower = getPercentile(p.iso, 'iso', pList, false, {inPool: isRankable(p)});
-      const prDiscipline = getPercentile(p.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(p)});
-      const prControl = getPercentile(k_pct, 'k_pct', pList, true, {inPool: isRankable(p)});
-      const prWrc = getPercentile(p.woba, 'woba', pList, false, {inPool: isRankable(p)});
+      // WO-25 item 26: the radar axes come from StatsCore.RADAR_AXES (same list as the compare radar and the diagnosis bars).
+      const radarPrs = StatsCore.RADAR_AXES.map(a => getPercentile(StatsCore.radarValue(p, a), a.field, pList, a.lowerIsBetter, {inPool: isRankable(p)}));
 
       renderAbilityCard(p.name); // WO-23 ability card (own container, below the five core cards)
       const currentTags = playerTags[p.name] || [];
@@ -1488,14 +1508,14 @@ function renderPlayerProfile(agg) {
       }
       
       const radarCanvas = document.getElementById('radarChart'); if (!radarCanvas || !radarCanvas.getContext) return; const radarCtx = radarCanvas.getContext('2d');
-      radarSampleNote(radarCanvas, [prContact, prPower, prDiscipline, prControl, prWrc].some(v => v === null) ? `${unrankedText(p)}：空白的軸不給 PR，請看數值。` : '');
+      radarSampleNote(radarCanvas, radarPrs.some(v => v === null) ? `${unrankedText(p)}：空白的軸不給 PR，請看數值。` : '');
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
-          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '選球 (BB%)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
+          labels: StatsCore.RADAR_AXES.map(a => a.label),
           datasets: [{
             label: `${p.name} 能力 PR 值`,
-            data: [prContact, prPower, prDiscipline, prControl, prWrc],
+            data: radarPrs,
             backgroundColor: 'rgba(56, 189, 248, 0.25)',
             borderColor: '#38bdf8',
             pointBackgroundColor: '#38bdf8',
