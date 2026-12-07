@@ -122,7 +122,7 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
 
 test('G3 AC-11 finding: with a season-summary row the totals card is labelled 逐場合計 (it counts single games only, item 5b)', () => {
   const src = read('team-insights.js');
-  assert.match(src, /games\.length > played\.length \? `逐場合計（\$\{season\.pa\} 打席，不含年度彙總）` : `本期全部（\$\{season\.pa\} 打席）`/);
+  assert.match(src, /games\.length > played\.length \? `逐場合計（\$\{season\.pa\} 打席，<span style=\"white-space:nowrap\">不含年度彙總）<\/span>` : `本期全部（\$\{season\.pa\} 打席）`/);
   assert.match(src, /const season = played\.length \? statsFor\(played\.flatMap\(g => g\.logs\)\)/);
 });
 
