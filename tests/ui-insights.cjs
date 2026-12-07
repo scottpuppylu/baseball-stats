@@ -37,7 +37,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           renderPlayerProfile(agg);
           const games=teamInsights.playerGames(p.name);
           return {name:p.name,pa:p.pa,ops:p.ops.toFixed(3),
-            logPa:games.reduce((s,g)=>s+g.stats.pa,0),lastOps:games.at(-1)?.toDate.ops.toFixed(3) ?? '0.000',
+            logPa:games.reduce((s,g)=>s+g.stats.pa,0),lastOps:games.at(-1)?.careerToDate.ops.toFixed(3) ?? '0.000', /* R72 (WO-25 G2a item 5b): toDate is single games only; careerToDate keeps the summary rows the profile OPS includes */
             rows:document.querySelectorAll('#insightGameLogSection tbody tr').length,games:games.length,
             gameDates:games.filter(g=>!g.summary).map(g=>g.date),
             note:document.getElementById('insightSampleNote').textContent.trim().length>0};

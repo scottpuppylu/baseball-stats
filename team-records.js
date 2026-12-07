@@ -31,7 +31,7 @@
   function playerRecord(name) {
     const games = TI.playerGames(name, allLogsNow());
     if (!games.length) return null;
-    const career = games[games.length - 1].toDate; // includes season summaries
+    const career = games[games.length - 1].careerToDate; // includes season summaries (toDate is single games only, item 5b)
     const single = games.filter(g => !g.summary);
     const st = TI.streaks(games);
     const nk = noKStreak(games);

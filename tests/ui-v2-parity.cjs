@@ -329,10 +329,13 @@ const drivers = {
 // ---------- 比對 ----------
 // playId 由時間戳產生（play_<Date.now()>），和 id 一樣排除。
 const VOLATILE = /^(id|gameId|playId|.*At|ts|time|timestamp|savedAt|updated|created)$/i;
+// R72 (WO-25 G2a item 25, C25): the new scorebook saves the optional hidden field trajectorySource ('tapped' / 'default');
+// the old UI has no trajectory tap, so the field is left out of the comparison (every other key still must match).
+const V2_ONLY = /^trajectorySource$/;
 function normalize(value) {
   if (Array.isArray(value)) return value.map(normalize);
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.keys(value).sort().filter(k => !VOLATILE.test(k)).map(k => [k, normalize(value[k])]));
+    return Object.fromEntries(Object.keys(value).sort().filter(k => !VOLATILE.test(k) && !V2_ONLY.test(k)).map(k => [k, normalize(value[k])]));
   }
   return value;
 }

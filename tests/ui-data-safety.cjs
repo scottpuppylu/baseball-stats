@@ -234,9 +234,12 @@ const cloud = (page, file) => page.evaluate(async file => {
         note: !!document.querySelector('[data-pitching-untracked]'), heroText: pitchingHeroCards.textContent.replace(/\s+/g, ' ')};
       // A game with no recorded pitcher: its events are not credited to anyone.
       allGames = window.allGames = original.map(g => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = ''; c.innings.forEach(inn => { if (!isInningOurBat(c.ourRole, inn.topBottom)) inn.defensiveEvents = [{type: 'GO', outsAdded: 1}]; }); return c; });
-      const unattributed = getAggregatedPitcherStats().length;
+      // R72 (WO-25 G2a item 29, G83): such events go to the one 未知投手 row (unknown: true, never ranked), no named pitcher.
+      const unattributedList = getAggregatedPitcherStats();
+      const unattributed = unattributedList.filter(p => !p.unknown).length;
+      const unknownRow = unattributedList.filter(p => p.unknown).map(p => ({name: p.name, eligible: p.rankInputs ? p.rankInputs.eligible : null, tbf: p.tbf}));
       allGames = window.allGames = original; renderPitchingStudio();
-      return {empty, mixed, unattributed};
+      return {empty, mixed, unattributed, unknownRow};
     });
     assert.ok(pitching.empty.list.length === 2 && pitching.empty.list.every(p => !p.tracked && p.zcr === null && p.onBase === null && p.outs === 0 && p.games === 2), 'no invented numbers');
     assert.ok(pitching.empty.noData && pitching.empty.advisory && !pitching.empty.praise && !pitching.empty.radar);
@@ -249,6 +252,8 @@ const cloud = (page, file) => page.evaluate(async file => {
     assert.ok(pitching.mixed.otherHalves > 0); assert.equal(pitching.mixed.untracked, pitching.mixed.otherHalves, 'the second game of the same pitcher is untracked');
     assert.ok(pitching.mixed.note && pitching.mixed.heroText.includes('75.0%'));
     assert.equal(pitching.unattributed, 0, 'events without a pitcher are not credited to anyone');
+    assert.equal(pitching.unknownRow.length, 1, 'they are kept on the 未知投手 row (G83)');
+    assert.equal(pitching.unknownRow[0].name, '未知投手');
     await P.page.screenshot({path: path.join(output, '1440-PitchingNoData.png'), fullPage: false});
 
     // Review editor: changing the type resets the outs; a legacy event without outsAdded shows its type's default.

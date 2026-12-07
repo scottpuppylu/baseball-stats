@@ -68,7 +68,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     });
     // R72 (WO-23 item 6): the rate qualifier is no longer half the top player's PA; it is the one rank threshold
     // STATS_THRESHOLDS.batter.rankPa (40), the same bar as the leaderboard rank, PR pool and ability score.
-    assert.equal(q.minPa, 40);
+    // R72 (WO-25 G2a, PO-123): rankPa is 20 since PO-123 (20-39 PA ranked with smallSample); same single source.
+    assert.equal(q.minPa, 20);
     assert.ok(q.card.includes(`≥${q.minPa} 打席`) && q.card.includes(q.king), `打擊王 needs ${q.minPa} PA: ${q.card}`);
     assert.equal(q.rate.min, q.minPa, 'rate metrics default to the qualifying PA');
     assert.equal(q.rate.rows, q.players - q.tinyPlayers);

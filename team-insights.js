@@ -62,10 +62,13 @@
       .sort(byGameOrder);
     // WO-25 item 5b: the cumulative line runs over single games only (a season summary row such as 114年度總數據 is not
     // a game), the same rows as form().base and the sparkline, so the table, the line and 近況 end on one value.
-    const running = [];
+    // careerToDate keeps every row (season summaries included) for the career records (team-records.js); toDate is null
+    // until the first single game (a summary row before any game has no single-game running line).
+    const running = [], all = [];
     return games.map(game => {
       if (!game.summary) running.push(...game.logs);
-      return {...game, stats: statsFor(game.logs), toDate: statsFor(running)};
+      all.push(...game.logs);
+      return {...game, stats: statsFor(game.logs), toDate: running.length ? statsFor(running) : null, careerToDate: statsFor(all)};
     });
   }
 
@@ -166,7 +169,7 @@
     // WO-25 item 5a: the period number shown next to 近況 is the same single-game baseline the diff is taken against
     // (G112 A11a); before, the card showed toDate incl. the summary row while the diff used base, so the sign could
     // contradict the two numbers on screen (ROOT_CAUSE §5).
-    const season = played.length ? statsFor(played.flatMap(g => g.logs)) : games[games.length - 1].toDate;
+    const season = played.length ? statsFor(played.flatMap(g => g.logs)) : games[games.length - 1].careerToDate;
     const recentCount = Math.min(RECENT_GAMES, played.length);
     const recent = recentCount ? statsFor(played.slice(-RECENT_GAMES).flatMap(g => g.logs)) : null;
     // G112 A11a: the baseline for 近況 reads the same kind of rows as the recent window (single games only), so a
@@ -211,8 +214,8 @@
         <td class="p-2 text-center font-mono text-amber-300">${g.stats.hr}</td>
         <td class="p-2 text-center font-mono">${g.stats.bb}</td>
         <td class="p-2 text-center font-mono text-rose-300">${g.stats.k}<span class="block text-[9px] text-slate-500 whitespace-nowrap" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(g.stats.k, g.stats.k_foul, g.stats.k_swing, false) : '')}</span></td>
-        <td class="p-2 text-center font-mono text-emerald-300">${rate(g.toDate.avg)}</td>
-        <td class="p-2 text-center font-mono text-sky-300">${rate(g.toDate.ops)}</td>
+        <td class="p-2 text-center font-mono text-emerald-300">${g.toDate ? rate(g.toDate.avg) : '—'}</td>
+        <td class="p-2 text-center font-mono text-sky-300">${g.toDate ? rate(g.toDate.ops) : '—'}</td>
       </tr>`).join('');
     section.innerHTML = `
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
