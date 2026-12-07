@@ -111,8 +111,10 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // R72 (WO-25 G2a, item 31 A28): re-hashed once more after app-pitching.js counts walk-free complete halves (p.walkFree).
 // R72 (WO-25 G2a, item 28 PO-114): re-hashed after app-pitching.js keeps per-game pitcher lines and attaches p.fixedScale.
 // R72 (WO-25 G3): re-hashed. Only change: app-pitching.js pitcher-studio note 我方失誤 reason text (E key exists since PO-120).
+// R72 (WO-25 G3, director ruling radar = bars): re-hashed after app-stats.js profile and compare radars take their PR from
+// PlayerDiagnostics.radarPrs (shrunk values, same as the diagnosis bars). Handlers and ids unchanged.
 const BASELINE = {
-  "script": "63ddbec36156d5faa90dd90258c83e60af39355d8b299f3e0e9cc39a48172fc9",
+  "script": "32c3df8b8e389f2c6c8bdbf4972ace4de543465a2a6a59218cc60c3fb498756a",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"

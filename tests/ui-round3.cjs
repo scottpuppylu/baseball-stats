@@ -98,6 +98,19 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     assert.equal(pr.smallPool, null, 'a pool of 5 gives no PR');
     assert.deepEqual(pr.twoPitchers, [null, null], 'two pitchers: too small a pool, no PR');
     assert.ok(pr.sameAsDiagnostics, 'radar PR equals the diagnostics PR');
+    // R72 (WO-25 G3, director ruling radar = bars): the source is now one function. The drawn profile radar and the
+    // compare radar carry exactly the diagnosis-bar PR (shrunk values) for every ranked player in the view.
+    const same = await page.evaluate(() => {
+      const agg = getFullAgg(); const {results} = PlayerDiagnostics.analyze(agg, null);
+      const keys = StatsCore.RADAR_AXES.map(a => a.key); const out = [];
+      const rp = results.find(r => (agg.players.find(p => p.name === r.name) || {}).pa >= STATS_THRESHOLDS.batter.rankPa);
+      selectedPlayerName = rp.name; switchMainTab('tabProfile'); renderPlayerProfile(agg);
+      const drawn = Chart.getChart('radarChart').data.datasets[0].data;
+      for (const r of results) { const p = agg.players.find(x => x.name === r.name); out.push(JSON.stringify(PlayerDiagnostics.radarPrs(p, agg.players)) === JSON.stringify(keys.map(k => r.scores[k]))); }
+      return {all: out.every(Boolean), n: out.length, drawn: JSON.stringify(drawn) === JSON.stringify(keys.map(k => rp.scores[k]))};
+    });
+    assert.ok(same.all && same.n > 0, 'radar PR == diagnosis-bar PR for every player');
+    assert.ok(same.drawn, 'the drawn profile radar shows the diagnosis-bar PR');
     checks.push('9-percentile');
 
     // ---------- 10. Thresholds, per-3-out rates, data-based wording ----------

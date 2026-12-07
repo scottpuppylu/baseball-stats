@@ -230,7 +230,7 @@
           <div class="text-xs mt-1">${trend}</div>` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] text-slate-400 ui-pair"><span>本期全部（${season.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span>${games.length > played.length ? `逐場合計（${season.pa} 打席，不含年度彙總）` : `本期全部（${season.pa} 打席）`}</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
           <div class="font-mono font-black text-slate-200 text-lg">${line(season)}</div>
           <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}</div>
         </div>

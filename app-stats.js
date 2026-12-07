@@ -751,7 +751,8 @@
 
 
       // WO-25 item 26: one axis list (StatsCore.RADAR_AXES) for both radars and the diagnosis bars.
-      const radarPrs = q => StatsCore.RADAR_AXES.map(a => getPercentile(StatsCore.radarValue(q, a), a.field, pList, a.lowerIsBetter, {inPool: isRankable(q)}));
+      // G3 (director ruling): the overlaid radar uses the same shrunk-value PR as the profile radar and the diagnosis bars.
+      const radarPrs = q => PlayerDiagnostics.radarPrs(q, pList);
       const prsA = radarPrs(pA), prsB = radarPrs(pB);
 
 
@@ -1300,7 +1301,8 @@ function renderPlayerProfile(agg) {
       }
 
       // WO-25 item 26: the radar axes come from StatsCore.RADAR_AXES (same list as the compare radar and the diagnosis bars).
-      const radarPrs = StatsCore.RADAR_AXES.map(a => getPercentile(StatsCore.radarValue(p, a), a.field, pList, a.lowerIsBetter, {inPool: isRankable(p)}));
+      // G3 (director ruling): the radar ranks the same shrunk values as the diagnosis bars (PlayerDiagnostics.radarPrs).
+      const radarPrs = PlayerDiagnostics.radarPrs(p, pList);
 
       renderAbilityCard(p.name); // WO-23 ability card (own container, below the five core cards)
       const currentTags = playerTags[p.name] || [];

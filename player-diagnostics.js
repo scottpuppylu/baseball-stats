@@ -113,6 +113,25 @@
     return v && Number.isFinite(v.mean) ? v.mean : null;
   }
 
+  // G3 (director ruling, radar = bars): the PR of each radar axis, from the shrunk values. The diagnosis bars, the profile
+  // radar and the compare radar all call this, so one axis has one number on every page.
+  function axisScores(p, team) {
+    const q = team.qualified, ranked = Number(p.pa) >= rankPa(), bip = p.bip || 0;
+    return Object.fromEntries(radarAxes().map(a => {
+      if (a.key === 'babip' && !bip) return [a.key, null];
+      const key = x => shrunkAxisValue(x, team, a.key);
+      return [a.key, percentile(key(p), a.key === 'babip' ? q.filter(x => x.bip > 0) : q, key, a.lowerIsBetter, ranked)];
+    }));
+  }
+  // Radar helper for app-stats.js: same team context as analyze() (everyone in the view with PA > 0), cached per list.
+  const teamCache = new WeakMap();
+  function radarPrs(p, players) {
+    let team = teamCache.get(players);
+    if (!team) { team = teamContext(players.filter(x => x.pa > 0), null); teamCache.set(players, team); }
+    const s = axisScores(p, team);
+    return radarAxes().map(a => s[a.key]);
+  }
+
   // The core: returns archetype, strengths, issues (with the evidence behind them), cross-checked
   // insights and a prioritised plan with measurable targets.
   function diagnose(p, team) {
@@ -131,11 +150,7 @@
     // WO-25 item 20 (B35): the bars use the radar's axis list (StatsCore.RADAR_AXES): 1−K%, BB%, ISO, BABIP. The old
     // 平飛比例 bar (unreliable line-drive label, C07/C10) and the wOBA bar (a formula of the others, now the card total) left.
     // G3: each bar is the PR of the player's shrunk value among the pool's shrunk values (shrunkAxisValue).
-    const scores = Object.fromEntries(radarAxes().map(a => {
-      if (a.key === 'babip' && !bip) return [a.key, null];
-      const key = x => shrunkAxisValue(x, team, a.key);
-      return [a.key, percentile(key(p), a.key === 'babip' ? q.filter(x => x.bip > 0) : q, key, a.lowerIsBetter, ranked)];
-    }));
+    const scores = axisScores(p, team);
     const issues = [], strengths = [], insights = [], plan = [];
     const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
     // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
@@ -246,7 +261,7 @@
     return {team, results: players.map(p => diagnose(p, team))};
   }
 
-  const api = {PRIOR, TRIGGER, MIN_PA, AXIS_SHRUNK, shrunkAxisValue, shrink, shrunkRanges, teamContext, percentile, reliability, diagnose, analyze};
+  const api = {PRIOR, TRIGGER, MIN_PA, AXIS_SHRUNK, shrunkAxisValue, axisScores, radarPrs, shrink, shrunkRanges, teamContext, percentile, reliability, diagnose, analyze};
   if (typeof window !== 'undefined') window.PlayerDiagnostics = api;
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.renderDiagnostics !== 'function') return;
 

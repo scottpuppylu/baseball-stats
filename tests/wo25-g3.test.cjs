@@ -119,3 +119,28 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
   assert.ok(read('index.html').includes('title="114學年度 (2025/09/16 - 2026/09/15)"'));
   assert.ok(!read('index.html').includes('2025/09/01'));
 });
+
+test('G3 AC-11 finding: with a season-summary row the totals card is labelled 逐場合計 (it counts single games only, item 5b)', () => {
+  const src = read('team-insights.js');
+  assert.match(src, /games\.length > played\.length \? `逐場合計（\$\{season\.pa\} 打席，不含年度彙總）` : `本期全部（\$\{season\.pa\} 打席）`/);
+  assert.match(src, /const season = played\.length \? statsFor\(played\.flatMap\(g => g\.logs\)\)/);
+});
+
+test('G3 director ruling: radar PR = diagnosis-bar PR (one shrunk-value source for bars, profile radar and compare radar)', () => {
+  const D = diagnostics();
+  const list = league().concat([player('B9', {pa: 20, ab: 19, h: 9, h2: 3, hr: 2, bb: 1, k: 0, bip: 10})]);
+  const {results} = D.analyze({players: list}, null);
+  const keys = S.RADAR_AXES.map(a => a.key);
+  for (const r of results) {
+    const p = list.find(x => x.name === r.name);
+    assert.deepEqual(D.radarPrs(p, list), keys.map(k => r.scores[k]), r.name);
+  }
+  const src = read('app-stats.js');
+  assert.equal((src.match(/PlayerDiagnostics\.radarPrs\(/g) || []).length, 2, 'profile radar and compare radar');
+  assert.doesNotMatch(src, /RADAR_AXES\.map\(a => getPercentile\(/, 'no raw-value radar left');
+});
+
+test('G3 director ruling: the PR glossary card says radar, compare radar and bars share the shrunk-value PR', () => {
+  const h = glossaryCards().find(c => c.title.includes('PR 百分位')).html;
+  assert.ok(h.includes('比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR'));
+});
