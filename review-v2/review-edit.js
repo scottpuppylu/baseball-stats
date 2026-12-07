@@ -13,7 +13,7 @@
   if (!R) return;
   const {esc, TONE, RESULT_NAME, DEF_NAME, TRAJ, PLACE, HITS} = R;
   const RESULTS = ['1H', '2H', '3H', 'HR', 'BB', 'K', '界外K', 'GO', 'FO', 'LO', 'SF', 'E', 'FC', 'DP', 'OUT'];
-  const DEF_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'RUNNER_OUT', 'BB', 'HIT', 'RUN'];
+  const DEF_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'RUNNER_OUT', 'BB', 'HIT', 'E', 'RUN']; // PO-120: E (0 outs, not a hit)
   const LOCS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RC', 'RF'];
   const LIVE_MSG = '這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。';
   const defaultOuts = type => (typeof defaultOutsForDefenseEvent === 'function' ? defaultOutsForDefenseEvent(type) : ({DP: 2, GO: 1, FO: 1, K: 1, '界外K': 1, RUNNER_OUT: 1}[type] || 0));

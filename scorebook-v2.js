@@ -38,7 +38,7 @@
     '1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地出局', FO: '飛球接殺', LO: '平飛接殺', K: '三振', '界外K': '界外K',
     DP: '雙殺', FC: '野選', SF: '犧飛', RO: '跑者出局', OUT: '跑者出局', E: '失誤上壘'
   };
-  const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', RUN: '失分'};
+  const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', E: '我方失誤', RUN: '失分'};
   // 進攻 5×3：所有結果都在主盤，沒有「更多」（PO-35／F7）。[代碼, 大字, 小字]
   // WO-06 R2（C1）：固定格位、同類相鄰——安打在第一列左四格，其他上壘（保送、失誤）是右上直排，出局全在左下一塊（K 和界外K 上下相鄰）。
   const OFF_PAD = [
@@ -51,10 +51,12 @@
     DP: '雙殺', FC: '野選', SF: '犧飛', RO: '跑者出局', OUT: '跑者出局', E: '失誤'};
   const QUICK = new Set(['K', '界外K', 'BB', 'RO']); // 不用落點與型態，按下就記
   // 防守 4×3（含換投、跑者出局）。[代碼, 大字, 小字, 事件型別, 失分]
+  // PO-120（WO-25）：第 3 列加一個「失誤」鍵（我方失誤讓打者上壘），和 HIT 一樣按一下就記：不選守備員、不多一步、不必填；
+  // 換投鍵因此由兩格縮成第 3 列最右一格。舊比賽沒有 E 事件，不回填。
   const DEF_PAD = [
     ['K', 'K', '三振', 'K', 0], ['GO', '滾地', '刺殺', 'GO', 0], ['FO', '飛球', '接殺', 'FO', 0], ['DP', '雙殺', '兩出局', 'DP', 0],
     ['界外K', '界外K', '三振', '界外K', 0], ['RO', '跑者', '出局', 'RUNNER_OUT', 0], ['BB', 'BB', '保送', 'BB', 0], ['HIT', '安打', '被安打', 'HIT', 0],
-    ['R1', '失 1 分', '對方得分', 'RUN', 1], ['R2', '失 2 分', '對方得分', 'RUN', 2]
+    ['R1', '失 1 分', '對方得分', 'RUN', 1], ['R2', '失 2 分', '對方得分', 'RUN', 2], ['E', '失誤', '我方失誤上壘', 'E', 0]
   ];
   const HITS = ['1H', '2H', '3H', 'HR'];
   // 和 index.html 的 TRAJECTORY_RULES 相同（舊版才是準則；原型的 FO 只能高飛、LO 只能平飛不採用）。
@@ -737,6 +739,9 @@
     if (list.length <= before) { fail(run.error || '沒有記到，請再試一次', button); return false; }
     hold();
     const record = list[list.length - 1];
+    // WO-25 item 25 (C25): hidden, optional field — did the scorer tap the trajectory chip or keep the default? No new step,
+    // nothing shown; old records have no field (= source unknown). Feeds the C10 / C3 data-gate count.
+    if (!QUICK.has(code) && record && pa) { record.trajectorySource = pa.trajPicked ? 'tapped' : 'default'; saveGame(g); }
     const tone = RESULT_TONE[code];
     const third = outsBefore < 3 && (g.currentOuts || 0) >= 3;
     const kind = third ? 'inning' : tone === 'out' ? 'out' : 'record';
@@ -971,7 +976,7 @@
     return `${name} 擊出 ${p.location} 方向 ${p.result}`;
   }
   const DEF_DESC = {GO: '內野滾地刺殺 (+1 出局)', FO: '外野高飛/平飛接殺 (+1 出局)', K: '投手送出漂亮三振 K！(+1 出局)', '界外K': '投手好投逼出對手界外三振 (+1 出局)',
-    DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打'};
+    DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打', E: '我方失誤，打者上壘'};
   // WO-23 item 14: hits get no automatic spot any more; this only picks the default trajectory chip (unchanged).
   const HIT_TRAJ_ZONE = {'1H': '2B', '2H': 'LF', '3H': 'RC', HR: 'SF'};
   // B8-5（PO-55c）：已 2 出局不能記雙殺、犧飛（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
@@ -1448,7 +1453,7 @@
       const code = kind === 'pa' ? (ref.isRunnerOut ? 'RO' : ref.result) : ref.type;
       const label = kind === 'pa' ? RESULT_NAME[code] : (code === 'RUN' ? `失 ${ref.runs} 分` : DEF_NAME[code]);
       const who = kind === 'pa' ? ref.batterName : ref.pitcher;
-      const choices = kind === 'pa' ? (ref.isRunnerOut ? [] : OFF_PAD.map(p => p[0]).filter(c => c !== 'RO')) : (code === 'RUN' ? [] : ['K', 'GO', 'FO', 'DP', '界外K', 'RUNNER_OUT', 'BB', 'HIT']);
+      const choices = kind === 'pa' ? (ref.isRunnerOut ? [] : OFF_PAD.map(p => p[0]).filter(c => c !== 'RO')) : (code === 'RUN' ? [] : ['K', 'GO', 'FO', 'DP', '界外K', 'RUNNER_OUT', 'BB', 'HIT', 'E']); // PO-120: E can be picked too
       // B8-5：會被擋的選項 disabled，下面一行寫原因（目前這一筆的類型不擋）。
       const at = findRecord(g, kind, ref);
       const why = Object.fromEntries(choices.filter(c => c !== code).map(c => [c, recBlock(kind, ref, at.list, c)]).filter(([, w]) => w));

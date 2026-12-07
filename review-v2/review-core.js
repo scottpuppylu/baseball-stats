@@ -18,7 +18,7 @@
   const TONE = Object.assign({K_FOUL: 'out', popup: 'out'}, window.uiV2.RESULT_TONE || {});
   const RESULT_NAME = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地出局', FO: '飛球接殺', LO: '平飛接殺', K: '三振', '界外K': '界外K',
     K_FOUL: '界外K', DP: '雙殺', FC: '野選', SF: '犧飛', RO: '跑者出局', OUT: '跑者出局', E: '失誤上壘'};
-  const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', RUN: '失分'};
+  const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', E: '我方失誤', RUN: '失分'}; // PO-120: E = our fielding error
   const TRAJ = {grounder: '滾地', line: '平飛', fly: '高飛', popup: '內野飛球', none: '無'};
   const PLACE = {LF: '左外野', SF: '左中外野', RC: '右中外野', RF: '右外野', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', P: '投手', C: '捕手'};
   const HITS = ['1H', '2H', '3H', 'HR'];

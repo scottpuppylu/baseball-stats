@@ -665,6 +665,7 @@
         'RUNNER_OUT': '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)',
         'BB': '投手投出四壞保送',
         'HIT': '被擊出安打',
+        'E': '我方失誤，打者上壘', // PO-120 (WO-25): not a hit, not a walk; the batter counts as faced
         'RUN': `對方進攻得分 (+${runs} 分)`
       };
 
@@ -739,6 +740,7 @@
         else if (e.type === 'DP') typeBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">雙殺 DP</span>`;
         else if (e.type === 'RUNNER_OUT') typeBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">跑者出局</span>`;
         else if (e.type === 'BB') typeBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">保送 BB</span>`;
+        else if (e.type === 'E') typeBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">我方失誤 E</span>`;
         else if (e.type === 'RUN') typeBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-rose-500/30 text-rose-300 border border-rose-500/50 font-bold">失分</span>`;
 
         return `

@@ -231,7 +231,7 @@ body.v2-live-on { overflow: hidden; }
 .v2l-key b { font-size: 20px; line-height: 1.1; font-weight: 800; color: var(--v2-tone, var(--v2-ink)); white-space: nowrap; }
 .v2l-key small { font-size: 12px; line-height: 1.2; color: var(--v2-ink-2); white-space: nowrap; }
 .v2l-key-wide { grid-column: span 2; }
-.v2l-pad4 .v2l-key-wide { grid-column: 3 / 5; }
+.v2l-pad4 .v2l-key-wide { grid-column: 4 / 5; } /* PO-120 (WO-25): the E key takes column 3 of row 3; 換投 keeps the last cell */
 /* V1（WO-06 R2 改）：按下只做局部回饋——3 px 語意色框＋鍵面稍亮，字色不變、不閃整張卡；按下當下出現、放開就回來（一般點一下約 70–80 ms）。 */
 :is(.v2-live, .v2-setup-host) .v2-down { border: 3px solid var(--v2-tone, var(--v2-white)) !important; box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, .08) !important; }
 :is(.v2-live, .v2-setup-host) .v2-err { border: 3px solid var(--v2-out) !important; }
