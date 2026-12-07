@@ -15,7 +15,7 @@ const {extract, appContext, snapshotContext, pageLogs} = require('./helpers/stat
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const G2A = {todo: 'WO-25 G2a (failing-first, G1)'};
-const G2B = {todo: 'WO-25 G2b (failing-first, G1)'};
+const G2B = {todo: 'WO-29 (PO-126: lineup model moved out of WO-25 G2b; failing-first, G1)'};
 const EXPECTED_FAIL = {todo: 'WO-25 item 51 A06: expected-fail, reported to the director (RC overstates runs)'};
 const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const code = g => `${g.date.slice(5)}#${g.id.slice(-4)}`;
