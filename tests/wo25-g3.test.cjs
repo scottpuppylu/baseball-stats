@@ -62,3 +62,60 @@ test('G3 item 3 (B35): a short sample no longer outranks a longer one on raw luc
   assert.ok(s('B10') > s('B9'), `shrunk PR: B10 ${s('B10')} > B9 ${s('B9')}`);
   assert.ok(list[8].k_pct < list[9].k_pct, 'raw K% would have put B9 first');
 });
+
+// ---- G3 item 5 (PO-108): glossary cards carry a closed before/after block and their numbers are locked to code constants.
+const TH = require('../stats-thresholds.js');
+const CARD_SPLIT = '<div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm';
+function glossaryCards() {
+  const html = read('index.html');
+  return html.split(CARD_SPLIT).slice(1).map(h => {
+    const m = h.match(/<span class="font-bold text-white text-sm">([^<]+)<\/span>/);
+    return {title: m ? m[1].trim() : '', html: h};
+  });
+}
+const card = t => { const c = glossaryCards().find(x => x.title === t); assert.ok(c, `glossary card ${t}`); return c.html; };
+const blockOf = h => { const m = h.match(/<details class="fl-algo" data-algo-change>[^]*?<\/details>/); assert.ok(m, 'algo block'); return m[0]; };
+
+test('G3 item 5: every WO-25 changed card has one closed before/after block with the four parts and a version line', () => {
+  const changed = ['上壘率 (OBP)', '整體攻擊指數 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
+    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', '四維能力 PR 百分位 (PR 0–100)'];
+  for (const t of changed) {
+    const h = card(t);
+    const opens = h.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
+    assert.equal(opens.length, 1, `${t}: one block`);
+    assert.doesNotMatch(opens[0], /\sopen[\s>=]/, `${t}: closed`);
+    const b = blockOf(h);
+    for (const part of ['改了什麼', '為什麼', '數字怎麼變', '版本：']) assert.ok(b.includes(part), `${t}: ${part}`);
+    assert.ok(/版本：<\/b>(WO-25（待發版）|v\d{6}\.\d{4})/.test(b), `${t}: version`);
+  }
+});
+
+test('G3 item 5: glossary numbers match the code constants (thresholds, on-base set, GO/AO, ability score, diagnosis axes)', () => {
+  // titles may differ slightly; resolve by substring so the lock follows the card, not its punctuation
+  const byPart = part => { const c = glossaryCards().find(x => x.title.includes(part)); assert.ok(c, part); return c.html; };
+  assert.ok(byPart('BABIP').includes(`擊球滿 ${TH.batter.rateBip} 顆`), 'BABIP card: rateBip');
+  assert.ok(byPart('界外K').includes(`三振滿 ${TH.batter.kSplitK} 次`), 'K split card: kSplitK');
+  const pr = byPart('PR 百分位');
+  assert.ok(pr.includes(`滿 ${TH.batter.rankPa} 打席`), 'PR card: rankPa');
+  const pit = byPart('投手可控');
+  assert.ok(pit.includes(`${TH.pitcher.rankTbf} 位`), 'pitcher card: rankTbf');
+  assert.ok(pit.includes(`累積 ${TH.gates.errorGames} 場有失誤紀錄`), 'pitcher card: errorGames');
+  // on-base streak = hits + walks, exactly StatsCore.ON_BASE_RESULTS
+  assert.deepEqual([...S.ON_BASE_RESULTS].sort(), ['1H', '2H', '3H', 'BB', 'HR']);
+  assert.ok(byPart('(OBP)').includes('只算安打和保送'), 'OBP card: on-base set');
+  // GO/AO without fly balls is "—" in the code and in the card
+  assert.ok(byPart('GO/AO').includes('沒有飛球時寫「—」'));
+  // ability score: 50 + 10 z, rounded to 5, clamped 20..80, reliability >= 0.5
+  const abilitySrc = read('ability-card.js');
+  assert.match(abilitySrc, /Math\.min\(80, Math\.max\(20, Math\.round\(\(50 \+ 10 \* z\) \/ 5\) \* 5\)\)/);
+  assert.match(abilitySrc, /MIN_RELIABILITY = 0\.5;/);
+  const ab = byPart('能力卡分數');
+  for (const s of ['50 + 10 ×', '5 的倍數', '最低 20、最高 80', '實力占比滿 50%', `滿 ${TH.batter.rankPa} 打席`, 'FanGraphs']) assert.ok(ab.includes(s), `ability card: ${s}`);
+  // diagnosis bars = the four radar axes ranked on shrunk values
+  const D = diagnostics();
+  assert.deepEqual(Object.keys(D.AXIS_SHRUNK).sort(), ['babip', 'contact', 'discipline', 'power']);
+  assert.ok(byPart('個人診斷').includes('拉回全隊平均後的數值'));
+  // season start: one place (09-16) and the 114 tooltip agrees
+  assert.ok(read('index.html').includes('title="114學年度 (2025/09/16 - 2026/09/15)"'));
+  assert.ok(!read('index.html').includes('2025/09/01'));
+});

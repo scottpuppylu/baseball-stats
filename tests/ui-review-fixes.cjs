@@ -85,7 +85,8 @@ async function sit(page,...selectors){
     // R72 (WO-24 G2): the glossary cards of metrics removed in item 7 are gone (36 -> 35 cards drawn).
     // R72 (WO-24 G3, PO-108): two cards added (單場最佳打者 MVP, 個人診斷（觀察）) -> 37 live cards, plus a new
     // 已下架的指標 section with 4 retired cards (wRC+, SDI, xStats/luck, sFIP) pointing to their replacements -> 41 drawn.
-    assert.equal(order.cards,41,'37 live glossary entries + 4 retired-metric cards');
+    // R72 (WO-25 G3 item 5, director order): +2 live cards 學年度 and 能力卡分數 (A02 source) -> 43 drawn.
+    assert.equal(order.cards,43,'39 live glossary entries + 4 retired-metric cards');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar label is the same plain name as the page title it opens.
@@ -128,7 +129,8 @@ async function sit(page,...selectors){
     });
     assert.deepEqual(board.dupes,[],'leaderboard metric options are unique');
     // R72 (WO-24 G3): the header now states the real count (37 live cards; it said 37 while 35 were drawn) and the retired count.
-    assert.match(board.glossary,/5 大分類・共 37 項說明・4 項已下架/);
+    // R72 (WO-25 G3 item 5): header follows the 2 new live cards (37 -> 39).
+    assert.match(board.glossary,/5 大分類・共 39 項說明・4 項已下架/);
     assert.doesNotMatch(board.glossary,/超級二棒/,'glossary no longer teaches the super #2 doctrine');
 
     // Pitching appearances count distinct games, not one per season (the fixture's pitcher is a guest, so use a team copy).
