@@ -667,7 +667,7 @@
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
     ['逐場成績與近況對決', '逐場對決'], ['逐場成績與近況', '逐場近況'], ['深度能力檔案', '能力檔案'], ['擊球落點噴流', '擊球落點'],
-    ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'], ['運氣回歸', '運氣回歸'],
+    ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
     ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'], ['指定打擊', '賽制 DH'],
     ['出席陣容', '出席名單'], ['最佳棒次推薦', '推薦打線'], ['自訂棒次', '自訂打線'], ['投手進階分析', '投手總覽'],
     ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['排行榜', '排行榜'],
@@ -681,7 +681,7 @@
     if (!h) return '';
     const short = shortLabel(h.textContent);
     if (short) return short;
-    // Drop parenthetical English / notes so a chip stays short: 「Statcast 擊球品質與運氣回歸矩陣 (xBA vs. 實際 AVG)」→ the Chinese part.
+    // Drop parenthetical English / notes so a chip stays short: 「全隊空間擊球噴流 (Spray)」→ the Chinese part.
     let text = h.textContent.replace(/\s+/g, ' ').replace(/[（(][^）)]*[）)]/g, '').replace(/^[一二三四五六七八九十]+、/, '').trim();
     text = text.replace(/^[A-Za-z0-9 .&:+\-/]+(?=[一-鿿])/, '').trim() || text;
     return text.length > 11 ? `${text.slice(0, 10)}…` : text;
@@ -1018,7 +1018,7 @@
   // opens the rest underneath as label–value pairs. Tables with one or two rows become a full card instead.
   // Tables with form fields (editing) or merged body cells keep sideways scrolling.
   const KEY_COLUMNS = ['當前排行指標', '出賽率', '出賽／總場數', '近況 OPS', '差距', '狀態', '安打-打數', '單場 OPS', 'OPS', '隊內 OPS 比', '打擊率', 'AVG',
-    '領先優勢', '安打', '打數', '累計 OPS', '比分', '打席', '全壘打', '保送', '三振', 'sFIP', '局數 (IP)'];
+    '領先優勢', '安打', '打數', '累計 OPS', '比分', '打席', '全壘打', '保送', '三振', '被上壘率', '局數 (IP)'];
   const keyRank = label => {
     // A column headed by a player (「#30 洪銘駿」, the two sides of a comparison) is what the table is about.
     if (/^#\d+\s/.test(label)) return -1;

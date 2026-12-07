@@ -96,11 +96,16 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // bound with addEventListener, so the handlers hash is still the 13315bd value.
 // The details are drawn on first open (G3 perf), so the script hash moved again; ids and handlers did not.
 // Director G3 ruling: the WO-24 slots (綜合打擊 cell, placeholder chips) are no longer drawn; script hash only.
+// R72 (WO-24 G2): re-hashed. The business script carries the WO-24 G2 page-code changes listed in docs/STATS_FORMULAS.md
+// (weights version file, 14 removed metric options, xBA/xSLG/xwOBA, luck chart and SDI display removed, sFIP -> 被上壘率,
+// 投手可控表現 card, MVP award name / co-MVP / team-average label, 觀察 diagnosis wording). Handlers unchanged (same hash).
+// Three ids removed, none added or reordered (the new list is a subsequence of the 8eac6d1 list): profileExpectedChart,
+// luckSampleBadge, luckRegressionChart (the expected-stats chart and the luck-regression chart, WO-24 item 7).
 const BASELINE = {
-  "script": "a0c05f407935e391117b50d149b0c54556c91bc008014eefa6b0b474ae168e67",
+  "script": "13ca75dc0dc746df0e03dfbce6d10965c6d186b050a393a29d51b7cf680cea2b",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
-  "idCount": 230,
-  "ids": "03ddfdf22ca1cfa356a22fc13ba651b2c62120fd1f469c60334b86509c159425"
+  "idCount": 227,
+  "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

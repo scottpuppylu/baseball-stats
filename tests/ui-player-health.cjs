@@ -10,7 +10,7 @@ const before=hashes();
 const ready=p=>p.waitForFunction(()=>window.teamRecords && PlayerHealthStore.status().ready && !syncStatusBadge.textContent.includes('連線同步中'));
 const open=p=>p.evaluate(()=>switchMainTab('tabHealth'));
 const player=p=>p.evaluate(()=>getFullAgg().players.find(p=>p.bip>2).name);
-const stats=(p,name)=>p.evaluate(n=>{const p=getFullAgg().players.find(p=>p.name===n);return Object.fromEntries(['pa','ab','h','bip','pull','cent','oppo','direction_n','directionTracked','avg','ops','xba'].map(k=>[k,p[k]]));},name);
+const stats=(p,name)=>p.evaluate(n=>{const p=getFullAgg().players.find(p=>p.name===n);return Object.fromEntries(['pa','ab','h','bip','pull','cent','oppo','direction_n','directionTracked','avg','ops'].map(k=>[k,p[k]]));},name);
 async function save(p,bats) {
   await p.locator('[name="bats"]').selectOption(bats);
   await p.locator('[data-health-form] button[type="submit"]').click();
@@ -48,7 +48,7 @@ async function save(p,bats) {
       await save(p,'R');const right=await stats(p,name);
       await save(p,'L');const left=await stats(p,name);
       assert.equal(left.pull,right.oppo);assert.equal(left.oppo,right.pull);assert.equal(left.cent,right.cent);
-      for(const k of ['pa','ab','h','bip','avg','ops','xba'])assert.equal(left[k],right[k],k+' unchanged');
+      for(const k of ['pa','ab','h','bip','avg','ops'])assert.equal(left[k],right[k],k+' unchanged');
       const cloud=await p.evaluate(async()=> (await fetchGitHubContent('data/health.json')).content);
       assert.equal(cloud[name].heightCm,178.5);assert.equal(cloud[name].weightKg,72.3);assert.equal(cloud[name].birthDate,'2004-02-29');
       assert.match(await p.locator('[data-health-birthday]').textContent(),/雙魚座/);

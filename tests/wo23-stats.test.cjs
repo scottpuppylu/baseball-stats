@@ -189,9 +189,11 @@ test('item 8: Contact% with 0 AB is no value', () => {
   const p = statsOf(ctx, [{id: 'x', name: 'P01', date: '2026-10-01', pa: 3, ab: 0, h: 0, bb: 3, sf: 0, k: 0}]).P01;
   assert.equal(p.contact_pct, null);
 });
-test('[spec] item 8: every custom name has a glossary entry (ZCR, FKR note, SDI, BIP Out%, 隊內 OPS 比, 拉打)', () => {
+// R72 (WO-24 G2): SDI left the site (R51 #12), so its glossary entry went too; the other names stay.
+test('[spec] item 8: every custom name has a glossary entry (ZCR, FKR note, BIP Out%, 隊內 OPS 比, 拉打)', () => {
   const g = read('app-shell.js') + read('index.html');
-  for (const term of ['控球', '界外K', 'SDI', '至少一出局', '隊內 OPS 比', '推打']) assert.ok(g.includes(term), term);
+  for (const term of ['控球', '界外K', '至少一出局', '隊內 OPS 比', '推打']) assert.ok(g.includes(term), term);
+  assert.ok(!/SDI/.test(g), 'SDI is gone');
 });
 
 // ================================================================================================
@@ -209,11 +211,12 @@ test('[spec] item 9 / K-07: the post-game share image draws foul K and swinging 
   const body = src.slice(start, src.indexOf('\n  }\n', start));
   assert.match(body, /kSplitText|k_foul|\bkf\b/);
 });
-test('[spec] K-10: with classified data SDI weighs foul and swinging K equally; 未分類K keeps x2', () => {
+// R72 (WO-24 G2): SDI is off the pages; the K-10 weights live on in the hidden lineup_disc the legacy lineup reads.
+test('[spec] K-10: with classified data the legacy discipline number weighs foul and swinging K equally; 未分類K keeps x2', () => {
   const ctx = ctxFor([]);
   const p = statsOf(ctx, [{id: 'x', name: 'P01', date: '2026-10-01', pa: 10, ab: 8, h: 2, h1: 2, h2: 0, h3: 0, hr: 0, bb: 2, sf: 0, k: 3, k_foul: 1, k_swing: 1}]).P01;
   assert.equal(p.k_unc, 1);
-  near(p.sdi, (2 - 1 - 1 - 2 * 1) / 10);
+  near(p.lineup_disc, (2 - 1 - 1 - 2 * 1) / 10);
 });
 
 // ================================================================================================
@@ -352,7 +355,9 @@ test('[spec] ability card: self comparison season vs career; last 20 PA as raw c
   assert.ok(Array.isArray(card.selfCompare));
   assert.ok(card.last20 && Number.isInteger(card.last20.pa) && card.last20.pa <= 20);
   assert.equal(card.last20.score, undefined, 'last 20 PA has no score');
-  for (const k of ['綜合打擊', '創造分', '投手可控表現']) assert.ok(card.placeholders.some(p => p.label === k && p.text === 'WO-24 補'), k);
+  // WO-24 G2 (R72): the slots are settled - two stay off (K-15), the pitcher one points to the pitcher page.
+  for (const k of ['綜合打擊', '創造分']) assert.ok(card.placeholders.some(p => p.label === k && p.status === 'off'), k);
+  assert.ok(card.placeholders.some(p => p.label === '投手可控表現' && p.status === 'pitcher-page'));
 });
 test('[spec] ability card: no pitcher score or rank while fewer than 5 pitchers reach 40 BF', () => {
   const p = require('../ability-params.js');

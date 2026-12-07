@@ -84,7 +84,7 @@
     const out = [];
     const ourHalves = a.halves.filter(h => h.ours), oppHalves = a.halves.filter(h => !h.ours);
     const halfName = h => `第 ${h.num} 局${h.half === 'top' ? '上' : '下'}`;
-    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `本場 MVP：${a.mvp.name}`, text: `${a.mvp.line}${a.mvp.tags.length ? `・${a.mvp.tags.join('、')}` : ''}`});
+    if (a.mvp) out.push({icon: '🏆', color: '#fbbf24', title: `單場最佳打者（MVP）：${(a.mvp.tied && a.mvp.tied.length > 1 ? a.mvp.tied : [a.mvp.name]).join('、')}${a.mvp.baselineKind === 'team-average' ? '（以隊平均為基準）' : ''}`, text: `${a.mvp.line}${a.mvp.tags.length ? `・${a.mvp.tags.join('、')}` : ''}`});
     const best = ourHalves.filter(h => h.runs > 0).sort((x, y) => y.runs - x.runs || y.hits - x.hits)[0];
     if (best && a.scored) out.push({icon: '🔥', color: '#22c55e', title: `${halfName(best)} 攻下 ${best.runs} 分`, text: `這半局 ${best.hits} 支安打，比分來到 ${best.after.us} : ${best.after.opp}`});
     const worst = oppHalves.filter(h => h.runs > 0).sort((x, y) => y.runs - x.runs)[0];

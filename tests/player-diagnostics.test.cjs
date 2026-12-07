@@ -74,32 +74,43 @@ test('strikeouts that are mostly foul third strikes point at two-strike contact,
   assert.equal(r.archetype.label, '三振風險型');
 });
 
-test('fly-ball heavy hitters without power get the lost-hits estimate from the team rates', () => {
-  const list = [...base(), player('高飛', {pa: 40, ab: 38, h: 13, h2: 1, bb: 2, k: 2, bip: 12, ld: 2, gb: 1, fb: 7, pu: 2})];
+// R72 (WO-24 G2, item 7 / G47 / ruling 3): the lost-hits estimate (「約多 X 支安打」) and the luck reading are gone, and the
+// batted-ball axes need 25 balls in play (the old cases had 10-12). Same players, enough balls in play; the shape
+// and power insights stay, with no estimate.
+test('fly-ball heavy hitters without power: an observation with no lost-hits estimate', () => {
+  const list = [...base(), player('高飛', {pa: 40, ab: 38, h: 13, h2: 1, bb: 2, k: 2, bip: 30, ld: 4, gb: 2, fb: 19, pu: 5})];
   const r = D.analyze({players: list}, RATES).results.find(x => x.name === '高飛');
   const air = r.issues.find(x => x.key === 'air');
   assert.ok(air, 'fly-ball issue');
-  assert.match(air.evidence, /約多 7\.0 支安打/); // 7 fly balls × (0.90 − 0.15) + 2 pop-ups × (0.90 − 0.02)
+  assert.match(air.title, /觀察/);
+  assert.doesNotMatch(textOf(r), /約多|運氣/);
   assert.ok(r.insights.some(x => x.title.includes('擊球點偏下')));
   assert.equal(r.plan[0].key, r.issues[0].key, 'plan follows issue priority');
   assert.ok(r.plan.length <= 3);
 });
+test('below 25 balls in play the same fly-ball hitter gets no batted-ball issue (ruling 3)', () => {
+  const list = [...base(), player('高飛', {pa: 40, ab: 38, h: 13, h2: 1, bb: 2, k: 2, bip: 12, ld: 2, gb: 1, fb: 7, pu: 2})];
+  const r = D.analyze({players: list}, RATES).results.find(x => x.name === '高飛');
+  assert.ok(!r.issues.some(x => ['air', 'gb', 'ld'].includes(x.key)));
+});
 
 test('power hitters who fly out are told to flatten the swing, not that they lack power', () => {
-  const list = [...base(), player('重砲', {pa: 40, ab: 37, h: 20, h2: 3, h3: 1, hr: 6, bb: 3, k: 2, bip: 12, ld: 3, gb: 1, fb: 8})];
+  const list = [...base(), player('重砲', {pa: 40, ab: 37, h: 20, h2: 3, h3: 1, hr: 6, bb: 3, k: 2, bip: 30, ld: 5, gb: 3, fb: 22})];
   const r = D.analyze({players: list}, RATES).results.find(x => x.name === '重砲');
   assert.ok(r.insights.some(x => x.title.includes('力量型')));
   assert.ok(!r.issues.some(x => x.key === 'iso'));
   assert.ok(r.strengths.some(x => x.title === '長打火力'));
 });
 
-test('luck reads the same tracked sample in both directions', () => {
+test('no luck reading in either direction (R51 #37)', () => {
   const lucky = player('好運', {pa: 40, ab: 36, h: 19, bb: 4, k: 3, bip: 10, ld: 5, gb: 3, fb: 2, xba: 0.45, t_avg: 0.7});
   const unlucky = player('壞運', {pa: 40, ab: 36, h: 12, bb: 4, k: 3, bip: 10, ld: 8, gb: 1, fb: 1, xba: 0.8, t_avg: 0.5});
   const res = D.analyze({players: [...base(), lucky, unlucky]}, RATES).results;
-  assert.ok(res.find(x => x.name === '好運').insights.some(x => x.title.includes('運氣偏好')));
-  assert.ok(res.find(x => x.name === '壞運').insights.some(x => x.title.includes('運氣偏差')));
-  assert.ok(res.find(x => x.name === '好運').luck);
+  for (const name of ['好運', '壞運']) {
+    const r = res.find(x => x.name === name);
+    assert.doesNotMatch(textOf(r), /運氣/);
+    assert.ok(!r.luck);
+  }
 });
 
 test('every result has a plan and never claims data the scorebook does not record', () => {

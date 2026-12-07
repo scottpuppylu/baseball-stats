@@ -427,8 +427,8 @@
       // 現代賽伯計量首要鐵律：第二棒第一局 100% 登場打擊，前有一棒上壘者，打席數比三四棒更多！
       // 必須將全隊綜合進攻破壞力最高 (woba_idx 最高、OPS 最高、wOBA 最頂尖) 之 MVP 打者置於第 2 棒！
       pool.sort((a, b) => {
-        const mvpA = (wrcOrNeutral(a) * 0.45) + (a.ops * 38) + ((a.xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
-        const mvpB = (wrcOrNeutral(b) * 0.45) + (b.ops * 38) + ((b.xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
+        const mvpA = (wrcOrNeutral(a) * 0.45) + (a.ops * 38) + ((a.lineup_xwoba || a.woba) * 25) + (a.obp * 15) - (a.k_pct * 8);
+        const mvpB = (wrcOrNeutral(b) * 0.45) + (b.ops * 38) + ((b.lineup_xwoba || b.woba) * 25) + (b.obp * 15) - (b.k_pct * 8);
         return mvpB - mvpA;
       });
       const p2 = pool.shift(); // ★★★ 第 2 棒首選誕生！全隊最強棒！
@@ -443,10 +443,10 @@
       const p4 = pool.shift();
 
       // (C) 【第三順位選取】：第 1 棒【開路先鋒・上壘機器 (Leadoff Table-Setter)】
-      // 任務純粹：絕不出局、極大化 OBP 與選球紀律 (SDI)，為最強第 2 棒與中心打線創造得分舞台！
+      // 任務純粹：絕不出局、極大化 OBP 與選球紀律（隱藏欄 lineup_disc，WO-25 重建前算法不變），為最強第 2 棒與中心打線創造得分舞台！
       pool.sort((a, b) => {
-        const scoreA = (a.obp * 4.0) + (Math.max(0, a.sdi) * 1.5) + (a.contact_pct * 1.5) - (a.k_pct * 3.0);
-        const scoreB = (b.obp * 4.0) + (Math.max(0, b.sdi) * 1.5) + (b.contact_pct * 1.5) - (b.k_pct * 3.0);
+        const scoreA = (a.obp * 4.0) + (Math.max(0, a.lineup_disc) * 1.5) + (a.contact_pct * 1.5) - (a.k_pct * 3.0);
+        const scoreB = (b.obp * 4.0) + (Math.max(0, b.lineup_disc) * 1.5) + (b.contact_pct * 1.5) - (b.k_pct * 3.0);
         return scoreB - scoreA;
       });
       const p1 = pool.shift();
@@ -513,7 +513,7 @@
       const assignedPositions = matchPositionsForLineup(rawBatters, isDhEnabled);
 
       const roles = isDhEnabled ? [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP、多保送少三振，首局首出局前不輕易出局，為最強二棒鋪路' },
         { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
         { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
@@ -525,7 +525,7 @@
         { num: 10, title: '雙核伏兵 (Co-Turn)', desc: '【深層壘包堆積】：與十一棒形成後段雙伏兵，擴大前段重砲得分機會' },
         { num: 11, title: '十一棒伏兵 (Second Leadoff)', desc: '【慢壘輪轉小核彈】：後段最高上壘率 (OBP)，慢壘2~3輪打席中，上壘即可無縫串聯 1 棒與【最強第 2 棒】！' }
       ] : [
-        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP 與 SDI，首局首出局前不輕易出局，為最強二棒鋪路' },
+        { num: 1, title: '開路先鋒 (Leadoff)', desc: '【上壘機器】：高 OBP、多保送少三振，首局首出局前不輕易出局，為最強二棒鋪路' },
         { num: 2, title: '最強進攻大核 (The Core MVP)', desc: '【現代賽伯計量首要鐵律】：全隊綜合攻擊破壞力最高之 MVP！首局保證打擊、整場打席最多，最大化得分期望值！' },
         { num: 3, title: '全能軸心 (All-Around)', desc: '【擊球穿透力】：高安打率 (AVG) 與推進力，在二棒強攻後持續施壓' },
         { num: 4, title: '終極清道夫 (Clean-Up)', desc: '【長打重砲】：全隊最高純長打率 (ISO) 與 SLG，得點圈致命一棒清壘' },
@@ -846,7 +846,7 @@
       const noDataProfile = () => ({
         avg: Number(agg.teamAvg) || 0, obp: Number(agg.teamObp) || 0, slg: Number(agg.teamSlg) || 0, ops: Number(agg.teamOps) || 0,
         iso: Math.max(0, (Number(agg.teamSlg) || 0) - (Number(agg.teamAvg) || 0)), woba_idx: 100, ops_plus: 100,
-        k_pct: teamMean('k_pct'), sdi: teamMean('sdi'), contact_pct: teamMean('contact_pct'), hr: 0, pa: 0, rc: 0, noData: true
+        k_pct: teamMean('k_pct'), lineup_disc: teamMean('lineup_disc'), bb_pct: teamMean('bb_pct'), contact_pct: teamMean('contact_pct'), hr: 0, pa: 0, rc: 0, noData: true
       });
       const lineupPlayers = customLineup.map((name, idx) => {
         return pList.find(p => p.name === name) || Object.assign({ name }, noDataProfile());
@@ -863,7 +863,7 @@
       // 區段深度指標計算
       // 1. 前段發動區 (1~2棒)
       const topObp = (lineupPlayers[0].obp + lineupPlayers[1].obp) / 2;
-      const topSdi = (lineupPlayers[0].sdi + lineupPlayers[1].sdi) / 2;
+      const topBb = (lineupPlayers[0].bb_pct + lineupPlayers[1].bb_pct) / 2;
       const topContact = (lineupPlayers[0].contact_pct + lineupPlayers[1].contact_pct) / 2;
 
       // 2. 中心重砲區 (3~5棒)
@@ -901,7 +901,7 @@
           <span class="text-[10px] text-slate-400 block font-medium">前段上壘發動 (1~2棒 OBP)</span>
           <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${topObp.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>SDI: ${(topSdi >= 0 ? '+' : '') + topSdi.toFixed(3)}</span>
+            <span>BB%: ${statPct(topBb, 1)}</span>
             <span>Contact: ${(topContact * 100).toFixed(0)}%</span>
           </div>
         </div>
@@ -1009,7 +1009,7 @@
             <td class="p-2.5 text-center text-white font-bold tabular-nums">${nd(p, statFix(p.ops, 3))}</td>
             <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.ops_plus, 1))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statFix(p.iso, 3))}</td>
-            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statMissing(p.sdi) ? '—' : (p.sdi >= 0 ? '+' : '') + Number(p.sdi).toFixed(3))}</td>
+            <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.bb_pct, 1))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.contact_pct, 1))}</td>
             <td class="p-2.5 text-center font-sans">
               <span class="text-[10px] px-2 py-0.5 rounded-full border font-medium ${fitClass}">${fitGrade}</span>

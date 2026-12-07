@@ -21,7 +21,7 @@
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>
-      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、xwOBA、PR 百分位…）波動大，僅供參考。</span>
+      <span><b>${esc(name)}</b> 目前 ${pa} 個打席，未滿 ${SAMPLE_PA}：打擊率等比率與進階指標（隊內 OPS 比、wOBA、PR 百分位…）波動大，僅供參考。</span>
     </div>`;
   }
 
@@ -709,48 +709,66 @@
     return out;
   }
 
-  // ---------- Game MVP ----------
-  // Each batting event is worth its run value (the site's wOBA weights). A player's game score is the runs he
-  // produced above what an average team batter would have produced in the same plate appearances, with a
-  // strikeout costing a little more than other outs (in slowpitch it moves no runner). RBI are not recorded,
-  // so they play no part. Ties: more total bases, more hits, fewer strikeouts, earlier in the order.
-  const EVENT_RUNS = {bb: 0.69, h1: 0.89, h2: 1.27, h3: 1.62, hr: 2.10};
-  const WOBA_SCALE = 1.2, K_COST = 0.1;
-  // G114 A19: a sacrifice fly is worth a little more than an average plate appearance, not an out. RE24 puts it at
-  // about +0.15 to +0.23 runs above average (FanGraphs RE matrix: 1 out, runner on 3rd -> 2 outs, empty, +1 run = +0.148;
-  // The Data Jocks: +0.23). The low end is used. The regression value 0.73 (Albert & Bennett) is not used: it credits
-  // the SF with the plays that put the runner on third.
-  const SF_RUNS = 0.15;
-  // G48: the baseline for one game uses only what was known by then: that game's own rows and logs dated before it.
-  // Other games on the same date are left out both ways (a doubleheader's order is not recorded). Undated logs are
-  // historical season totals and stay in. Without a game every log counts (season-level use).
-  function teamWobaBaseline(game) {
-    let num = 0, pa = 0;
+  // ---------- Game MVP（單場最佳打者（MVP））----------
+  // Batting only (PO-105: no pitcher award). Each batting event is worth its run value, read from the weights version
+  // in force on the game's date (stats-weights.js; G20, G48). A player's game score is the runs he produced above what
+  // an average team batter would have produced in the same plate appearances. A strikeout is an ordinary out (A17a:
+  // the old extra K penalty is gone); a sacrifice fly earns the version's sf runs above an average PA (A19) and a double
+  // play costs its dp runs beyond an ordinary out (G28). RBI are not recorded, so they play no part. Players with the
+  // same score share the award (tied); the tie-break (more total bases, more hits, fewer strikeouts, earlier in the
+  // order) only decides who is listed first.
+  const FALLBACK_WEIGHTS = {version: 'borrowed-mlb2013', label: '借用 MLB 2013 比例', scale: 1.2,
+    values: {bb: 0.69, h1: 0.89, h2: 1.27, h3: 1.62, hr: 2.10, sf: 0.15, dp: -0.5}};
+  const weightsOf = date => {
+    const W = typeof StatsWeights !== 'undefined' ? StatsWeights : (typeof window !== 'undefined' && window.StatsWeights);
+    return W && typeof W.weightsFor === 'function' ? W.weightsFor(date) : FALLBACK_WEIGHTS;
+  };
+  const TIE_EPS = 1e-9;
+  const eventRuns = (l, v) => {
+    const h = +l.h || 0, h2 = +l.h2 || 0, h3 = +l.h3 || 0, hr = +l.hr || 0;
+    return v.bb * (+l.bb || 0) + v.h1 * (h - h2 - h3 - hr) + v.h2 * h2 + v.h3 * h3 + v.hr * hr;
+  };
+  // G48 / item 11: the baseline for one game uses only what was known before it: logs dated before the game, never the
+  // game's own rows, never other games on the same date (a doubleheader's order is not recorded). Undated logs are
+  // historical season totals and stay in. It follows the stats-exclude switch: when the page provides its analysis logs
+  // (players switched off left out), those are read. Without a game every log counts (season-level use).
+  function preGameLogs(game) {
+    const source = typeof getAnalysisLogs === 'function' ? getAnalysisLogs() : (typeof allLogs !== 'undefined' ? allLogs : []);
     const asOf = game && game.date ? String(game.date) : null;
-    for (const l of (typeof allLogs !== 'undefined' ? allLogs : [])) {
-      if (!(Number(l.pa) > 0) || isGuestPlayerName(l.name)) continue;
-      if (asOf && l.gameId !== game.id && l.date && !(String(l.date) < asOf)) continue;
-      const h = +l.h || 0, h2 = +l.h2 || 0, h3 = +l.h3 || 0, hr = +l.hr || 0;
-      num += EVENT_RUNS.bb * (+l.bb || 0) + EVENT_RUNS.h1 * (h - h2 - h3 - hr) + EVENT_RUNS.h2 * h2 + EVENT_RUNS.h3 * h3 + EVENT_RUNS.hr * hr;
-      pa += +l.pa;
-    }
-    return pa ? num / pa : 0.45;
+    return (source || []).filter(l => Number(l.pa) > 0 && !isGuestPlayerName(l.name)
+      && !(asOf && (l.gameId === game.id || (l.date && !(String(l.date) < asOf)))));
   }
-  function mvpScore(r, base) {
-    const h1 = r.h - r.h2 - r.h3 - r.hr;
-    const produced = EVENT_RUNS.bb * r.bb + EVENT_RUNS.h1 * h1 + EVENT_RUNS.h2 * r.h2 + EVENT_RUNS.h3 * r.h3 + EVENT_RUNS.hr * r.hr;
+  function teamWobaBaseline(game) {
+    const v = weightsOf(game && game.date).values;
+    let num = 0, pa = 0;
+    for (const l of preGameLogs(game)) { num += eventRuns(l, v); pa += +l.pa; }
+    return pa ? num / pa : null;
+  }
+  function mvpScore(r, base, weights) {
+    const w = weights || weightsOf(null);
+    const v = w.values;
     const sf = Math.max(0, Number(r.sf) || 0); // rows without the field (older callers) have no SF
-    return (produced - base * (r.pa - sf)) / WOBA_SCALE + SF_RUNS * sf - K_COST * r.k;
+    const dp = Math.max(0, Number(r.dp) || 0);
+    return (eventRuns(r, v) - base * (r.pa - sf)) / (w.scale || 1.2) + v.sf * sf + v.dp * dp;
   }
   function gameMvp(game, rows) {
-    // G49: no MVP for a game whose score is not recorded (the score and the plays disagree, or an unkept 0:0).
+    // G49 / item 11: no MVP for a game whose score is not recorded (the score and the plays disagree, or an unkept 0:0).
     if (typeof isGameScoreRecorded === 'function' && !isGameScoreRecorded(game)) return null;
-    const base = teamWobaBaseline(game);
-    const ranked = rows.filter(r => r.pa > 0 && !isGuestPlayerName(r.name))
-      .map(r => ({...r, tb: r.h + r.h2 + 2 * r.h3 + 3 * r.hr, xbh: r.h2 + r.h3 + r.hr, score: mvpScore(r, base)}))
+    const weights = weightsOf(game && game.date);
+    const batters = rows.filter(r => r.pa > 0 && !isGuestPlayerName(r.name)); // 0 PA is never rated
+    // G82: no pre-game data -> the team average of this game's own batters, and the card says so.
+    let base = teamWobaBaseline(game), baselineKind = 'pre-game';
+    if (base === null) {
+      const pa = batters.reduce((a, r) => a + r.pa, 0);
+      base = pa ? batters.reduce((a, r) => a + eventRuns(r, weights.values), 0) / pa : 0;
+      baselineKind = 'team-average';
+    }
+    const ranked = batters
+      .map(r => ({...r, tb: r.h + r.h2 + 2 * r.h3 + 3 * r.hr, xbh: r.h2 + r.h3 + r.hr, score: mvpScore(r, base, weights)}))
       .sort((a, b) => b.score - a.score || b.tb - a.tb || b.h - a.h || a.k - b.k || (a.slot || 99) - (b.slot || 99));
     const m = ranked[0];
     if (!m || m.score <= 0) return null;
+    const tied = ranked.filter(r => Math.abs(r.score - m.score) < TIE_EPS).map(r => r.name);
     // What made the game, strongest first: milestones, a perfect day, home runs, three hits, extra bases,
     // the team's best total, walks, then streaks still going.
     const rec = gameRecords(game, rows);
@@ -767,7 +785,8 @@
     tags.push(...own(rec.hitStreaks).map(t => `連續 ${t}安打`));
     if (!tags.length) tags.push(`全隊最高打擊貢獻`);
     const line = `${m.ab} 打數 ${m.h} 安打${m.xbh ? `・${m.xbh} 長打` : ''}${m.bb ? `・${m.bb} 保送` : ''}・壘打數 ${m.tb}`;
-    return {name: m.name, slot: m.slot, score: m.score, line, tags: [...new Set(tags)].slice(0, 3), ranked, baseline: base};
+    return {name: m.name, slot: m.slot, score: m.score, line, tags: [...new Set(tags)].slice(0, 3), ranked, baseline: base,
+      baselineKind, tied, weightsVersion: weights.version, weightsLabel: weights.label, award: '單場最佳打者（MVP）'};
   }
 
   // ---------- Post-game image ----------
@@ -1103,8 +1122,11 @@
     c.fillStyle = sheen; c.fill();
     // Watermark and title.
     c.save(); c.globalAlpha = 0.06; text('MVP', x + w - 24, y + 140, 130, '#fbbf24', 'right', 700); c.restore();
-    text('★ GAME MVP', x + 28, y + 46, 19, '#fcd34d', 'left', 700);
-    text('本場最有價值球員', x + w - 28, y + 46, 17, '#fde68a', 'right', 600);
+    text(`★ ${mvp.award || '單場最佳打者（MVP）'}`, x + 28, y + 46, 19, '#fcd34d', 'left', 700);
+    // WO-24: ties are co-MVPs (director ruling 6); a game with no pre-game data says its baseline (G82).
+    const coMvp = (mvp.tied || []).length > 1 ? `並列 ${mvp.tied.length} 人` : '';
+    const baseNote = mvp.baselineKind === 'team-average' ? '以隊平均為基準' : '';
+    text([coMvp, baseNote].filter(Boolean).join('・') || '只看打擊', x + w - 28, y + 46, 17, '#fde68a', 'right', 600);
     // Photo with a gold ring (or the initial, as on the site).
     const size = 116, cx = x + 28 + size / 2, cy = y + 70 + size / 2;
     c.save(); c.shadowColor = 'rgba(251,191,36,0.5)'; c.shadowBlur = 20;
@@ -1127,7 +1149,7 @@
     const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[mvp.name] !== undefined ? `#${NAME_TO_JERSEY[mvp.name]}` : '';
     if (jersey) { round(nx, y + 80, 70, 32, 16); c.fillStyle = 'rgba(251,191,36,0.2)'; c.fill(); text(jersey, nx + 35, y + 103, 19, '#fcd34d', 'center', 700); }
     text(mvp.name, nx, y + 160, 44, '#ffffff', 'left', 900, MINCHO);
-    text(`MVP 指數 +${mvp.score.toFixed(1)}`, nx, y + 190, 19, '#fcd34d', 'left', 600);
+    text(`比平均多貢獻 ${mvp.score.toFixed(1)} 分`, nx, y + 190, 19, '#fcd34d', 'left', 600);
     // Game line and what stood out.
     c.fillStyle = 'rgba(251,191,36,0.3)'; c.fillRect(x + 28, y + 212, w - 56, 1.5);
     let lineSize = 22;

@@ -23,10 +23,11 @@ function sample(result, trajectory = 'grounder') {
   ]}]};
   const c = vm.createContext({StatsCore:require('../stats-core.js'),PlayerHealth:require('../player-health.js'),PlayerHealthStore:{data:()=>({A:{bats:'R'},B:{bats:'R'}})},allGames:[game],NAME_TO_JERSEY:{A:1,B:2},isGuestPlayerName:()=>false,isSimulatedGame:()=>false,
     isRunnerOutPlay:p=>['RUNNER_OUT','OUT'].includes(p.result)||p.isRunnerOut===true,
-    getGameAllBatters:g=>g.lineup,XSTAT_DEFAULTS:{line:{hit:.68,tb:.95},grounder:{hit:.28,tb:.30},fly:{hit:.38,tb:.75},popup:{hit:.02,tb:.02}}});
-  for (const name of ['buildGameLogs','getBattedBallRates','getAggregatedStats']) vm.runInContext(extract(name),c);
+    getGameAllBatters:g=>g.lineup,LEGACY_LINEUP_XRATE_DEFAULTS:{line:{hit:.68,tb:.95},grounder:{hit:.28,tb:.30},fly:{hit:.38,tb:.75},popup:{hit:.02,tb:.02}}});
+  // R72 (WO-24 G2): getBattedBallRates left with the expected stats; the legacy lineup keeps the hit rates as legacyLineupHitRates.
+  for (const name of ['buildGameLogs','legacyLineupHitRates','getAggregatedStats']) vm.runInContext(extract(name),c);
   const logs = c.buildGameLogs(game), agg = c.getAggregatedStats(logs);
-  return JSON.parse(JSON.stringify({logs,agg,rates:c.getBattedBallRates()}));
+  return JSON.parse(JSON.stringify({logs,agg,rates:c.legacyLineupHitRates()}));
 }
 // R72 (WO-23 item 10, PO-85): ROE is now counted per PA on its own (never in OBP or H), so the row carries roe 1.
 test('E adds PA/AB/BIP without a hit or walk, and is counted once as ROE (not in OBP)', () => {
@@ -46,13 +47,13 @@ test('an E and a GO of the same trajectory are identical in every aggregated met
   assert.equal(sample('E').agg.players[0].outs, sample('GO').agg.players[0].outs - 1);
   assert.equal(sample('E').agg.players[0].rc_outs, sample('GO').agg.players[0].rc_outs - 1);
 });
+// R72 (WO-24 G2, R51 #37/#38): the expected stats are off the pages; only the hit rate the legacy lineup reads is kept
+// (no total-base rate, no xBA). The E case is unchanged: a zero-hit grounder in the calibration.
 test('E is a zero-hit / zero-base sample in team batted-ball calibration', () => {
   const e = sample('E'), hit = sample('1H');
-  assert.equal(e.rates.grounder.n,4);
-  assert.equal(e.rates.grounder.hit,(2+10*.28)/14);
-  assert.equal(e.rates.grounder.tb,(2+10*.30)/14);
-  assert.ok(hit.rates.grounder.hit > e.rates.grounder.hit);
-  assert.ok(hit.agg.players[1].xba > e.agg.players[1].xba,'calibration affects other hitters too');
+  assert.equal(e.rates.grounder,(2+10*.28)/14);
+  assert.ok(hit.rates.grounder > e.rates.grounder);
+  assert.ok(hit.agg.players[1].lineup_xwoba > e.agg.players[1].lineup_xwoba,'calibration affects other hitters too');
 });
 test('the batting-order model has no error-on-base event and treats E like the same batted out', () => {
   assert.equal(M.EVENTS.includes('e'),false); assert.equal(M.EVENTS.includes('roe'),false);
@@ -65,11 +66,13 @@ test('zero-hit E is still contact, and RC/3 does not count it as an out (R02)', 
   assert.equal(p.contact_pct,2/3); assert.equal(p.outs,1); // R72: was 2 (AB - H proxy); the scorebook confirms 1 out, the E is 0.
   assert.equal(p.obp,2/4); assert.equal(p.babip,1/2);
   // R72 (WO-23 K-10, G114 §4): a classified swinging K now weighs the same as a foul K (-1), so (1 - 1) / 4 = 0.
-  assert.equal(p.sdi,(1-1)/4); assert.equal(p.bb_k_ratio,1);
+  assert.equal(p.lineup_disc,(1-1)/4); // R72 (WO-24 G2): SDI left the pages; the same number is the hidden lineup_disc assert.equal(p.bb_k_ratio,1);
 });
-test('xwOBA retains actual extra-base-hit inputs, so it is not entirely fielding independent', () => {
-  const e=sample('E','line').agg.players[0], extra=sample('2H','line').agg.players[0];
-  assert.ok(extra.xwoba > e.xwoba);
-  assert.equal(e.xwoba,(.69 + .89*Math.max(0,e.xba*e.t_ab))/e.t_pa);
+// R72 (WO-24 G2): xwOBA is off the pages; the legacy lineup's hidden copy keeps the same formula, checked here.
+test('the legacy lineup expected wOBA retains actual extra-base-hit inputs, so it is not entirely fielding independent', () => {
+  const s=sample('E','line'), e=s.agg.players[0], extra=sample('2H','line').agg.players[0];
+  assert.ok(extra.lineup_xwoba > e.lineup_xwoba);
+  const xHits=e.ld*s.rates.line+e.gb*s.rates.grounder+e.fb*s.rates.fly+e.pu*s.rates.popup;
+  assert.ok(Math.abs(e.lineup_xwoba-(.69 + .89*Math.max(0,xHits))/e.t_pa)<1e-12);
 });
 module.exports = {sample};

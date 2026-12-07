@@ -214,7 +214,8 @@ const cloud = (page, file) => page.evaluate(async file => {
       // Team pitchers with no fielding events at all.
       allGames = window.allGames = original.map((g, i) => ({...JSON.parse(JSON.stringify(g)), pitcherName: i % 2 ? '田耕宇' : '盧宣嘉'}));
       switchMainTab('tabPitching');
-      const empty = {list: getAggregatedPitcherStats().map(p => ({name: p.name, tracked: p.tracked, zcr: p.zcr, sFip: p.sFip, outs: p.outs, games: p.games})),
+      // R72 (WO-24 G2): sFIP was removed (item 9); the pitcher row now carries onBase (H+BB)/BF, null with no batters faced.
+      const empty = {list: getAggregatedPitcherStats().map(p => ({name: p.name, tracked: p.tracked, zcr: p.zcr, onBase: p.onBase, outs: p.outs, games: p.games})),
         noData: !!document.querySelector('#pitchingHeroCards [data-pitching-no-data]'), praise: document.getElementById('panelPitching').textContent.includes('極限好球帶控制'),
         option: pitchingPlayerSelect.options[0].textContent.trim(), ipCell: pitchingTableBody.rows[0].cells[2].textContent.trim(),
         advisory: !!document.querySelector('#pitchingTacticalAdvisoryCard [data-pitching-no-data]'), radar: !!Object.values(Chart.instances).find(c => c.canvas.id === 'pitcherRadarChart')};
@@ -237,7 +238,7 @@ const cloud = (page, file) => page.evaluate(async file => {
       allGames = window.allGames = original; renderPitchingStudio();
       return {empty, mixed, unattributed};
     });
-    assert.ok(pitching.empty.list.length === 2 && pitching.empty.list.every(p => !p.tracked && p.zcr === null && p.sFip === null && p.outs === 0 && p.games === 2), 'no invented numbers');
+    assert.ok(pitching.empty.list.length === 2 && pitching.empty.list.every(p => !p.tracked && p.zcr === null && p.onBase === null && p.outs === 0 && p.games === 2), 'no invented numbers');
     assert.ok(pitching.empty.noData && pitching.empty.advisory && !pitching.empty.praise && !pitching.empty.radar);
     assert.match(pitching.empty.option, /資料不足/);
     assert.equal(pitching.empty.ipCell, '資料不足');

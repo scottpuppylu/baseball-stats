@@ -101,29 +101,6 @@
       return uniqueNames;
     }
 
-    // Hit and total-base rates per batted-ball type, measured from this team's own scorebook (home runs
-    // counted separately) and regressed toward generic defaults with 10 balls of weight per type.
-    const XSTAT_DEFAULTS = {
-      line: { hit: 0.68, tb: 0.95 }, grounder: { hit: 0.28, tb: 0.30 }, fly: { hit: 0.38, tb: 0.75 }, popup: { hit: 0.02, tb: 0.02 }
-    };
-    function getBattedBallRates() {
-      const counts = {};
-      Object.keys(XSTAT_DEFAULTS).forEach(key => { counts[key] = { n: 0, hits: 0, tb: 0 }; });
-      (allGames || []).forEach(g => (g.innings || []).forEach(inn => (inn.plateAppearances || []).forEach(pa => {
-        const c = counts[pa.trajectory];
-        if (!c || isRunnerOutPlay(pa) || pa.result === 'HR') return;
-        c.n++;
-        const bases = { '1H': 1, '2H': 2, '3H': 3 }[pa.result] || 0;
-        if (bases) { c.hits++; c.tb += bases; }
-      })));
-      const rates = {};
-      Object.entries(XSTAT_DEFAULTS).forEach(([key, d]) => {
-        const c = counts[key];
-        rates[key] = { hit: (c.hits + 10 * d.hit) / (c.n + 10), tb: (c.tb + 10 * d.tb) / (c.n + 10), n: c.n };
-      });
-      return rates;
-    }
-
     function getFilteredLogs() {
       const s = document.getElementById('filterStartDate')?.value || '';
       const e = document.getElementById('filterEndDate')?.value || '';
@@ -137,6 +114,26 @@
         if (e && item.date > e) return false;
         return true;
       });
+    }
+
+    // WO-24: the batted-ball expected stats left every page (R51 #37/#38). The legacy lineup's #2-hitter score still reads
+    // the old expected wOBA, so the same number is kept here as the hidden field lineup_xwoba until WO-25 rebuilds the
+    // lineup (PO-99: no researched root cause -> the old algorithm stays). Nothing on screen shows it.
+    const LEGACY_LINEUP_XRATE_DEFAULTS = {
+      line: { hit: 0.68, tb: 0.95 }, grounder: { hit: 0.28, tb: 0.30 }, fly: { hit: 0.38, tb: 0.75 }, popup: { hit: 0.02, tb: 0.02 }
+    };
+    function legacyLineupHitRates() {
+      const counts = {};
+      Object.keys(LEGACY_LINEUP_XRATE_DEFAULTS).forEach(key => { counts[key] = { n: 0, hits: 0 }; });
+      (allGames || []).forEach(g => (g.innings || []).forEach(inn => (inn.plateAppearances || []).forEach(pa => {
+        const c = counts[pa.trajectory];
+        if (!c || isRunnerOutPlay(pa) || pa.result === 'HR') return;
+        c.n++;
+        if ({ '1H': 1, '2H': 2, '3H': 3 }[pa.result]) c.hits++;
+      })));
+      const rates = {};
+      Object.entries(LEGACY_LINEUP_XRATE_DEFAULTS).forEach(([key, d]) => { rates[key] = (counts[key].hits + 10 * d.hit) / (counts[key].n + 10); });
+      return rates;
     }
 
     function getAnalysisLogs() {
@@ -253,15 +250,11 @@
       const teamH2Val = list.reduce((a, b) => a + b.h2, 0);
       const teamH3Val = list.reduce((a, b) => a + b.h3, 0);
       const teamHrVal = list.reduce((a, b) => a + b.hr, 0);
-      const teamWobaNum = 0.69 * teamBbVal + 0.89 * teamH1Val + 1.27 * teamH2Val + 1.62 * teamH3Val + 2.10 * teamHrVal;
+      // WO-24 item 5: wOBA reads the weights version file (stats-weights.js; now borrowed-mlb2013, the same numbers as before).
+      const W = (typeof StatsWeights !== 'undefined' && StatsWeights.CURRENT) ? StatsWeights.CURRENT.values : {bb: 0.69, h1: 0.89, h2: 1.27, h3: 1.62, hr: 2.10};
+      const teamWobaNum = W.bb * teamBbVal + W.h1 * teamH1Val + W.h2 * teamH2Val + W.h3 * teamH3Val + W.hr * teamHrVal;
       const teamWoba = teamPa > 0 ? teamWobaNum / teamPa : 0;
-      const teamTbTotal = teamH1Val + 2*teamH2Val + 3*teamH3Val + 4*teamHrVal;
-      // G112 A1a: the team's outs are the same mix as each player's (scorebook outs + paper AB - H + SF).
-      const teamOutsTotal = Math.max(1, list.reduce((a, b) => a + b.outs + b.paperOuts, 0));
-      const teamRcTotal = (teamAb + teamBbVal) > 0 ? ((teamH + teamBbVal) * teamTbTotal) / (teamAb + teamBbVal) : 0;
-      const teamRcPer3 = (teamRcTotal * 3) / teamOutsTotal;
-
-      const xRates = getBattedBallRates();
+      const legacyHitRates = legacyLineupHitRates();
       list.forEach(p => {
         // R07 / G63: a zero denominator is no value (null, shown as —), never 0.
         p.avg = StatsCore.rate(p.h, p.ab);
@@ -272,19 +265,16 @@
         p.slg = p.typesKnown ? StatsCore.rate(p.tb, p.ab) : null;
         p.ops = p.obp !== null && p.slg !== null ? p.obp + p.slg : null;
         p.iso = p.slg !== null && p.avg !== null ? p.slg - p.avg : null;
-        p.woba = p.pa > 0 ? (0.69 * p.bb + 0.89 * p.h1 + 1.27 * p.h2 + 1.62 * p.h3 + 2.10 * p.hr) / p.pa : 0;
+        p.woba = p.pa > 0 ? (W.bb * p.bb + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.pa : 0;
         // WO-23 item 3: wRC-plus is off the pages (rho .999 with 隊內 OPS 比). The same number stays as the hidden field woba_idx,
         // read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
         p.woba_idx = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
         // G112 A2a: OPS+ keeps the old formula (OPS / team OPS x 100); the B-Ref style index changed no ranking among
         // qualified batters (rho 1.000), so it was not adopted. A player without OPS has no OPS+.
         p.ops_plus = p.ops !== null && teamOps > 0 ? (p.ops / teamOps) * 100 : null;
-
-        // SDI (慢壘好球帶紀律指數)：保送 +1；三振扣分（舊版 SDI 2.0 揮空 −2、界外 −1）。
-        // WO-23 K-10 (G114 §4): where the K split was recorded, foul K and swinging K weigh the same (-1 each, equal weights
-        // were the most reliable, .61); 未分類K (paper rows) keeps the old x2 so those players' SDI does not move. SDI itself
-        // leaves the page in WO-24.
-        p.sdi = p.pa > 0 ? (p.bb - p.k_foul - p.k_swing - 2.0 * p.k_unc) / p.pa : 0;
+        // WO-24 item 7 (R51 #12): the old discipline index left every page. The same number stays as the hidden field
+        // lineup_disc, read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
+        p.lineup_disc = p.pa > 0 ? (p.bb - p.k_foul - p.k_swing - 2.0 * p.k_unc) / p.pa : 0;
 
         const bipDenom = p.ab - p.k - p.hr + p.sf;
         p.babip = bipDenom > 0 ? (p.h - p.hr) / bipDenom : 0;
@@ -316,32 +306,21 @@
         p.pull_pct = p.direction_n > 0 ? p.pull / p.direction_n : 0;
         p.cent_pct = p.direction_n > 0 ? p.cent / p.direction_n : 0;
         p.oppo_pct = p.direction_n > 0 ? p.oppo / p.direction_n : 0;
-
-        // ★★★ 預期數據 (xBA, xSLG, xwOBA)：分子分母都只用場記擊球樣本，安打率取自本隊各擊球型態的實際結果
-        if (p.tracked) {
+        // Hidden legacy field (see legacyLineupHitRates): the same formula as the retired expected wOBA, read only by app-lineup.
+        if (p.bip > 0 && p.t_ab > 0) {
+          const xr = legacyHitRates;
           const nonHrFly = Math.max(0, p.fb - p.t_hr);
           const ldNonHr = Math.max(0, p.ld - Math.max(0, p.t_hr - p.fb));
-          const xHits = ldNonHr * xRates.line.hit + p.gb * xRates.grounder.hit + nonHrFly * xRates.fly.hit + p.pu * xRates.popup.hit + p.t_hr;
-          const xBases = ldNonHr * xRates.line.tb + p.gb * xRates.grounder.tb + nonHrFly * xRates.fly.tb + p.pu * xRates.popup.tb + 4 * p.t_hr;
-          p.xba = xHits / p.t_ab;
-          p.xslg = xBases / p.t_ab;
-          p.xwoba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * Math.max(0, xHits - (p.t_h2 + p.t_h3 + p.t_hr)) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
-          // Actual results over the same sample, so actual-vs-expected compares like with like.
-          p.t_avg = p.t_h / p.t_ab;
-          p.t_slg = (p.t_h - p.t_h2 - p.t_h3 - p.t_hr + 2 * p.t_h2 + 3 * p.t_h3 + 4 * p.t_hr) / p.t_ab;
-          p.t_woba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * (p.t_h - p.t_h2 - p.t_h3 - p.t_hr) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
+          const xHits = ldNonHr * xr.line + p.gb * xr.grounder + nonHrFly * xr.fly + p.pu * xr.popup + p.t_hr;
+          p.lineup_xwoba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * Math.max(0, xHits - (p.t_h2 + p.t_h3 + p.t_hr)) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
         } else {
-          p.xba = p.avg;
-          p.xslg = p.slg;
-          p.xwoba = p.woba;
-          p.t_avg = p.avg; p.t_slg = p.slg; p.t_woba = p.woba;
+          p.lineup_xwoba = p.woba;
         }
-        p.luck_factor = p.tracked ? p.t_avg - p.xba : 0; // 運氣因子 (同一樣本的實際打擊率 - 預期打擊率)
       });
 
       return {
         players: list,
-        teamAvg, teamObp, teamSlg, teamOps, teamRcPer3,
+        teamAvg, teamObp, teamSlg, teamOps,
         totalPa: list.reduce((a, b) => a + b.pa, 0),
         totalH: teamH,
         totalHr: teamHr
@@ -355,7 +334,7 @@
     }
 
     // 指標數值的顯示格式（排行榜、自訂圖表共用）：百分比、三位小數的比率、一位小數的指數，計數不帶小數。
-    const RATE_KEYS = ['avg', 'obp', 'slg', 'iso', 'babip', 'woba', 'seca', 'ops', 'xba', 'xwoba', 'xslg', 't_avg'];
+    const RATE_KEYS = ['avg', 'obp', 'slg', 'iso', 'babip', 'woba', 'seca', 'ops'];
     // WO-22 / G112 A12, D4: a rate with no sample at all (0 at bats, 0 plate appearances) is null and shows
     // 「無資料」, never 0, .000 or 100%.
     const NO_DATA = '無資料';
@@ -373,7 +352,6 @@
       const v = Number(value);
       if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
       if (RATE_KEYS.includes(key)) return v.toFixed(3);
-      if (key === 'sdi') return (v >= 0 ? '+' : '') + v.toFixed(3);
       if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
       return String(Math.round(v * 100) / 100);
@@ -449,7 +427,7 @@
       const isAscending = metric.endsWith('_asc');
       const realKey = isAscending ? metric.replace('_asc', '') : metric;
       // Batted-ball metrics rank only players with scorebook batted-ball types.
-      const needsTracking = ['xba', 'xwoba', 'ld_pct', 'pull_pct', 'oppo_pct'].includes(realKey);
+      const needsTracking = ['ld_pct', 'pull_pct', 'oppo_pct'].includes(realKey);
       // R03: a player with no value for this metric (no sample) is left out, not ranked as 0.
       let filtered = agg.players.filter(p => p.pa >= minPa && !statMissing(p[realKey]) && (!needsTracking || p.tracked) && (!['pull_pct','cent_pct','oppo_pct'].includes(realKey) || p.directionTracked));
       if (needsTracking) {
@@ -620,7 +598,7 @@
             </div>
             ${tagsA ? `<div class="flex flex-wrap gap-1 mt-1">${tagsA}</div>` : ''}
             <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${statFix(pA.avg, 3)} / ${statFix(pA.obp, 3)} / ${statFix(pA.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pA.ops, 3)} | 隊內 OPS 比: ${statFix(pA.ops_plus, 1)} | SDI: ${(pA.sdi >= 0 ? '+' : '') + pA.sdi.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pA.ops, 3)} | 隊內 OPS 比: ${statFix(pA.ops_plus, 1)} | BB%: ${statPct(pA.bb_pct, 1)}</p>
           </div>
         </div>
       `;
@@ -638,7 +616,7 @@
             </div>
             ${tagsB ? `<div class="flex flex-wrap gap-1 mt-1">${tagsB}</div>` : ''}
             <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">三圍: ${statFix(pB.avg, 3)} / ${statFix(pB.obp, 3)} / ${statFix(pB.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pB.ops, 3)} | 隊內 OPS 比: ${statFix(pB.ops_plus, 1)} | SDI: ${(pB.sdi >= 0 ? '+' : '') + pB.sdi.toFixed(3)}</p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">OPS: ${statFix(pB.ops, 3)} | 隊內 OPS 比: ${statFix(pB.ops_plus, 1)} | BB%: ${statPct(pB.bb_pct, 1)}</p>
           </div>
         </div>
       `;
@@ -663,7 +641,6 @@
         { key: 'k_pct', label: '三振率 (K%) [低佳]', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true },
         { key: 'bb_k_ratio', label: '保送三振比 (BB/K)', fmt: v => v.toFixed(2) },
         { key: 'contact_pct', label: '擊球掌握率 (Contact%)', fmt: v => (v * 100).toFixed(1) + '%' },
-        { key: 'sdi', label: '慢壘好球帶紀律 2.0 (SDI)', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(3) },
         { group: '擊球品質與方向（場記擊球型態）' },
         { key: 'ld_pct', label: '平飛球率 (LD%)', fmt: v => (v * 100).toFixed(1) + '%' },
         { key: 'gb_pct', label: '滾地球率 (GB%)', fmt: v => (v * 100).toFixed(1) + '%' },
@@ -672,10 +649,6 @@
         { key: 'pull_pct', label: '拉打率 (Pull%)', fmt: v => (v * 100).toFixed(1) + '%' },
         { key: 'cent_pct', label: '中線率 (Center%)', fmt: v => (v * 100).toFixed(1) + '%' },
         { key: 'oppo_pct', label: '反向推打率 (Oppo%)', fmt: v => (v * 100).toFixed(1) + '%' },
-        { key: 'xba', label: '預期打擊率 (xBA)', fmt: v => v.toFixed(3) },
-        { key: 'xslg', label: '預期長打率 (xSLG)', fmt: v => v.toFixed(3) },
-        { key: 'xwoba', label: '預期加權上壘率 (xwOBA)', fmt: v => v.toFixed(3) },
-        { key: 'luck_factor', label: '運氣差額 (AVG - xBA)', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(3) },
         { group: '基礎累積' },
         { key: 'pa', label: '打席數 (PA)', fmt: v => v },
         { key: 'ab', label: '打數 (AB) [自算]', fmt: v => v },
@@ -689,7 +662,7 @@
 
 
       // Batted-ball metrics exist only for players with scorebook batted-ball types.
-      const STATCAST_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'xba', 'xslg', 'xwoba', 'luck_factor'];
+      const STATCAST_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct'];
       metricsMeta.forEach(m => {
         if (m.group) {
           const tr = document.createElement('tr');
@@ -748,14 +721,14 @@
 
       const prContactA = getPercentile(pA.avg, 'avg', pList, false, {inPool: isRankable(pA)});
       const prPowerA = getPercentile(pA.iso, 'iso', pList, false, {inPool: isRankable(pA)});
-      const prDisciplineA = getPercentile(pA.sdi, 'sdi', pList, false, {inPool: isRankable(pA)});
+      const prDisciplineA = getPercentile(pA.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(pA)});
       const prControlA = getPercentile(pA.k_pct, 'k_pct', pList, true, {inPool: isRankable(pA)});
       const prWrcA = getPercentile(pA.woba, 'woba', pList, false, {inPool: isRankable(pA)});
 
 
       const prContactB = getPercentile(pB.avg, 'avg', pList, false, {inPool: isRankable(pB)});
       const prPowerB = getPercentile(pB.iso, 'iso', pList, false, {inPool: isRankable(pB)});
-      const prDisciplineB = getPercentile(pB.sdi, 'sdi', pList, false, {inPool: isRankable(pB)});
+      const prDisciplineB = getPercentile(pB.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(pB)});
       const prControlB = getPercentile(pB.k_pct, 'k_pct', pList, true, {inPool: isRankable(pB)});
       const prWrcB = getPercentile(pB.woba, 'woba', pList, false, {inPool: isRankable(pB)});
 
@@ -771,7 +744,7 @@
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
-            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
+            labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '選球 (BB%)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
             datasets: [
               {
                 label: `${pA.name} (藍方)`,
@@ -1172,9 +1145,13 @@
         A.addRow(last, r, StatsCore); games++;
       }
       const last20 = {pa: last.pa, ab: last.ab, h: last.h, hr: last.hr, bb: last.bb, k: last.k, games};
-      // Slots for WO-24 (綜合打擊／創造分／投手可控表現). Kept in the data only, never drawn: the page shows no internal codes and no
-      // "coming soon" text until WO-24 fills them (director G3 ruling).
-      const placeholders = ['綜合打擊', '創造分', '投手可控表現'].map(label => ({label, text: 'WO-24 補'}));
+      // The three WO-23 slots, settled by WO-24 (director G1 ruling 1). Kept in the data only, never drawn on this card:
+      // 綜合打擊 and 創造分 stay off while the weights are borrowed (K-15), and 投手可控表現 lives on the pitcher page.
+      const placeholders = [
+        {label: '綜合打擊', text: '停用（權重借用 MLB 比例，K-15）', status: 'off'},
+        {label: '創造分', text: '停用（權重借用 MLB 比例，K-15）', status: 'off'},
+        {label: '投手可控表現', text: '見投手頁', status: 'pitcher-page'}
+      ];
       return {name, pa: span.pa, isNew, season: current, items, rankText, selfCompare, last20, placeholders};
     }
 
@@ -1253,7 +1230,7 @@
         </div>`;
       const toggle = el.querySelector('.ab-toggle');
       // Details are drawn on first open (G3 perf): the collapsed card stays light on every profile switch.
-      // card.placeholders (WO-24 slots) are not drawn here; WO-24 adds its rows after data-ability-last20.
+      // card.placeholders are not drawn here (WO-24: two stay off under K-15, the third is on the pitcher page).
       const detailsHtml = () => `
           <div class="pt-3 text-xs text-slate-400 font-mono tabular-nums" data-ability-rank>隊內排名 ${escHtml(card.rankText)}</div>
           <p class="text-[11px] text-slate-500 leading-relaxed">分數 50＝隊平均、每 10 分＝隊員間差距一個標準差（20～80）；只有樣本夠穩的項目才給分，其他項目寫出隊內差異有多少來自實力。區間是 95% 可能範圍。</p>
@@ -1295,17 +1272,13 @@ function renderPlayerProfile(agg) {
         if (donutChartInst) { donutChartInst.destroy(); donutChartInst = null; }
         if (profileBattedBallChartInst) { profileBattedBallChartInst.destroy(); profileBattedBallChartInst = null; }
         if (profileSprayPolarChartInst) { profileSprayPolarChartInst.destroy(); profileSprayPolarChartInst = null; }
-        if (profileExpectedChartInst) { profileExpectedChartInst.destroy(); profileExpectedChartInst = null; }
         return;
       }
 
       const k_pct = p.pa > 0 ? p.k / p.pa : 0;
-      // 各擊球型態的安打率：本隊場記實際結果（樣本少時向一般值收斂），與 xBA 計算用的是同一組數字。
-      const typeRates = getBattedBallRates();
-      const ratePct = key => `本隊安打率 ${(typeRates[key].hit * 100).toFixed(0)}%`;
       const prContact = getPercentile(p.avg, 'avg', pList, false, {inPool: isRankable(p)});
       const prPower = getPercentile(p.iso, 'iso', pList, false, {inPool: isRankable(p)});
-      const prDiscipline = getPercentile(p.sdi, 'sdi', pList, false, {inPool: isRankable(p)});
+      const prDiscipline = getPercentile(p.bb_pct, 'bb_pct', pList, false, {inPool: isRankable(p)});
       const prControl = getPercentile(k_pct, 'k_pct', pList, true, {inPool: isRankable(p)});
       const prWrc = getPercentile(p.woba, 'woba', pList, false, {inPool: isRankable(p)});
 
@@ -1414,7 +1387,7 @@ function renderPlayerProfile(agg) {
               </div>
             </div>
 
-            <!-- 卡片 3: 得分創造 (wOBA)；綜合打擊格之後接回（見 buildAbilityCard 的 placeholders 註解） -->
+            <!-- 卡片 3: 得分創造 (wOBA)；綜合打擊停用中（K-15，見 buildAbilityCard 的 placeholders 註解） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">得分創造 (Value)</span>
@@ -1430,15 +1403,15 @@ function renderPlayerProfile(agg) {
               </div>
             </div>
 
-            <!-- 卡片 4: 慢壘好球帶紀律 2.0 (SDI) -->
+            <!-- 卡片 4: 選球 BB%（WO-24：舊紀律指數下架，R51 #12） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-purple-900/50 shadow-md flex flex-col justify-between space-y-2 hover:border-purple-700/60 transition">
               <div class="flex items-center justify-between">
-                <span class="text-purple-300 text-xs font-semibold">好球帶紀律 2.0</span>
-                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">SDI</span>
+                <span class="text-purple-300 text-xs font-semibold">選球</span>
+                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">BB%</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <span class="text-[10px] text-slate-400 block font-sans">慢壘淨紀律指標</span>
-                <span class="font-mono text-purple-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</span>
+                <span class="text-[10px] text-slate-400 block font-sans">保送率（保送 ${p.bb}／${p.pa} 打席）</span>
+                <span class="font-mono text-purple-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>
               </div>
               <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
                 <span data-k-split>三振 ${StatsCore.kSplitText(p.k, p.k_foul, p.k_swing)}</span>
@@ -1477,39 +1450,24 @@ function renderPlayerProfile(agg) {
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">平飛球率 (LD%)</span>
                 <span class="text-emerald-400 font-black text-base sm:text-lg block">${(p.ld_pct * 100).toFixed(1)}%</span>
-                <span class="text-[10px] text-slate-500 font-sans">${ratePct('line')}</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">滾地球率 (GB%)</span>
                 <span class="text-amber-400 font-black text-base sm:text-lg block">${(p.gb_pct * 100).toFixed(1)}%</span>
-                <span class="text-[10px] text-slate-500 font-sans">${ratePct('grounder')}</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">高飛球率 (FB%)</span>
                 <span class="text-sky-400 font-black text-base sm:text-lg block">${(p.fb_pct * 100).toFixed(1)}%</span>
-                <span class="text-[10px] text-slate-500 font-sans">${ratePct('fly')}（不含全壘打）</span>
+                <span class="text-[10px] text-slate-500 font-sans">不含全壘打</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">內野無效球 (PU%) [低佳]</span>
                 <span class="text-rose-400 font-black text-base sm:text-lg block">${(p.pu_pct * 100).toFixed(1)}%</span>
-                <span class="text-[10px] text-slate-500 font-sans">${ratePct('popup')}</span>
               </div>
             </div>
 
-            <!-- 期望打擊數據 (Expected Stats) & 廣角噴流 -->
+            <!-- 廣角噴流（WO-24：預期打擊數據下架） -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-slate-800/80 font-mono text-xs">
-              <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">預期打擊數據 (Expected Stats)</span>
-                  <span class="text-slate-200">
-                    xBA: <b class="text-emerald-400">${statFix(p.xba, 3)}</b> | xSLG: <b class="text-sky-400">${p.xslg.toFixed(3)}</b> | xwOBA: <b class="text-purple-300">${p.xwoba.toFixed(3)}</b>
-                  </span>
-                </div>
-                <span class="text-xs px-2.5 py-1 rounded-lg border font-sans font-bold self-start sm:self-auto ${p.luck_factor >= 0.05 ? 'bg-amber-950/60 text-amber-300 border-amber-700/60' : p.luck_factor <= -0.05 ? 'bg-sky-950/60 text-sky-300 border-sky-700/60' : 'bg-slate-950 text-slate-400 border-slate-800'}">
-                  ${p.luck_factor >= 0.05 ? '運氣極佳 (Luck+)' : p.luck_factor <= -0.05 ? '強擊運氣差 (Unlucky)' : '擊球表現吻合'}
-                </span>
-              </div>
-
               <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">廣角打擊方向 (Spray Distribution)</span><span class="text-[10px] text-slate-400">已判定 ${p.direction_n} 球／待補 ${p.direction_unknown} 球</span>
@@ -1534,7 +1492,7 @@ function renderPlayerProfile(agg) {
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
-          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '好球帶紀律 (SDI)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
+          labels: ['擊球率 (AVG)', '長打破壞 (ISO)', '選球 (BB%)', '擊球掌握 (1-K%)', '進攻產出 (wOBA)'],
           datasets: [{
             label: `${p.name} 能力 PR 值`,
             data: [prContact, prPower, prDiscipline, prControl, prWrc],
@@ -1659,47 +1617,6 @@ function renderPlayerProfile(agg) {
         });
       }
 
-      // ★★★ 3. 真實成績 vs. 預期期望對比圖 (Actual vs. Expected xStats) ★★★
-      const expCanvas = document.getElementById('profileExpectedChart');
-      if (expCanvas && expCanvas.getContext) {
-        const expCtx = expCanvas.getContext('2d');
-        profileExpectedChartInst = upsertChart(profileExpectedChartInst, expCtx, {
-          type: 'bar',
-          data: {
-            labels: ['打擊率 (BA)', '長打率 (SLG)', '加權上壘 (wOBA)'],
-            datasets: [
-              {
-                label: '實績 (同一場記樣本)',
-                data: p.tracked ? [p.t_avg, p.t_slg, p.t_woba] : [null, null, null],
-                backgroundColor: 'rgba(56, 189, 248, 0.7)',
-                borderColor: '#38bdf8',
-                borderWidth: 1.5,
-                borderRadius: 4
-              },
-              {
-                label: p.tracked ? 'Statcast預期 (xStats)' : '無場記擊球資料',
-                data: p.tracked ? [p.xba, p.xslg, p.xwoba] : [null, null, null],
-                backgroundColor: 'rgba(167, 139, 250, 0.7)',
-                borderColor: '#a78bfa',
-                borderWidth: 1.5,
-                borderRadius: 4
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
-              x: { grid: { display: false } }
-            },
-            plugins: {
-              legend: { labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
-            }
-          }
-        });
-      }
-
       // ★★★ 4. 渲染個人專屬球場落點噴流圖 (Interactive Spray Chart) ★★★
       renderPlayerStudioSprayChart(p.name);
     
@@ -1729,36 +1646,12 @@ function renderPlayerProfile(agg) {
       let xAvg = agg.teamObp, yAvg = agg.teamSlg;
       let quadrantDesc = '十字虛線代表團隊平均基準線，點擊散佈圓點可切換該球員深度檔案';
 
-      if (preset === 'ld_xba') {
-        xKey = 'ld_pct'; yKey = 'xba';
-        xLabel = '平飛球率 (LD%)'; yLabel = '預期打擊率 (xBA)';
-        points = tracked;
-        const teamBipTotal = tracked.reduce((s, p) => s + (p.bip || 0), 0) || 1;
-        xAvg = tracked.reduce((s, p) => s + (p.ld || 0), 0) / teamBipTotal;
-        yAvg = tracked.reduce((s, p) => s + p.xba * p.t_ab, 0) / trackedAb;
-        quadrantDesc = 'Statcast 擊球品質象限：右上角為高品質平飛安打製造機，右上打者擊球初速與仰角最甜！';
-      } else if (preset === 'contact_sdi') {
-        xKey = 'contact_pct'; yKey = 'sdi';
-        xLabel = '擊球掌握率 (Contact%)'; yLabel = '好球帶紀律 2.0 (SDI)';
-        const totalAb = pList.reduce((s, p) => s + p.ab, 0) || 1;
-        const totalK = pList.reduce((s, p) => s + p.k, 0);
-        xAvg = Math.max(0, (totalAb - totalK) / totalAb);
-        yAvg = pList.reduce((s, p) => s + p.sdi, 0) / (pList.length || 1);
-        quadrantDesc = '紀律與掌握象限：右上角兼具頂級好球帶選球與高接觸率，慢壘極端抗三振打者！';
-      } else if (preset === 'wrc_iso') {
+      if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
         xLabel = '純長打率 (ISO)'; yLabel = '隊內 OPS 比 (OPS+)';
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
         quadrantDesc = '綜合產能與長打象限：右上角為長打破壞力強且進攻產能卓越之核心清壘重砲！';
-      } else if (preset === 'babip_xba') {
-        // Actual average over the same scorebook sample as xBA, so the comparison is like for like.
-        xKey = 'xba'; yKey = 't_avg';
-        xLabel = '預期打擊率 (xBA)'; yLabel = '實際打擊率 (同一場記樣本)';
-        points = tracked;
-        xAvg = tracked.reduce((s, p) => s + p.xba * p.t_ab, 0) / trackedAb;
-        yAvg = tracked.reduce((s, p) => s + p.t_h, 0) / trackedAb;
-        quadrantDesc = '運氣偏差檢驗象限（只含有場記擊球型態的球員）：實際打擊率高於預期為運氣偏好，低於預期為強擊被沒收。';
       }
 
       if (descEl) descEl.textContent = quadrantDesc;
@@ -1852,105 +1745,9 @@ function renderPlayerProfile(agg) {
 
     
     
+    // WO-24: 運氣迴歸散佈圖下架（R51 #37）；保留函式名只為了讓登記在它後面的繪製（siteHooks）照常執行。
     function renderLuckRegressionChart(agg) {
-      try { // 結束後執行各模組登記的後續繪製（siteHooks）
-      const pList = agg.players;
-      const canvas = document.getElementById('luckRegressionChart');
-      if (!canvas || !canvas.getContext) return;
-      const ctx = canvas.getContext('2d');
-
-      // Actual average over the same scorebook sample as xBA; players without batted-ball types are left out.
-      const trackedPlayers = pList.filter(p => p.tracked);
-      const sampleBadge = document.getElementById('luckSampleBadge');
-      if (sampleBadge) sampleBadge.textContent = `有場記擊球資料 ${trackedPlayers.length} 人`;
-      const scatterData = trackedPlayers.map(p => ({
-        x: p.xba,
-        y: p.t_avg,
-        name: p.name,
-        luck: p.luck_factor
-      }));
-
-      const values = scatterData.flatMap(d => [d.x, d.y]).filter(Number.isFinite);
-      const dataMin = Math.min(0, ...values);
-      const axisMin = dataMin < 0 ? Math.floor((dataMin - 0.025) / 0.05) * 0.05 : 0;
-      const axisMax = values.length ? Math.max(0.05, Math.ceil((Math.max(...values) + 0.025) / 0.05) * 0.05) : 1;
-      const lineData = [{ x: axisMin, y: axisMin }, { x: axisMax, y: axisMax }];
-
-      luckRegressionChartInst = upsertChart(luckRegressionChartInst, ctx, {
-        type: 'scatter',
-        data: {
-          datasets: [
-            {
-              label: '球員擊球分佈',
-              data: scatterData,
-              backgroundColor: scatterData.map(d => d.y >= d.x ? 'rgba(245, 158, 11, 0.8)' : 'rgba(56, 189, 248, 0.8)'),
-              pointRadius: 7,
-              hoverRadius: 10
-            },
-            {
-              type: 'line',
-              label: '45° 無偏差期望線 (y = x)',
-              data: lineData,
-              borderColor: '#34d399',
-              borderDash: [5, 5],
-              borderWidth: 1.5,
-              pointRadius: 0,
-              fill: false
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            tooltip: {
-              callbacks: {
-                label: c => {
-                  if (c.datasetIndex === 1) return '無偏差期望基準線 (y = x)';
-                  const d = c.raw;
-                  return `${d.name}: (預期xBA: ${d.x.toFixed(3)}, 實際AVG: ${d.y.toFixed(3)}, 運氣差額: ${(d.luck >= 0 ? '+' : '') + d.luck.toFixed(3)})`;
-                }
-              }
-            },
-            legend: {
-              labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
-            }
-          },
-          scales: {
-            x: {
-              title: { display: true, text: '預期打擊率 (xBA - Statcast)', color: '#a78bfa' },
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              min: axisMin, max: axisMax
-            },
-            y: {
-              title: { display: true, text: '實際打擊率 (同一場記樣本)', color: '#38bdf8' },
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              min: axisMin, max: axisMax
-            }
-          },
-          onClick: (evt, elements) => {
-            if (elements && elements.length > 0) {
-              const el = elements[0];
-              if (el.datasetIndex === 0) {
-                const pData = luckRegressionChartInst.data.datasets[0].data[el.index];
-                if (pData && pData.name) {
-                  selectedPlayerName = pData.name;
-                  switchMainTab('tabProfile');
-                }
-              }
-            }
-          }
-        }
-      });
-      } finally { siteHooks.run('renderLuckRegressionChart', arguments); }
-    }
-    // 本隊場記各擊球型態的實際安打率（全壘打另計；樣本少時向一般值收斂），取代沒有資料依據的固定說法。
-    function battedBallRatesText() {
-      const rates = getBattedBallRates();
-      const LABELS = { line: '平飛球', fly: '高飛球', grounder: '滾地球', popup: '內野飛球' };
-      const order = Object.keys(LABELS).sort((a, b) => rates[b].hit - rates[a].hit);
-      const total = order.reduce((n, key) => n + rates[key].n, 0);
-      return `依本隊場記實際結果（${total} 顆擊球，全壘打另計，樣本少時向一般值收斂）：${order.map(key => `${LABELS[key]} ${(rates[key].hit * 100).toFixed(0)}%`).join('、')} 成為安打；${LABELS[order[0]]}是目前最穩定的安打來源。`;
+      siteHooks.run('renderLuckRegressionChart', arguments);
     }
 function renderTeamSpatialLab(agg) {
       const pList = agg.players;
@@ -2004,7 +1801,6 @@ function renderTeamSpatialLab(agg) {
             <span class="text-amber-400 font-bold block text-sm">此維度尚無落點數據</span>
             <p class="text-xs text-slate-500 font-mono">在「實況即時記分」完成比賽後，空間落點將自動即時匯入實驗室推演！</p>
           </div>
-          <p class="text-slate-400 text-[10px] leading-relaxed p-3 bg-slate-900/60 rounded-xl border border-slate-800 mt-3" data-batted-ball-rates>${battedBallRatesText()}</p>
         `;
         if (tooltip) tooltip.textContent = '';
         return;
@@ -2065,13 +1861,6 @@ function renderTeamSpatialLab(agg) {
             </span>
             <p class="text-[11px] leading-relaxed">${shiftAdvice}</p><p class="text-[11px]">${PlayerHealth.sampleText(directionStats)}</p>
           </div>
-
-          <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
-            <span class="font-bold text-emerald-400">💡 本隊各擊球型態的安打率：</span>
-            <p class="text-slate-400 text-[10px] leading-relaxed" data-batted-ball-rates>
-              ${battedBallRatesText()}
-            </p>
-          </div>
         </div>
       `;
     }
@@ -2082,7 +1871,7 @@ function renderCustomChart(agg) {
       const yKey = document.getElementById('customYVar').value;
       const zKey = document.getElementById('customZVar').value;
       // Batted-ball variables exist only for players with scorebook batted-ball types.
-      const BATTED_BALL_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'oppo_pct', 'xba', 'xslg', 'xwoba'];
+      const BATTED_BALL_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'oppo_pct'];
       const zSelect = document.getElementById('customZVar');
       zSelect.disabled = type !== 'bubble';
       zSelect.title = type === 'bubble' ? '氣泡大小' : '僅氣泡圖使用';
@@ -2308,7 +2097,6 @@ function renderCustomChart(agg) {
           <td class="p-3 font-mono text-slate-400 tabular-nums">${p.babip.toFixed(3)}</td>
           <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${p.rc.toFixed(1)}</td>
           <td class="p-3 font-mono text-amber-300 font-bold tabular-nums">${rc3Text(p)}</td>
-          <td class="p-3 font-mono text-amber-400 tabular-nums">${(p.sdi >= 0 ? '+' : '') + p.sdi.toFixed(3)}</td>
         `;
         tbody.appendChild(tr);
       });

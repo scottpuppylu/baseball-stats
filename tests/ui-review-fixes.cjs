@@ -77,11 +77,13 @@ async function sit(page,...selectors){
     for(const g of [order.x,order.y]) assert.deepEqual(g,TAX.filter(t=>g.includes(t)),'custom chart menus use the shared groups in the same order');
     assert.deepEqual(order.compareGroups,TAX,'comparison table grouped the same way');
     // R72 (WO-23 item 3): wRC+ was taken off every page, so the comparison table drops that one row (31 -> 30).
-    assert.equal(order.compareRows,30,'all 30 comparison metrics kept (wRC+ retired)');
+    // R72 (WO-24 G2): SDI, xBA, xSLG, xwOBA and AVG-xBA were taken off the pages (item 7), so five more rows go (30 -> 25).
+    assert.equal(order.compareRows,25,'all 25 comparison metrics kept (wRC+, SDI, xBA, xSLG, xwOBA, luck retired)');
     assert.deepEqual(order.profile,['profile','insightGameLogSection','diagnostics','battedBall','spray','insightCareerSection'],'profile: now → detail → history');
     assert.deepEqual(order.glossary,['一、基礎數據與打擊三圍','二、綜合產值','三、紀律、擊球品質與方向','四、慢壘規則與本站模型','五、投手指標'],'glossary categories');
     // R72 (WO-23 item 3): the wRC+ glossary entry was retired (37 -> 36); its number lives on only in the hidden woba_idx.
-    assert.equal(order.cards,36,'all 36 glossary entries kept (wRC+ retired)');
+    // R72 (WO-24 G2): the glossary cards of metrics removed in item 7 are gone (36 -> 35 cards drawn).
+    assert.equal(order.cards,35,'all 35 glossary entries kept (wRC+ and the WO-24 item 7 metrics retired)');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar label is the same plain name as the page title it opens.
@@ -97,21 +99,17 @@ async function sit(page,...selectors){
     assert.ok(names.every(([label])=>label.length<=5),'tab names stay short');
     await page.evaluate(()=>switchMainTab('tabOverview'));
 
-    // Expected stats come from the tracked sample only, so they sit near the tracked AVG instead of far below it.
+    // R72 (WO-24 G2): xBA / xSLG / xwOBA and the AVG-xBA luck reading were removed (WO-24 item 7), so only the
+    // tracked / untracked split is checked here; the untracked player still gets the no-data line instead of fake Statcast.
     const stats=await page.evaluate(()=>{
       document.getElementById('filterStartDate').value='';document.getElementById('filterEndDate').value='';renderAll();
       const players=getFullAgg().players.filter(p=>p.pa>0);
       const tracked=players.filter(p=>p.tracked);
-      const luck=tracked.map(p=>p.t_avg-p.xba);
       return {tracked:tracked.length,untracked:players.filter(p=>!p.tracked).map(p=>p.name),
-        meanLuck:luck.reduce((s,x)=>s+x,0)/Math.max(1,luck.length),
-        lucky:luck.filter(x=>x>0.05).length,unlucky:luck.filter(x=>x<-0.05).length,
-        finite:tracked.every(p=>[p.xba,p.xslg,p.xwoba,p.t_avg].every(Number.isFinite))};
+        gone:players.every(p=>p.xba===undefined&&p.xslg===undefined&&p.xwoba===undefined)};
     });
     assert.ok(stats.tracked>=5,'tracked players present');
-    assert.ok(stats.finite,'expected stats are finite numbers');
-    assert.ok(Math.abs(stats.meanLuck)<0.08,`team AVG−xBA is centred near zero (${stats.meanLuck.toFixed(3)})`);
-    assert.ok(stats.lucky<stats.tracked,'not everyone is labelled lucky');
+    assert.ok(stats.gone,'expected stats are no longer computed');
     if (stats.untracked.length) {
       const text=await page.evaluate(name=>{selectedPlayerName=name;renderPlayerProfile(getFullAgg());return document.getElementById('panelProfile').textContent;},stats.untracked[0]);
       assert.match(text,/Statcast 擊球型態：無資料/,'manual-only player shows no-data instead of fake Statcast');

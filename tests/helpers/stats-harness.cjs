@@ -33,7 +33,7 @@ function loadSnapshot(dir = SNAPSHOT_DIR) {
 }
 
 const APP_FUNCTIONS = ['isSimulatedGame', 'isGameScoreRecorded', 'isRunnerOutPlay', 'getGameOrderedBatters', 'getGameAllBatters',
-  'buildGameLogs', 'XSTAT_DEFAULTS', 'getBattedBallRates', 'getAggregatedStats', 'getPercentile'];
+  'buildGameLogs', 'LEGACY_LINEUP_XRATE_DEFAULTS', 'legacyLineupHitRates', 'getAggregatedStats', 'getPercentile'];
 
 /**
  * A vm context holding the app's statistics functions.

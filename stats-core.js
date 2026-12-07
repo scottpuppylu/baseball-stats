@@ -221,7 +221,15 @@
     return `未排名（${Math.max(0, Math.floor(Number(n) || 0))}/${need} ${unit === 'BF' ? '打者' : '打席'}）`;
   }
 
-  const api = {MIN_POOL, MIN_RATE_OUTS, unrankedText, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
+  // WO-24 item 8 (R12, G31): on-base allowed by a pitcher = (H + BB) / BF, the same definition as the ability card's
+  // 被上壘率 (no HBP in the scorebook). Shown as a number only, never as the pitcher's main score (B5). null without BF.
+  function pitcherOnBase(c) {
+    const bf = Number(c && (c.bf ?? c.tbf)) || 0;
+    if (!(bf > 0)) return null;
+    return ((Number(c.h ?? c.hit) || 0) + (Number(c.bb) || 0)) / bf;
+  }
+
+  const api = {MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;

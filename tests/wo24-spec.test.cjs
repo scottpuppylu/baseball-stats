@@ -159,7 +159,9 @@ test('[spec] G28: the baseline follows the stats-exclude switch (reads the analy
   near(ti.teamWobaBaseline(g), 0, 1e-12);
 });
 test('[spec] item 11: an exact tie names both players', () => {
-  const g = makeGame('g1', '2026-03-01', [pa('P01', 'HR', {runsScored: 1}), pa('P02', 'HR', {runsScored: 1})]);
+  // G2 (R72): a third batter with an out, so the team-average baseline (G82, no pre-game data) is below the two home runs;
+  // with only the two tied batters the baseline equals their score and nobody is above it.
+  const g = makeGame('g1', '2026-03-01', [pa('P01', 'HR', {runsScored: 1}), pa('P02', 'HR', {runsScored: 1}), pa('P03', 'GO', {outsAdded: 1})]);
   const ti = insights([g], []);
   const mvp = ti.gameMvp(g, ctxFor([g]).buildGameLogs(g));
   assert.ok(mvp && Array.isArray(mvp.tied), 'tied list');
@@ -202,9 +204,13 @@ test('[spec] B13: below PA 20 nothing triggers, however extreme', () => {
   const r = diagnostics().diagnose(player({pa: 19, ab: 19, k: 12, h: 3, bip: 30, fb: 28, ld: 1, gb: 1}), TEAM);
   assert.equal(r.issues.length, 0, JSON.stringify(r.issues.map(i => i.key)));
 });
-test('[spec] B13 / 衝突裁定 1: below BIP 25 nothing triggers', () => {
+// G2 (R72, director G1 ruling 3): BIP >= 25 applies to the batted-ball axes only; the per-PA axes (K, BB, ISO) need PA >= 20.
+test('[spec] B13 / 衝突裁定 1 / ruling 3: below BIP 25 no batted-ball axis triggers; the per-PA K axis still can', () => {
   const r = diagnostics().diagnose(player({pa: 40, ab: 40, k: 20, h: 8, bip: 24, fb: 22, ld: 1, gb: 1}), TEAM);
-  assert.equal(r.issues.length, 0, JSON.stringify(r.issues.map(i => i.key)));
+  assert.equal(r.issues.filter(i => ['air', 'gb', 'ld'].includes(i.key)).length, 0, JSON.stringify(r.issues.map(i => i.key)));
+  assert.ok(r.issues.some(i => i.key === 'k'), 'K at PA 40 is read on its own denominator');
+  const r2 = diagnostics().diagnose(player({pa: 40, ab: 40, k: 3, h: 18, bip: 37, fb: 33, ld: 2, gb: 2}), TEAM);
+  assert.ok(r2.issues.some(i => i.key === 'air'), 'at BIP 37 the fly-ball axis is read');
 });
 test('[spec] B13: a clear deviation at PA 60 / BIP 30 triggers, worded as an observation', () => {
   const r = diagnostics().diagnose(player({pa: 60, ab: 60, k: 25, h: 20, bip: 30, fb: 26, ld: 2, gb: 2}), TEAM);

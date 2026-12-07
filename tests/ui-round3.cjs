@@ -124,7 +124,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
         rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), profileType
       };
     });
-    assert.deepEqual(wording, {rc27: false, per7: false, rcPer3: true, pitchingHeader: true, claim: false, ownRates: true, rc3: true, profileType: true});
+    assert.deepEqual(wording, {rc27: false, per7: false, rcPer3: true, pitchingHeader: true, claim: false, ownRates: false, rc3: true, profileType: true}); // R72 (WO-24 G2): item 7 removes the trajectory hit-rate notes (R51 #35), so 依本隊場記實際結果 / 本隊安打率 are no longer shown
     checks.push('10-wording');
 
     // ---------- 12. Names cannot break the page ----------
@@ -234,7 +234,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     const [csvDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
     await page.click('#flTools .fl-tools-done');
     const csv = fs.readFileSync(await csvDownload.path(), 'utf8').replace(/^﻿/, '').trim().split('\n');
-    assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,隊內 OPS 比,wOBA,ISO,.*,RC\/局,SDI,xBA,xSLG,xwOBA$/);
+    assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,隊內 OPS 比,wOBA,ISO,.*,RC\/局$/); // R72 (WO-24 G2): SDI / xBA / xSLG / xwOBA columns removed (items 7, 9)
     const header = csv[0].split(',');
     const values = csv.slice(1).map(line => line.split(','));
     assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('隊內 OPS 比')])), 'rounded values');

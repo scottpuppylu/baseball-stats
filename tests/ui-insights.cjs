@@ -158,7 +158,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       const diag=await page.evaluate(()=>{
         switchMainTab('tabProfile');
         const agg=getAnalysisAgg();
-        const {results}=PlayerDiagnostics.analyze(agg,getBattedBallRates());
+        const {results}=PlayerDiagnostics.analyze(agg,null); // R72 (WO-24 G2): the batted-ball hit rates left with the expected stats
         const select=document.getElementById('diagFilterMode');
         const modes={};
         for(const o of select.options){
@@ -169,14 +169,14 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
             bars:cards.every(c=>c.querySelectorAll('[data-diag-scores] > div').length===5)};
         }
         const expect=key=>results.filter({all:()=>true,urgent:r=>r.issues.some(x=>x.severity>=2),contact:r=>r.groups.includes('contact'),
-          trajectory:r=>r.groups.includes('trajectory'),power:r=>r.groups.includes('power'),luck:r=>r.luck}[key]).map(r=>r.name).sort();
+          trajectory:r=>r.groups.includes('trajectory'),power:r=>r.groups.includes('power')}[key]).map(r=>r.name).sort();
         const sevSorted=modes.all.names.map(n=>results.find(r=>r.name===n).severity).every((v,i,a)=>i===0||a[i-1]>=v);
         select.value='all';select.dispatchEvent(new Event('change'));
         const strengthShown=results.filter(r=>r.strengths.length).every(r=>document.querySelector(`[data-diag-card="${CSS.escape(r.name)}"] [data-diag-strength]`));
         const issueShown=results.every(r=>document.querySelectorAll(`[data-diag-card="${CSS.escape(r.name)}"] [data-diag-issue]`).length===r.issues.length);
         const text=document.getElementById('diagnosticsCardsContainer').textContent;
         select.value='single';select.dispatchEvent(new Event('change'));
-        return {modes,expect:Object.fromEntries(['all','urgent','contact','trajectory','power','luck'].map(k=>[k,expect(k)])),sevSorted,strengthShown,issueShown,
+        return {modes,expect:Object.fromEntries(['all','urgent','contact','trajectory','power'].map(k=>[k,expect(k)])),sevSorted,strengthShown,issueShown,
           noPitchClaims:!/追打|壞球|球路/.test(text),guide:!!document.querySelector('#diagnosticsGuide [data-diag-guide]'),
           single:modes.single.names,selected:selectedPlayerName,players:agg.players.filter(p=>p.pa>0).length};
       });
@@ -340,13 +340,19 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       const mvp=await page.evaluate(()=>{
         // R72: the oracle used one all-season baseline and gave every game an MVP. G48: the baseline is that game's rows
         // plus logs dated before it (undated logs stay in); G49: no MVP when the score is not recorded; G114 A19: SF +0.15.
-        const baseFor=g=>{let num=0,pa=0;
-          for(const l of allLogs){if(!(Number(l.pa)>0)||isGuestPlayerName(l.name))continue;if(l.gameId!==g.id&&l.date&&!(String(l.date)<String(g.date)))continue;const h=+l.h||0,h2=+l.h2||0,h3=+l.h3||0,hr=+l.hr||0;num+=0.69*(+l.bb||0)+0.89*(h-h2-h3-hr)+1.27*h2+1.62*h3+2.10*hr;pa+=+l.pa;}
-          return pa?num/pa:0.45;};
+        // R72 (WO-24 G2, item 11 / A17a / G82 / ruling 9): the baseline is pre-game only (this game's rows out), read from
+        // the analysis logs (exclude switch); with no pre-game data it is this game's own team average. No extra K
+        // penalty; a DP costs 0.5 runs. Weights MLB 2013 (borrowed-mlb2013).
+        const ev=l=>{const h=+l.h||0,h2=+l.h2||0,h3=+l.h3||0,hr=+l.hr||0;return 0.69*(+l.bb||0)+0.89*(h-h2-h3-hr)+1.27*h2+1.62*h3+2.10*hr;};
+        const baseFor=(g,rows)=>{let num=0,pa=0;
+          for(const l of getAnalysisLogs()){if(!(Number(l.pa)>0)||isGuestPlayerName(l.name))continue;if(l.gameId===g.id||(l.date&&!(String(l.date)<String(g.date))))continue;num+=ev(l);pa+=+l.pa;}
+          if(pa) return num/pa;
+          const tp=rows.reduce((a,r)=>a+r.pa,0);return tp?rows.reduce((a,r)=>a+ev(r),0)/tp:0;};
         const games=allGames.map(g=>{
-          const base=baseFor(g),recorded=isGameScoreRecorded(g);
+          const recorded=isGameScoreRecorded(g);
           const rows=teamInsights.gameSummary(g).rows.filter(r=>r.pa>0&&!isGuestPlayerName(r.name));
-          const score=r=>((0.69*r.bb+0.89*(r.h-r.h2-r.h3-r.hr)+1.27*r.h2+1.62*r.h3+2.10*r.hr)-base*(r.pa-(r.sf||0)))/1.2+0.15*(r.sf||0)-0.1*r.k;
+          const base=baseFor(g,rows);
+          const score=r=>(ev(r)-base*(r.pa-(r.sf||0)))/1.2+0.15*(r.sf||0)-0.5*(r.dp||0);
           const tb=r=>r.h+r.h2+2*r.h3+3*r.hr;
           const best=rows.slice().sort((a,b)=>score(b)-score(a)||tb(b)-tb(a)||b.h-a.h||a.k-b.k||(a.slot||99)-(b.slot||99))[0];
           const m=teamInsights.gameMvp(g,teamInsights.gameSummary(g).rows);

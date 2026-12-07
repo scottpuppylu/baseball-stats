@@ -28,6 +28,26 @@
         </div>`;
     }
 
+    // 投手可控表現 (WO-24 item 15): numbers + 95% range + sample only; never a score or a rank.
+    function pitcherControllable(p) {
+      const W = (typeof StatsWeights !== 'undefined') ? StatsWeights.CURRENT : null;
+      const bf = p.tbf || 0;
+      const wil = (x, n) => (typeof AbilityCard !== 'undefined' ? AbilityCard.wilson(x, n) : null);
+      const kTotal = (p.k_swing || 0) + (p.k_foul || 0) + (p.k_unc || 0);
+      const bbRun = W ? W.values.bb / W.scale : null; // runs a walk adds over an out, per the weights version
+      const bbRange = wil(p.bb || 0, bf);
+      return {
+        bf,
+        bbRate: bf > 0 ? (p.bb || 0) / bf : null, bbRange,
+        kRate: bf > 0 ? kTotal / bf : null, kRange: wil(kTotal, bf),
+        walkRunsPerBf: bf > 0 && bbRun !== null ? (p.bb || 0) / bf * bbRun : null,
+        walkRunsRange: bbRange && bbRun !== null ? [bbRange[0] * bbRun, bbRange[1] * bbRun] : null,
+        xbh: null, // 等資料: the scorebook records hits allowed as one total (C12)
+        ourErrors: null, // 等資料: the defence pad has no error event, and scorer inputs are not added (PO-29)
+        weights: W ? StatsWeights.versionText(W) : ''
+      };
+    }
+
     function getAggregatedPitcherStats() {
       // 1. 初始化聚合字典 (以基準數據打底)
       const pMap = {};
@@ -78,7 +98,7 @@
             });
           } else {
             // 該半局沒有逐筆守備事件：只記出賽，不推估出局、保送與三振
-            // （原本假設 3 出局、0 保送、0 三振，會產生 ZCR 100%、sFIP 4.50 等不存在的數字）。
+            // （原本假設 3 出局、0 保送、0 三振，會產生 ZCR 100% 等不存在的數字）。
             if (!defaultP || isGuestPlayerName(defaultP)) return;
             const p = entry(defaultP);
             p.gameIds.add(g.id);
@@ -106,8 +126,9 @@
         //    bbRate = BB/TBF as one number seen two ways (「控球 91%（保送 9%）」), never as two separate indicators.
         const zcr = p.tbf > 0 ? (p.tbf - p.bb) / p.tbf : null;
         const bbRate = p.tbf > 0 ? p.bb / p.tbf : null;
-        // B. 慢壘獨立防禦率 (sFIP): (3.0*BB - 2.0*K_swing - 1.5*K_foul)/IP + 4.5
-        const sFip = ipFull > 0 ? ((3.0 * p.bb - 2.0 * p.k_swing - 1.5 * p.k_foul) / ipFull) + 4.5 : null;
+        // B. WO-24 item 8 (R12): the old uncalibrated FIP-style index is gone. In its place the page lists BB/BF, K/BF, the
+        //    three K cells, R/3 and the on-base allowed (H + BB) / BF; numbers only, no score (pOBP is not a headline, B5).
+        const onBase = StatsCore.pitcherOnBase({bf: p.tbf, h: p.hits, bb: p.bb});
         // C. 界外K占比 (FKR): K_foul / K_total — WO-23 item 2: description only, not a radar axis, rank or verdict.
         const fkr = k_total > 0 ? p.k_foul / k_total : null;
         // D. 場內擊球出局數比 (Outs/BIP): (GO + FO + 2×DP) / BIP — counts outs, can exceed 1 with DP.
@@ -135,7 +156,7 @@
           ipDisplay,
           k_total,
           zcr, bbRate,
-          sFip,
+          onBase,
           fkr,
           bipOutPct,
           bipOneOutPct,
@@ -189,6 +210,7 @@
       }
 
       // G112 A12 / D4: a metric with no sample at all shows 「無資料」, never an estimate.
+      const ctlRange = (r, f = v => (v * 100).toFixed(1) + '%') => (r ? `<span class="text-slate-500">（範圍 ${f(r[0])}～${f(r[1])}）</span>` : '');
       const fmt = (value, format) => (value === null || value === undefined || !Number.isFinite(value) ? '無資料' : format(value));
       // G112 D4: per-3-outs rates are always computed once there is an out; under 6 outs the rate keeps a
       // 「樣本少」 mark with the raw counts (n 出局、保送／失分 N).
@@ -205,6 +227,9 @@
         currentP = pList[0];
         selectedPitcherName = currentP.name;
       }
+      // 投手可控表現 (WO-24 items 8 / 15, G112 §6): walks and strikeouts per batter faced with 95% ranges, and walks in runs
+      // with the weights version in force. The scorebook keeps only the hit total, so extra-base hits wait for data (C12).
+      const ctl = pitcherControllable(currentP);
 
       // 1. 填充投手選單
       const sel = document.getElementById('pitchingPlayerSelect');
@@ -212,7 +237,7 @@
       if (sel) {
         sel.innerHTML = pList.map(p => `
           <option value="${p.name}" ${p.name === selectedPitcherName ? 'selected' : ''}>
-            #${NAME_TO_JERSEY[p.name] ?? ''} ${p.name} ${p.tracked ? `(IP: ${p.ipDisplay} 局 | sFIP: ${fmt(p.sFip, v => v.toFixed(2))})` : '(資料不足)'}
+            #${NAME_TO_JERSEY[p.name] ?? ''} ${p.name} ${p.tracked ? `(IP: ${p.ipDisplay} 局 | 面對 ${p.tbf} 打者)` : '(資料不足)'}
           </option>
         `).join('');
       }
@@ -228,7 +253,7 @@
         heroCardsContainer.innerHTML = `
           <div class="col-span-full p-6 text-center bg-slate-950/60 rounded-2xl border border-amber-800/50 space-y-2" data-pitching-no-data>
             <div class="text-base font-bold text-amber-300">資料不足：${currentP.name} 沒有逐筆守備事件</div>
-            <div class="text-xs text-slate-400">本期出賽 ${currentP.games} 場，但 ${currentP.untrackedHalves} 個守備半局都沒有記錄出局、保送或三振，無法計算 ZCR、sFIP、FKR 等投手指標。可在「實況即時記分」記錄守備事件，或於「歷史賽事覆盤」編輯補登。</div>
+            <div class="text-xs text-slate-400">本期出賽 ${currentP.games} 場，但 ${currentP.untrackedHalves} 個守備半局都沒有記錄出局、保送或三振，無法計算控球、三振、被上壘率等投手指標。可在「實況即時記分」記錄守備事件，或於「歷史賽事覆盤」編輯補登。</div>
           </div>
         `;
       } else if (heroCardsContainer) {
@@ -251,21 +276,22 @@
             </div>
           </div>
 
-          <!-- 卡片 2: 慢壘獨立防禦率 (sFIP) -->
-          <div class="bg-slate-950 p-4 rounded-2xl border border-purple-900/50 shadow-lg space-y-1.5 flex flex-col justify-between">
+          <!-- 卡片 2: 投手可控表現（WO-24 item 8／15，原獨立防禦位置）：只列數字＋95% 範圍＋樣本，不評分、不排名 -->
+          <div class="bg-slate-950 p-4 rounded-2xl border border-purple-900/50 shadow-lg space-y-1.5 flex flex-col justify-between" data-pitcher-controllable>
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-300">慢壘獨立防禦 (sFIP)</span>
-              <span class="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse"></span>
+              <span class="text-xs font-bold text-slate-300">投手可控表現</span>
+              <span class="text-[10px] text-slate-500 font-mono">面對 ${currentP.tbf} 打者</span>
             </div>
-            <div>
-              <span class="font-mono text-purple-400 font-black text-2xl tracking-tight block tabular-nums">
-                ${fmt(currentP.sFip, v => v.toFixed(2))}
-              </span>
-              <span class="text-[10px] text-slate-500 font-mono block mt-0.5">過濾守備失誤之純實力值</span>
-            </div>
-            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-purple-300 font-mono flex justify-between">
-              <span>基準常數: 4.50</span>
-              <span>${currentP.sFip === null ? '資料不足' : currentP.sFip < 3.5 ? '🔥 神級壓制' : currentP.sFip < 4.5 ? '優質先發' : '穩定吃局'}</span>
+            <ul class="text-[11px] text-slate-300 font-mono space-y-0.5 tabular-nums">
+              <li>保送 BB/BF：<b class="text-purple-300">${fmt(ctl.bbRate, v => (v * 100).toFixed(1) + '%')}</b>${ctlRange(ctl.bbRange)}</li>
+              <li>三振 K/BF：<b class="text-purple-300">${fmt(ctl.kRate, v => (v * 100).toFixed(1) + '%')}</b>${ctlRange(ctl.kRange)}</li>
+              <li>保送換算失分：<b class="text-purple-300">${fmt(ctl.walkRunsPerBf, v => v.toFixed(3) + ' 分／打席')}</b>${ctlRange(ctl.walkRunsRange, v => v.toFixed(3))}</li>
+              <li>被長打：<span class="text-amber-300">等資料</span>（場記只記被安打總數）</li>
+              <li>我方失誤：<span class="text-amber-300">等資料</span>（守備事件沒有失誤）</li>
+            </ul>
+            <div class="pt-1.5 border-t border-slate-800 text-[10px] text-purple-300 font-mono flex justify-between gap-2">
+              <span>被上壘率 (H+BB)/BF：<b>${fmt(currentP.onBase, v => (v * 100).toFixed(1) + '%')}</b></span>
+              <span>只列數字、不評分</span>
             </div>
           </div>
 
@@ -437,7 +463,7 @@
               <td class="p-3 text-center text-slate-400">${p.outs}</td>
               <td class="p-3 text-center text-slate-300">${p.tbf}</td>
               <td class="p-3 text-center font-bold text-emerald-400">${fmt(p.zcr, v => (v * 100).toFixed(1) + '%')}${p.bbRate === null ? '' : `<span class="block text-[10px] font-normal text-emerald-300/70">（保送 ${(p.bbRate * 100).toFixed(1)}%）</span>`}</td>
-              <td class="p-3 text-center font-bold text-purple-300">${fmt(p.sFip, v => v.toFixed(2))}</td>
+              <td class="p-3 text-center font-bold text-purple-300">${fmt(p.onBase, v => (v * 100).toFixed(1) + '%')}</td>
               <td class="p-3 text-center text-amber-300 font-bold">${per3Html(p, 'bbPer3')}</td>
               <td class="p-3 text-center text-sky-400 font-bold">${fmt(p.bipOutPct, v => (v * 100).toFixed(1) + '%')}</td>
               <td class="p-3 text-center text-amber-400 font-bold">${fmt(p.fkr, v => (v * 100).toFixed(1) + '%')}</td>
@@ -609,21 +635,19 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // 成績匯總 CSV：中文欄名、數值四捨五入（比率三位、指數一位），含 wOBA 與預期數據（沒有場記擊球型態的球員留空）。
+    // 成績匯總 CSV：中文欄名、數值四捨五入（比率三位、指數一位），含 wOBA（WO-24 起不含預期數據）。
     const CSV_COLUMNS = [
       ['name', '選手'], ['pa', '打席'], ['ab', '打數'], ['h', '安打'], ['h1', '一壘安打'], ['h2', '二壘安打'], ['h3', '三壘安打'], ['hr', '全壘打'],
       ['bb', '保送'], ['sf', '高飛犧牲打'], ['k', '三振'], ['avg', '打擊率'], ['obp', '上壘率'], ['slg', '長打率'], ['ops', 'OPS'], ['ops_plus', '隊內 OPS 比'],
-      ['woba', 'wOBA'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局'], ['sdi', 'SDI'],
-      ['xba', 'xBA'], ['xslg', 'xSLG'], ['xwoba', 'xwOBA']
+      ['woba', 'wOBA'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局']
     ];
     function csvCell(p, key) {
       // A name starting with = + - @ would be read as a formula by Excel or Sheets; a leading ' keeps it text (V-59).
       if (key === 'name') return `"${String(p.name).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-      if (['xba', 'xslg', 'xwoba'].includes(key) && !p.tracked) return '';
       if (p[key] === null || p[key] === undefined || p[key] === '') return ''; // WO-22: no sample stays blank, not 0
       const v = Number(p[key]);
       if (!Number.isFinite(v)) return '';
-      if (RATE_KEYS.includes(key) || key === 'sdi') return v.toFixed(3);
+      if (RATE_KEYS.includes(key)) return v.toFixed(3);
       if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (key === 'rc_3') return v.toFixed(2);
       return String(v);

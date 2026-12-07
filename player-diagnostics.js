@@ -9,7 +9,14 @@
   // Prior weights: how many PA / AB / balls in play of "team average" each rate is blended with.
   // Strikeouts and walks settle fastest, power slower, batted-ball mix in between (cf. MLB stabilisation
   // research, scaled down for a team that plays a few dozen PA per player a season).
+  // B6 / G33: kept as they were (no held-out check beat them). Since WO-24 they are only the fallback for the axes the
+  // ability card has no between-player variance for (the batted-ball mix); K, BB, ISO and wOBA use the card's tau2.
   const PRIOR = {k: 20, bb: 30, iso: 40, bip: 6};
+  // WO-24 item 9 (B13 / G70, director G1 rulings 3–4): an axis is read only when its own denominator is big enough —
+  // PA >= 20 for the per-PA axes (K, BB, ISO, overall value) and, on top of that, BIP >= 25 for the batted-ball axes
+  // (line drive, ground ball, fly ball). It triggers only when the whole shrunk 95% range sits on one side of the team
+  // baseline (team totals; the trimmed baseline was checked in G1 and changed no trigger, B1). Wording: 「觀察」.
+  const TRIGGER = {pa: 20, bip: 25};
   // WO-23 item 6: players below the one ranking threshold (stats-thresholds.js batter.rankPa) are shown, but not used
   // for team percentiles.
   const MIN_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 40;
@@ -23,6 +30,8 @@
     const qualified = players.filter(p => p.pa >= MIN_PA);
     return {
       k: sum(players, 'k') / pa, bb: sum(players, 'bb') / pa, iso: (tb - h) / ab, avg: h / ab,
+      woba: (() => { const w = players.filter(p => Number.isFinite(p.woba) && p.pa > 0); const n = sum(w, 'pa'); return n ? w.reduce((a, p) => a + p.woba * p.pa, 0) / n : null; })(),
+      events: {ab: sum(players, 'ab'), h: sum(players, 'h'), h2: sum(players, 'h2'), h3: sum(players, 'h3'), hr: sum(players, 'hr')},
       ld: bip ? sum(players, 'ld') / bip : 0, gb: bip ? sum(players, 'gb') / bip : 0,
       air: bip ? (sum(players, 'fb') + sum(players, 'pu')) / bip : 0,
       bip, rates: rates || null, qualified: qualified.length ? qualified : players
@@ -48,9 +57,43 @@
 
   function reliability(p) {
     const bip = p.bip || 0;
-    if (p.pa >= 40 && bip >= 15) return {level: 'high', label: '樣本充足', note: '打席與擊球樣本都夠，判讀可作為訓練依據。'};
-    if (p.pa >= 20) return {level: 'mid', label: '樣本中等', note: `打擊結果可參考；擊球型態只有 ${bip} 球，型態判讀先當方向。`};
-    return {level: 'low', label: '樣本不足', note: `只有 ${p.pa} 打席、${bip} 球有型態紀錄，數字容易被一兩個打席左右，以下多半先列為觀察。`};
+    if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: '樣本可判讀', note: `打席與擊球樣本都達門檻（${TRIGGER.pa} 打席、${TRIGGER.bip} 球），以下仍只列收縮後區間明確偏離全隊的項目。`};
+    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: '樣本中等', note: `三振、保送、長打可判讀；擊球型態只有 ${bip} 球（未滿 ${TRIGGER.bip} 球），型態先不下判斷。`};
+    return {level: 'low', label: '樣本不足', note: `只有 ${p.pa} 打席、${bip} 球有型態紀錄（未滿 ${TRIGGER.pa} 打席），先不下判斷，只列數字。`};
+  }
+
+  // R64 / R51 #82: the shrunk value and its 95% range for each axis, from the same posterior the ability card uses
+  // (ability-card.js betaPosterior / normalPosterior with ability-params.js tau2 and unitVar), centred on this view's
+  // team baseline. The batted-ball axes have no tau2 on the card, so they fall back to the old PRIOR pseudo-counts
+  // (B6). null when the axis has no denominator.
+  const abilityCard = () => (typeof AbilityCard !== 'undefined' ? AbilityCard : (typeof window !== 'undefined' ? window.AbilityCard : null));
+  const params = () => (typeof ABILITY_PARAMS !== 'undefined' ? ABILITY_PARAMS : (typeof window !== 'undefined' ? window.ABILITY_PARAMS : null));
+  function priorBeta(x, n, m, w) {
+    if (!(n > 0) || !(m > 0 && m < 1)) return null;
+    const a = m * w + x, b = (1 - m) * w + (n - x);
+    const C = abilityCard();
+    return {mean: a / (a + b), range: C ? [C.betaQuantile(0.025, a, b), C.betaQuantile(0.975, a, b)] : [a / (a + b), a / (a + b)]};
+  }
+  function shrunkRanges(p, team) {
+    const C = abilityCard(), P = params();
+    const items = P && P.items ? P.items : {};
+    const beta = (x, n, m, key, w) => (C && items[key] ? C.betaPosterior(x, n, m, items[key].tau2) : priorBeta(x, n, m, w));
+    const normal = (y, n, m, key, w) => {
+      if (!(n > 0) || !Number.isFinite(y) || !Number.isFinite(m)) return null;
+      if (C && items[key] && items[key].unitVar > 0) return C.normalPosterior(y, items[key].unitVar / n, m, items[key].tau2);
+      const mean = (y * n + m * w) / (n + w);
+      return {mean, range: [mean, mean]};
+    };
+    const bip = p.bip || 0, air = (p.fb || 0) + (p.pu || 0);
+    return {
+      k: beta(p.k || 0, p.pa || 0, team.k, 'k_pct', PRIOR.k),
+      bb: beta(p.bb || 0, p.pa || 0, team.bb, 'bb_pct', PRIOR.bb),
+      iso: normal(p.iso || 0, p.ab || 0, team.iso, 'iso', PRIOR.iso),
+      woba: Number.isFinite(p.woba) && Number.isFinite(team.woba) ? normal(p.woba, p.pa || 0, team.woba, 'woba', PRIOR.iso) : null,
+      ld: priorBeta(p.ld || 0, bip, team.ld, PRIOR.bip),
+      gb: priorBeta(p.gb || 0, bip, team.gb, PRIOR.bip),
+      air: priorBeta(air, bip, team.air, PRIOR.bip)
+    };
   }
 
   // The core: returns archetype, strengths, issues (with the evidence behind them), cross-checked
@@ -59,12 +102,13 @@
     const rel = reliability(p);
     const bip = p.bip || 0;
     const air = (p.fb || 0) + (p.pu || 0);
-    const kRate = shrink(p.k || 0, p.pa || 0, team.k, PRIOR.k);
-    const bbRate = shrink(p.bb || 0, p.pa || 0, team.bb, PRIOR.bb);
-    const isoRate = ((p.iso || 0) * (p.ab || 0) + team.iso * PRIOR.iso) / ((p.ab || 0) + PRIOR.iso);
-    const ldRate = bip ? shrink(p.ld || 0, bip, team.ld, PRIOR.bip) : null;
-    const airRate = bip ? shrink(air, bip, team.air, PRIOR.bip) : null;
-    const gbRate = bip ? shrink(p.gb || 0, bip, team.gb, PRIOR.bip) : null;
+    const post = shrunkRanges(p, team);
+    const shrunk = Object.fromEntries(Object.entries(post).map(([k, v]) => [k, v ? v.mean : null]));
+    const paOk = (p.pa || 0) >= TRIGGER.pa, bipOk = paOk && bip >= TRIGGER.bip;
+    // above / below: the whole 95% range is on that side of the team baseline.
+    const above = (key, base) => !!(post[key] && Number.isFinite(base) && post[key].range[0] > base);
+    const below = (key, base) => !!(post[key] && Number.isFinite(base) && post[key].range[1] < base);
+    const kRate = shrunk.k ?? team.k, isoRate = shrunk.iso ?? team.iso;
     const q = team.qualified;
     const ranked = Number(p.pa) >= rankPa();
     const scores = {
@@ -75,44 +119,39 @@
       value: percentile(p.woba, q, 'woba', false, ranked)
     };
     const issues = [], strengths = [], insights = [], plan = [];
-    const rates = team.rates;
-    const lineHit = rates && rates.line ? rates.line.hit : null;
-    const flyHit = rates && rates.fly ? rates.fly.hit : null;
-    const groundHit = rates && rates.grounder ? rates.grounder.hit : null;
+    const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
+    const rangeIso = () => post.iso ? `收縮後 ${r3(post.iso.range[0])}～${r3(post.iso.range[1])}` : '';
 
     // 1. Strikeouts. In slowpitch almost every K is avoidable; a foul third strike (界外K) is a separate cause.
-    const kHigh = (p.k || 0) >= 2 && kRate >= team.k * 1.4 && kRate - team.k >= 0.03;
+    const kHigh = paOk && (p.k || 0) >= 2 && above('k', team.k);
     if (kHigh) {
       const foulShare = p.k ? (p.k_foul || 0) / p.k : 0;
       issues.push({key: 'k', group: 'contact', severity: kRate >= team.k * 2 ? 3 : 2,
-        title: `三振偏多（K% ${pct(p.k_pct)}，全隊 ${pct(team.k)}）`,
-        evidence: `${p.k} 次三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.k_foul, p.k_swing) : '')}）／${p.pa} 打席。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
+        title: `觀察：三振偏多（K% ${pct(p.k_pct)}，全隊 ${pct(team.k)}）`,
+        evidence: `${range('k')}，整段高於全隊。${p.k} 次三振（${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.k_foul, p.k_swing) : '')}）／${p.pa} 打席。慢壘幾乎每球都能擊進場內，三振等於直接送出一個出局且跑者無法推進。`});
       if (foulShare >= 0.5) {
         insights.push({title: '三振主要來自兩好球後的界外', text: `界外K 占三振 ${pct(foulShare)}：不是揮空，而是兩好球後打成界外。問題在擊球時機與擊球點，而非選球。`});
         plan.push({key: 'k', focus: '兩好球後把球打進界內', drill: '兩好球後握短棒、站位略靠近本壘板，以「打向中外野」為目標；打擊練習用兩好球情境，每輪只計界內球。', target: `界外K 降為 0、K% 降到 ${pct(team.k)} 以下`});
       } else {
         plan.push({key: 'k', focus: '減少揮空', drill: '兩好球後縮短揮棒、以接觸為先；T座與拋打練習把目標放在「每球都碰到球心」，再逐步加速。', target: `K% 降到 ${pct(team.k)} 以下（全隊平均）`});
       }
-    } else if ((p.k || 0) === 0 && p.pa >= 15) {
+    } else if ((p.k || 0) === 0 && paOk && below('k', team.k)) {
       strengths.push({title: '零三振', evidence: `${p.pa} 打席沒有三振：每個打席都讓守備必須處理球。`});
     }
 
     // 2. Walks: in slowpitch walks are rare and not a goal in themselves; only flag when combined with outs on early contact.
-    const bbHigh = bbRate >= team.bb * 1.5 && (p.bb || 0) >= 3;
-    if (bbHigh) strengths.push({title: '選球上壘', evidence: `BB% ${pct(p.bb_pct)}（全隊 ${pct(team.bb)}）：上壘不只靠安打。`});
+    const bbHigh = paOk && (p.bb || 0) >= 3 && above('bb', team.bb);
+    if (bbHigh) strengths.push({title: '選球上壘', evidence: `BB% ${pct(p.bb_pct)}（全隊 ${pct(team.bb)}，${range('bb')}）：上壘不只靠安打。`});
 
-    // 3. Batted-ball mix cross-checked with the team's own hit rate per ball type.
-    const airHeavy = bip >= 4 && air >= 2 && airRate >= team.air * 1.3 && airRate - team.air >= 0.08;
-    const gbHeavy = bip >= 4 && (p.gb || 0) >= 2 && gbRate >= team.gb * 1.4 && gbRate - team.gb >= 0.08;
-    const ldStrong = bip >= 4 && ldRate !== null && ldRate >= team.ld * 1.12 && (p.ld_pct || 0) >= team.ld;
+    // 3. Batted-ball mix (described, never used to estimate hits: R26 / A9). Read only from BIP 25 on.
+    const airHeavy = bipOk && air >= 2 && above('air', team.air);
+    const gbHeavy = bipOk && (p.gb || 0) >= 2 && above('gb', team.gb);
+    const ldStrong = bipOk && above('ld', team.ld);
     if (airHeavy) {
-      // Hits these balls would have produced as line drives, at this team's own hit rate per ball type.
-      const popHit = rates && rates.popup ? rates.popup.hit : flyHit;
-      const lost = lineHit !== null && flyHit !== null ? (p.fb || 0) * (lineHit - flyHit) + (p.pu || 0) * (lineHit - popHit) : null;
       const power = isoRate >= team.iso * 1.15 && (p.hr || 0) >= 2;
       issues.push({key: 'air', group: 'trajectory', severity: power ? 1 : 2,
-        title: `高飛球比例偏高（${pct(air / bip)}，全隊 ${pct(team.air)}）`,
-        evidence: `${bip} 球中有 ${air} 球高飛${p.pu ? `（內野飛球 ${p.pu}）` : ''}。本隊高飛球只有 ${flyHit !== null ? pct(flyHit) : '少數'} 成為安打，平飛球 ${lineHit !== null ? pct(lineHit) : '高得多'}${lost !== null && lost >= 0.5 ? `；這些球若是平飛，依全隊比例約多 ${lost.toFixed(1)} 支安打` : ''}。`});
+        title: `觀察：高飛球比例偏高（${pct(air / bip)}，全隊 ${pct(team.air)}）`,
+        evidence: `${range('air')}，整段高於全隊。${bip} 球中有 ${air} 球高飛${p.pu ? `（內野飛球 ${p.pu}）` : ''}。高飛球沒飛出去多半被接殺。`});
       insights.push(power
         ? {title: '高飛＋長打：力量型打者的取捨', text: `ISO ${r3(p.iso)}、全壘打 ${p.hr}：高飛帶來長打，但沒飛出去的多半被接殺。目標是把仰角壓低成強勁平飛，保留距離、減少被接殺。`}
         : {title: '高飛但沒有長打：擊球點偏下', text: `高飛多但 ISO ${r3(p.iso)} 不高，代表球打得高卻不遠——常見於擊球點在球的下半部或揮棒軌跡過度上撈。`});
@@ -121,33 +160,25 @@
     if (gbHeavy) {
       const power = isoRate <= team.iso * 0.8;
       issues.push({key: 'gb', group: 'trajectory', severity: 2,
-        title: `滾地球比例偏高（${pct((p.gb || 0) / bip)}，全隊 ${pct(team.gb)}）`,
-        evidence: `${bip} 球中有 ${p.gb} 球滾地。本隊滾地球安打率 ${groundHit !== null ? pct(groundHit) : '偏低'}，而且容易形成封殺或雙殺。`});
+        title: `觀察：滾地球比例偏高（${pct((p.gb || 0) / bip)}，全隊 ${pct(team.gb)}）`,
+        evidence: `${range('gb')}，整段高於全隊。${bip} 球中有 ${p.gb} 球滾地，滾地球容易形成封殺或雙殺。`});
       insights.push({title: power ? '滾地＋缺乏長打：擊球點太前或砍得太下' : '滾地多但仍有長打：時機不穩', text: power
         ? '球多半被打進地面且沒有長打，通常是出棒太早（在身體前方就擊球）或刻意往下砍。'
         : '有長打能力，滾地球多半來自時機忽早忽晚，修正節奏就能把部分滾地變成平飛。'});
       plan.push({key: 'gb', focus: '把滾地抬成平飛', drill: '等球進到前腳附近再擊球、保持頭部穩定；拋打練習以「打過內野手頭頂」為目標。', target: `滾地比例降到 ${pct(team.gb)} 以下`});
     }
-    if (ldStrong) strengths.push({title: '平飛球比例高', evidence: `平飛 ${pct(p.ld_pct)}（全隊 ${pct(team.ld)}）：本隊平飛球安打率 ${lineHit !== null ? pct(lineHit) : '最高'}，這是最穩定的安打來源。`});
+    if (ldStrong) strengths.push({title: '平飛球比例高', evidence: `平飛 ${pct(p.ld_pct)}（全隊 ${pct(team.ld)}）（只描述擊球型態，不據此推算安打）。`});
 
     // 4. Power.
-    const isoLow = (p.ab || 0) >= 8 && isoRate <= team.iso * 0.6;
-    const isoHigh = (p.ab || 0) >= 8 && isoRate >= team.iso * 1.3 && ((p.h2 || 0) + (p.h3 || 0) + (p.hr || 0)) >= 3; // B53: missing fields count as 0, not NaN
+    const isoLow = paOk && below('iso', team.iso);
+    const isoHigh = paOk && above('iso', team.iso) && ((p.h2 || 0) + (p.h3 || 0) + (p.hr || 0)) >= 3; // B53: missing fields count as 0, not NaN
     if (isoHigh) strengths.push({title: '長打火力', evidence: `ISO ${r3(p.iso)}（全隊 ${r3(team.iso)}）：二安 ${p.h2}、三安 ${p.h3}、全壘打 ${p.hr}，一棒就能把跑者送回。`});
     if (isoLow) {
       issues.push({key: 'iso', group: 'power', severity: (p.avg || 0) >= team.avg ? 1 : 2,
-        title: `長打不足（ISO ${r3(p.iso)}，全隊 ${r3(team.iso)}）`,
-        evidence: `${p.h} 支安打中長打 ${p.h2 + p.h3 + p.hr} 支。外野可以前移防守，安打很難把一壘跑者送回本壘。`});
+        title: `觀察：長打不足（ISO ${r3(p.iso)}，全隊 ${r3(team.iso)}）`,
+        evidence: `${rangeIso()}，整段低於全隊。${p.h} 支安打中長打 ${p.h2 + p.h3 + p.hr} 支。外野可以前移防守，安打很難把一壘跑者送回本壘。`});
       if ((p.avg || 0) >= team.avg) insights.push({title: '安打多但都是短打：能碰到球，缺的是擊球強度', text: `打擊率 ${r3(p.avg)} 不低於全隊，但 ISO 偏低，代表接觸沒問題，球打不遠。優先練下半身帶動，而不是改變擊球點。`});
       plan.push({key: 'iso', focus: '提升擊球強度', drill: '後腳蹬地帶動轉髖、完整送棒（follow-through）；以平飛打向外野手之間（左中、右中）為目標。', target: `ISO 提高到 ${r3(team.iso * 0.8)} 以上`});
-    }
-
-    // 5. Luck: same tracked sample, actual AVG vs what those ball types usually produce for this team.
-    if (p.tracked && bip >= 5 && Number.isFinite(p.xba) && Number.isFinite(p.t_avg)) {
-      const diff = p.t_avg - p.xba;
-      if (Math.abs(diff) >= 0.12) insights.push(diff > 0
-        ? {title: '結果好於擊球品質（運氣偏好）', text: `這 ${bip} 球的打擊率 ${r3(p.t_avg)}，依擊球型態預期 ${r3(p.xba)}。高出的部分多半會回落；別因目前數字放掉擊球型態的修正。`}
-        : {title: '擊球品質好於結果（運氣偏差）', text: `這 ${bip} 球的打擊率 ${r3(p.t_avg)}，依擊球型態預期 ${r3(p.xba)}。打得比數字好，維持現在的擊球方式，結果通常會追上來。`});
     }
 
     // 6. Direction.
@@ -160,9 +191,10 @@
 
     // 7. Overall value.
     // WO-23 item 3: judged on 隊內 OPS 比 (OPS / team OPS x 100, team includes the player).
+    // WO-24 item 9: the low-value issue also needs the shrunk wOBA range to sit below the team.
     if (p.pa >= MIN_PA && Number.isFinite(p.ops_plus)) {
       if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `隊內 OPS 比 ${p.ops_plus.toFixed(0)}（100 = 全隊平均，含本人）。`});
-      else if (p.ops_plus < 75 && !issues.length) issues.push({key: 'value', group: 'value', severity: 1, title: `整體產值偏低（隊內 OPS 比 ${p.ops_plus.toFixed(0)}）`, evidence: '單項指標沒有明顯缺口，但整體上壘與長打都略低於全隊，先從最容易改善的擊球型態開始。'});
+      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：整體產值偏低（隊內 OPS 比 ${p.ops_plus.toFixed(0)}）`, evidence: '單項指標沒有明顯缺口，但 wOBA 收縮後整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
     }
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
@@ -182,11 +214,11 @@
     const order = new Map(issues.map((x, i) => [x.key, i]));
     plan.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99));
     if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `隊內 OPS 比提高到 90 以上、平飛比例達 ${pct(team.ld)}`});
-    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '先累積樣本', drill: '目前數字還不足以判斷弱點；每場確實記錄擊球型態與落點，累積後診斷會自動更新。', target: `累積 20 打席、10 球擊球型態紀錄（目前 ${p.pa} 打席、${bip} 球）`});
+    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '先累積樣本', drill: '目前數字還不足以判斷弱點；每場確實記錄擊球型態與落點，累積後診斷會自動更新。', target: `累積 ${TRIGGER.pa} 打席、${TRIGGER.bip} 球擊球型態紀錄（目前 ${p.pa} 打席、${bip} 球）`});
     if (!plan.length) plan.push({key: 'keep', focus: '維持目前打法', drill: '各項沒有明顯缺口；固定打擊練習以平飛打向外野空檔為主，維持節奏。', target: '維持目前平飛比例與三振率'});
     const severity = issues.reduce((s, x) => s + x.severity, 0) * (rel.level === 'low' ? 0.5 : 1);
     return {name: p.name, archetype, reliability: rel, scores, strengths, issues, insights, plan: plan.slice(0, 3), severity,
-      groups: [...new Set(issues.map(x => x.group))], luck: insights.some(x => x.title.includes('運氣'))};
+      groups: [...new Set(issues.map(x => x.group))], shrunk, ranges: Object.fromEntries(Object.entries(post).map(([k, v]) => [k, v ? v.range : null]))};
   }
 
   function analyze(agg, rates) {
@@ -195,7 +227,7 @@
     return {team, results: players.map(p => diagnose(p, team))};
   }
 
-  const api = {PRIOR, MIN_PA, shrink, teamContext, percentile, reliability, diagnose, analyze};
+  const api = {PRIOR, TRIGGER, MIN_PA, shrink, shrunkRanges, teamContext, percentile, reliability, diagnose, analyze};
   if (typeof window !== 'undefined') window.PlayerDiagnostics = api;
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.renderDiagnostics !== 'function') return;
 
@@ -214,8 +246,7 @@
     urgent: r => r.issues.some(x => x.severity >= 2),
     power: r => r.groups.includes('power'),
     contact: r => r.groups.includes('contact'),
-    trajectory: r => r.groups.includes('trajectory'),
-    luck: r => r.luck
+    trajectory: r => r.groups.includes('trajectory')
   };
 
   function bars(scores) {
@@ -272,12 +303,11 @@
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
       <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。PR 是隊內百分位，滿 ${MIN_PA} 打席的隊員才列入比較基準。</li>
-      <li><b class="text-slate-200">樣本修正</b>：判斷前先把個人數字向全隊平均「拉回」，打席越少拉得越多（三振、保送較快穩定，長打與擊球型態較慢），避免一兩個打席就下結論。</li>
+      <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。數字先向全隊平均「拉回」（跟能力卡同一套收縮），只有拉回後的 95% 範圍整段高於或低於全隊才列為「觀察」，不到門檻只列數字。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>
-      <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，並用本隊實際的各型態安打率換算——平飛最容易成為安打，高飛除非飛出去，多半被接殺。</li>
-      <li><b class="text-slate-200">xBA 與運氣</b>：同一批擊球，用型態預期的打擊率對照實際打擊率；差距大代表運氣成分，數字之後多半往預期靠攏。</li>
+      <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，只做描述。型態是看到結果後才標記的，不拿來估算「應該有幾支安打」。</li>
       <li><b class="text-slate-200">方向</b>：拉打／中間／反方向比例；過度集中會讓守備可以偏站。</li>
       <li><b class="text-slate-200">隊內 OPS 比</b>：OPS ÷ 全隊 OPS × 100，100 = 全隊平均（基準含本人）。綜合產值長條用 wOBA 的隊內排名。</li>
       <li><b class="text-slate-200">限制</b>：場記沒有球路、球數、揮棒速度，因此不判斷「追打壞球」或動作細節；改善方針是依結果推定的訓練方向，請搭配教練實際觀察。</li>
@@ -288,7 +318,7 @@
     const container = document.getElementById('diagnosticsCardsContainer');
     const select = document.getElementById('diagFilterMode');
     if (!container || !select) return;
-    const {results} = analyze(agg, typeof getBattedBallRates === 'function' ? getBattedBallRates() : null);
+    const {results} = analyze(agg, null);
     const byName = new Map(agg.players.map(p => [p.name, p]));
     const mode = MODES[select.value] ? select.value : 'single';
     let shown = results.filter(MODES[mode]);

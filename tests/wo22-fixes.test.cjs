@@ -77,12 +77,14 @@ test('A10: a recorded 0 swinging K stays 0 (before: 0 fell back to all strikeout
   eq(kSplit(log('P01', {k_swing: 0, k_foul: 2})), [0, 2, 0]); // R72: third element (k_unc) added, values unchanged
   eq(kSplit(log('P01', {k_swing: '1', k_foul: 1})), [1, 1, 0]);
 });
-test('G114: a paper row with K 5 and 界外K 0 (no swing field) shows 揮空 0、未分類 5; SDI keeps its old value', () => {
+test('G114: a paper row with K 5 and 界外K 0 (no swing field) shows 揮空 0、未分類 5; the legacy discipline number keeps its old value', () => {
   const p = ctx().getAggregatedStats([log('P01', {pa: 20, ab: 18, bb: 2, k: 5, k_foul: 0, k_swing: undefined})]).players[0];
   eq([p.k, p.k_foul, p.k_swing, p.k_unc], [5, 0, 0, 5]);
   assert.equal(SC.kSplitText(p.k, p.k_foul, p.k_swing), '合計5／界外0／揮空0／未分類5');
   assert.equal(SC.kSplitText(p.k, p.k_foul, p.k_swing, false), '界外0／揮空0／未分類5');
-  assert.equal(p.sdi, (2 - 0 - 2 * 5) / 20); // PO-99: 未分類K keeps the weight it had before G114
+  // R72 (WO-24 G2): SDI left the pages (R51 #12); the legacy lineup reads the same number as the hidden lineup_disc.
+  assert.equal(p.lineup_disc, (2 - 0 - 2 * 5) / 20); // PO-99: 未分類K keeps the weight it had before G114
+  assert.equal(p.sdi, undefined);
   const mixed = ctx().getAggregatedStats([log('P01', {k: 3, k_foul: 2, k_swing: 1}), log('P01', {k: 5, k_foul: 0})]).players[0];
   assert.equal(SC.kSplitText(mixed.k, mixed.k_foul, mixed.k_swing), '合計8／界外2／揮空1／未分類5');
 });

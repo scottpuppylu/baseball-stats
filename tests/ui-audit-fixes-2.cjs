@@ -170,11 +170,12 @@ let externalGitHub = 0;
       assert.deepEqual(await page.evaluate(() => getAggregatedPitcherStats()), []);
       const before = await page.evaluate(() => {
         allGames = window.allGames = allGames.map((g, i) => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = i % 2 ? '田耕宇' : '盧宣嘉'; c.innings.forEach(inn => (inn.defensiveEvents || []).forEach(e => e.pitcher = c.pitcherName)); return c; });
-        return getAggregatedPitcherStats().map(p => ({name: p.name, outs: p.outs, sFip: p.sFip, tracked: p.tracked, untrackedHalves: p.untrackedHalves}));
+        return getAggregatedPitcherStats().map(p => ({name: p.name, outs: p.outs, onBase: p.onBase, tracked: p.tracked, untrackedHalves: p.untrackedHalves}));
       });
-      // These half-innings have no fielding events. They used to be counted as 3 outs, 0 BB, 0 K (21 / 18 outs, sFIP 4.50);
+      // These half-innings have no fielding events. They used to be counted as 3 outs, 0 BB, 0 K (21 / 18 outs, FIP-style 4.50);
+      // R72 (WO-24 G2): sFIP was removed (item 9); the pitcher row now carries onBase (H+BB)/BF, null with no batters faced.
       // since 2026/10/11 nothing is invented: the appearances count, the metrics are "資料不足" (null).
-      assert.deepEqual(before, [{name: '田耕宇', outs: 0, sFip: null, tracked: false, untrackedHalves: 7}, {name: '盧宣嘉', outs: 0, sFip: null, tracked: false, untrackedHalves: 6}]);
+      assert.deepEqual(before, [{name: '田耕宇', outs: 0, onBase: null, tracked: false, untrackedHalves: 7}, {name: '盧宣嘉', outs: 0, onBase: null, tracked: false, untrackedHalves: 6}]);
       const changed = await page.evaluate(async () => {
         const game = JSON.parse(JSON.stringify(allGames[0])); game.pitcherName = '盧宣嘉'; game.ourRole = '後攻'; game.innings = [{inningNum: 1, topBottom: 'top', runs: 0, hits: 0, plateAppearances: [], defensiveEvents: [{pitcher: '盧宣嘉', type: 'GO', outsAdded: 1, runs: 0}]}];
         allGames = window.allGames = [game]; selectedReviewGameId = game.id; switchMainTab('tabScorebook'); switchScorebookSubTab('review'); renderSelectedGameReview(game.id); toggleEditCurrentReviewGame();
@@ -251,8 +252,8 @@ let externalGitHub = 0;
       assert.equal(values.point.rawZ, 0); assert.equal(values.point.r, values.min); assert.match(values.tooltip, /全壘打 \(HR\) 0$/); assert.match(values.missing, /全壘打 \(HR\) —$/);
     });
     await check('13-unused-z', async page => {
-      const values = await page.evaluate(() => ['scatter', 'dual_axis'].map(type => { customChartType.value = type; customXVar.value = 'avg'; customYVar.value = 'ops'; const counts = ['hr', 'xba'].map(z => { customZVar.value = z; renderCustomChart(getFullAgg()); const c = Chart.getChart('customChart'); return type === 'scatter' ? c.data.datasets[0].data.length : c.data.labels.length; }); const disabled = customZVar.disabled; customChartType.value = 'bubble'; renderCustomChart(getFullAgg()); return {counts, disabled, restored: !customZVar.disabled, selected: customZVar.value}; }));
-      for (const v of values) { assert.equal(v.counts[0], v.counts[1]); assert.equal(v.disabled, true); assert.equal(v.restored, true); assert.equal(v.selected, 'xba'); }
+      const values = await page.evaluate(() => ['scatter', 'dual_axis'].map(type => { customChartType.value = type; customXVar.value = 'avg'; customYVar.value = 'ops'; const counts = ['hr', 'ld_pct'].map(z => { customZVar.value = z; renderCustomChart(getFullAgg()); const c = Chart.getChart('customChart'); return type === 'scatter' ? c.data.datasets[0].data.length : c.data.labels.length; }); const disabled = customZVar.disabled; customChartType.value = 'bubble'; renderCustomChart(getFullAgg()); return {counts, disabled, restored: !customZVar.disabled, selected: customZVar.value}; }));
+      for (const v of values) { assert.equal(v.counts[0], v.counts[1]); assert.equal(v.disabled, true); assert.equal(v.restored, true); assert.equal(v.selected, 'ld_pct'); } // R72 (WO-24 G2): xba left the Z list (item 7); ld_pct is the other Z option
     });
     await check('14-empty-pitching', async page => {
       await page.evaluate(() => { allGames = window.allGames = allGames.map((g, i) => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = i % 2 ? '田耕宇' : '盧宣嘉'; c.innings.forEach(inn => (inn.defensiveEvents || []).forEach(e => e.pitcher = c.pitcherName)); return c; }); selectedPitcherName = '田耕宇'; switchMainTab('tabPitching'); renderPitchingStudio(); filterStartDate.value = '2099-01-01'; filterEndDate.value = '2099-12-31'; renderAll(); });

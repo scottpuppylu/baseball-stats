@@ -116,10 +116,11 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       if (width >= 1024) { // with a mouse (desktop), a click on a point still opens the profile directly
         await page.evaluate(() => uiNavigation.openPage('Analytics'));
         await page.waitForTimeout(1200);
-        await page.evaluate(() => luckRegressionChartInst.canvas.scrollIntoView({block: 'center'}));
+        // R72 (WO-24 G2): the luck scatter is gone (R51 #37); the mouse click is checked on the quadrant chart instead.
+        await page.evaluate(() => quadrantChartInst.canvas.scrollIntoView({block: 'center'}));
         await page.waitForTimeout(400);
         await settle(page);
-        const clicked = await tapPoint(page, 'luckRegressionChartInst', 0, 'mouse', width < 1024);
+        const clicked = await tapPoint(page, 'quadrantChartInst', 0, 'mouse', width < 1024);
         await page.waitForFunction(() => document.body.dataset.page === 'Profile', null, {timeout: 3000}); // a mouse click still opens the profile (Chart.js handles it a frame later)
         assert.equal(await page.evaluate(() => selectedPlayerName), clicked);
       }

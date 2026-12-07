@@ -69,7 +69,7 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
       ['tabProfile','tabCompare','tabLineup'].forEach(tab=>switchMainTab(tab)); // hidden pages redraw when they are opened
       return {players:getFullAgg().players.length,
         rows:['recommendedLineupBody','customLineupTableBody','compareTableBody'].map(id=>document.getElementById(id).querySelectorAll('tr').length),
-        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','profileExpectedChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
+        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
         select:['comparePlayerA','comparePlayerB'].map(id=>({disabled:document.getElementById(id).disabled,text:document.getElementById(id).textContent})),
         lineup:document.getElementById('lineupEvalMetrics').textContent,profile:document.getElementById('playerProfileBio').textContent,compare:document.getElementById('compareCardA').textContent,
         model:document.getElementById('lineupModelSummary')?.textContent||'',customModel:!!document.getElementById('customLineupModelCard'),
@@ -88,30 +88,23 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
       document.getElementById('filterStartDate').value='';document.getElementById('filterEndDate').value='';renderAll();
       ['tabProfile','tabCompare','tabLineup'].forEach(tab=>switchMainTab(tab));
       return {rows:['recommendedLineupBody','customLineupTableBody','compareTableBody'].map(id=>document.getElementById(id).querySelectorAll('tr').length),
-        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','profileExpectedChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
+        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
         enabled:!document.getElementById('comparePlayerA').disabled&&!document.getElementById('comparePlayerB').disabled,model:!!document.getElementById('lineupModelSummary')?.textContent,compareLog:!!document.getElementById('insightCompareGameLogSection')?.textContent};
     });
     assert.ok(restored.rows.every(n=>n>0));assert.ok(restored.charts.every(Boolean));assert.ok(restored.enabled&&restored.model&&restored.compareLog);
     report.emptyRange={cleared:true,recovered:true};
-    // 6: the same player's discipline percentile is identical on both radar charts.
+    // 6: the same player's discipline percentile is identical on both radar charts (R72 WO-24 G2: the axis is BB% now, SDI is gone).
     const sdi=await page.evaluate(()=>{
       const agg=getFullAgg();selectedPlayerName='林楊大禎';comparePlayerAName=selectedPlayerName;comparePlayerBName='盧宣嘉';
       renderPlayerProfile(agg);renderComparison(agg);
       const p=agg.players.find(p=>p.name===selectedPlayerName);
-      return {profile:Chart.getChart('radarChart').data.datasets[0].data[2],compare:Chart.getChart('compareRadarChart').data.datasets[0].data[2],expected:getPercentile(p.sdi,'sdi',agg.players)};
+      return {profile:Chart.getChart('radarChart').data.datasets[0].data[2],compare:Chart.getChart('compareRadarChart').data.datasets[0].data[2],expected:getPercentile(p.bb_pct,'bb_pct',agg.players)};
     });
     assert.equal(sdi.profile,sdi.expected);assert.equal(sdi.compare,sdi.expected);report.sdi=sdi;
-    // 7: every point is inside identical axis limits, including AVG=0 and values above .800.
-    const luck=await page.evaluate(()=>{
-      renderLuckRegressionChart(getAnalysisAgg());const c=Chart.getChart('luckRegressionChart');
-      const points=c.data.datasets[0].data;return {points,limits:[c.scales.x.min,c.scales.x.max,c.scales.y.min,c.scales.y.max],line:c.data.datasets[1].data};
-    });
-    const [xmin,xmax,ymin,ymax]=luck.limits;assert.equal(xmin,ymin);assert.equal(xmax,ymax);
-    assert.ok(luck.points.length>0&&luck.points.some(p=>p.y===0)&&luck.points.some(p=>p.x>.8||p.y>.8),'fixture covers both previously clipped extremes');
-    assert.ok(luck.points.every(p=>p.x>=xmin&&p.x<=xmax&&p.y>=ymin&&p.y<=ymax));
-    assert.deepEqual(luck.line,[{x:xmin,y:xmin},{x:xmax,y:xmax}]);
-    const noPoints=await page.evaluate(()=>{renderLuckRegressionChart({players:[]});const c=Chart.getChart('luckRegressionChart');const out={points:c.data.datasets[0].data.length,min:c.scales.x.min,max:c.scales.x.max};renderLuckRegressionChart(getAnalysisAgg());return out;});
-    assert.deepEqual(noPoints,{points:0,min:0,max:1});report.luck={players:luck.points.length,limits:luck.limits};
+    // 7: R72 (WO-24 G2): the luck scatter was removed (R51 #37); its axis-limit checks went with it. The stub keeps the
+    // after-hooks (the team game log) running, so it must still be callable and draw no chart.
+    const luckGone=await page.evaluate(()=>{renderLuckRegressionChart(getAnalysisAgg());return {chart:!!document.getElementById('luckRegressionChart'),log:!!document.getElementById('insightTeamGameLogSection')};});
+    assert.deepEqual(luckGone,{chart:false,log:true});report.luck='removed';
     // 8: changing the actual select dispatches its inline handler and updates the chart's selected pitcher.
     await page.evaluate(()=>{
       window.__qaOriginalGames=allGames;

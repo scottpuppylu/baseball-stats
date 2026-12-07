@@ -295,7 +295,6 @@
                   <th class="p-3">BABIP</th>
                   <th class="p-3">RC</th>
                   <th class="p-3 font-bold text-amber-400">RC/局</th>
-                  <th class="p-3">SDI</th>
                 </tr>
               </thead>
               <tbody id="summaryTableBody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
@@ -353,7 +352,7 @@
                 <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">PLAYER STUDIO</span>
                 <h2 class="pf-studio-title text-base font-black text-white tracking-tight">球員個人深度能力檔案</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">慢壘五維能力雷達圖採用 SDI：保送 +1、界外K與揮空K各 −1、未分類K −2，與全站紀律指標一致</p>
+              <p class="text-xs text-slate-400 mt-1">慢壘五維能力雷達圖：擊球率、長打、選球 (BB%)、擊球掌握、進攻產出 (wOBA，權重借用 MLB 2013 比例)</p>
             </div>
             <div id="playerSelectAvatarBadge" class="pf-badge-home shrink-0" hidden></div>
           </div>
@@ -435,12 +434,12 @@
           <div class="border-b border-slate-800 pb-3">
             <div class="flex items-center space-x-2">
               <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">STATCAST CHARTS MATRIX</span>
-              <h3 class="text-base sm:text-lg font-black text-indigo-300 tracking-tight">個人進階擊球型態與預期數據圖形儀表</h3>
+              <h3 class="text-base sm:text-lg font-black text-indigo-300 tracking-tight">個人擊球型態與方向圖形儀表</h3>
             </div>
-            <p class="text-xs text-slate-400 mt-1">深度剖析揮棒擊球仰角品質 (LD/GB/FB/PU)、廣角推拉打極座標分佈、以及真實 vs 預期 (xStats) 運氣差額</p>
+            <p class="text-xs text-slate-400 mt-1">擊球型態分佈 (LD/GB/FB/PU) 與廣角推拉打極座標分佈；只描述型態，不據此推算安打</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- 圖表 1: 擊球型態分佈 vs 隊均 (LD% / GB% / FB% / PU%) -->
             <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between space-y-3">
               <div class="flex items-center justify-between">
@@ -465,17 +464,6 @@
               <span class="text-[10px] text-slate-500 font-mono text-center block">依打擊側判定拉／推；球場落點保持原方向</span>
             </div>
 
-            <!-- 圖表 3: 真實三圍 vs Statcast 預期期望 (Actual vs. Expected) -->
-            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-200">真實 vs. 預期 (Actual vs. xStats)</span>
-                <span class="text-[10px] text-sky-400 font-mono">運氣因子</span>
-              </div>
-              <div class="h-56 relative w-full">
-                <canvas id="profileExpectedChart" role="img" aria-label="預期與實際成績對照圖（尚無資料）"></canvas>
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono text-center block">實績與純擊球品質期望差距</span>
-            </div>
           </div>
         </section>
 
@@ -507,7 +495,6 @@
                   <option value="contact">三振偏多名單</option>
                   <option value="trajectory">擊球型態待修正名單（高飛／滾地偏多）</option>
                   <option value="power">長打不足名單</option>
-                  <option value="luck">運氣偏差名單（結果與擊球品質不符）</option>
                 </select>
               </div>
               <span class="text-[10px] sm:text-[11px] text-slate-500 font-mono">慢壘診斷 3.0・隊內相對＋樣本修正</span>
@@ -558,14 +545,11 @@
                   <option value="k_pct_asc">低三振率優先 (K% ↓)</option>
                   <option value="bb_k_ratio">保送三振比 (BB/K)</option>
                   <option value="contact_pct">擊球掌握率 (Contact%)</option>
-                  <option value="sdi">慢壘好球帶紀律 2.0 (SDI)</option>
                 </optgroup>
                 <optgroup label="擊球品質與方向（場記擊球型態）">
                   <option value="ld_pct">平飛球率 (LD%)</option>
                   <option value="pull_pct">拉打率 (Pull%)</option>
                   <option value="oppo_pct">反向推打率 (Oppo%)</option>
-                  <option value="xba">預期打擊率 (xBA)</option>
-                  <option value="xwoba">預期加權上壘率 (xwOBA)</option>
                 </optgroup>
                 <optgroup label="基礎累積">
                   <option value="pa">打席數 (PA)</option>
@@ -627,10 +611,7 @@
                 <div class="flex items-center space-x-2">
                   <select id="quadrantPresetSelect" aria-label="象限圖預設組合" onchange="renderQuadrantChart(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-emerald-300 font-medium focus:outline-none focus:border-emerald-500">
                     <option value="obp_slg" selected>經典攻擊象限 (OBP vs. SLG)</option>
-                    <option value="ld_xba">Statcast 擊球品質象限 (LD% vs. xBA)</option>
-                    <option value="contact_sdi">紀律與好球帶控制 (Contact% vs. SDI)</option>
                     <option value="wrc_iso">隊內 OPS 比與長打 (OPS+ vs. ISO)</option>
-                    <option value="babip_xba">運氣偏差檢驗象限 (實際 AVG vs. xBA)</option>
                   </select>
                 </div>
               </div>
@@ -674,7 +655,6 @@
                       <option value="bb_pct">四壞率 (BB%)</option>
                       <option value="k_pct">三振率 (K%)</option>
                       <option value="contact_pct">擊球掌握率 (Contact%)</option>
-                      <option value="sdi">慢壘好球帶紀律 2.0 (SDI)</option>
                     </optgroup>
                     <optgroup label="擊球品質與方向（場記擊球型態）">
                       <option value="ld_pct">平飛球率 (LD%)</option>
@@ -683,8 +663,6 @@
                       <option value="pu_pct">內野飛球率 (PU%)</option>
                       <option value="pull_pct">拉打率 (Pull%)</option>
                       <option value="oppo_pct">反向推打率 (Oppo%)</option>
-                      <option value="xba">預期打擊率 (xBA)</option>
-                      <option value="xslg">預期長打率 (xSLG)</option>
                     </optgroup>
                     <optgroup label="基礎累積">
                       <option value="pa">打席數 (PA)</option>
@@ -708,13 +686,10 @@
                       <option value="iso">純長打率 (ISO)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
-                      <option value="sdi">慢壘好球帶紀律 2.0 (SDI)</option>
+                      <option value="bb_pct">四壞率 (BB%)</option>
                     </optgroup>
                     <optgroup label="擊球品質與方向（場記擊球型態）">
                       <option value="ld_pct">平飛球率 (LD%)</option>
-                      <option value="xba">預期打擊率 (xBA)</option>
-                      <option value="xslg">預期長打率 (xSLG)</option>
-                      <option value="xwoba">預期加權上壘率 (xwOBA)</option>
                     </optgroup>
                     <optgroup label="基礎累積">
                       <option value="hr">全壘打 (HR)</option>
@@ -730,7 +705,6 @@
                     <option value="h">安打數 (H)</option>
                     <option value="ops_plus">隊內 OPS 比</option>
                     <option value="ld_pct">平飛球率 (LD%)</option>
-                    <option value="xba">預期打擊 (xBA)</option>
                   </select>
                 </div>
               </div>
@@ -740,39 +714,6 @@
             </div>
           </div>
         </section>
-        <!-- ★★★ Statcast 擊球品質 vs 運氣回歸矩陣 (Luck & Expected Regression Chart) ★★★ -->
-        <section class="bg-slate-900/80 border border-purple-900/50 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5 backdrop-blur-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-              <div class="flex items-center space-x-2">
-                <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">LUCK & REGRESSION MATRIX</span>
-                <h3 class="text-base sm:text-lg font-black text-purple-300 tracking-tight">Statcast 擊球品質與運氣回歸矩陣 (xBA vs. 實際 AVG)</h3>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">對角虛線為 45 度無偏差期望基準線 (y = x)：線上方為運氣優勢穿透區 (Luck+)，線下方為強擊運氣差遭沒收區 (Unlucky)。只含有場記擊球型態的球員，實際打擊率與預期取自同一批打席。</p>
-            </div>
-            <span id="luckSampleBadge" class="text-xs font-mono text-purple-400 bg-purple-950/80 px-2.5 py-1 rounded-lg border border-purple-800/60 font-semibold">有場記擊球資料 -- 人</span>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div class="lg:col-span-8 h-72 sm:h-80 relative w-full bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
-              <canvas id="luckRegressionChart" role="img" aria-label="運氣回歸圖（尚無資料）"></canvas>
-            </div>
-            <div class="lg:col-span-4 bg-slate-950/70 p-4 rounded-2xl border border-slate-800 space-y-3 text-xs">
-              <span class="font-bold text-slate-200 block text-sm border-b border-slate-800 pb-2">🧠 賽伯計量運氣因子球探解讀</span>
-              <div class="space-y-2.5">
-                <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-800/50 space-y-1">
-                  <span class="font-bold text-amber-300 block">🟢 線上方：運氣優勢穿透區 (AVG > xBA)</span>
-                  <p class="text-slate-400 text-[11px] leading-relaxed">打者場內安打率高於純擊球品質期望，通常代表擊球落點巧、對手防守失誤偏多或速度推進快，未來數據可能產生小幅校正回歸。</p>
-                </div>
-                <div class="p-2.5 rounded-xl bg-sky-950/30 border border-sky-800/50 space-y-1">
-                  <span class="font-bold text-sky-300 block">🔵 線下方：強擊運氣受損區 (xBA > AVG)</span>
-                  <p class="text-slate-400 text-[11px] leading-relaxed">打者擊球初速快且平飛球 (LD%) 充沛，但常直找野手手套遭沒收。此類打者揮棒機制極佳，後續賽事強烈看好安打大爆發！</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <!-- ★★★ 全隊空間落點噴流與防守佈陣實驗室 (Team Spatial Spray & Shift Lab) ★★★ -->
         <section class="bg-slate-900/80 border border-emerald-900/50 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5 backdrop-blur-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
@@ -1076,7 +1017,7 @@
                     <th class="p-2.5 text-center">OPS</th>
                     <th class="p-2.5 text-center">隊內 OPS 比</th>
                     <th class="p-2.5 text-center">ISO</th>
-                    <th class="p-2.5 text-center">SDI</th>
+                    <th class="p-2.5 text-center">BB%</th>
                     <th class="p-2.5 text-center">Contact%</th>
                     <th class="p-2.5 text-center font-bold text-indigo-400">棒次適配度</th>
                   </tr>
@@ -1243,7 +1184,7 @@
                 <h2 class="text-xl font-black text-white tracking-tight">投手總覽</h2>
               </div>
               <p class="text-xs text-slate-400 mt-1">
-                <b class="text-teal-300">「壘球被打是常態，保送自爆才是死罪！」</b> 告別毫無參考價值的傳統棒球 ERA，以控球（不保送比例，ZCR）、慢壘獨立防禦 (sFIP)與場內出局數比重構慢壘投手真實身價；三振另拆成界外K、揮空K、未分類K三格。
+                <b class="text-teal-300">「壘球被打是常態，保送自爆才是死罪！」</b> 告別毫無參考價值的傳統棒球 ERA，以控球（不保送比例，ZCR）、三振、被上壘率與場內出局數比描述慢壘投手真實身價；三振另拆成界外K、揮空K、未分類K三格。
               </p>
             </div>
             <div class="flex items-center space-x-3 bg-slate-950/80 p-2 sm:p-2.5 rounded-xl border border-slate-800 w-full md:w-auto justify-between md:justify-start">
@@ -1314,7 +1255,7 @@
                   <th class="p-3 text-center">出局數</th>
                   <th class="p-3 text-center">面對打席 (TBF)</th>
                   <th class="p-3 text-center font-bold text-emerald-400">控球 (ZCR)（保送）</th>
-                  <th class="p-3 text-center font-bold text-purple-300">慢壘獨立防禦 (sFIP)</th>
+                  <th class="p-3 text-center font-bold text-purple-300">被上壘率</th>
                   <th class="p-3 text-center text-amber-300 font-bold">每局保送 (BB/3出局)</th>
                   <th class="p-3 text-center text-sky-400 font-bold">場內出局數比 (Outs/BIP)</th>
                   <th class="p-3 text-center text-amber-400 font-bold">界外K占比（描述）</th>
@@ -1489,6 +1430,7 @@
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>按得分價值替保送、一安、二安、三安和全壘打加權，算出平均每打席的攻擊價值。</p>
                   <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">wOBA = (0.69×BB + 0.89×1H + 1.27×2H + 1.62×3H + 2.10×HR) / PA</span></p>
                   <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好。比上壘率公平，因為全壘打比保送更有價值。</p>
+                  <p class="text-slate-400" data-weights-note>ⓘ 權重借用 MLB 2013 比例；本隊完整比分僅 5 場，不足以自推（模型估計，未經實戰驗證）。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1554,30 +1496,12 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">慢壘好球帶紀律指數 (SDI)</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Softball Discipline Index</span>
-                  </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>選球紀律的綜合分數：保送加分、三振扣分。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">SDI = (BB − 界外K − 揮空K − 2×未分類K) / PA</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越高越好。有分類的界外K和揮空K扣一樣多：目前沒有證據顯示哪一種比較傷（原本揮空K扣兩倍，2026-12 起取消）。紙本只記三振總數的「未分類K」照舊扣兩倍，並在表上標註。</p>
-                </div>
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
-                  <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">擊球型態分佈 (LD% / GB% / FB% / PU%)</span>
                     <span class="font-mono text-[10px] text-slate-500 text-right">Batted Ball Profile</span>
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>打進場內的球裡，平飛、滾地、高飛和內野小飛球各佔多少。</p>
                   <p><span class="text-slate-400">定義：</span>分母是場內擊球數 (BIP)，依場記記下的擊球型態計算。</p>
                   <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>平飛球最容易變安打；高飛球是長打來源，但太多容易被 4 名外野手接殺；內野小飛球幾乎都會出局。</p>
-                </div>
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
-                  <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">預期數據 (xBA / xSLG / xwOBA) 與運氣因子</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Expected Stats</span>
-                  </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>只看擊球型態，這名打者「應該」有多少打擊率、長打率和攻擊價值。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">xBA = Σ(各擊球型態的期望安打) / AB  |  運氣因子 = AVG − xBA</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>期望值採本隊場記各型態的實際安打率（樣本少時向一般值收斂：平飛 .68、滾地 .28、高飛 .38、內野飛球 .02；全壘打照實計；xwOBA 的二安、三安也照實際結果）。實際明顯高於預期是運氣偏好；明顯低於預期是打得好卻被接走，之後通常會回升。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1605,6 +1529,15 @@
                 <h3 class="text-sm sm:text-base font-bold text-purple-300">四、慢壘規則與本站模型</h3>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" data-weights-card>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="font-bold text-white text-sm">得分權重（wOBA、單場最佳打者）</span>
+                    <span class="font-mono text-[10px] text-slate-500 text-right">Event Weights</span>
+                  </div>
+                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>保送、一安、二安、三安、全壘打、高飛犧牲打、雙殺各值幾分。</p>
+                  <p><span class="text-slate-400">現行：</span><span class="font-mono text-sky-400" data-weights-version>權重 borrowed-mlb2013（借用 MLB 2013 比例）</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>借用 MLB 比例；本隊完整比分僅 5 場，不足以自推。一季固定一版，每場都用比賽當天的版本計算，之後加場次不會改舊場的結果。</p>
+                </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">界外三振 (界外K)</span>
@@ -1657,7 +1590,7 @@
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>這項能力贏過全隊幾 % 的隊友。</p>
                   <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 40 打席的隊友比較；未滿寫「未排名（n/40 打席）」。</p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>50 是隊上中間，90 以上是全隊頂尖。五維是擊球率 (AVG)、長打 (ISO)、好球帶紀律 (SDI)、擊球掌握 (1 − K%)、進攻產出 (wOBA)。比較人數少於 5 人時（例如投手），PR 會往 50 收斂。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>50 是隊上中間，90 以上是全隊頂尖。五維是擊球率 (AVG)、長打 (ISO)、選球 (BB%)、擊球掌握 (1 − K%)、進攻產出 (wOBA)。比較人數少於 5 人時（例如投手），PR 會往 50 收斂。</p>
                 </div>
               </div>
             </div>
@@ -1672,12 +1605,12 @@
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">慢壘獨立防禦率 (sFIP)</span>
-                    <span class="font-mono text-[10px] text-slate-500 text-right">Slowpitch FIP</span>
+                    <span class="font-bold text-white text-sm">投手可控表現與被上壘率</span>
+                    <span class="font-mono text-[10px] text-slate-500 text-right">BB/BF · K/BF · (H+BB)/BF</span>
                   </div>
-                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>只看投手自己能控制的保送和三振，估計他的失分水準。</p>
-                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">sFIP = (3.0×BB − 2.0×揮空K − 1.5×界外K) / IP + 4.5</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>越低越好。保送扣最重，揮空三振和界外K會降低數值；慢壘低於 3.50 屬王牌。</p>
+                  <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>投手自己較能控制的保送、三振，以及被上壘的比例。</p>
+                  <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF ｜ 三振率 = K / BF ｜ 被上壘率 = (被安打 + BB) / BF ｜ 保送換算失分 = 保送率 × 保送權重</span></p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>只列數字、95% 範圍和面對打者數，不評分、不排名。被長打要分一安／長打才能換算，場記只記被安打總數，所以寫「等資料」；我方失誤也還沒有守備紀錄。保送權重借用 MLB 2013 比例。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1713,7 +1646,7 @@
                   </div>
                   <p class="text-slate-100"><span class="text-sky-300 font-bold">看什麼：</span>投手平均每投一局（3 個出局）送出幾次保送、失掉幾分。</p>
                   <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">BB/局 = (BB × 3) / 出局數  |  R/局 = (R × 3) / 出局數</span></p>
-                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>都是越低越好。計時賽局數不固定，所以用 3 個出局當一局；失分也受守備影響，請搭配 sFIP 一起看。</p>
+                  <p class="text-slate-300"><span class="text-slate-400">怎麼看：</span>都是越低越好。計時賽局數不固定，所以用 3 個出局當一局；失分也受守備影響，請搭配控球與三振一起看。</p>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm">
                   <div class="flex items-start justify-between gap-2">
@@ -1922,6 +1855,8 @@
     </div>
   </div>
 
+  <p class="text-center text-[10px] text-slate-500 font-mono py-3" data-weights-version-footer>權重 borrowed-mlb2013（借用 MLB 2013 比例）</p>
+
   <!-- 隱藏式球員頭像檔案上傳 input -->
   <input type="file" id="hiddenAvatarInput" accept="image/*" class="hidden">
 
@@ -1929,6 +1864,7 @@
   <!-- WO-03 B7: Chart.js loads after the page markup (it no longer holds up the first paint); everything that draws a chart comes after it. -->
   <script src="stats-core.js"></script>
   <script src="stats-thresholds.js"></script>
+  <script src="stats-weights.js"></script>
   <script src="ability-card.js"></script>
   <script src="ability-params.js"></script>
   <script src="vendor/chart.umd-4.5.1.min.js"></script>
