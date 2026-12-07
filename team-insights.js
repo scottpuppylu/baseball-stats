@@ -3,8 +3,8 @@
 (() => {
   'use strict';
   // Rate stats below this many PA swing heavily; about six or seven games for this team.
-  // WO-23 item 6; PO-123a: the 樣本少 hint now covers everyone under the solid-sample level (40 PA), ranked or not.
-  const SAMPLE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? (STATS_THRESHOLDS.batter.sampleSolidPa || STATS_THRESHOLDS.batter.smallSamplePa) : 40;
+  // WO-23 item 6. PO-123a's smallSample flag (20-39 PA) is data only here; WO-28 decides how the page shows it.
+  const SAMPLE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.smallSamplePa : 20;
   const RECENT_GAMES = 5;
   // A stored score may be text ("10"): compare and add it as a number, and let nothing else reach the page (V-40).
   const scoreOf = game => ({us: Number(game?.finalScore?.us) || 0, opp: Number(game?.finalScore?.opp) || 0});

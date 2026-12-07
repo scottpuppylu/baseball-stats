@@ -416,9 +416,10 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.deepEqual(errors,[]);
       assert.deepEqual(await page.evaluate(()=>window.__previewWrites),[]);
       // A saved manual log shows immediately (the write lands in preview memory only).
+      // R72 (WO-25 G2a item 16, B05): the same id is counted once now; the second viewport re-used the first one's id, so each run gets its own id.
       const added=await page.evaluate(async()=>{
         const before=getFilteredLogs().length;
-        const ok=await commitLogsToGitHub([...allLogs,{id:'log_qa_live_binding',date:'2026-10-10',tag:'QA',name:'簡承均',jersey:4,pa:1,ab:1,h:1,h1:1,h2:0,h3:0,hr:0,bb:0,sf:0,k:0}],'qa: live binding');
+        const ok=await commitLogsToGitHub([...allLogs,{id:'log_qa_live_binding_'+Date.now(),date:'2026-10-10',tag:'QA',name:'簡承均',jersey:4,pa:1,ab:1,h:1,h1:1,h2:0,h3:0,hr:0,bb:0,sf:0,k:0}],'qa: live binding');
         return {ok,delta:getFilteredLogs().length-before,status:document.getElementById('syncStatusBadge').textContent};
       });
       assert.deepEqual({ok:added.ok,delta:added.delta},{ok:true,delta:1},`manual log appears without reload (${added.status})`);
