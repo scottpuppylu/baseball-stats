@@ -344,6 +344,10 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #panelGlossary .ui-fold:not(.ui-open) p:first-of-type { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   #panelGlossary .ui-fold:not(.ui-open) p ~ p, #panelGlossary .ui-fold:not(.ui-open) > div:first-child > .font-mono { display: none; }
   #panelGlossary .ui-fold { padding: 9px 10px !important; }
+  #panelGlossary .ui-fold:not(.ui-open) details { display: none; } /* the before/after block shows after the tap */
+  #panelGlossary .grid > .ui-fold[data-retired]:not(.ui-open)::after { content: '點一下看下架原因'; }
+  #panelGlossary .ui-shelf:not(.ui-shelf-open) > .grid { display: none; } /* retired shelf: one row until 展開 */
+  #panelGlossary .ui-shelf-btn { display: inline-flex; align-items: center; margin-left: auto; min-height: 36px; min-width: 64px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,.35); color: #7dd3fc; font-size: 12px; font-weight: 700; justify-content: center; }
   #panelGlossary .grid > .ui-fold:not(.ui-open)::after { content: '點一下看公式與怎麼判讀'; display: block; color: #7dd3fc; font-size: 11px; margin-top: 2px; }
   /* Custom lineup: two pickers per row. */
   #customLineupPickersContainer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -527,3 +531,12 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 @media (prefers-reduced-motion: reduce) {
   .ability-card .ab-details, .ability-card .ab-details-inner, .ability-card .ab-chev { transition: none; }
 }
+
+/* Glossary: collapsed "算法改前／改後" block on cards whose metric changed (PO-108). Closed by default. */
+#panelGlossary details.fl-algo { margin-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 6px; }
+#panelGlossary details.fl-algo > summary { cursor: pointer; color: #7dd3fc; font-size: 12px; font-weight: 700; list-style-position: inside; }
+#panelGlossary .fl-algo-body { margin-top: 6px; display: grid; gap: 4px; font-size: 12px; line-height: 1.55; color: #cbd5e1; overflow-wrap: anywhere; }
+#panelGlossary .fl-algo-body b { color: #94a3b8; font-weight: 600; }
+#panelGlossary .fl-algo-lead { color: #f1f5f9; font-weight: 600; } /* the one-line plain meaning comes first (PO-111c) */
+#panelGlossary .fl-algo-ver { color: #94a3b8; }
+.ui-shelf-btn { display: none; } /* phone only (shown inside the phone block above) */

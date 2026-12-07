@@ -7,13 +7,23 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '全站更順：換頁、捲動和按鈕，在舊手機和省電模式下也不卡。'},
+    {status: '進行中', text: '重新檢查數據算法：得分權重已整理完，接著重建打線推薦。'},
+    {status: '接下來', text: '網站整體改版：換頁更順、外觀一致，再重排各頁、加更多圖表。'},
     {status: '接下來', text: '新手更好上手：首頁直接查自己的成績，數據旁邊就有白話說明，第一次記場記也有引導。'},
-    {status: '進行中', text: '重新檢查各項數據的算法：第二批已修好，打線推薦接著檢查。'},
-    {status: '接下來', text: '規劃網站整體改版，讓操作和外觀更一致。'},
+    {status: '接下來', text: '聊天機器人收尾：對照網站的新算法，回答更準確。'},
     {status: '接下來', text: '整理說明文件，讓之後接手的學弟妹也能順利維護網站。'},
+    {status: '接下來', text: '之後進入維護期，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261207.0953', items: [
+      '得分權重改由一份「權重版本檔」統一提供，標明借用 MLB 2013 比例；wOBA 數字不變。',
+      '單場 MVP 改名「單場最佳打者（MVP）」：三振不再多扣、雙殺多扣 0.5 分、同分並列；分享圖寫「比平均多貢獻幾分」。',
+      '下架預期數據（xBA、xSLG、xwOBA）、運氣圖和好球帶紀律指數（SDI）；雷達第三軸改成「選球（BB%）」。',
+      '投手 sFIP 和「神級壓制」下架，改列保送率、三振率和被上壘率，只列數字、不評分。',
+      '個人診斷改成樣本夠才提出「觀察」，不再寫「約多幾支安打」或運氣好壞。',
+      '名詞解釋：修正滾地出局比例、每局創造得分等說明；改過算法的項目可展開「算法改前／改後」；新增「已下架的指標」。',
+      '排行榜的 BB/K 說明修正：沒被三振過時寫「無資料」。',
+    ]},
     {v: 'v261207.0441', items: [
       '新增「能力卡」：個人頁列出 5 項能力分數和打席數；點「詳細」才展開範圍、名次和說明。',
       '比率排行統一以 40 打席為門檻；不滿 40 打席的球員顯示「未排名」，暫不給分。',

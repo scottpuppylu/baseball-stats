@@ -1,0 +1,165 @@
+// WO-24 G3 (PO-108): the glossary (#panelGlossary) must say what the code does. Each test reads the constant from the
+// program and checks the card text against it, so changing a number in code without the card (or the reverse) fails here.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const S = require('../stats-core.js');
+const W = require('../stats-weights.js');
+const T = require('../stats-thresholds.js');
+
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
+const html = read('index.html');
+const gloss = html.slice(html.indexOf('id="panelGlossary"'), html.indexOf('id="panelHealth"'));
+const text = s => s.replace(/<[^>]+>/g, ' ').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+// One entry per card: {title, html, text, retired}
+const cards = gloss.split(/(?=<div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1\.5 shadow-sm)/).slice(1).map(chunk => {
+  const title = (chunk.match(/<span class="font-bold text-(?:white|slate-300) text-sm">([^<]+)<\/span>/) || [])[1];
+  return {title, html: chunk, text: text(chunk), retired: /^<div[^>]*data-retired/.test(chunk)};
+});
+const card = title => {
+  const found = cards.filter(c => c.title === title);
+  assert.equal(found.length, 1, `exactly one glossary card titled ${title}`);
+  return found[0];
+};
+const live = cards.filter(c => !c.retired);
+const retired = cards.filter(c => c.retired);
+const pct = x => `${Math.round(x * 100)}%`;
+
+test('header count matches the cards actually drawn', () => {
+  const m = gloss.match(/(\d+) 大分類・共 (\d+) 項說明・(\d+) 項已下架/);
+  assert.ok(m, 'header states category, live and retired counts');
+  assert.equal(Number(m[2]), live.length);
+  assert.equal(Number(m[3]), retired.length);
+  const sections = gloss.match(/<h3[^>]*>[一二三四五六七八九十]、/g) || [];
+  assert.equal(Number(m[1]), sections.length);
+  assert.equal(new Set(cards.map(c => c.title)).size, cards.length, 'no duplicate card titles');
+});
+
+test('wOBA and the weights card quote the current weights version', () => {
+  const v = W.CURRENT.values;
+  const woba = card('加權上壘率 (wOBA)').text;
+  for (const k of ['bb', 'h1', 'h2', 'h3', 'hr']) assert.ok(woba.includes(v[k].toFixed(2)), `wOBA card carries ${k} = ${v[k]}`);
+  const w = card('得分權重（wOBA、單場最佳打者）').text;
+  // plain names, no abbreviation pile (PO-111c)
+  assert.ok(w.includes(`保送 ${v.bb.toFixed(2)}`) && w.includes(`一安 ${v.h1.toFixed(2)}`) && w.includes(`二安 ${v.h2.toFixed(2)}`)
+    && w.includes(`三安 ${v.h3.toFixed(2)}`) && w.includes(`全壘打 ${v.hr.toFixed(2)}`), 'weights card lists the five event weights');
+  assert.ok(w.includes(`高飛犧牲打 +${v.sf}`) && w.includes(`雙殺打 −${Math.abs(v.dp)}`), 'weights card lists SF and DP');
+  assert.ok(w.includes(`換算 ${W.CURRENT.scale}`), 'weights card lists the scale');
+});
+
+test('SF / DP card and the MVP card give the MVP values used by the code', () => {
+  const v = W.CURRENT.values;
+  const sfdp = card('高飛犧牲打 (SF) 與 雙殺打 (DP)').text;
+  assert.ok(sfdp.includes(`SF 加 ${v.sf} 分`) && sfdp.includes(`DP 扣 ${Math.abs(v.dp)} 分`));
+  const mvp = card('單場最佳打者 (MVP)').text;
+  assert.ok(mvp.includes(`÷ ${W.CURRENT.scale} + ${v.sf} × SF − ${Math.abs(v.dp)} × DP`), 'MVP formula = code');
+  assert.ok(mvp.includes('比平均多貢獻幾分') && mvp.includes('以隊平均為基準') && mvp.includes('同分並列') && mvp.includes('0 打席不評'));
+  // the code side: team-insights.js reads sf / dp from the weights version and shows 「比平均多貢獻」
+  const ti = read('team-insights.js');
+  assert.match(ti, /比平均多貢獻/);
+});
+
+test('RC/3 card: double play = 2 outs, error = no out, 6-out small sample, 0 outs = no data', () => {
+  const rc = card('每局創造得分 (RC/3出局)').text;
+  assert.ok(rc.includes('雙殺算 2 個出局') && rc.includes('失誤上壘不算出局'));
+  assert.ok(rc.includes(`不到 ${S.MIN_RATE_OUTS} 個出局照算並標「樣本少」`) && rc.includes('0 個出局寫「無資料」'));
+  // and the code agrees
+  assert.equal(S.batterOuts({result: 'DP'}), 2);
+  assert.equal(S.batterOuts({result: 'E'}), 0);
+  assert.equal(S.rcPer3(3, 0), null);
+  assert.equal(S.smallSample(S.MIN_RATE_OUTS - 1), true);
+  assert.equal(S.smallSample(S.MIN_RATE_OUTS), false);
+});
+
+test('BB/3 and R/3 card states the same 6-out rule', () => {
+  const t = card('每局保送與每局失分 (BB/3出局、R/3出局)').text;
+  assert.equal(T.pitcher.rateOuts, S.MIN_RATE_OUTS);
+  assert.ok(t.includes(`不到 ${T.pitcher.rateOuts} 個出局照算並標「樣本少」`) && t.includes('0 個出局寫「無資料」'));
+});
+
+test('GO% card formula and thresholds = code', () => {
+  const t = card('投手滾地出局比例 (GO%)').text;
+  assert.ok(t.includes('GO% = GO ÷ (GO + FO)') && t.includes('雙殺不另外併入滾地'));
+  assert.doesNotMatch(t, /\(GO \+ DP\)/, 'old (GO + DP) formula is gone');
+  assert.equal(S.goShare(3, 1), 0.75);
+  assert.equal(S.goShare(0, 0), null);
+  const ap = read('app-pitching.js');
+  const hi = Number(ap.match(/goPct >= (0\.\d+) \? '重度滾地球型/)[1]);
+  const mid = Number(ap.match(/goPct > (0\.\d+) \? '滾飛均衡型'/)[1]);
+  const low = Number(ap.match(/goPct <= (0\.\d+)\)/)[1]);
+  assert.ok(t.includes(`${pct(hi)} 以上標滾地球型`), `high threshold ${hi}`);
+  assert.ok(t.includes(`${pct(mid)}～${pct(hi)} 是均衡型`) && t.includes(`${pct(mid)} 以下是飛球型`), `mid threshold ${mid}`);
+  assert.ok(t.includes(`${pct(low)} 以下另外提醒`), `advice threshold ${low}`);
+});
+
+test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
+  const t = card('五維能力 PR 百分位 (PR 0–100)').text;
+  assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`n/${T.batter.rankPa} 打席`));
+  assert.equal(T.pool.minRanked, S.MIN_POOL);
+  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不給 PR'));
+  assert.doesNotMatch(t, /往 50 收斂/, 'no shrink-to-50 claim (the code gives no PR instead)');
+  // radar axes as drawn
+  const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
+  assert.match(ab, /選球 \(BB%\)/);
+  assert.ok(t.includes('選球 (BB%)') && t.includes('進攻產出 (wOBA)'));
+});
+
+test('diagnosis card: 20 PA / 25 balls in play, wording 觀察', () => {
+  const ctx = {window: {}, console};
+  vm.createContext(ctx);
+  vm.runInContext(read('player-diagnostics.js'), ctx);
+  const D = ctx.window.PlayerDiagnostics;
+  const t = card('個人診斷（觀察）').text;
+  assert.ok(t.includes(`滿 ${D.TRIGGER.pa} 打席`) && t.includes(`滿 ${D.TRIGGER.bip} 個場內球`) && t.includes('95% 範圍'));
+  assert.match(read('player-diagnostics.js'), /觀察：/);
+});
+
+test('pitcher card: walk runs = BB rate × bb weight ÷ scale', () => {
+  const t = card('投手可控表現與被上壘率').text;
+  assert.ok(t.includes(`保送換算失分 = 保送率 × ${W.CURRENT.values.bb} ÷ ${W.CURRENT.scale}`));
+  assert.match(read('app-pitching.js'), /W\.values\.bb \/ W\.scale/);
+});
+
+test('leaderboard ⓘ BB/K tip says no data when K = 0 (StatsCore.rate)', () => {
+  assert.equal(S.rate(3, 0), null);
+  const tip = read('app-shell.js').match(/bb_k_ratio: \{[^}]*\}/)[0];
+  assert.match(tip, /K = 0 時寫「無資料」/);
+  assert.ok(card('保送三振比 (BB/K)').text.includes('K = 0 時寫「無資料」'));
+});
+
+test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改後 block', () => {
+  const changed = ['打席 (PA) 與 打數 (AB)', '四壞 (BB) 與 三振 (K)', '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
+    '加權上壘率 (wOBA)', '隊內 OPS 比 (OPS+)', '每局創造得分 (RC/3出局)', '保送三振比 (BB/K)', '擊球掌握率 (Contact%)',
+    '擊球型態分佈 (LD% / GB% / FB% / PU%)', '擊球方向 (Pull% / Center% / Oppo%)', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
+    '五維能力 PR 百分位 (PR 0–100)', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
+    '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與每局失分 (BB/3出局、R/3出局)', '投手滾地出局比例 (GO%)'];
+  for (const title of changed) {
+    const c = card(title);
+    const blocks = c.html.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
+    assert.equal(blocks.length, 1, `${title}: one before/after block`);
+    assert.doesNotMatch(blocks[0], /\bopen\b/, `${title}: closed by default`);
+    for (const k of ['版本：', '改了什麼：', '為什麼：', '數字怎麼變：']) assert.ok(c.text.includes(k), `${title}: ${k}`);
+    assert.match(c.text, /版本： v\d{6}\.\d{4}/, `${title}: version is a release badge`);
+    assert.doesNotMatch(c.html, /__BADGE__/, `${title}: badge placeholder replaced`);
+  }
+  // no <p> inside a block (the phone fold shows every <p> after a tap)
+  for (const m of gloss.matchAll(/<details class="fl-algo"[^]*?<\/details>/g)) assert.doesNotMatch(m[0], /<p[\s>]/);
+});
+
+test('retired metrics keep a 已下架 card that names the replacement', () => {
+  // Names in Chinese only: the locked WO-23/WO-24 grep tests keep the retired abbreviations out of the page code.
+  const want = {'加權得分創造指數': '隊內 OPS 比', '好球帶紀律指數': '四壞率 (BB%)',
+    '預期打擊率、預期長打率與運氣指標': '場內安打率 (BABIP)', '慢壘獨立防禦率與投手壓制稱號': '投手可控表現與被上壘率'};
+  assert.equal(retired.length, Object.keys(want).length);
+  for (const [name, instead] of Object.entries(want)) {
+    const c = card(`${name}（已下架）`);
+    assert.ok(c.retired);
+    assert.ok(c.text.includes('改看：') && c.text.includes(instead), `${name} points to ${instead}`);
+    assert.match(c.text, /下架： v\d{6}\.\d{4}/);
+  }
+  assert.match(gloss, /<h3[^>]*>已下架的指標<\/h3>/);
+});

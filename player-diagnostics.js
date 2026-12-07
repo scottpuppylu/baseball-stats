@@ -120,7 +120,8 @@
     };
     const issues = [], strengths = [], insights = [], plan = [];
     const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
-    const rangeIso = () => post.iso ? `收縮後 ${r3(post.iso.range[0])}～${r3(post.iso.range[1])}` : '';
+    // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
+    const rangeIso = () => post.iso ? `收縮後 ${r3(Math.max(0, post.iso.range[0]))}～${r3(post.iso.range[1])}` : '';
 
     // 1. Strikeouts. In slowpitch almost every K is avoidable; a foul third strike (界外K) is a separate cause.
     const kHigh = paOk && (p.k || 0) >= 2 && above('k', team.k);

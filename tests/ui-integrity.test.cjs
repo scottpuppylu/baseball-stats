@@ -101,8 +101,10 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // 投手可控表現 card, MVP award name / co-MVP / team-average label, 觀察 diagnosis wording). Handlers unchanged (same hash).
 // Three ids removed, none added or reordered (the new list is a subsequence of the 8eac6d1 list): profileExpectedChart,
 // luckSampleBadge, luckRegressionChart (the expected-stats chart and the luck-regression chart, WO-24 item 7).
+// R72 (WO-24 G3): re-hashed. The only business-script change is the leaderboard BB/K tip text in app-shell.js
+// ("K=0 則計為 BB 數" -> "K = 0 時寫「無資料」", matching StatsCore.rate since WO-22). Handlers and ids unchanged.
 const BASELINE = {
-  "script": "13ca75dc0dc746df0e03dfbce6d10965c6d186b050a393a29d51b7cf680cea2b",
+  "script": "cd42ce94775440a8ddbd123f00c414efc436df9b677136365e4541a00e8ef732",
   "handlers": "44262b95035afa194899f5f611d6b747bdf563f0a1358189e1dc7e0119c09103",
   "idCount": 227,
   "ids": "b941c06732ae1636a3e557444e1e7452c25e6b66e9af212dd1ec98d8c59cc735"

@@ -226,7 +226,7 @@
       contact_pct: { title: "擊球掌握率 (Contact%)", formula: "Contact% = (AB - K) / AB", desc: "打數中把球打出去、沒被三振的比例。慢壘好打者約 90% 以上。" },
       bb_pct: { title: "四壞保送率 (BB%)", formula: "BB% = BB / PA", desc: "每次上場選到保送的比例，看選球耐心。" },
       k_pct_asc: { title: "三振率 (K%) [低至高排序]", formula: "K% = K / PA", desc: "每次上場被三振的比例，越低越好，所以由低排到高。" },
-      bb_k_ratio: { title: "保送三振比 (BB/K)", formula: "BB/K = BB / K (K=0 則計為 BB 數)", desc: "保送和三振的比例。大於 1 代表保送比三振多。" },
+      bb_k_ratio: { title: "保送三振比 (BB/K)", formula: "BB/K = BB / K（K = 0 時寫「無資料」）", desc: "保送和三振的比例。大於 1 代表保送比三振多。" },
       h: { title: "安打數 (H)", formula: "H = 1H + 2H + 3H + HR (自算)", desc: "打出安打的總次數。" },
       hr: { title: "全壘打數 (HR)", formula: "全壘打累計總支數", desc: "打出全壘打的總支數。" },
       bb: { title: "四壞保送數 (BB)", formula: "四壞保送累計次數", desc: "選到保送的總次數。" },

@@ -957,6 +957,27 @@
       card.dataset.uiDensity = '';
       if (card.querySelectorAll('p').length >= 2) foldable(card);
     });
+    // The retired-metrics shelf (WO-24 G3) is reference only: on a phone it stays one row until asked for.
+    document.querySelectorAll('#panelGlossary [data-retired-section]:not([data-ui-density])').forEach(shelf => {
+      shelf.dataset.uiDensity = '';
+      const grid = shelf.querySelector(':scope > .grid');
+      const head = shelf.querySelector(':scope > div:first-child');
+      if (!grid || !head) return;
+      shelf.classList.add('ui-shelf');
+      if (!grid.id) grid.id = 'glossaryRetiredGrid';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ui-shelf-btn';
+      btn.setAttribute('aria-controls', grid.id);
+      const label = () => {
+        const open = shelf.classList.contains('ui-shelf-open');
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? '收起' : `展開 ${grid.children.length} 項`;
+      };
+      btn.addEventListener('click', () => { shelf.classList.toggle('ui-shelf-open'); label(); });
+      label();
+      head.appendChild(btn);
+    });
   }
   // ---------- Navigation groups: the sidebar, drawer and 「更多」 sheet list every page under NAV_GROUPS ----------
   function arrangeNav() {

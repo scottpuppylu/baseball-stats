@@ -80,10 +80,12 @@ async function sit(page,...selectors){
     // R72 (WO-24 G2): SDI, xBA, xSLG, xwOBA and AVG-xBA were taken off the pages (item 7), so five more rows go (30 -> 25).
     assert.equal(order.compareRows,25,'all 25 comparison metrics kept (wRC+, SDI, xBA, xSLG, xwOBA, luck retired)');
     assert.deepEqual(order.profile,['profile','insightGameLogSection','diagnostics','battedBall','spray','insightCareerSection'],'profile: now → detail → history');
-    assert.deepEqual(order.glossary,['一、基礎數據與打擊三圍','二、綜合產值','三、紀律、擊球品質與方向','四、慢壘規則與本站模型','五、投手指標'],'glossary categories');
+    assert.deepEqual(order.glossary,['一、基礎數據與打擊三圍','二、綜合產值','三、紀律、擊球品質與方向','四、慢壘規則與本站模型','五、投手指標','已下架的指標'],'glossary categories (plus the retired-metrics shelf, WO-24 G3)');
     // R72 (WO-23 item 3): the wRC+ glossary entry was retired (37 -> 36); its number lives on only in the hidden woba_idx.
     // R72 (WO-24 G2): the glossary cards of metrics removed in item 7 are gone (36 -> 35 cards drawn).
-    assert.equal(order.cards,35,'all 35 glossary entries kept (wRC+ and the WO-24 item 7 metrics retired)');
+    // R72 (WO-24 G3, PO-108): two cards added (單場最佳打者 MVP, 個人診斷（觀察）) -> 37 live cards, plus a new
+    // 已下架的指標 section with 4 retired cards (wRC+, SDI, xStats/luck, sFIP) pointing to their replacements -> 41 drawn.
+    assert.equal(order.cards,41,'37 live glossary entries + 4 retired-metric cards');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar label is the same plain name as the page title it opens.
@@ -125,7 +127,8 @@ async function sit(page,...selectors){
         glossary:document.getElementById('panelGlossary').textContent};
     });
     assert.deepEqual(board.dupes,[],'leaderboard metric options are unique');
-    assert.match(board.glossary,/5 大分類・共 37 項說明/);
+    // R72 (WO-24 G3): the header now states the real count (37 live cards; it said 37 while 35 were drawn) and the retired count.
+    assert.match(board.glossary,/5 大分類・共 37 項說明・4 項已下架/);
     assert.doesNotMatch(board.glossary,/超級二棒/,'glossary no longer teaches the super #2 doctrine');
 
     // Pitching appearances count distinct games, not one per season (the fixture's pitcher is a guest, so use a team copy).
