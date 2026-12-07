@@ -398,7 +398,7 @@
       if (e.type === 'RUN') {
         const r = Math.max(0, num(e.runs) || 0);
         runs += r;
-        if (realOuts + errs >= 3) certain += r;
+        if (errs > 0 && realOuts + errs >= 3) certain += r; // no error in the half: every run stays earned
         else if (errs > 0) { const take = Math.min(r, slots); ambiguous += take; slots -= take; }
         continue;
       }
@@ -423,7 +423,7 @@
       if (e.type === 'RUN') {
         const r = Math.max(0, num(e.runs) || 0);
         b.runs += r;
-        if (realOuts + errs >= 3) { b.min += r; b.max += r; }
+        if (errs > 0 && realOuts + errs >= 3) { b.min += r; b.max += r; }
         else if (errs > 0) { const take = Math.min(r, slots.length); slots.splice(0, take); b.max += take; }
         continue;
       }

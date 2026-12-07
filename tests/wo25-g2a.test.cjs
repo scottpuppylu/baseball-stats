@@ -116,6 +116,9 @@ test('PO-122: error-run bounds (OBR 9.16 reconstruction): (a) 0-0, (b) 2-2, (c) 
   assert.deepEqual(pick(S.errorRunBounds([evt('E'), out('GO'), evt('RUN', {runs: 1})])), {min: 0, max: 1});
   // No E: always 0-0 (old games give the same numbers as before: nothing).
   assert.deepEqual(pick(S.errorRunBounds([evt('HIT'), evt('RUN', {runs: 1}), out('GO')])), {min: 0, max: 0});
+  // No E but a run recorded after the third out (a PO-103-style scorebook slip): still earned, 0-0.
+  assert.deepEqual(pick(S.errorRunBounds([out('GO'), out('GO'), out('GO'), evt('RUN', {runs: 1})])), {min: 0, max: 0});
+  assert.deepEqual({...S.errorRunBoundsByPitcher([out('GO', {pitcher: 'P01'}), out('GO', {pitcher: 'P01'}), out('GO', {pitcher: 'P01'}), evt('RUN', {runs: 1, pitcher: 'P01'})]).P01}, {min: 0, max: 0, runs: 1, errors: 0});
   // Per pitcher and per team add up.
   const by = S.errorRunBoundsByPitcher([evt('E', {pitcher: 'P01'}), out('GO'), evt('RUN', {runs: 1, pitcher: 'P03'})]);
   assert.equal(by.P03.max, 1);
