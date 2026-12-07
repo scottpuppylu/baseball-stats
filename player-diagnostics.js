@@ -30,6 +30,7 @@
     const qualified = players.filter(p => p.pa >= MIN_PA);
     return {
       k: sum(players, 'k') / pa, bb: sum(players, 'bb') / pa, iso: (tb - h) / ab, avg: h / ab,
+      babip: (() => { const d = sum(players, 'ab') - sum(players, 'k') - sum(players, 'hr') + sum(players, 'sf'); return d > 0 ? (h - sum(players, 'hr')) / d : null; })(),
       woba: (() => { const w = players.filter(p => Number.isFinite(p.woba) && p.pa > 0); const n = sum(w, 'pa'); return n ? w.reduce((a, p) => a + p.woba * p.pa, 0) / n : null; })(),
       events: {ab: sum(players, 'ab'), h: sum(players, 'h'), h2: sum(players, 'h2'), h3: sum(players, 'h3'), hr: sum(players, 'hr')},
       ld: bip ? sum(players, 'ld') / bip : 0, gb: bip ? sum(players, 'gb') / bip : 0,
@@ -93,8 +94,23 @@
       woba: Number.isFinite(p.woba) && Number.isFinite(team.woba) ? normal(p.woba, p.pa || 0, team.woba, 'woba', PRIOR.iso) : null,
       ld: priorBeta(p.ld || 0, bip, team.ld, PRIOR.bip),
       gb: priorBeta(p.gb || 0, bip, team.gb, PRIOR.bip),
-      air: priorBeta(air, bip, team.air, PRIOR.bip)
+      air: priorBeta(air, bip, team.air, PRIOR.bip),
+      // G3 (B35): BABIP has no ability-card item (no tau2), so it takes the batted-ball fallback like ld/gb/air.
+      babip: priorBeta(Math.max(0, (p.h || 0) - (p.hr || 0)), Math.max(0, (p.ab || 0) - (p.k || 0) - (p.hr || 0) + (p.sf || 0)), team.babip, PRIOR.bip)
     };
+  }
+
+  // G3 (B35, director ruling 1): the bars rank the shrunk values above (the ability card's posterior and parameters),
+  // not the raw rates, so a 20-PA player's bar does not jump on one game. Each axis maps to one shrunkRanges key.
+  const AXIS_SHRUNK = {power: 'iso', babip: 'babip', discipline: 'bb', contact: 'k'};
+  const shrunkCache = new WeakMap();
+  function shrunkAxisValue(p, team, axisKey) {
+    let byP = shrunkCache.get(team);
+    if (!byP) { byP = new WeakMap(); shrunkCache.set(team, byP); }
+    let post = byP.get(p);
+    if (!post) { post = shrunkRanges(p, team); byP.set(p, post); }
+    const v = post[AXIS_SHRUNK[axisKey]];
+    return v && Number.isFinite(v.mean) ? v.mean : null;
   }
 
   // The core: returns archetype, strengths, issues (with the evidence behind them), cross-checked
@@ -114,8 +130,12 @@
     const ranked = Number(p.pa) >= rankPa();
     // WO-25 item 20 (B35): the bars use the radar's axis list (StatsCore.RADAR_AXES): 1−K%, BB%, ISO, BABIP. The old
     // 平飛比例 bar (unreliable line-drive label, C07/C10) and the wOBA bar (a formula of the others, now the card total) left.
-    const scores = Object.fromEntries(radarAxes().map(a => [a.key, a.key === 'babip' && !bip ? null
-      : percentile(a.field === 'k_pct' ? p.k_pct : p[a.field], a.key === 'babip' ? q.filter(x => x.bip > 0) : q, a.field, a.lowerIsBetter, ranked)]));
+    // G3: each bar is the PR of the player's shrunk value among the pool's shrunk values (shrunkAxisValue).
+    const scores = Object.fromEntries(radarAxes().map(a => {
+      if (a.key === 'babip' && !bip) return [a.key, null];
+      const key = x => shrunkAxisValue(x, team, a.key);
+      return [a.key, percentile(key(p), a.key === 'babip' ? q.filter(x => x.bip > 0) : q, key, a.lowerIsBetter, ranked)];
+    }));
     const issues = [], strengths = [], insights = [], plan = [];
     const range = key => post[key] ? `收縮後 ${pct(post[key].range[0])}～${pct(post[key].range[1])}` : '';
     // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
@@ -226,7 +246,7 @@
     return {team, results: players.map(p => diagnose(p, team))};
   }
 
-  const api = {PRIOR, TRIGGER, MIN_PA, shrink, shrunkRanges, teamContext, percentile, reliability, diagnose, analyze};
+  const api = {PRIOR, TRIGGER, MIN_PA, AXIS_SHRUNK, shrunkAxisValue, shrink, shrunkRanges, teamContext, percentile, reliability, diagnose, analyze};
   if (typeof window !== 'undefined') window.PlayerDiagnostics = api;
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.renderDiagnostics !== 'function') return;
 
