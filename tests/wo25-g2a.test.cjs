@@ -336,6 +336,20 @@ test('item 50: the data gate runs inside npm test; READY rows print at the top',
   for (const id of ['DEF-E', 'E-RUNS']) assert.ok(rows.some(r => r.id === id), id);
 });
 
+test('G3 items 1-2: no BLOCKED row, C9/C12 gone, C07 watches QAB-A vs OBP and calls for re-evaluation below .9', () => {
+  const gate = require('../scripts/data-gate.cjs');
+  const rows = gate.list();
+  assert.equal(rows.filter(r => r.status === 'BLOCKED').length, 0);
+  assert.ok(!rows.some(r => r.id === 'C9' || r.id === 'C12'));
+  const c07 = rows.find(r => r.id === 'C07');
+  assert.equal(c07.threshold, TH.gates.C07.rho);
+  assert.ok(c07.count > 0.9 && c07.count <= 1, `snapshot rho ${c07.count}`);
+  assert.equal(c07.status, 'WAIT');
+  assert.equal(gate.status({threshold: 0.9, count: 0.89, watchBelow: true}), 'READY');
+  assert.equal(gate.status({threshold: 0.9, count: 0.9, watchBelow: true}), 'WAIT');
+  assert.equal(gate.status({threshold: 0.9, count: null, watchBelow: true}), 'WAIT');
+});
+
 // ---------------------------------------------------------------------------------------------- item 12 PK20
 test('item 12 (PK20): the review editor blocks a DP/SF after 2 outs and a half over 3 outs; normal edits pass', () => {
   const ctx = appContext({games: [], extra: {isInningOurBat}});

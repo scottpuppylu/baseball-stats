@@ -3,7 +3,9 @@
 // threshold (stats-thresholds.js GATES, the single source), the current count read from existing data only, and a status
 //   READY   count >= threshold (reported only; nothing goes back on the page without the director)
 //   WAIT    the calculation is written, the count is short, the page stays off (PO-111)
-//   BLOCKED the scorebook has no field to count it (PO-29/104: no new scorer input); the calculation still exists.
+//   BLOCKED the scorebook has no field to count it (PO-29/104: no new scorer input). G3: no row is BLOCKED any more
+//           (C9 得點圈 moved to WO-30 research, C12 被長打 deleted under PO-125); the status stays for future rows.
+// A row with watchBelow is a watch row: READY means "re-evaluate now" when the count drops below the threshold (C07).
 // Usage: node scripts/data-gate.cjs [--games games.json --logs logs.json] [--write DATA_GATE.md]
 // Without --games it reads the anonymous test snapshot (tests/fixtures/stats-snapshot), player codes only.
 'use strict';
@@ -17,8 +19,9 @@ const G = T.gates;
 const isOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const HITS = ['1H', '2H', '3H', 'HR'];
 
-function status({threshold, count, blocked}) {
+function status({threshold, count, blocked, watchBelow}) {
   if (blocked) return 'BLOCKED';
+  if (watchBelow) return count !== null && count !== undefined && Number.isFinite(Number(count)) && Number(count) < Number(threshold) ? 'READY' : 'WAIT';
   return Number(count) >= Number(threshold) ? 'READY' : 'WAIT';
 }
 
@@ -103,8 +106,18 @@ function counts(data) {
     const tb = list.reduce((a, p) => a + ({'1H': 1, '2H': 2, '3H': 3, HR: 4}[p.result] || 0), 0);
     return ab > 0 ? (h + bb) / (ab + bb + sf) + tb / ab : NaN; // site OBP: SF stays in the denominator
   };
+  // C07: QAB without pitch count (QAB-A = (H+BB+SF)/PA) against OBP, per batter with PA >= 10 (ROOT_CAUSE §14).
+  const qab = new Map();
+  for (const g of games) for (const p of ourPas(g)) {
+    if (isRunnerOut(p) || !p.result) continue;
+    const q = qab.get(p.batterName) || {pa: 0, ob: 0, qa: 0}; qab.set(p.batterName, q);
+    const ob = HITS.includes(p.result) || p.result === 'BB';
+    q.pa++; q.ob += ob; q.qa += ob || p.result === 'SF';
+  }
+  const qList = [...qab.values()].filter(q => q.pa >= G.C07.minPa);
+  const c07 = {n: qList.length, rho: qList.length >= 3 ? S.spearman(qList.map(q => q.qa / q.pa), qList.map(q => q.ob / q.pa)) : null};
   return {
-    games: games.length, complete, seasons, tapped, bipOuts, eGames, eEvents,
+    games: games.length, complete, c07, seasons, tapped, bipOuts, eGames, eEvents,
     maxGrounders: Math.max(0, ...[...bat.values()].map(b => b.grounders)),
     locatedBatters: [...bat.values()].filter(b => b.located >= T.batter.typeBip).length,
     pa30: tot.filter(t => t.pa >= 30).length,
@@ -144,8 +157,6 @@ function rows(c) {
     r('A25', '出局型態比例三版重跑', G.A25.bipOuts, c.bipOuts, 'LINEUP_MODEL_REPORT §2', {unit: '電子場記擊球出局'}),
     r('C2', '選球排名 (BB−K)/PA 穩定度', G.reliability, rel(c.c2), '工單第 50 項（.3）', {unit: `奇偶場信度 S-B（n=${c.c2.n}）`}),
     r('C10s', '穩定度（逐場 OPS 波動）', G.reliability, rel(c.c10s), '工單第 50 項（.3）＋G1 裁定 7（人數 ≥15）', {unit: `奇偶場信度 S-B（n=${c.c10s.n}）`, alt: {threshold: G.C10s.minN, count: c.c10s.n, both: true}}),
-    r('C9', '得點圈', 1, 0, 'PO-29 不記壘況', {blocked: '場記不記跑者與壘況'}),
-    r('C12', '被長打（投手端）', 1, 0, '工單第 50 項', {blocked: '守備鍵盤 HIT 只有一顆，不分一安／長打（PO-29）'}),
     r('C13', '投手評分（τ²>0 且 ρ≥.5）', G.pitcherPool, c.solidPitchers, '工單第 50 項；PR 底層 5 人', {unit: `BF≥${T.pitcher.sampleSolidBf} 投手`}),
     r('B14r', 'B14 名次梯隊（投手）', G.pitcherPool, c.solidPitchers, 'ALGO_ROOT_CAUSE B14', {unit: `BF≥${T.pitcher.sampleSolidBf} 投手`}),
     r('ICON-PR', '投手雷達 PR、投手卡分數', T.pitcher.minPool, c.rankPitchers, 'PO-114 底層 5 人；PO-123 20 BF', {unit: `BF≥${T.pitcher.rankTbf} 投手`}),
@@ -154,6 +165,7 @@ function rows(c) {
     r('rateBip', 'ISO／BABIP 等比率（個人擊球 ≥50 顆）', T.pool.minRanked, c.rateBip, 'stats-thresholds rateBip（G25）', {unit: `擊球≥${T.batter.rateBip} 打者（每人另有 eligible 旗標）`}),
     r('kSplitK', '界外／揮空三振比例', T.pool.minRanked, c.kSplit, 'stats-thresholds kSplitK（G37）', {unit: `K≥${T.batter.kSplitK} 打者（每人另有 ratioEligible）`}),
     r('C04', '成長趨勢（5 場窗，附區間）', T.pool.minRanked, c.trendBatters, 'R49／G13 窗口', {unit: `出賽≥${2 * G.C04.window} 場打者`}),
+    r('C07', 'QAB（不需球數版 (H+BB+SF)/PA）與 OBP 的 Spearman：跌破門檻＝要重評', G.C07.rho, Number.isFinite(c.c07.rho) ? Math.round(c.c07.rho * 1000) / 1000 : null, 'G2a 裁定 7／G3 第 2 條；ROOT_CAUSE §14（G2a 量測 ρ=.99）', {unit: `PA≥${G.C07.minPa} 打者 n=${c.c07.n}；READY＝ρ<${G.C07.rho}，要重評 QAB 是否另立指標`, watchBelow: true}),
     r('RADAR5', '雷達第 5 軸候選：擊球方向三區熵（PO-121 未過）', G.RADAR5.batters, c.locatedBatters, 'PO-121；RADAR_AXES.md §5（S-B .30、ρ 標準）', {unit: `落點≥${T.batter.typeBip} 顆的打者`})
   ];
 }

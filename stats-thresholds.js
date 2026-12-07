@@ -42,6 +42,7 @@
       A25: Object.freeze({bipOuts: 300}),
       C10s: Object.freeze({minN: 15}),      // G1 ruling 7
       C04: Object.freeze({window: 5}),
+      C07: Object.freeze({rho: 0.9, minPa: 10}), // watch row: QAB-A vs OBP Spearman below .9 -> re-evaluate QAB (G2a ruling 7)
       RADAR5: Object.freeze({batters: 10})  // batters with typeBip located balls before the 5th axis is re-tested
     }),
     season: Object.freeze({

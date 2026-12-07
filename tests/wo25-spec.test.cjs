@@ -232,7 +232,9 @@ test('[spec] item 50: the data gate lists every gated metric with threshold, cou
   assert.ok(fs.existsSync(file), 'scripts/data-gate.cjs');
   const gate = require(file);
   const ids = gate.list().map(r => r.id);
-  for (const id of ['A29', 'C03', 'C11', 'C06', 'C01', 'C10', 'B14', 'A12', 'C05', 'K-17', 'C2', 'C3', 'C9', 'C12', 'C13'])
+  // R72 (G2a_VERDICT, G3 item 1, director-authorised): C9 (得點圈) moved to WO-30 research and C12 (被長打) was deleted
+  // under PO-125, so both rows left the WO-25 gate; C07 (QAB vs OBP watch row) joined it.
+  for (const id of ['A29', 'C03', 'C11', 'C06', 'C01', 'C10', 'B14', 'A12', 'C05', 'K-17', 'C2', 'C3', 'C07', 'C13'])
     assert.ok(ids.includes(id), `data gate row ${id}`);
   assert.equal(gate.status({threshold: 25, count: 25}), 'READY');
   assert.equal(gate.status({threshold: 25, count: 24}), 'WAIT');
