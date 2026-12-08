@@ -138,7 +138,7 @@ const BASELINE = {
     // R72 (WO-31 G1): re-hashed. Business-script changes: rc_3 / glossary wording (R-M19, R-M20, no number change), the
     // 得點圈 and 換算 1.2 notes, R-S03 null for a zero denominator (woba, babip, bb_pct, k_pct; rc and seca kept per G112 A1a),
     // R-S04 compareRanges reads getFilteredLogs. Handlers and ids unchanged. List: out/WO-31/G1_TASK_REPORT.md.
-    "script": "0461c8134be4a083700d1ca279f23a3427c0d9f2dde4990877712e657359df93",
+    "script": "e49f805d67341c70484befb37b8338b06fc5818e223c1cafa8a8d6b1e311a1e4",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

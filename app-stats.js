@@ -295,7 +295,7 @@
         p.woba = p.paK > 0 ? (W.bb * p.bbK + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.paK : null;
         // WO-23 item 3: wRC-plus is off the pages (rho .999 with 隊內 OPS 比). The same number stays as the hidden field woba_idx,
         // read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
-        p.woba_idx = teamWoba > 0 ? ((p.woba || 0) / teamWoba) * 100 : 100; // legacy input unchanged (PO-99)
+        p.woba_idx = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100; // legacy input unchanged (PO-99)
         // G112 A2a: OPS+ keeps the old formula (OPS / team OPS x 100); the B-Ref style index changed no ranking among
         // qualified batters (rho 1.000), so it was not adopted. A player without OPS has no OPS+.
         p.ops_plus = p.ops !== null && teamOps > 0 ? (p.ops / teamOps) * 100 : null;
@@ -1872,7 +1872,7 @@ function renderPlayerProfile(agg) {
               </div>
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; 創造分與出局數 open in the tap layer -->
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分 ${statFix(p.rc_3, 2)} 分：創造分 ${statFix(p.rc, 1)} 分、出局 ${p.rc_outs} 個" data-touch-detail-label="關閉細項" data-rc3-detail>
-                <span class="text-[10px] text-slate-400 block font-sans">公式換算的進攻效率，越高越好</span>
+                <span class="text-[10px] text-slate-400 block font-sans">公式換算的進攻效率估計值</span>
                 <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p, ' 分')}</span>
               </div>
               <div class="text-[10px] text-slate-500 text-center px-1">${(m => m ? `<span class="block" data-rc3-mid>隊上中間值 ${m.value.toFixed(2)} 分（滿 ${m.need} 打席的 ${m.n} 人）</span>` : '')(rc3TeamMid(agg))}點開看創造分、出局數 ›</div>

@@ -1658,7 +1658,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">每 3 出局估計得分 (RC/3)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>每 3 出局估計得分：用公式把打擊成績換算成進攻效率的估計值，越高越好；拿來比隊友高低，不是本隊實際會拿到的分數。</p>
+                  <p class="text-slate-100" data-fl-lead>每 3 出局估計得分：用公式把打擊成績換算成進攻效率的估計值，拿來比隊友高低，不是本隊實際會拿到的分數。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1676,7 +1676,7 @@
                       <div><b>數字怎麼變：</b>3 人有變（例如 4.29 → 4.68、1.47 → 1.59、0.80 → 0.77），其他人不變。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935</div>
                       <div><b>顯示改前／改後：</b>名稱由「每局創造得分 (RC/3出局)」「RC/局」統一成「每 3 出局估計得分」，數字不變（慢壘一局不一定 3 出局才結束，而且這是估計值）。</div>
-                      <div><b>說法改前／改後（WO-31）：</b>改前寫「大約能幫球隊拿幾分」；改後寫「進攻效率的估計值，拿來比隊友高低」。公式的係數沒有和本隊實際得分核對過，寫成「幾分」會讓人當成真的分數。數字不變。</div>
+                      <div><b>說法改前／改後：</b>改前寫「大約能幫球隊拿幾分」；改後寫「進攻效率的估計值，拿來比隊友高低」。公式的係數沒有和本隊實際得分核對過，寫成「幾分」會讓人當成真的分數。數字不變。</div>
                     </div>
                   </details>
                 </div>
@@ -1846,7 +1846,7 @@
                       <p><span class="text-slate-400">英文：</span>Event Weights</p>
                       <p><span class="text-slate-400">現行：</span><span class="text-sky-400" data-weights-version="borrowed-mlb2013">借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</span></p>
                       <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400"><span class="whitespace-nowrap">保送 0.69</span> ｜ <span class="whitespace-nowrap">一安 0.89</span> ｜ <span class="whitespace-nowrap">二安 1.27</span> ｜ <span class="whitespace-nowrap">三安 1.62</span> ｜ <span class="whitespace-nowrap">全壘打 2.10</span> ｜ <span class="whitespace-nowrap">高飛犧牲打 +0.15 分</span> ｜ <span class="whitespace-nowrap">雙殺打 −0.5 分</span> ｜ <span class="whitespace-nowrap">換算 1.2</span></span>（<span class="whitespace-nowrap">換算 1.2</span>＝最後再除以 1.2，把「得分價值」換成「分」）</p>
-                      <p data-weights-scale-note><span class="text-slate-400">換算 1.2 的來源：</span>1.2 是本站一直沿用的整數，不是大聯盟 2013 年的值（1.277）。加權上壘率不用這個數；單場最佳打者和保送換算失分會用到，改成 <span class="whitespace-nowrap">1.277 時</span>每場的最佳打者和名次都不變（WO-31 實算），只有保送換算失分的數值會<span class="whitespace-nowrap">小約 6%。</span></p>
+                      <p data-weights-scale-note><span class="text-slate-400">換算 1.2 的來源：</span>1.2 是本站一直沿用的整數，不是大聯盟 2013 年的值（1.277）。加權上壘率不用這個數；單場最佳打者和保送換算失分會用到，改成 <span class="whitespace-nowrap">1.277 時</span>每場的最佳打者和名次都不變（實際算過），只有保送換算失分的數值會<span class="whitespace-nowrap">小約 6%。</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>目前借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算。一季固定一版，每場用比賽當天的版本，之後加場次不會改到舊比賽的結果。高飛犧牲打、雙殺打的分數只用在單場最佳打者；高飛犧牲打 +0.15 是刻意算進去的，因為它用一個出局換回了 1 分。</p>
                     </div>
                   </details>

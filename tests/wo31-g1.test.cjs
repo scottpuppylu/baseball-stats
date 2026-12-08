@@ -297,7 +297,7 @@ test('R-M21: the custom chart r uses players with rankPa PA and both values pres
 test('R-M19: estimated values are not written as 「幾分」; the contact formula is (AB − K) ÷ AB', () => {
   // index.html is checked with assert.ok (never match / doesNotMatch) so a failure never prints the page.
   const full = read('index.html');
-  const html = full.split(/\r?\n/).filter(l => !l.includes('說法改前／改後（WO-31）')).join('\n'); // the block quotes the old words
+  const html = full.split(/\r?\n/).filter(l => !l.includes('說法改前／改後：')).join('\n'); // the block quotes the old words
   const shell = read('app-shell.js'), stats = read('app-stats.js');
   for (const [f, t] of [['index.html', html], ['app-shell.js', shell], ['app-stats.js', stats]]) {
     assert.ok(!/大約能幫球隊拿幾分|估計能得幾分/.test(t), f);
@@ -305,7 +305,7 @@ test('R-M19: estimated values are not written as 「幾分」; the contact formu
   assert.ok(/沒被三振的打數比例＝\(打數 − 三振\) ÷ 打數/.test(html), 'contact formula');
   assert.ok(!/沒被三振的打數比例 \(1 − K%\)/.test(html), 'old contact formula gone');
   assert.ok(/保送換算失分＝[^<]*不是實際失分/.test(html), 'walk conversion note');
-  assert.ok(full.includes('說法改前／改後（WO-31）'), 'PO-108 before/after block on the RC/3 card');
+  assert.ok(full.includes('說法改前／改後：'), 'PO-108 before/after block on the RC/3 card');
 });
 test('R-M20: the runs card says why there is no RISP average (base state is not recorded)', () => {
   assert.ok(/data-no-risp[^>]*>[\s\S]{0,80}為什麼沒有得點圈打擊率[\s\S]{0,60}不記當時壘上有沒有人/.test(read('index.html')), 'RISP note');

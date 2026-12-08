@@ -45,7 +45,11 @@ const diskBefore = hashes();
           {inningNum: 1, topBottom: 'bottom', runs: '9', hits: '2', plateAppearances: [], defensiveEvents: [
             {type: 'GO', runs: 0, pitcher: a}, {type: 'DP', runs: 0, pitcher: a}, {type: 'RUNNER_OUT', runs: 0, pitcher: a},
             {type: 'RUN', runs: 9, pitcher: a}, {type: 'BB', runs: 0, pitcher: a}, {type: 'HIT', runs: 0, pitcher: a}]},
-          {inningNum: 2, topBottom: 'top', runs: '4', hits: '20', plateAppearances: [pa(a, '2H', 2), pa(b, '1H', 2), pa(c, 'GO'), pa(a, 'GO'), pa(b, 'K')], defensiveEvents: []}
+          {inningNum: 2, topBottom: 'top', runs: '4', hits: '20', plateAppearances: [pa(a, '2H', 2), pa(b, '1H', 2), pa(c, 'GO'), pa(a, 'GO'), pa(b, 'K')], defensiveEvents: []},
+          // WO-31 R-M01: a half with plays counts its hits from the plays (5 here); only a half without plays reads the
+          // stored counter, so B86's text counters move to two halves without plays (30 + 20).
+          {inningNum: 3, topBottom: 'top', runs: '0', hits: '30', plateAppearances: [], defensiveEvents: []},
+          {inningNum: 4, topBottom: 'top', runs: '0', hits: '20', plateAppearances: [], defensiveEvents: []}
         ],
         finalScore: {us: '10', opp: '9'}
       };
@@ -82,8 +86,8 @@ const diskBefore = hashes();
     assert.equal(r.outs, 4);
     checks.push('B95: game analysis outs = 4 from type defaults (GO 1, DP 2, runner out 1)');
     assert.equal(r.recGame, 'wo22_fix_game', 'B86: the hand-made game holds the single-game hits record');
-    assert.equal(r.recHits, 50, 'B86: hits "30" + "20" add to 50, not "03020"');
-    checks.push('B86: career records single-game hits 50 (text numbers added as numbers)');
+    assert.equal(r.recHits, 55, 'B86: 5 hits from the plays + text counters "30" + "20" add to 55, not a joined string');
+    checks.push('B86: career records single-game hits 55 (plays 5 + text counters 30 + 20 added as numbers)');
     assert.match(r.badge, /勝利/, `B03: "10" vs "9" is a win, got ${r.badge}`);
     checks.push('B03: review badge shows 勝利 for a text 10:9');
     assert.match(r.hero, /勝利/, 'B99: the analysis hero shows 勝利 for a text 10:9');
