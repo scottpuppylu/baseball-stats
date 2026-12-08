@@ -291,10 +291,11 @@
         p.ops = p.obp !== null && p.slg !== null ? p.obp + p.slg : null;
         p.iso = p.slg !== null && p.avg !== null ? p.slg - p.avg : null;
         // B31: p.woba from rows with known hit types (unchanged for a player whose rows are all typed).
-        p.woba = p.paK > 0 ? (W.bb * p.bbK + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.paK : 0;
+        // WO-31 R-S03 (R07 / G63): no typed plate appearance -> no value (null), not .000.
+        p.woba = p.paK > 0 ? (W.bb * p.bbK + W.h1 * p.h1 + W.h2 * p.h2 + W.h3 * p.h3 + W.hr * p.hr) / p.paK : null;
         // WO-23 item 3: wRC-plus is off the pages (rho .999 with 隊內 OPS 比). The same number stays as the hidden field woba_idx,
         // read only by the legacy lineup scores so their output is unchanged until WO-25 rebuilds them (PO-99).
-        p.woba_idx = teamWoba > 0 ? (p.woba / teamWoba) * 100 : 100;
+        p.woba_idx = teamWoba > 0 ? ((p.woba || 0) / teamWoba) * 100 : 100; // legacy input unchanged (PO-99)
         // G112 A2a: OPS+ keeps the old formula (OPS / team OPS x 100); the B-Ref style index changed no ranking among
         // qualified batters (rho 1.000), so it was not adopted. A player without OPS has no OPS+.
         p.ops_plus = p.ops !== null && teamOps > 0 ? (p.ops / teamOps) * 100 : null;
@@ -306,7 +307,9 @@
         p.lineup_disc = p.pa > 0 ? (p.bb - p.k_foul - p.k_swing - 2.0 * p.k_unc) / p.pa : 0;
 
         const bipDenom = p.ab - p.k - p.hr + p.sf;
-        p.babip = bipDenom > 0 ? (p.h - p.hr) / bipDenom : 0;
+        // WO-31 R-S03: no ball in play -> no BABIP (null); runs created need total bases, so hits kept only as an H total
+        // (typesKnown false, G95) give no RC, like SLG.
+        p.babip = bipDenom > 0 ? (p.h - p.hr) / bipDenom : null;
         p.rc = (p.ab + p.bb) > 0 ? ((p.h + p.bb) * p.tb) / (p.ab + p.bb) : 0;
         // ★★★ RC/3出局（每局創造得分）：計時賽沒有固定局數，以 3 個出局（一個半局）為基準，而非棒球的 27 出局。
         // G112 A1a / D4: RC from every row, divided by scorebook outs plus the paper rows' AB - H + SF (at least 1).
@@ -314,9 +317,9 @@
         p.rc_outs = p.outs + p.paperOuts;
         p.rc_3 = p.pa > 0 ? StatsCore.rcPer3(p.rc, p.rc_outs) : null;
         p.rc_small = p.rc_3 !== null && StatsCore.smallSample(p.rc_outs);
-        p.seca = StatsCore.rate(p.tb - p.h + p.bb, p.ab);
-        p.bb_pct = p.pa > 0 ? p.bb / p.pa : 0;
-        p.k_pct = p.pa > 0 ? p.k / p.pa : 0;
+        p.seca = StatsCore.rate(p.tb - p.h + p.bb, p.ab); // WO-31 R-S03: kept for paper rows (G112 A1a)
+        p.bb_pct = StatsCore.rate(p.bb, p.pa); // WO-31 R-S03: 0 PA -> null
+        p.k_pct = StatsCore.rate(p.k, p.pa);
         p.contact_pct = StatsCore.rate(p.ab - p.k, p.ab);
         p.bb_k_ratio = StatsCore.rate(p.bb, p.k);
 
@@ -353,7 +356,7 @@
           const xHits = ldNonHr * xr.line + p.gb * xr.grounder + nonHrFly * xr.fly + p.pu * xr.popup + p.t_hr;
           p.lineup_xwoba = p.t_pa > 0 ? (0.69 * p.t_bb + 0.89 * Math.max(0, xHits - (p.t_h2 + p.t_h3 + p.t_hr)) + 1.27 * p.t_h2 + 1.62 * p.t_h3 + 2.10 * p.t_hr) / p.t_pa : 0;
         } else {
-          p.lineup_xwoba = p.woba;
+          p.lineup_xwoba = p.woba === null ? 0 : p.woba; // unchanged legacy value (PO-99)
         }
       });
 
@@ -426,9 +429,10 @@
     // 95% ranges of one player's rates from the existing AbilityCard functions (raw value ranges, no shrinkage).
     function compareRanges(name) {
       const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
-      if (!A || typeof getAnalysisLogs !== 'function') return {};
+      if (!A || typeof getFilteredLogs !== 'function') return {};
       const P = (typeof ABILITY_PARAMS !== 'undefined' && ABILITY_PARAMS && ABILITY_PARAMS.items) || {};
-      const c = getAnalysisLogs().filter(r => r.name === name).reduce((acc, r) => A.addRow(acc, r, StatsCore), A.emptyCounts());
+      // WO-31 R-S04: the same rows as the numbers beside them (renderComparison reads getFullAgg = getFilteredLogs).
+      const c = getFilteredLogs().filter(r => r.name === name).reduce((acc, r) => A.addRow(acc, r, StatsCore), A.emptyCounts());
       const out = {};
       for (const key of ['avg', 'obp', 'slg', 'iso', 'woba', 'k_pct', 'bb_pct']) {
         const unitVar = P[key] && P[key].unitVar;
@@ -1867,7 +1871,7 @@ function renderPlayerProfile(agg) {
                 <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">RC/3出局</span>
               </div>
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; 創造分與出局數 open in the tap layer -->
-              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分 ${statFix(p.rc_3, 2)} 分：創造分 ${p.rc.toFixed(1)} 分、出局 ${p.rc_outs} 個" data-touch-detail-label="關閉細項" data-rc3-detail>
+              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分 ${statFix(p.rc_3, 2)} 分：創造分 ${statFix(p.rc, 1)} 分、出局 ${p.rc_outs} 個" data-touch-detail-label="關閉細項" data-rc3-detail>
                 <span class="text-[10px] text-slate-400 block font-sans">公式換算的進攻效率，越高越好</span>
                 <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p, ' 分')}</span>
               </div>
@@ -2565,7 +2569,7 @@ function renderCustomChart(agg) {
           <td class="p-3 font-mono text-purple-300 tabular-nums" data-woba-plus title="wOBA ${p.pa > 0 ? statFix(p.woba, 3) : NO_DATA}">${wobaPlusText(p)}</td>
           <td class="p-3 font-mono tabular-nums">${statFix(p.iso, 3)}</td>
           <td class="p-3 font-mono text-slate-400 tabular-nums">${rateFixCell(p, 'babip')}</td>
-          <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${p.rc.toFixed(1)}</td>
+          <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${statFix(p.rc, 1)}</td>
           <td class="p-3 font-mono text-amber-300 font-bold tabular-nums">${rc3Text(p)}</td>
         `;
         tbody.appendChild(tr);

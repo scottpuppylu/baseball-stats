@@ -36,12 +36,14 @@
   // WO-25 item 8 (B04): same-day games follow the first recorded event time (StatsCore.gameStartMs: play_<ms> / def_<ms>
   // ids, used only when they fall on the game's own date); without it the old id order stays. One order for the game
   // log, form, streaks, comparisons, attendance and the game records.
+  // WO-31 R-S04: the cache keeps the game object it read; a reloaded or edited game (a new object) is read again.
   const startCache = new Map();
   function gameStartOf(key) {
-    if (startCache.has(key)) return startCache.get(key);
     const g = (typeof allGames !== 'undefined' ? allGames : []).find(x => x.id === key);
+    const hit = startCache.get(key);
+    if (hit && hit.g === g) return hit.v;
     const v = g && typeof StatsCore !== 'undefined' && StatsCore.gameStartMs ? StatsCore.gameStartMs(g) : null;
-    startCache.set(key, v);
+    startCache.set(key, {g, v});
     return v;
   }
   function byGameOrder(a, b) {
@@ -785,13 +787,13 @@
     const ourRuns = {}, ourHits = {}, oppRuns = {};
     for (const inn of game.innings || []) {
       if (isInningOurBat(game.ourRole, inn.topBottom)) {
-        ourRuns[inn.inningNum] = (ourRuns[inn.inningNum] || 0) + (inn.runs || 0);
+        ourRuns[inn.inningNum] = (ourRuns[inn.inningNum] || 0) + (Number(inn.runs) || 0); // WO-31 R-S04: text runs read as numbers
         // WO-25 item 6 (A24): hits recounted from the plays (runner outs left out), not the half-inning counter;
         // the counter matches on every recorded game today (guard test) but an edited record can leave it stale.
         const hitsFromPlays = (inn.plateAppearances || []).filter(p => !isRunnerOutPlay(p) && ['1H', '2H', '3H', 'HR'].includes(p.result)).length;
         ourHits[inn.inningNum] = (ourHits[inn.inningNum] || 0) + hitsFromPlays;
       } else {
-        oppRuns[inn.inningNum] = (oppRuns[inn.inningNum] || 0) + (inn.runs || 0);
+        oppRuns[inn.inningNum] = (oppRuns[inn.inningNum] || 0) + (Number(inn.runs) || 0);
       }
     }
     const batters = getGameOrderedBatters(game).map(b => ({...b}));
@@ -855,7 +857,9 @@
     const W = typeof StatsWeights !== 'undefined' ? StatsWeights : (typeof window !== 'undefined' && window.StatsWeights);
     return W && typeof W.weightsFor === 'function' ? W.weightsFor(date) : FALLBACK_WEIGHTS;
   };
-  const TIE_EPS = 1e-9;
+  // WO-31 R-S04: one tie rule for the shared award and the shared rank (G15: equal at 2 decimals), so the MVP card never
+  // reads 「並列第 1」 while the award goes to one player (or the reverse).
+  const scoreKey = score => Math.round(score * 100);
   const eventRuns = (l, v) => {
     const h = +l.h || 0, h2 = +l.h2 || 0, h3 = +l.h3 || 0, hr = +l.hr || 0;
     return v.bb * (+l.bb || 0) + v.h1 * (h - h2 - h3 - hr) + v.h2 * h2 + v.h3 * h3 + v.hr * hr;
@@ -902,7 +906,7 @@
       .sort((a, b) => b.score - a.score || b.tb - a.tb || b.h - a.h || a.k - b.k || (a.slot || 99) - (b.slot || 99));
     const m = ranked[0];
     if (!m || m.score <= 0) return null;
-    const tied = ranked.filter(r => Math.abs(r.score - m.score) < TIE_EPS).map(r => r.name);
+    const tied = ranked.filter(r => scoreKey(r.score) === scoreKey(m.score)).map(r => r.name);
     // What made the game, strongest first: milestones, a perfect day, home runs, three hits, extra bases,
     // the team's best total, walks, then streaks still going.
     const rec = gameRecords(game, rows);
@@ -923,10 +927,10 @@
     const actualOf = r => ({pa: r.pa, ab: r.ab, h: r.h, h2: r.h2, h3: r.h3, hr: r.hr, bb: r.bb, sf: r.sf || 0, k: r.k});
     const line = mvpLineText(actualOf(m)); // WO-28 item 9: the one formatter shared by the site card and the share image
     ranked.forEach((r, i) => {
-      const key = Math.round(r.score * 100);
-      const first = ranked.findIndex(x => Math.round(x.score * 100) === key);
+      const key = scoreKey(r.score);
+      const first = ranked.findIndex(x => scoreKey(x.score) === key);
       r.contributionRank = first + 1;
-      r.contributionTied = ranked.filter(x => Math.round(x.score * 100) === key).length > 1;
+      r.contributionTied = ranked.filter(x => scoreKey(x.score) === key).length > 1;
       r.actual = actualOf(r);
     });
     return {name: m.name, slot: m.slot, score: m.score, line, actual: actualOf(m), contributionRank: m.contributionRank,
@@ -1219,7 +1223,7 @@
     });
     s.rows.forEach((r, i) => section(at(T.box + 0.2 + i * T.row, 0.35), () => {
       const top = BOX.y + 12 + (i + 1) * rowH, y = base(i + 1);
-      const isMvp = mvp && r.name === mvp.name;
+      const isMvp = mvp && (mvp.tied && mvp.tied.length ? mvp.tied : [mvp.name]).includes(r.name); // WO-31 R-S04: every co-MVP
       if (isMvp) {
         round(P + 12, top + 2, W - P * 2 - 24, rowH - 4, 12); c.fillStyle = 'rgba(251,191,36,0.13)'; c.fill();
         c.fillStyle = IMG.gold; c.fillRect(P + 12, top + 7, 4, rowH - 14);

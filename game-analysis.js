@@ -308,7 +308,7 @@
     for (const p of a.plays) if (!p.runner) { if (!byName.has(p.batterName)) byName.set(p.batterName, []); byName.get(p.batterName).push(p); }
     return `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${a.rows.filter(r => r.pa > 0).map(r => {
       const list = byName.get(r.name) || [];
-      const isMvp = a.mvp && a.mvp.name === r.name;
+      const isMvp = a.mvp && (a.mvp.tied && a.mvp.tied.length ? a.mvp.tied : [a.mvp.name]).includes(r.name); // WO-31 R-S04: shared award
       const xb = r.h2 + r.h3 + r.hr;
       // WO-28 item 9: each batter card also reads the shared rank wording (「本場打擊貢獻全隊第 n」／「並列第 n」).
       const ranked = a.mvp && a.mvp.ranked ? a.mvp.ranked.find(x => x.name === r.name) : null;

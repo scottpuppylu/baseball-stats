@@ -90,9 +90,16 @@
       }
       rows.push({game, runs: isGameScoreRecorded(game) ? Number(game.finalScore.us) : runs, hits, hr, bestInning});
     }
+    // WO-31 R-S05: a tie goes to the first game that reached the value (date, then start time), never to whichever game
+    // comes first in the stored JSON; the others are counted (「並列 n 場」).
+    const order = r => ({date: String(r.game.date || ''), start: typeof StatsCore !== 'undefined' && StatsCore.gameStartMs ? StatsCore.gameStartMs(r.game) : null, key: String(r.game.id || '')});
+    const earlier = (a, b) => (typeof StatsCore !== 'undefined' && StatsCore.compareGameOrder ? StatsCore.compareGameOrder(order(a), order(b)) : 0);
     const top = (key, value, label) => {
-      const best = rows.filter(r => value(r) > 0).sort((a, b) => value(b) - value(a))[0];
-      return {key, value: best ? value(best) : 0, game: best ? best.game : null, note: best && label ? label(best) : ''};
+      const hits = rows.filter(r => value(r) > 0).sort((a, b) => value(b) - value(a) || earlier(a, b));
+      const best = hits[0];
+      const tied = best ? hits.filter(r => value(r) === value(best)).length : 0;
+      const note = [best && label ? label(best) : '', tied > 1 ? `並列 ${tied} 場` : ''].filter(Boolean).join('・');
+      return {key, value: best ? value(best) : 0, game: best ? best.game : null, note, tied};
     };
     return [
       top('單場得分', r => r.runs),

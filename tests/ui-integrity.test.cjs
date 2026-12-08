@@ -135,7 +135,10 @@ const BASELINE = {
   // (本期 label says 逐場合計, 不含年度彙總) and the PO-137 reverts. Display only; handlers and ids unchanged. List: out/WO-28/g3/final/AUDIT_FIX.md.
   // R72 (WO-28 G3 director rulings on 59522fe): re-hashed after the glossary text edits (ISO gate note, 越高／越低越好 on standard stats,
     // pitcher table sub-header). Display text only; handlers and ids unchanged.
-    "script": "571378392a5a5bdf6a4495ea9423c622ff4ef2b448b86c9b0d5ca8b8bab3244c",
+    // R72 (WO-31 G1): re-hashed. Business-script changes: rc_3 / glossary wording (R-M19, R-M20, no number change), the
+    // 得點圈 and 換算 1.2 notes, R-S03 null for a zero denominator (woba, babip, bb_pct, k_pct; rc and seca kept per G112 A1a),
+    // R-S04 compareRanges reads getFilteredLogs. Handlers and ids unchanged. List: out/WO-31/G1_TASK_REPORT.md.
+    "script": "0461c8134be4a083700d1ca279f23a3427c0d9f2dde4990877712e657359df93",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

@@ -76,7 +76,10 @@ test('R-M01 / PO-159: 單局得分 reads half totals only from games whose halve
   const {tr, snap} = snapshot();
   const r = record(tr, '單局得分');
   assert.equal(r.value, 5);
-  assert.equal(code(r.game), '12-06#5d96');
+  // R-S05: 5 runs twice (12-05#b942 6上, 12-06#5d96 4下); the first game to reach it holds the record
+  assert.equal(code(r.game), '12-05#b942');
+  assert.equal(r.tied, 2);
+  assert.match(r.note, /並列 2 場/);
   assert.ok(S.halfTotalsTrusted(r.game, isInningOurBat));
   const trusted = snap.games.filter(g => S.halfTotalsTrusted(g, isInningOurBat)).map(code).sort();
   assert.deepEqual(trusted, RECENT.slice().sort(), 'only the four recent games have trusted half totals');
@@ -288,4 +291,145 @@ test('R-M21: the custom chart r uses players with rankPa PA and both values pres
   const players = [{pa: 30, a: 0.3, b: 1}, {pa: 19, a: 0.4, b: 2}, {pa: 25, a: null, b: 3}, {pa: 40, a: '', b: 4}, {pa: 20, a: 0.2, b: 0}];
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.customChartPairs(players, 'a', 'b', 20))), [[0.3, 1], [0.2, 0]]);
   assert.match(src, /customChartPairs\(pList, xKey, yKey, STATS_THRESHOLDS\.batter\.rankPa\)/);
+});
+
+// ================================================================================================ R-M19 / R-M20 / R-M22
+test('R-M19: estimated values are not written as 「幾分」; the contact formula is (AB − K) ÷ AB', () => {
+  // index.html is checked with assert.ok (never match / doesNotMatch) so a failure never prints the page.
+  const full = read('index.html');
+  const html = full.split(/\r?\n/).filter(l => !l.includes('說法改前／改後（WO-31）')).join('\n'); // the block quotes the old words
+  const shell = read('app-shell.js'), stats = read('app-stats.js');
+  for (const [f, t] of [['index.html', html], ['app-shell.js', shell], ['app-stats.js', stats]]) {
+    assert.ok(!/大約能幫球隊拿幾分|估計能得幾分/.test(t), f);
+  }
+  assert.ok(/沒被三振的打數比例＝\(打數 − 三振\) ÷ 打數/.test(html), 'contact formula');
+  assert.ok(!/沒被三振的打數比例 \(1 − K%\)/.test(html), 'old contact formula gone');
+  assert.ok(/保送換算失分＝[^<]*不是實際失分/.test(html), 'walk conversion note');
+  assert.ok(full.includes('說法改前／改後（WO-31）'), 'PO-108 before/after block on the RC/3 card');
+});
+test('R-M20: the runs card says why there is no RISP average (base state is not recorded)', () => {
+  assert.ok(/data-no-risp[^>]*>[\s\S]{0,80}為什麼沒有得點圈打擊率[\s\S]{0,60}不記當時壘上有沒有人/.test(read('index.html')), 'RISP note');
+});
+test('R-M22: K-18 reads the observed maximum on the snapshot (opp 9 in 12-05#e14c 3上; ours 5, twice)', () => {
+  const {snap} = snapshot();
+  const halves = [];
+  for (const g of snap.games.filter(x => !x.excludedFromLogs)) for (const inn of g.innings || []) {
+    halves.push({g: code(g), side: isInningOurBat(g.ourRole, inn.topBottom) ? 'us' : 'opp', half: `${inn.inningNum}${inn.topBottom === 'top' ? '上' : '下'}`, runs: Number(inn.runs) || 0});
+  }
+  const max = side => Math.max(...halves.filter(h => h.side === side).map(h => h.runs));
+  assert.equal(max('opp'), 9);
+  assert.deepEqual(halves.filter(h => h.runs === 9).map(h => `${h.g} ${h.half}`), ['12-05#e14c 3上']);
+  assert.equal(max('us'), 5);
+  assert.equal(halves.filter(h => h.side === 'us' && h.runs === 5).length, 2);
+  const k18 = read('docs/KNOWN_ISSUES.md').split(/\r?\n/).find(l => l.includes('K-18'));
+  assert.match(k18, /對手 9 分/);
+  assert.match(k18, /我方 5 分（2 次/);
+});
+
+// ================================================================================================ R-S04
+test('R-S04: gameSummary adds half runs as numbers (text runs do not join as strings)', () => {
+  const {ti} = snapshot();
+  const g = {id: 'g_txt', date: '2026-12-07', ourRole: '先攻', innings: [
+    {inningNum: 1, topBottom: 'top', runs: '2', plateAppearances: []}, {inningNum: 1, topBottom: 'bottom', runs: '3', defensiveEvents: []}]};
+  const s = ti.gameSummary(g);
+  assert.equal(s.ourRuns[1], 2);
+  assert.equal(s.oppRuns[1], 3);
+});
+test('R-S04: the shared award and the shared rank use one tie rule (equal at 2 decimals)', () => {
+  const {ti, ctx} = snapshot();
+  const recorded = ctx.isGameScoreRecorded;
+  ctx.isGameScoreRecorded = () => true; // a made-up game without a score
+  const row = (name, slot, o) => ({name, slot, pa: 3, ab: 3, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, kf: 0, dp: 0, ...o});
+  const g = {id: 'g_tie', date: '2026-12-07', ourRole: '先攻', innings: []};
+  // the same line twice: exactly equal scores; both share the award and the rank
+  const m = ti.gameMvp(g, [row('P01', 1, {h: 2}), row('P02', 2, {h: 2}), row('P03', 3, {})]);
+  ctx.isGameScoreRecorded = recorded;
+  assert.deepEqual(m.tied.slice().sort(), ['P01', 'P02']);
+  assert.ok(m.ranked.filter(r => m.tied.includes(r.name)).every(r => r.contributionRank === 1 && r.contributionTied));
+  // on every snapshot game the award's tie list and the rank's tie flag agree
+  const {snap} = snapshot();
+  for (const x of snap.games) {
+    const mv = ti.gameMvp(x, ti.gameSummary(x).rows);
+    if (!mv) continue;
+    const rankTied = mv.ranked.filter(r => r.contributionRank === 1).map(r => r.name).sort();
+    assert.deepEqual(mv.tied.slice().sort(), rankTied, code(x));
+  }
+  assert.match(read('game-analysis.js'), /a\.mvp\.tied/, 'every co-MVP card is highlighted');
+  assert.match(read('team-insights.js'), /mvp\.tied && mvp\.tied\.length \? mvp\.tied/, 'every co-MVP row on the share image');
+});
+test('R-S04: same-day order reads an edited game again (start cache keyed on the game object)', () => {
+  const snap = loadSnapshot();
+  const games = clone(snap.games);
+  const p = page(games, snap.logs, snap.meta.officialCodes);
+  const a = games.find(x => code(x) === '12-06#5d96'), b = games.find(x => code(x) === '12-06#861a');
+  const order = () => p.ti.byGameOrder({date: a.date, key: a.id}, {date: b.date, key: b.id});
+  assert.ok(order() < 0, '5d96 first');
+  // a reload swaps in new objects; 5d96 now starts a day of milliseconds later than 861a
+  const shift = clone(a);
+  const later = S.gameStartMs(b) + 60000;
+  for (const inn of shift.innings) for (const pa of inn.plateAppearances || []) if (/^play_\d+/.test(pa.playId)) pa.playId = pa.playId.replace(/^play_\d+/, m => `play_${Number(m.slice(5)) - S.gameStartMs(a) + later}`);
+  for (const inn of shift.innings) for (const d of inn.defensiveEvents || []) if (/^def_\d+/.test(String(d.id || ''))) d.id = String(d.id).replace(/^def_\d+/, m => `def_${Number(m.slice(4)) - S.gameStartMs(a) + later}`);
+  assert.ok(S.gameStartMs(shift) > S.gameStartMs(b), "the shifted copy starts later");
+  p.ctx.allGames[p.ctx.allGames.indexOf(a)] = shift;
+  assert.ok(order() > 0, 'the cache does not keep the old start');
+});
+test('R-S04: the compare page ranges read the same rows as the numbers beside them', () => {
+  assert.match(read('app-stats.js'), /function compareRanges\(name\)[\s\S]{0,500}getFilteredLogs\(\)\.filter\(r => r\.name === name\)/);
+});
+
+// ================================================================================================ R-S01
+test('R-S01: the wOBA scale 1.2 vs FanGraphs 2013 1.277 changes no MVP and no contribution order on the snapshot', () => {
+  const snap = loadSnapshot();
+  const W = require('../stats-weights.js');
+  const run = scale => {
+    const p = page(snap.games, snap.logs, snap.meta.officialCodes);
+    p.ctx.StatsWeights = {...W, weightsFor: d => ({...W.weightsFor(d), scale})};
+    p.ctx.isGameScoreRecorded = () => true; // compare every game's order, scored or not
+    const out = {};
+    for (const g of snap.games) {
+      const m = p.ti.gameMvp(g, p.ti.gameSummary(g).rows);
+      if (m) out[code(g)] = {mvp: m.tied.slice().sort().join('+'), order: m.ranked.map(r => `${r.name}:${r.contributionRank}`).join(',')};
+    }
+    return out;
+  };
+  const a = run(1.2), b = run(1.277);
+  assert.ok(Object.keys(a).length >= 9, 'MVPs found');
+  assert.deepEqual(b, a);
+  // wOBA itself does not divide by the scale (only the MVP and the pitcher walk conversion read it)
+  assert.ok(/scale: 1\.2, \/\/ wOBA points per run \(MLB 2013 wOBA scale 1\.277/.test(read('stats-weights.js')));
+  assert.ok(read('index.html').includes('data-weights-scale-note'), 'the weights card says 1.2 is not the MLB value');
+});
+
+// ================================================================================================ R-S05 (storage invariants)
+test('R-S05: splitting a paper season row into two rows changes no count, estimate or range', () => {
+  const snap = loadSnapshot();
+  const paper = snap.logs.filter(l => !/^log_(game|auto)_/.test(String(l.id || '')) && Number(l.pa) >= 10);
+  assert.ok(paper.length > 0, 'paper season rows in the snapshot');
+  for (const row of paper.slice(0, 5)) {
+    const a = {...row, id: `${row.id}_a`}, b = {...row, id: `${row.id}_b`};
+    for (const k of ['pa', 'ab', 'h1', 'h2', 'h3', 'hr', 'bb', 'sf', 'k']) { const v = Number(row[k]) || 0; a[k] = Math.floor(v / 2); b[k] = v - a[k]; }
+    a.h = a.h1 + a.h2 + a.h3 + a.hr; b.h = Number(row.h) - a.h; // each part keeps H = 1B + 2B + 3B + HR
+    const one = AC.addRow(AC.emptyCounts(), row, S);
+    const two = AC.addRow(AC.addRow(AC.emptyCounts(), a, S), b, S);
+    const round = o => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+    assert.deepEqual(round(two), round(one), row.name);
+    for (const key of ['avg', 'obp', 'k_pct', 'bb_pct']) assert.deepEqual(round(AC.item(key, two)), round(AC.item(key, one)), `${row.name} ${key}`);
+    const ctx = appContext({games: [], official: snap.meta.officialCodes});
+    const agg = rows => ctx.getAggregatedStats(rows).players.find(p => p.name === row.name);
+    const p1 = agg([row]), p2 = agg([a, b]);
+    for (const k of ['pa', 'ab', 'h', 'avg', 'obp', 'slg', 'woba', 'rc_3', 'bb_pct', 'k_pct']) assert.equal(round({v: p2[k]}).v, round({v: p1[k]}).v, `${row.name} ${k}`);
+  }
+});
+test('R-S05: the order of games in the stored JSON changes no team result (records, attendance, MVP, pitcher order)', () => {
+  const snap = loadSnapshot();
+  const view = games => {
+    const p = page(games, snap.logs, snap.meta.officialCodes);
+    const mvp = {};
+    for (const g of games) { const m = p.ti.gameMvp(g, p.ti.gameSummary(g).rows); mvp[code(g)] = m ? m.tied.slice().sort().join('+') : null; }
+    const recs = p.tr.teamGameRecords().map(r => `${r.key}=${r.value}@${r.game ? code(r.game) : ''}`).sort();
+    const lines = p.ti.playerGames('P12').map(x => x.key);
+    return clone({mvp, recs, att: p.ti.attendance().games, lines}); // plain objects (vm arrays have another prototype)
+  };
+  const a = view(clone(snap.games)), b = view(clone(snap.games).reverse());
+  for (const k of Object.keys(a)) assert.deepEqual(b[k], a[k], k);
 });
