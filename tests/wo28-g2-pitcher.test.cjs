@@ -82,7 +82,11 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.
   assert.match(html, /主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）/);
   assert.match(html, /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/);
-  assert.doesNotMatch(html, /第 \d 名(?!～)/);
+  // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule, so a clear gap gives one place, as for
+  // batters (wo23-ability 「clear gaps give a single rank」). P09 5/55 vs P12 13/54 BB: apart -> 第 1 名; the K rate
+  // above still overlaps and keeps 先不排名. Before WO-31 both read 1～2.
+  assert.match(html, /主力 2 人中 第 1 名/);
+  assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 1, 'only the separated 保送率 rank is a single place');
   // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
   assert.doesNotMatch(html, /樣本還不多/);
   const p30 = {...byName(list, 'P09'), tbf: 30};
@@ -127,7 +131,9 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
   const html = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: '資料累積中'}});
   const visible = html.slice(0, html.indexOf('<template'));
   assert.equal((visible.match(/data-pitcher-row=/g) || []).length, 1, 'one main indicator on the surface');
-  assert.match(visible, /保送估計讓對手多得幾分/);
+  // WO-31 R-M04: the one main number is 保送率 (was 保送估計讓對手多得幾分).
+  assert.match(visible, /<span class="wo28p-title">保送率<small>保送 ÷ 面對打者<\/small><\/span>/);
+  assert.doesNotMatch(visible, /多得幾分|借用/);
   assert.match(visible, /<button type="button" class="wo28p-open" aria-haspopup="dialog"/, 'a real button: keyboard and touch');
   assert.doesNotMatch(visible, /（範圍|ZCR＝|拒絕自爆/);
   const detail = html.slice(html.indexOf('<template'));

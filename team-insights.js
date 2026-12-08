@@ -193,12 +193,14 @@
   function formCompare(recent, base, n = RECENT_GAMES) {
     if (!recent || !base || !(recent.pa >= FORM_MIN_PA) || !rangesApart(recent, base)) return {separated: false, text: '跟平常看不出差別'};
     const d = (Number(recent.obp) || 0) - (Number(base.obp) || 0);
-    return {separated: true, diff: d, text: `近 ${n} 場上壘率比本期${d >= 0 ? '高' : '低'} ${rate(Math.abs(d))}（範圍不重疊）`};
+    return {separated: true, diff: d, text: `近 ${n} 場上壘率比之前的比賽${d >= 0 ? '高' : '低'} ${rate(Math.abs(d))}（範圍不重疊）`};
   }
   // WO-28 G3 fix2 (LAYMAN_R2 §6-1/§6-10): 「樣本誤差」 was not understood; the same plain reason follows every
   // 「跟平常看不出差別」 (player card and team card). formCompare's text stays (PO-127a). Display only.
   const FORM_SAME_WHY = '：打席還不夠多，這個差距還可能是運氣，先不說變好或變差';
-  const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；本期上壘率 ${base ? rate(base.obp) : '無資料'}`;
+  // WO-31 G2 (R-M09 wording): the longer 「之前的比賽上壘率 .500」 split as 「上壘／率」 on a tablet; 「之前的比賽上壘率 …」 stays on one line.
+  const keepLastRate = t => { const i = t.lastIndexOf('之前的比賽上壘率') >= 0 ? t.lastIndexOf('之前的比賽上壘率') : t.lastIndexOf('上壘率'); return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<span class="whitespace-nowrap">${esc(t.slice(i))}</span>`; };
+  const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；之前的比賽上壘率 ${base ? rate(base.obp) : '無資料'}`;
   // B09: who the recent games were against (game record field `opponent`, else the scorebook tag 「賽事 vs 對手」) and
   // any rule change the data keeps (only the DH switch is recorded).
   function opponentOf(g) {
@@ -234,10 +236,13 @@
     const recent = recentCount ? statsFor(played.slice(-RECENT_GAMES).flatMap(g => g.logs)) : null;
     // G112 A11a: the baseline for 近況 reads the same kind of rows as the recent window (single games only), so a
     // season summary row (e.g. 114年度總數據) no longer moves it.
-    const base = season;
+    // WO-31 R-M09 (PO-161 f): the baseline is the games before the recent window only. Before: every single game,
+    // so the last 5 were in both sides and the gap shrank (R3 BL I-10, B12). FORM_MIN_PA (15) and the rule are unchanged.
+    const before = played.length > RECENT_GAMES ? played.slice(0, -RECENT_GAMES) : [];
+    const base = before.length ? statsFor(before.flatMap(g => g.logs)) : season;
     const diff = recent && recent.ops !== null && base.ops !== null ? recent.ops - base.ops : 0;
     // WO-28 item 5: real numbers first, then either the quantity sentence or 「跟平常看不出差別」 (formCompare).
-    const compare = played.length <= RECENT_GAMES ? {separated: false, text: `只有 ${played.length} 場，還不能跟本期比`}
+    const compare = played.length <= RECENT_GAMES ? {separated: false, text: `只有 ${played.length} 場，還不能跟之前的比賽比`}
       : formCompare(recent, base, recentCount);
     const numbers = recent ? formNumbersText(recent, base, recentCount) : '';
     const trend = `<span class="block text-slate-300" data-form-numbers>${esc(numbers)}</span>`
@@ -595,10 +600,12 @@
     const season = games[games.length - 1].toDate;
     const recentGames = games.slice(-RECENT_GAMES);
     const recent = teamStats(recentGames.flatMap(g => g.logs));
+    // WO-31 R-M09: the team card compares with the games before the recent window too (same rule as form()).
+    const beforeTeam = games.length > RECENT_GAMES ? teamStats(games.slice(0, -RECENT_GAMES).flatMap(g => g.logs)) : season;
     // WO-28 item 5: the same rule as the player card (numbers first; a quantity sentence only when the ranges are apart).
-    const teamCompare = games.length <= RECENT_GAMES ? {separated: false, text: `只有 ${games.length} 場，還不能跟本期比`}
-      : formCompare(recent, season, recentGames.length);
-    const trend = `<span class="text-slate-300" style="white-space:normal" data-form-numbers>${esc(formNumbersText(recent, season, recentGames.length))}</span>`
+    const teamCompare = games.length <= RECENT_GAMES ? {separated: false, text: `只有 ${games.length} 場，還不能跟之前的比賽比`}
+      : formCompare(recent, beforeTeam, recentGames.length);
+    const trend = `<span class="text-slate-300" style="white-space:normal" data-form-numbers>${keepLastRate(formNumbersText(recent, beforeTeam, recentGames.length))}</span>`
       + `<span class="${teamCompare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(teamCompare.text)}${teamCompare.text === '跟平常看不出差別' ? `<span data-form-verdict-why>${FORM_SAME_WHY}</span>` : ''}</span>`
       + `<span class="text-[11px] text-slate-400" style="white-space:normal" data-form-opponents>${opponentLines(recentContextText(games))}</span>`;
     // A 0:0 final means no score was kept for that game (not a real softball result).
@@ -681,17 +688,17 @@
         </table>
       </div>
       <div class="space-y-2">
-        <h4 class="text-sm font-bold text-slate-200">球員近況榜 <span class="text-xs text-slate-400 font-normal">近 ${RECENT_GAMES} 場 OPS 對比本期，點姓名看個人逐場成績</span></h4>
+        <h4 class="text-sm font-bold text-slate-200">球員近況榜 <span class="text-xs text-slate-400 font-normal">近 ${RECENT_GAMES} 場 OPS 對比之前的比賽，點姓名看個人逐場成績</span></h4>
         <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
           <table class="w-full text-xs text-slate-200 min-w-[680px]" data-form-board>
             <thead class="bg-slate-950 text-slate-400">
-              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 打擊率／上壘率／長打率</th><th class="p-2">近況 OPS</th><th class="p-2">本期 OPS</th><th class="p-2">OPS 差</th><th class="p-2">近況上壘率</th></tr>
+              <tr><th class="p-2 text-left">球員</th><th class="p-2">近況場數／本期</th><th class="p-2">近況打席</th><th class="p-2">近況 打擊率／上壘率／長打率</th><th class="p-2">近況 OPS</th><th class="p-2">之前 OPS</th><th class="p-2">OPS 差</th><th class="p-2">近況上壘率</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-800/80">${boardRows}</tbody>
           </table>
         </div>
       </div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場與近況，但會算進球員的「本期 OPS」。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與本期的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------

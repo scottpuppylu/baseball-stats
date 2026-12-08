@@ -144,10 +144,17 @@
 
   // Whole-game bootstrap of OBP = (H + BB) / (AB + BB + SF): each game row is resampled as one unit (G114 A6).
   // Fewer than 5 game rows: Wilson widened by the design effect.
+  // WO-31 R-M02 (PO-161 a): a paper row (no gameId and no log_game_ id, the StatsCore.logSource rule; e.g. a season
+  // summary such as 114年度總數據) is many games in one row, so it is not a resampling unit and does not count toward the
+  // 5 games; its on-base and denominator are added unchanged to every draw. Before: it was one "game", so a player with
+  // few scorebook games passed the 5-game gate and the range moved by the summary row's weight (R3 BL N-1 / I-8).
+  const isPaperRow = r => !(r && (r.gameId || /^log_game_/.test(String(r.id || ''))));
   function obpRange(rows, seed = 20261206) {
-    const games = (rows || []).map(r => ({on: (+r.h || 0) + (+r.bb || 0), den: (+r.ab || 0) + (+r.bb || 0) + (+r.sf || 0)}))
-      .filter(g => g.den > 0);
-    const on = games.reduce((a, g) => a + g.on, 0), den = games.reduce((a, g) => a + g.den, 0);
+    const unit = r => ({on: (+r.h || 0) + (+r.bb || 0), den: (+r.ab || 0) + (+r.bb || 0) + (+r.sf || 0)});
+    const all = (rows || []).filter(Boolean);
+    const games = all.filter(r => !isPaperRow(r)).map(unit).filter(g => g.den > 0);
+    const fixed = all.filter(isPaperRow).map(unit).reduce((a, g) => ({on: a.on + g.on, den: a.den + g.den}), {on: 0, den: 0});
+    const on = games.reduce((a, g) => a + g.on, 0) + fixed.on, den = games.reduce((a, g) => a + g.den, 0) + fixed.den;
     if (!den) return null;
     if (games.length < MIN_BOOTSTRAP_GAMES) {
       const w = wilson(on, den), p = on / den, k = Math.sqrt(OBP_DESIGN_EFFECT);
@@ -156,7 +163,7 @@
     const rnd = mulberry32(seed + games.length * 7919 + den);
     const out = [];
     for (let b = 0; b < BOOTSTRAP_RUNS; b++) {
-      let o = 0, d = 0;
+      let o = fixed.on, d = fixed.den;
       for (let i = 0; i < games.length; i++) { const g = games[Math.floor(rnd() * games.length)]; o += g.on; d += g.den; }
       out.push(o / d);
     }

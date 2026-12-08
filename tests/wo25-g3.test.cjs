@@ -84,8 +84,9 @@ test('G3 item 5: every WO-25 changed card has one closed before/after block with
   for (const t of changed) {
     const h = card(t);
     const opens = h.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
-    assert.equal(opens.length, 1, `${t}: one block`);
-    assert.doesNotMatch(opens[0], /\sopen[\s>=]/, `${t}: closed`);
+    // R72 (WO-31 G2, PO-108): a later algorithm change adds its own block after this one; the first block stays the WO-25 one.
+    assert.ok(opens.length >= 1, `${t}: block`);
+    for (const o of opens) assert.doesNotMatch(o,/\sopen[\s>=]/, `${t}: closed`);
     const b = blockOf(h);
     for (const part of ['改了什麼', '為什麼', '數字怎麼變', '版本：']) assert.ok(b.includes(part), `${t}: ${part}`);
     assert.ok(/版本：<\/b>(WO-25（待發版）|v\d{6}\.\d{4})/.test(b), `${t}: version`);

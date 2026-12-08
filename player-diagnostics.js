@@ -22,10 +22,15 @@
   const MIN_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20;
   const sum = (list, key) => list.reduce((s, p) => s + (Number(p[key]) || 0), 0);
   const shrink = (count, n, prior, weight) => (count + prior * weight) / (n + weight);
+  // WO-31 R-M08 (PO-161 e): batted-ball types read the counts without the type-default games (app-stats.js typeBip,
+  // typeLd, …: the 4 old games whose hits were saved as line drives by default). A player object without them keeps
+  // its own bip / ld / gb / fb / pu. BABIP, the radar's tracked check and direction are unchanged.
+  const typedView = p => (p && p.typeBip !== undefined ? {...p, bip: p.typeBip, ld: p.typeLd, gb: p.typeGb, fb: p.typeFb, pu: p.typePu} : p);
 
   // Team totals (not averages of averages) over everyone in the current view.
   function teamContext(players, rates) {
-    const pa = sum(players, 'pa') || 1, ab = sum(players, 'ab') || 1, bip = sum(players, 'bip');
+    const typed = players.map(typedView); // WO-31 R-M08
+    const pa = sum(players, 'pa') || 1, ab = sum(players, 'ab') || 1, bip = sum(typed, 'bip');
     const h = sum(players, 'h'), tb = sum(players, 'h') + sum(players, 'h2') + 2 * sum(players, 'h3') + 3 * sum(players, 'hr');
     const qualified = players.filter(p => p.pa >= MIN_PA);
     return {
@@ -33,8 +38,8 @@
       babip: (() => { const d = sum(players, 'ab') - sum(players, 'k') - sum(players, 'hr') + sum(players, 'sf'); return d > 0 ? (h - sum(players, 'hr')) / d : null; })(),
       woba: (() => { const w = players.filter(p => Number.isFinite(p.woba) && p.pa > 0); const n = sum(w, 'pa'); return n ? w.reduce((a, p) => a + p.woba * p.pa, 0) / n : null; })(),
       events: {ab: sum(players, 'ab'), h: sum(players, 'h'), h2: sum(players, 'h2'), h3: sum(players, 'h3'), hr: sum(players, 'hr')},
-      ld: bip ? sum(players, 'ld') / bip : 0, gb: bip ? sum(players, 'gb') / bip : 0,
-      air: bip ? (sum(players, 'fb') + sum(players, 'pu')) / bip : 0,
+      ld: bip ? sum(typed, 'ld') / bip : 0, gb: bip ? sum(typed, 'gb') / bip : 0,
+      air: bip ? (sum(typed, 'fb') + sum(typed, 'pu')) / bip : 0,
       bip, rates: rates || null, qualified: qualified.length ? qualified : players
     };
   }
@@ -60,7 +65,7 @@
   // WO-28 G3 (D-05, NUMBER_INVENTORY 120): the badge says 「樣本：夠看／還不多／不夠（n 打席、n 顆有型態的擊球）」;
   // the levels and their thresholds are unchanged.
   function reliability(p) {
-    const bip = p.bip || 0;
+    const bip = typedView(p).bip || 0;
     const counts = `（${p.pa} 打席、${bip} 顆有型態的擊球）`;
     if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: `樣本：夠看${counts}`, note: `打席與擊球都夠（${TRIGGER.pa} 打席、${TRIGGER.bip} 顆有型態的擊球）；下面只寫明顯和隊平均不一樣的項目。`};
     if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `樣本：還不多${counts}`, note: `三振、保送、長打可以看；擊球型態 資料累積中（目前 ${bip}／需要 ${TRIGGER.bip} 顆有型態的擊球），型態先不寫。`};
@@ -91,14 +96,14 @@
       const mean = (y * n + m * w) / (n + w);
       return {mean, range: [mean, mean]};
     };
-    const bip = p.bip || 0, air = (p.fb || 0) + (p.pu || 0);
+    const t = typedView(p), bip = t.bip || 0, air = (t.fb || 0) + (t.pu || 0);
     return {
       k: beta(p.k || 0, p.pa || 0, team.k, 'k_pct', PRIOR.k),
       bb: beta(p.bb || 0, p.pa || 0, team.bb, 'bb_pct', PRIOR.bb),
       iso: normal(p.iso || 0, p.ab || 0, team.iso, 'iso', PRIOR.iso),
       woba: Number.isFinite(p.woba) && Number.isFinite(team.woba) ? normal(p.woba, p.pa || 0, team.woba, 'woba', PRIOR.iso) : null,
-      ld: priorBeta(p.ld || 0, bip, team.ld, PRIOR.bip),
-      gb: priorBeta(p.gb || 0, bip, team.gb, PRIOR.bip),
+      ld: priorBeta(t.ld || 0, bip, team.ld, PRIOR.bip),
+      gb: priorBeta(t.gb || 0, bip, team.gb, PRIOR.bip),
       air: priorBeta(air, bip, team.air, PRIOR.bip),
       // G3 (B35): BABIP has no ability-card item (no tau2), so it takes the batted-ball fallback like ld/gb/air.
       babip: priorBeta(Math.max(0, (p.h || 0) - (p.hr || 0)), Math.max(0, (p.ab || 0) - (p.k || 0) - (p.hr || 0) + (p.sf || 0)), team.babip, PRIOR.bip)
@@ -140,6 +145,8 @@
   // The core: returns archetype, strengths, issues (with the evidence behind them), cross-checked
   // insights and a prioritised plan with measurable targets.
   function diagnose(p, team) {
+    const rawP = p; // radar axes (BABIP pool, shrunk cache) read the player as the radar does: R-M08 leaves BABIP alone
+    p = typedView(p); // WO-31 R-M08
     const rel = reliability(p);
     const bip = p.bip || 0;
     const air = (p.fb || 0) + (p.pu || 0);
@@ -155,7 +162,7 @@
     // WO-25 item 20 (B35): the bars use the radar's axis list (StatsCore.RADAR_AXES): 1−K%, BB%, ISO, BABIP. The old
     // 平飛比例 bar (unreliable line-drive label, C07/C10) and the wOBA bar (a formula of the others, now the card total) left.
     // G3: each bar is the PR of the player's shrunk value among the pool's shrunk values (shrunkAxisValue).
-    const scores = axisScores(p, team);
+    const scores = axisScores(rawP, team); // same object as radarPrs, so bars == radar
     const issues = [], strengths = [], insights = [], plan = [];
     const range = key => post[key] ? `（${about(pct(post[key].range[0]), pct(post[key].range[1]))}）` : '';
     // ISO cannot go below 0; the normal-approximation range can (WO-24 G3), so the shown lower end stops at .000. Display only.
@@ -338,7 +345,7 @@
             <span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded border ${REL_TONES[r.reliability.level]}" title="${esc(r.reliability.note)}">${esc(r.reliability.label)}</span>
           </div>
-          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${p.bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・整體攻擊 (OPS) <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・攻擊指數 ${p.ops_plus.toFixed(0)}（隊平均 100）` : ''}</div>
+          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${typedView(p).bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・整體攻擊 (OPS) <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・攻擊指數 ${p.ops_plus.toFixed(0)}（隊平均 100）` : ''}</div>
           ${ARCHETYPE_WHY[r.archetype.label] ? `<div class="text-[10px] text-slate-500" data-diag-archetype-why>${esc(r.archetype.label)}：${ARCHETYPE_WHY[r.archetype.label]}</div>` : ''}
         </div>
       </div>

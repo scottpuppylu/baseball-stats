@@ -138,7 +138,12 @@ const BASELINE = {
     // R72 (WO-31 G1): re-hashed. Business-script changes: rc_3 / glossary wording (R-M19, R-M20, no number change), the
     // 得點圈 and 換算 1.2 notes, R-S03 null for a zero denominator (woba, babip, bb_pct, k_pct; rc and seca kept per G112 A1a),
     // R-S04 compareRanges reads getFilteredLogs. Handlers and ids unchanged. List: out/WO-31/G1_TASK_REPORT.md.
-    "script": "e49f805d67341c70484befb37b8338b06fc5818e223c1cafa8a8d6b1e311a1e4",
+    // R72 (WO-31 G2, PO-161): re-hashed. Business-script changes: R-M02 paper rows fixed in the OBP bootstrap, R-M03 pitcher
+    // Bonferroni ranks, R-M04 pitcher main number = BB rate (保送換算值 moved to the detail layer), R-M08 type shares skip
+    // default-LD games, R-M09 form baseline = games before the last 5, R-M13 RC/3 index (100＝隊平均), R-M14 team average
+    // minus self, PO-153 compare baseline line, glossary before/after blocks, nowrap on the new RC/3 index and 之前的比賽上壘率
+    // lines (phone/tablet line breaks). Handlers and ids unchanged. List: out/WO-31/G2_TASK_REPORT.md.
+    "script": "e59e4ab5d7f1078ea9dc506018e93720a03daf16a37e1fae169183704fe6aa27",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

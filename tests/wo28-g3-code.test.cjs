@@ -130,7 +130,9 @@ test('D-4 ①: the rank is written once - on the card 保送率 bar, not again u
   const card = ctx.pitcherCardHtml(p, {list});
   const bbRow = card.slice(card.indexOf('data-pitcher-row="bbRate"'), card.indexOf('data-pitcher-row="bbPer3"'));
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): a range covering both main pitchers reads 先不排名 (still written once, on the card).
-  assert.match(bbRow, /主力 2 人：先不排名/);
+  // WO-31 R-M03: the 保送率 ranks now use the batters' Bonferroni rule; P09 and P12 are apart, so it is one place.
+  assert.match(bbRow, /主力 2 人中 第 1 名/);
+  assert.match(card, /主力 2 人：先不排名/, 'an overlapping metric still reads 先不排名');
   // 15-19 BF: 「先不排名」 also once (card), not on the overview.
   const mid = {...byName(list, 'P14'), tbf: 17, fixedScale: {...p.fixedScale, insufficient: false}};
   const ovMid = surface(ctx.pitcherOverviewHtml(mid, ctx.pitcherControllable(mid), {list}));
@@ -165,10 +167,15 @@ test('D-4 ④: the overview bar ends say in plain words what they stand for; the
   const ctl = ctx.pitcherControllable(p);
   const ov = surface(ctx.pitcherOverviewHtml(p, ctl, {list}));
   const bb = p.fixedScale.metrics.bbRate;
-  const hi = bb.scaleHi * ctl.bbRun;
-  assert.match(ov, new RegExp(`<div class="wo28p-scale" aria-hidden="true"><span>0 分（沒有保送）</span><span>${hi.toFixed(3)} 分（保送率 ${Math.round(bb.scaleHi * 100)}% 時）</span></div>`));
-  // The team-average line still sits at teamAvg × bbRun on the 0 … scaleHi × bbRun scale.
-  assert.match(ov, new RegExp(`left:${(bb.teamAvg * ctl.bbRun / hi * 100).toFixed(1)}%" data-team-avg`));
+  // WO-31 R-M04 (PO-161 c): the main number is the walk rate itself on its fixed scale (0 … scaleHi); the 0.575-based
+  // conversion moved to the detail layer, labelled 借用、相對出局, and is never shown as runs on the surface.
+  assert.ok(ov.includes(`<div class="wo28p-scale" aria-hidden="true"><span>0.0%</span><span>${(bb.scaleHi * 100).toFixed(1)}%</span></div>`), 'walk-rate scale ends');
+  assert.ok(ov.includes(`left:${(bb.teamAvg / bb.scaleHi * 100).toFixed(1)}%" data-team-avg`), 'team line on the walk-rate scale');
+  assert.ok(!/ 分（|換算/.test(ov), 'no run value on the surface');
+  const full = ctx.pitcherOverviewHtml(p, ctl, {list});
+  const conv = (full.match(/<li data-walk-conv>[^<]*<\/li>/) || [''])[0];
+  assert.ok(conv.includes('借用、相對出局') && conv.includes(ctl.bbRun.toFixed(3)) && conv.includes('不是實際失分'), conv);
+  assert.ok(full.indexOf('data-walk-conv') > full.indexOf('<template'), 'conversion only in the detail layer');
   // Card bars keep their formatted end values.
   assert.match(ctx.pitcherCardHtml(p, {list}), /<span>0\.0%<\/span><span>60\.0%<\/span>/);
 });

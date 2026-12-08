@@ -62,6 +62,9 @@ function fitSeasonParams(logs, {rankPa = 40} = {}) {
 function pitcherUnits(games, ctx, {isInningOurBat}) {
   const byUnit = new Map();
   (games || []).forEach(g => {
+    // WO-31 R-M15 (PO-161 j): a game left out of the stats (excludedFromLogs, 10/16) is left out of the fit too, as the
+    // batter rows already are (app-review.js buildGameLogs).
+    if (!g || g.excludedFromLogs) return;
     const s = A.seasonOf(g.date);
     if (s === null) return;
     (g.innings || []).forEach(inn => {

@@ -144,12 +144,25 @@ test('[spec] never 「—」: no plate appearances -> 「無資料」', () => {
 });
 
 test('[spec] OBP range: whole-game bootstrap when there are 5+ games (G114 A6), seeded so it is the same every time', () => {
-  const rows = [...Array(8)].map((_, i) => ({ab: 3, h: i % 3, bb: i % 2, sf: 0}));
+  const rows = [...Array(8)].map((_, i) => ({gameId: 'g' + i, ab: 3, h: i % 3, bb: i % 2, sf: 0}));
   const a = A.obpRange(rows), b = A.obpRange(rows);
   assert.equal(a.method, 'game-bootstrap');
   assert.deepEqual(a.range, b.range);
   const few = A.obpRange(rows.slice(0, 3));
   assert.equal(few.method, 'wilson-deff');
+});
+
+test('[spec] WO-31 R-M02: a paper season row (no gameId) is never a resampling unit; it is added fixed to every draw', () => {
+  const games = [...Array(6)].map((_, i) => ({gameId: 'g' + i, ab: 3, h: i % 3, bb: i % 2, sf: 0}));
+  const paper = {ab: 60, h: 30, bb: 10, sf: 0};
+  // four game rows + one paper row: the paper row does not count toward the 5 games
+  assert.equal(A.obpRange([...games.slice(0, 4), paper]).method, 'wilson-deff');
+  const r = A.obpRange([...games, paper]);
+  assert.equal(r.method, 'game-bootstrap');
+  // the fixed paper part pulls every draw toward 40/70; the interval is much narrower than resampling it as one game would be
+  const on = games.reduce((s, g) => s + g.h + g.bb, 0) + 40, den = games.reduce((s, g) => s + g.ab + g.bb, 0) + 70;
+  assert.ok(r.range[0] <= on / den && on / den <= r.range[1], 'point inside the range');
+  assert.ok(r.range[1] - r.range[0] < 0.2, 'paper row fixed, not a 1-in-7 resampled unit: width ' + (r.range[1] - r.range[0]));
 });
 
 test('[spec] rank intervals (G114 B14): clear gaps give a single rank, overlapping players share an interval', () => {

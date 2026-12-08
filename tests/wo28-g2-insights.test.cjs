@@ -37,10 +37,11 @@ test('item 5: PA 14 never compares, PA 15 compares when the ranges are apart', (
   assert.equal(r14.text, '跟平常看不出差別');
   const r15 = ti.formCompare(line(15, 14), base, 5);
   assert.equal(r15.separated, true, '15 PA and apart ranges');
-  assert.match(r15.text, /^近 5 場上壘率比本期高 \.\d{3}（範圍不重疊）$/);
+  // WO-31 R-M09: the baseline is the games before the last 5, so the sentence says 之前的比賽 (was 本期).
+  assert.match(r15.text, /^近 5 場上壘率比之前的比賽高 \.\d{3}（範圍不重疊）$/);
   const low = ti.formCompare(line(30, 0), line(200, 120), 5);
   assert.equal(low.separated, true);
-  assert.match(low.text, /比本期低 \.600/);
+  assert.match(low.text, /比之前的比賽低 \.600/);
 });
 
 test('item 5: overlapping ranges (and touching ends) read 跟平常看不出差別, no hot/cold word, no arrow', () => {

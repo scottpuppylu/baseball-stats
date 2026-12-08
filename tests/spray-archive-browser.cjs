@@ -60,9 +60,14 @@ const {chromium}=require('playwright');
       allGames=original.map(({sprayChartArchive,...game})=>game);
       const restored=counts();
       const statsWithoutArchive=JSON.stringify(getAnalysisAgg());
+      // R72 (WO-31 G2 R-M08, PO-161 e): the archive marker now also keeps the old default-line-drive games out of the
+      // batted-type shares, so only those fields may move; every other aggregated number stays identical.
+      const changedKeys=new Set();
+      const walk=(a,b,k)=>{ if(a&&b&&typeof a==='object'&&typeof b==='object'){ for(const key of new Set([...Object.keys(a),...Object.keys(b)])) walk(a[key],b[key],Array.isArray(a)?k:key); } else if(JSON.stringify(a)!==JSON.stringify(b)) changedKeys.add(k); };
+      walk(JSON.parse(statsBefore),JSON.parse(statsWithoutArchive),'');
       allGames=original;
       const final=counts();
-      return {archived,reviews,withControl,controlReview,filters,restored,final,statsUnchanged:statsBefore===statsWithoutArchive,writes:window.__previewWrites};
+      return {archived,reviews,withControl,controlReview,filters,restored,final,changedKeys:[...changedKeys].sort(),writes:window.__previewWrites};
     });
     assert.deepEqual(result.archived,[0,0,0,0,0]);
     assert.ok(result.reviews.every(r=>r.points===0&&r.note));
@@ -73,7 +78,8 @@ const {chromium}=require('playwright');
     assert.equal(result.restored[1],68);
     assert.ok(result.restored.slice(2).every(n=>n>0));
     assert.deepEqual(result.final,[0,0,0,0,0]);
-    assert.ok(result.statsUnchanged);
+    console.log('archive-dependent keys', JSON.stringify(result.changedKeys));
+    assert.ok(result.changedKeys.every(k => /^(type(Bip|Ld|Gb|Fb|Pu|Eligible)|(ld|gb|fb|pu)_pct)$/.test(k)), 'only the R-M08 batted-type fields depend on the archive marker: ' + result.changedKeys.join(','));
     assert.deepEqual(result.writes,[]);
     assert.deepEqual(errors,[]);
     await page.evaluate(()=>{switchMainTab('tabAnalytics');renderTeamSpatialLab(getAnalysisAgg());});

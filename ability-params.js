@@ -91,34 +91,34 @@
   "pitcherItems": {
     "bb_rate": {
       "kind": "binomial",
-      "mu": 0.345,
-      "tau2": 0.03527257,
+      "mu": 0.353806,
+      "tau2": 0.04272206,
       "unitVar": null,
-      "reliability": 0.862,
-      "units": 7,
+      "reliability": 0.789,
+      "units": 4,
       "atRank": 2
     },
     "k_rate": {
       "kind": "binomial",
-      "mu": 0.095,
-      "tau2": 0.00234801,
+      "mu": 0.069701,
+      "tau2": 0.00514419,
       "unitVar": null,
-      "reliability": 0.522,
-      "units": 7,
+      "reliability": 0.613,
+      "units": 4,
       "atRank": 2
     },
     "pobp": {
       "kind": "binomial",
-      "mu": 0.548333,
-      "tau2": 0.0152318,
+      "mu": 0.557388,
+      "tau2": 0.01264581,
       "unitVar": null,
-      "reliability": 0.711,
-      "units": 7,
+      "reliability": 0.506,
+      "units": 4,
       "atRank": 2
     }
   },
   "pitchers": {
-    "units": 7,
+    "units": 4,
     "atRankTbf": 2
   }
 });

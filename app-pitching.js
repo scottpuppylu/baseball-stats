@@ -188,24 +188,24 @@
       el.innerHTML = pitcherCardHtml(p, ctx);
     }
 
-    // B40 (PO-125): the overview shows one main number, walks turned into runs (the existing pitcherControllable figure;
-    // no literature basis for a new one, PO-99). Everything else opens in the .ui-touch-detail layer (PO-124).
+    // B40 (PO-125): the overview shows one main number; everything else opens in the .ui-touch-detail layer (PO-124).
+    // WO-31 R-M04 (PO-161 c): the main number is the walk rate (BB ÷ BF, the same fixed-scale metric as the card). The walk
+    // conversion (rate × the borrowed weight bb ÷ scale, 0.575 unchanged) moved to the detail layer, labelled 借用、相對出局:
+    // its size and baseline are disputed (R3 BL I-2 over-states, B4 under-states, A⑪ keep) and it is not real runs (N-10).
     function pitcherOverviewHtml(p, ctl, ctx) {
       const T = pitcherThresholds();
       const fs = p.fixedScale;
       const bb = fs && fs.metrics.bbRate;
-      const runs = v => v.toFixed(3) + ' 分';
       const pct = v => (v === null || v === undefined ? '無資料' : (v * 100).toFixed(1) + '%');
       const about = r => (r ? `，大約 ${pct(r[0])}～${pct(r[1])}` : '');
       // WO-28 G3 (D-4 ①): the rank is written once, on the card's 保送率 bar (the same order); the main number has none.
-      // D-4 ④: the right end is scaleHi × bbRun (unchanged); its label says in plain words which walk rate it stands for.
-      const hi = bb && ctl.bbRun !== null ? bb.scaleHi * ctl.bbRun : 1;
-      const r = {key: 'walkRuns', big: true, title: '保送估計讓對手多得幾分', hint: '每位打者・越低越好', fmt: runs,
-        lo: 0, hi, value: ctl.walkRunsPerBf, range: ctl.walkRunsRange,
-        teamAvg: bb && bb.teamAvg !== null && ctl.bbRun !== null ? bb.teamAvg * ctl.bbRun : null,
-        scaleText: bb && ctl.bbRun !== null ? ['0 分（沒有保送）', `${runs(hi)}（保送率 ${Math.round(bb.scaleHi * 100)}% 時）`] : null,
-        // WO-28 G3 fix2 (LAYMAN_R2 §9-5): one sentence on how the number is made (same numbers, display only).
-        note: ctl.bbRun !== null && ctl.bbRate !== null && ctl.bbRate !== undefined ? `怎麼算：保送率 ${pct(ctl.bbRate)} × 每次保送平均讓對手多得 ${ctl.bbRun.toFixed(2)} 分` : ''};
+      // D-4 ④ (scale end in runs) left with the conversion in WO-31 R-M04: the bar is the walk rate on its fixed scale.
+      const r = {key: 'bbRate', big: true, title: '保送率', hint: '保送 ÷ 面對打者', fmt: v => (v * 100).toFixed(1) + '%',
+        lo: 0, hi: bb ? bb.scaleHi : 1, value: bb ? bb.value : ctl.bbRate, range: bb ? bb.range : ctl.bbRange,
+        teamAvg: bb && bb.teamAvg !== null ? bb.teamAvg : null};
+      // The conversion, detail layer only: 借用 (MLB weights version) and 相對出局 (a walk compared with an out), not runs.
+      const walkConv = ctl.walkRunsPerBf !== null && ctl.walkRunsPerBf !== undefined && ctl.bbRun !== null
+        ? `<li data-walk-conv>保送換算值（借用、相對出局）：每位打者 ${ctl.walkRunsPerBf.toFixed(3)}（保送率 × ${ctl.bbRun.toFixed(3)}；借用大聯盟權重，是跟出局比的相對值，不是實際失分）</li>` : '';
       if (!fs || fs.insufficient) r.shortText = `面對打者 ${p.tbf || 0} 人（未滿 ${T.drawTbf} 人，先不畫長條）：保送 ${p.bb || 0}、三振 ${p.k_total || 0}。`;
       // WO-28 G3 (D-11, NUMBER_INVENTORY 183/200): the foul-strikeout share only from kSplitK strikeouts (StatsCore.kSplit
       // ratioEligible, data layer); below that only the counts are listed. Display only.
@@ -213,7 +213,7 @@
       const fkrLine = p.kSplit && p.kSplit.ratioEligible ? `界外K占比 ${pct(p.fkr)}（只描述，不排名）`
         : `界外K占比：資料累積中（目前 ${p.k_total || 0}／需要 ${kNeed} 次三振），先只列次數`;
       const detail = `<ul class="wo28p-list">
-          <li>保送率 ${pct(ctl.bbRate)}${about(ctl.bbRange)}</li>
+          <li>保送率 ${pct(ctl.bbRate)}${about(ctl.bbRange)}</li>${walkConv}
           <li>三振率 ${pct(ctl.kRate)}${about(ctl.kRange)}</li>
           <li>三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}</li>
           <li data-fkr-line>${fkrLine}</li>
@@ -801,7 +801,7 @@
     const CSV_COLUMNS = [
       ['name', '選手'], ['pa', '打席'], ['ab', '打數'], ['h', '安打'], ['h1', '一壘安打'], ['h2', '二壘安打'], ['h3', '三壘安打'], ['hr', '全壘打'],
       ['bb', '保送'], ['sf', '高飛犧牲打'], ['k', '三振'], ['avg', '打擊率'], ['obp', '上壘率'], ['slg', '長打率'], ['ops', 'OPS'], ['ops_plus', '隊內 OPS 比'],
-      ['woba', 'wOBA'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc_3', 'RC/局']
+      ['woba', 'wOBA'], ['iso', 'ISO'], ['babip', 'BABIP'], ['rc', 'RC'], ['rc3_idx', 'RC/3 指數（100＝隊平均）']
     ];
     function csvCell(p, key) {
       // A name starting with = + - @ would be read as a formula by Excel or Sheets; a leading ' keeps it text (V-59).
@@ -811,7 +811,7 @@
       if (!Number.isFinite(v)) return '';
       if (RATE_KEYS.includes(key)) return v.toFixed(3);
       if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
-      if (key === 'rc_3') return v.toFixed(2);
+      if (key === 'rc3_idx') return String(Math.round(v)); // WO-31 R-M13: index only
       return String(v);
     }
     document.getElementById('exportCsvBtn').addEventListener('click', () => {

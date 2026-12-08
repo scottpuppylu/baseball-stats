@@ -35,7 +35,7 @@ test('wobaPlusText: integer of woba_idx; PA 0 or missing -> —', () => {
   assert.equal(f({pa: 12, woba_idx: 120.5}), '121');
   assert.equal(f({pa: 0, woba_idx: 100}), '—');
   assert.equal(f({pa: 5, woba_idx: NaN}), '—');
-  assert.ok(src.includes("const WOBA_PLUS_SUB = '100＝隊平均，120＝比隊平均好兩成'"));
+  assert.ok(src.includes("const WOBA_PLUS_SUB = '100＝隊平均'")); // WO-31 G2 / PO-153: no 「120＝…」 example
 });
 
 test('B45: radar detail layer reads 避免三振 in the axis direction (K 2, PA 17 -> 88%)', () => {

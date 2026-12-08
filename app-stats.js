@@ -168,14 +168,25 @@
     }
 
 
+    // WO-31 R-M08 (PO-161 e): the 4 oldest scorebook games (09/19, 09/20) were typed by the old review editor, whose
+    // default trajectory was 'line' (app-review.js): 42 of their 42 hits are line drives (R3 BL I-4 / D2). They are the
+    // games already flagged sprayChartArchive.excluded (isSprayChartArchived). Their types count as unknown for the type
+    // shares only; every other number (tracked, BABIP, direction, the legacy lineup fields) is unchanged.
+    function typeDefaultGameIds() {
+      const games = (typeof allGames !== 'undefined' && Array.isArray(allGames)) ? allGames : [];
+      return new Set(games.filter(g => typeof isSprayChartArchived === 'function' && isSprayChartArchived(g)).map(g => g.id));
+    }
     function getAggregatedStats(filteredLogs) {
       const grouped = {};
+      const typeDefault = typeDefaultGameIds();
       filteredLogs.forEach(l => {
         if (!grouped[l.name]) {
           grouped[l.name] = {
             name: l.name, pa: 0, ab: 0, h: 0, h1: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0,
             k_swing: 0, k_foul: 0, k_unc: 0,
             bip: 0, ld: 0, gb: 0, fb: 0, pu: 0,
+            // WO-31 R-M08: the same counts without the type-default games (typeDefaultGameIds); type shares read these.
+            typeBip: 0, typeLd: 0, typeGb: 0, typeFb: 0, typePu: 0,
             pull: 0, cent: 0, oppo: 0,
             // Plate appearances from scorebook games that carry batted-ball types (the xStats sample)
             t_pa: 0, t_ab: 0, t_h: 0, t_bb: 0, t_sf: 0, t_h2: 0, t_h3: 0, t_hr: 0,
@@ -245,6 +256,11 @@
         grouped[l.name].gb += Number(l.gb) || 0;
         grouped[l.name].fb += Number(l.fb) || 0;
         grouped[l.name].pu += Number(l.pu) || 0;
+        if (!(l.gameId && typeDefault.has(l.gameId))) {
+          const g = grouped[l.name];
+          g.typeBip += Number(l.bip) || 0; g.typeLd += Number(l.ld) || 0; g.typeGb += Number(l.gb) || 0;
+          g.typeFb += Number(l.fb) || 0; g.typePu += Number(l.pu) || 0;
+        }
         grouped[l.name].pull += Number(l.pull) || 0;
         grouped[l.name].cent += Number(l.cent) || 0;
         grouped[l.name].oppo += Number(l.oppo) || 0;
@@ -334,12 +350,12 @@
           const TB = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter : {rateBip: 50, typeBip: 25};
           p.bipCount = Math.max(0, bipDenom);
           p.rateEligible = StatsCore.rateEligible(p.bipCount, TB.rateBip);
-          p.typeEligible = StatsCore.rateEligible(p.bip, TB.typeBip);
+          p.typeEligible = StatsCore.rateEligible(p.typeBip, TB.typeBip); // WO-31 R-M08: typed balls outside the default games
         }
-        p.ld_pct = p.bip > 0 ? p.ld / p.bip : 0;
-        p.gb_pct = p.bip > 0 ? p.gb / p.bip : 0;
-        p.fb_pct = p.bip > 0 ? p.fb / p.bip : 0;
-        p.pu_pct = p.bip > 0 ? p.pu / p.bip : 0;
+        p.ld_pct = p.typeBip > 0 ? p.typeLd / p.typeBip : 0;
+        p.gb_pct = p.typeBip > 0 ? p.typeGb / p.typeBip : 0;
+        p.fb_pct = p.typeBip > 0 ? p.typeFb / p.typeBip : 0;
+        p.pu_pct = p.typeBip > 0 ? p.typePu / p.typeBip : 0;
 
         // ★★★ 廣角噴流方向指標
         p.direction_n = p.pull + p.cent + p.oppo;
@@ -360,8 +376,18 @@
         }
       });
 
+      // WO-31 R-M13 (PO-161 h): 每 3 出局估計得分 is shown only relative to the team: rc3_idx = RC/3 ÷ team RC/3 × 100
+      // (team RC/3 = every player's RC ÷ every player's outs × 3, the same outs as p.rc_outs). The absolute value
+      // over-states real runs by about 75 % (5 trusted games: 15 real runs vs about 26, R3 BL I-1), so it is not shown.
+      // p.rc_3 itself is unchanged (lineup and the tests read it).
+      const teamRcOuts = list.reduce((a, p) => a + (p.pa > 0 ? (Number(p.rc_outs) || 0) : 0), 0);
+      const teamRc = list.reduce((a, p) => a + (p.pa > 0 ? (Number(p.rc) || 0) : 0), 0);
+      const teamRc3 = teamRcOuts > 0 ? StatsCore.rcPer3(teamRc, teamRcOuts) : null;
+      list.forEach(p => { p.rc3_idx = p.rc_3 !== null && p.rc_3 !== undefined && teamRc3 > 0 ? (p.rc_3 / teamRc3) * 100 : null; });
+
       return {
         players: list,
+        teamRc3,
         teamAvg, teamObp, teamSlg, teamOps,
         // WO-25 items 11 / 18 (B31, A04): the wOBA baseline and the typed-row AB behind teamSlg, read by the tests.
         teamWoba, teamAbK,
@@ -384,7 +410,7 @@
     const NO_DATA = '無資料';
     // WO-28 PO-130: wOBA+ (the existing p.woba_idx, 100 = team average) is the one number shown for 綜合打擊 (D7).
     // D6: no plate appearance → 「—」 (only radar axes and wOBA+ use it; every other missing value is 「無資料」).
-    const WOBA_PLUS_SUB = '100＝隊平均，120＝比隊平均好兩成';
+    const WOBA_PLUS_SUB = '100＝隊平均'; // PO-153: one baseline line only (WO-31 G2)
     function wobaPlusText(p) {
       if (!p || !(Number(p.pa) > 0) || !Number.isFinite(Number(p.woba_idx))) return '—';
       return String(Math.round(p.woba_idx));
@@ -465,7 +491,7 @@
     const rateShort = p => p && p.rateEligible === false;
     const typeShort = p => p && p.typeEligible === false;
     function rateAccum(p) { return accumText(p.bipCount, batterBipNeed('rate'), ' 顆擊球'); }
-    function typeAccum(p) { return accumText(p.bip, batterBipNeed('type'), ' 顆有型態的擊球'); }
+    function typeAccum(p) { return accumText(p.typeBip, batterBipNeed('type'), ' 顆有型態的擊球'); } // WO-31 R-M08
     function rateFix(p, key) { return rateShort(p) ? `<span class="text-slate-500 font-sans font-normal" data-accum>${rateAccum(p)}</span>` : statFix(p[key], 3); }
     // narrow table cell: the same words on two short lines
     function rateFixCell(p, key) {
@@ -508,7 +534,7 @@
     // Shown precision per metric (formatMetric): equal shown values share a place.
     function shownDecimals(key) {
       if (key.endsWith('_pct')) return 3;
-      if (key === 'woba_idx') return 0;
+      if (key === 'woba_idx' || key === 'rc3_idx') return 0;
       if (RATE_KEYS.includes(key)) return 3;
       if (['ops_plus', 'rc'].includes(key)) return 1;
       if (['rc_3', 'bb_k_ratio'].includes(key)) return 2;
@@ -542,14 +568,23 @@
       const m = v.length >> 1;
       return {value: v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2, n: v.length, need};
     }
-    function rc3Text(p, unit = '') {
-      if (statMissing(p && p.rc_3)) return NO_DATA;
+    // WO-31 R-M13: the index only (100 = team average, an integer); never the absolute runs.
+    // WO-31 G2 (R-M13 compare line): 「指數 28。」 stays on one line and the 樣本少 note (a block .ui-note) follows the
+    // full stop, so neither the number nor 「。」 is left alone on a phone line.
+    function rc3Sentence(p) {
+      const num = statMissing(p && p.rc3_idx) ? NO_DATA : String(Math.round(p.rc3_idx));
+      const mark = p && p.rc_small && !statMissing(p.rc3_idx) ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">（樣本少・出局 ${Number(p.rc_outs) || 0}）</span>` : '';
+      return `<span style="white-space:nowrap" data-rc3-keep>指數 <b class="text-white">${num}</b>。</span>${mark}`;
+    }
+    function rc3Text(p) {
+      if (statMissing(p && p.rc3_idx)) return NO_DATA;
       const mark = p.rc_small ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">（樣本少・出局 ${Number(p.rc_outs) || 0}）</span>` : '';
-      return Number(p.rc_3).toFixed(2) + unit + mark;
+      return String(Math.round(p.rc3_idx)) + mark;
     }
     // WO-28 D7/PO-130: the menus now use woba_idx (綜合打擊 wOBA+). An old saved or scripted value 'woba' still works
     // and shows the same wOBA+ number, so one name never carries two numbers.
-    function metricSelectKey(value) { return value === 'woba' ? 'woba_idx' : value; }
+    // WO-31 R-M13: an old saved 'rc_3' shows the RC/3 index (the absolute value is no longer shown).
+    function metricSelectKey(value) { return value === 'woba' ? 'woba_idx' : value === 'rc_3' ? 'rc3_idx' : value; }
     // WO-28 G3 (KNOWN_ISSUES): woba_idx of a 0-PA player is 0 in the data (the WO-29 field, unchanged). The custom chart
     // treats it as missing: no point / bar (Chart.js skips null) and 「—」 in axis labels and tooltips. Display only.
     function customChartValue(d, key) {
@@ -568,7 +603,7 @@
       if (statMissing(value)) return NO_DATA;
       const v = Number(value);
       if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
-      if (key === 'woba_idx') return String(Math.round(v)); // WO-28 PO-130: wOBA+ is an integer (100 = team average)
+      if (key === 'woba_idx' || key === 'rc3_idx') return String(Math.round(v)); // WO-28 PO-130 / WO-31 R-M13: an integer index (100 = team average)
       if (RATE_KEYS.includes(key)) return v.toFixed(3);
       if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
@@ -673,7 +708,7 @@
       // stays at the bottom with 「還沒排」 and 「資料累積中（目前 n／需要 m）」 instead of a rate. Display only.
       const waitKind = LEADERBOARD_WAIT[realKey] || null;
       const waits = p => (waitKind === 'rate' ? rateShort(p) : waitKind === 'type' ? typeShort(p) : false);
-      const waiting = filtered.filter(waits).sort((a, b) => (Number(waitKind === 'type' ? b.bip : b.bipCount) || 0) - (Number(waitKind === 'type' ? a.bip : a.bipCount) || 0));
+      const waiting = filtered.filter(waits).sort((a, b) => (Number(waitKind === 'type' ? b.typeBip : b.bipCount) || 0) - (Number(waitKind === 'type' ? a.typeBip : a.bipCount) || 0));
       filtered = filtered.filter(p => !waits(p));
       // PANEL_SPEC 19: BB/K with no strikeout has no ratio; the player is listed (not ranked) as 「沒被三振（保送 n 次）」.
       const noK = realKey === 'bb_k_ratio' ? agg.players.filter(p => p.pa >= minPa && Number(p.k) === 0 && Number(p.pa) > 0) : [];
@@ -881,7 +916,7 @@
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
         { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => v.toFixed(3) },
         { key: 'rc', label: '估計創造得分 (RC)', fmt: v => v.toFixed(1), neutral: true },
-        { key: 'rc_3', label: '每 3 出局估計得分', fmt: v => v.toFixed(2) },
+        { key: 'rc3_idx', label: '每 3 出局估計得分指數', sub: '100＝隊平均', fmt: v => v.toFixed(0) }, // WO-31 R-M13
         { group: '打擊三圍與長打' },
         { key: 'avg', label: '打擊率 (AVG)', fmt: v => v.toFixed(3), range: 'avg' },
         { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3), range: 'obp' },
@@ -916,7 +951,9 @@
 
       // Batted-ball metrics exist only for players with scorebook batted-ball types.
       const STATCAST_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct'];
-      const labelCell = m => `<td class="p-3 font-medium text-slate-200">${m.label}${m.sub ? `<span class="block text-[10px] text-slate-500 font-normal">${m.sub}</span>` : ''}</td>`;
+      // WO-31 G2 (R-M13 label): keep the closing 「得分指數」 together so 「指數」 never sits alone on a phone line. Word joiners
+      // (U+2060), not a nowrap span: .ui-wrap-table forces white-space normal !important on the first column.
+      const labelCell = m => `<td class="p-3 font-medium text-slate-200">${String(m.label).replace(/得分指數$/, '得\u2060分\u2060指\u2060數')}${m.sub ? `<span class="block text-[10px] text-slate-500 font-normal">${m.sub}</span>` : ''}</td>`;
       // WO-28 G3 fix2 (LAYMAN_R2 §4-2): the reason for 「還分不出」 is written once, just above the table (outside the table,
       // so the phone column folding still sees only metric rows).
       {
@@ -1127,7 +1164,7 @@
     function dualSprayTiles(p) {
       const tile = (label, cls, body) => `<div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">${label}</span><b class="${cls}">${body}</b></div>`;
       const dir = (n, pct) => !p.directionTracked ? NO_DATA : rateShort(p) ? `${Number(n) || 0} 球` : `${(pct * 100).toFixed(0)}%<span class="block text-[9px] text-slate-500 font-normal">${Number(n) || 0} 球</span>`;
-      const ld = !p.tracked ? NO_DATA : typeShort(p) ? `${Number(p.ld) || 0} 球` : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[9px] text-slate-500 font-normal">${Number(p.ld) || 0} 球</span>`;
+      const ld = !p.tracked ? NO_DATA : typeShort(p) ? `${Number(p.typeLd) || 0} 球` : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[9px] text-slate-500 font-normal">${Number(p.typeLd) || 0} 球</span>`;
       return tile('拉打', 'text-amber-400', dir(p.pull, p.pull_pct)) + tile('中間', 'text-sky-400', dir(p.cent, p.cent_pct))
         + tile('推打', 'text-emerald-400', dir(p.oppo, p.oppo_pct)) + tile('平飛', 'text-purple-300', ld)
         + (p.directionTracked && rateShort(p) ? `<div class="col-span-full text-[10px] text-slate-500 font-sans" data-accum="dual-direction">比例：${rateAccum(p)}</div>` : '');
@@ -1209,9 +1246,9 @@
             <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>
           </div>
           <p class="text-slate-400 text-[11px] leading-relaxed">
-            【${pA.name}】：${dualSprayLine(pA)}，每 3 出局估計得分 <b class="text-white">${rc3Text(pA)}</b> 分。<br>
-            【${pB.name}】：${dualSprayLine(pB)}，每 3 出局估計得分 <b class="text-white">${rc3Text(pB)}</b> 分。
-            ${(mid => mid ? `<span class="block" data-rc3-mid>每 3 出局估計得分的隊上中間值：${mid.value.toFixed(2)} 分（滿 ${mid.need} 打席的 ${mid.n} 人）</span>` : '')(rc3TeamMid(teamAgg))}
+            【${pA.name}】：${dualSprayLine(pA)}，每 3 出局估計得分${rc3Sentence(pA)}<br>
+            【${pB.name}】：${dualSprayLine(pB)}，每 3 出局估計得分${rc3Sentence(pB)}
+            <span class="block" data-rc3-base>每 3 出局估計得分指數：100＝隊平均</span>
             拉／推已依各打席打擊側判定。
           </p>
         `;
@@ -1867,15 +1904,16 @@ function renderPlayerProfile(agg) {
             <!-- 卡片 5: 每 3 出局估計得分（RC/3，WO-28 改名） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-amber-500/40 shadow-md flex flex-col justify-between space-y-2 hover:border-amber-400/60 transition">
               <div class="flex items-center justify-between">
-                <span class="text-amber-300 text-xs font-semibold">每 3 出局估計得分</span>
+                <span class="text-amber-300 text-xs font-semibold">每 3 出局估計得分指數</span>
                 <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">RC/3出局</span>
               </div>
-              <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; 創造分與出局數 open in the tap layer -->
-              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分 ${statFix(p.rc_3, 2)} 分：創造分 ${statFix(p.rc, 1)} 分、出局 ${p.rc_outs} 個" data-touch-detail-label="關閉細項" data-rc3-detail>
+              <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; the outs open in the tap layer.
+                   WO-31 R-M13 (PO-161 h): the number is the index (100 = team average); no absolute runs anywhere. -->
+              <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分指數 ${statMissing(p.rc3_idx) ? '無資料' : Math.round(p.rc3_idx)}（100＝隊平均）：用 ${Number(p.rc_outs) || 0} 個出局換算，跟全隊同一個公式比" data-touch-detail-label="關閉細項" data-rc3-detail>
                 <span class="text-[10px] text-slate-400 block font-sans">公式換算的進攻效率估計值</span>
-                <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p, ' 分')}</span>
+                <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p)}</span>
               </div>
-              <div class="text-[10px] text-slate-500 text-center px-1">${(m => m ? `<span class="block" data-rc3-mid>隊上中間值 ${m.value.toFixed(2)} 分（滿 ${m.need} 打席的 ${m.n} 人）</span>` : '')(rc3TeamMid(agg))}點開看創造分、出局數 ›</div>
+              <div class="text-[10px] text-slate-500 text-center px-1"><span class="block" data-rc3-base>100＝隊平均</span>點開看出局數 ›</div>
             </div>
           </div>
 
@@ -1887,10 +1925,10 @@ function renderPlayerProfile(agg) {
                 <span class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs px-2.5 py-0.5 rounded-full font-bold">擊球型態</span>
                 <h4 class="text-sm sm:text-base font-bold text-white tracking-tight">擊球型態與方向（人工場記）</h4>
               </div>
-              <span class="text-xs font-mono text-slate-400">有記型態的擊球: <b class="text-sky-400">${p.bip}</b> 顆</span>
+              <span class="text-xs font-mono text-slate-400">有記型態的擊球: <b class="text-sky-400">${p.typeBip}</b> 顆</span>
             </div>
 
-            ${typeShort(p) ? `<div class="text-xs text-slate-400 bg-slate-900/70 p-3 rounded-xl border border-slate-800" data-accum="type">擊球型態次數：平飛 ${p.ld}、滾地 ${p.gb}、高飛 ${p.fb}、內野高飛 ${p.pu} 球。<span class="block text-slate-500">要滿 ${batterBipNeed('type')} 顆才換算成比例（目前 ${Math.max(0, Number(p.bip) || 0)} 顆）</span></div>` : `
+            ${typeShort(p) ? `<div class="text-xs text-slate-400 bg-slate-900/70 p-3 rounded-xl border border-slate-800" data-accum="type">擊球型態次數：平飛 ${p.typeLd}、滾地 ${p.typeGb}、高飛 ${p.typeFb}、內野高飛 ${p.typePu} 球。<span class="block text-slate-500">要滿 ${batterBipNeed('type')} 顆才換算成比例（目前 ${Math.max(0, Number(p.bip) || 0)} 顆）</span></div>` : `
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">平飛球比例</span>
@@ -1990,11 +2028,12 @@ function renderPlayerProfile(agg) {
       const bbCanvas = document.getElementById('profileBattedBallChart');
       if (bbCanvas && bbCanvas.getContext) {
         const bbCtx = bbCanvas.getContext('2d');
-        const teamBipTotal = agg.players.reduce((sum, pl) => sum + (pl.bip || 0), 0) || 1;
-        const teamLdRate = agg.players.reduce((sum, pl) => sum + (pl.ld || 0), 0) / teamBipTotal;
-        const teamGbRate = agg.players.reduce((sum, pl) => sum + (pl.gb || 0), 0) / teamBipTotal;
-        const teamFbRate = agg.players.reduce((sum, pl) => sum + (pl.fb || 0), 0) / teamBipTotal;
-        const teamPuRate = agg.players.reduce((sum, pl) => sum + (pl.pu || 0), 0) / teamBipTotal;
+        // WO-31 R-M08: the team bars read the same type counts as the player (default games left out).
+        const teamBipTotal = agg.players.reduce((sum, pl) => sum + (pl.typeBip || 0), 0) || 1;
+        const teamLdRate = agg.players.reduce((sum, pl) => sum + (pl.typeLd || 0), 0) / teamBipTotal;
+        const teamGbRate = agg.players.reduce((sum, pl) => sum + (pl.typeGb || 0), 0) / teamBipTotal;
+        const teamFbRate = agg.players.reduce((sum, pl) => sum + (pl.typeFb || 0), 0) / teamBipTotal;
+        const teamPuRate = agg.players.reduce((sum, pl) => sum + (pl.typePu || 0), 0) / teamBipTotal;
 
         profileBattedBallChartInst = upsertChart(profileBattedBallChartInst, bbCtx, {
           type: 'bar',

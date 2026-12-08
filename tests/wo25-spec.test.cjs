@@ -117,7 +117,13 @@ test('[spec] item 5b: the game-log cumulative OPS and the sparkline end on the s
     const games = ti.playerGames(name, logs);
     const f = ti.form(games);
     const tableLast = games[games.length - 1].toDate.ops;
-    assert.ok(Math.abs(tableLast - f.base.ops) < 1e-9, `${name}: table ${tableLast} vs sparkline ${f.base.ops}`);
+    // WO-31 R-M09: the card's 逐場合計 (f.season) is the value the table and the sparkline end on; f.base is now the
+    // 近況 baseline (games before the last 5), so it is checked against the cumulative line at that game instead.
+    assert.ok(Math.abs(tableLast - f.season.ops) < 1e-9, `${name}: table ${tableLast} vs sparkline ${f.season.ops}`);
+    const played = games.filter(g => !g.summary);
+    assert.ok(played.length > 5, `${name} has more than 5 games`);
+    const atBefore = played[played.length - 6].toDate.ops;
+    assert.ok(Math.abs(atBefore - f.base.ops) < 1e-9, `${name}: 近況 baseline ${f.base.ops} = cumulative before the last 5 ${atBefore}`);
   }
 });
 

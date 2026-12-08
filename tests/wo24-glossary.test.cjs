@@ -124,7 +124,8 @@ test('diagnosis card: 20 PA / 25 balls in play, wording 觀察', () => {
 
 test('pitcher card: walk runs = BB rate × bb weight ÷ scale', () => {
   const t = card('投手可控表現與被上壘率').text;
-  assert.ok(t.includes(`保送換算失分 = 保送率 × ${W.CURRENT.values.bb} ÷ ${W.CURRENT.scale}`));
+  // WO-31 R-M04: the conversion is 保送換算值（借用、相對出局）, never 失分 (it is not runs allowed).
+  assert.ok(t.includes(`保送換算值 = 保送率 × ${W.CURRENT.values.bb} ÷ ${W.CURRENT.scale}`));
   assert.match(read('app-pitching.js'), /W\.values\.bb \/ W\.scale/);
 });
 
@@ -149,8 +150,9 @@ test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改�
   for (const title of changed) {
     const c = card(title);
     const blocks = c.html.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
-    assert.equal(blocks.length, 1, `${title}: one before/after block`);
-    assert.doesNotMatch(blocks[0], /\bopen\b/, `${title}: closed by default`);
+    // R72 (WO-31 G2, PO-108): a card whose number changes again gets one more block (history kept): at least one, all closed.
+    assert.ok(blocks.length >= 1, `${title}: before/after block`);
+    for (const b of blocks) assert.doesNotMatch(b,/\bopen\b/, `${title}: closed by default`);
     for (const k of ['版本：', '改了什麼：', '為什麼：', '數字怎麼變：']) assert.ok(c.text.includes(k), `${title}: ${k}`);
     assert.match(c.text, /版本： v\d{6}\.\d{4}/, `${title}: version is a release badge`);
     assert.doesNotMatch(c.html, /__BADGE__/, `${title}: badge placeholder replaced`);

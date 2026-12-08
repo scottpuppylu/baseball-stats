@@ -25,7 +25,7 @@ function sample(result, trajectory = 'grounder') {
     isRunnerOutPlay:p=>['RUNNER_OUT','OUT'].includes(p.result)||p.isRunnerOut===true,
     getGameAllBatters:g=>g.lineup,LEGACY_LINEUP_XRATE_DEFAULTS:{line:{hit:.68,tb:.95},grounder:{hit:.28,tb:.30},fly:{hit:.38,tb:.75},popup:{hit:.02,tb:.02}}});
   // R72 (WO-24 G2): getBattedBallRates left with the expected stats; the legacy lineup keeps the hit rates as legacyLineupHitRates.
-  for (const name of ['buildGameLogs','legacyLineupHitRates','getAggregatedStats']) vm.runInContext(extract(name),c);
+  for (const name of ['buildGameLogs','legacyLineupHitRates','isSprayChartArchived','typeDefaultGameIds','getAggregatedStats']) vm.runInContext(extract(name),c);
   const logs = c.buildGameLogs(game), agg = c.getAggregatedStats(logs);
   return JSON.parse(JSON.stringify({logs,agg,rates:c.legacyLineupHitRates()}));
 }
@@ -40,7 +40,8 @@ test('E adds PA/AB/BIP without a hit or walk, and is counted once as ROE (not in
 // may differ; every other aggregated metric stays identical.
 // G112 D4: RC/3 divides by those outs, so rc_outs, rc_3 and the team RC/3 follow the out count and are left out too.
 // R72 (WO-23 item 10): the ROE count is the other field an E changes by definition (E 1, GO 0).
-const OUT_KEYS = ['outs', 'rc_outs', 'rc_3', 'teamRcPer3', 'roe'];
+// R72 (WO-31 G2 R-M13): the RC/3 index (rc3_idx) and the team RC/3 it divides by (teamRc3) follow the same out count.
+const OUT_KEYS = ['outs', 'rc_outs', 'rc_3', 'teamRcPer3', 'roe', 'rc3_idx', 'teamRc3'];
 const withoutOuts = s => JSON.parse(JSON.stringify(s, (k, v) => (OUT_KEYS.includes(k) ? undefined : v)));
 test('an E and a GO of the same trajectory are identical in every aggregated metric except confirmed outs', () => {
   assert.deepEqual(withoutOuts(sample('E')),withoutOuts(sample('GO')));

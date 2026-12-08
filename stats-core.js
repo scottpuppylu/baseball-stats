@@ -279,23 +279,56 @@
       kCI95: wilson(k, bf, 0.95), kCI68: wilson(k, bf, 0.68)
     };
   }
-  // G114 B14 rank intervals: a pitcher's rank runs from 1 + (others certainly better) to n − (others certainly worse),
-  // "certainly" meaning the 95 % Wilson intervals do not overlap. Equal ranges show tied (e.g. 第 1～2 名).
+  // G114 B14 rank intervals: a pitcher's rank runs from 1 + (others certainly better) to n − (others certainly worse).
+  // WO-31 R-M03 (PO-161 b): "certainly" is now the batters' rule (ability-card.js rankIntervals, marginal csranks-style
+  // sets, Mogstad, Romano, Shaikh & Wilhelm 2024): the difference of two shares exceeds a Bonferroni critical value over
+  // the n − 1 comparisons, se = sqrt(se1² + se2²). Before: the two 95 % Wilson intervals did not overlap (no multiple-
+  // comparison correction). Equal ranges show tied (e.g. 第 1～2 名).
+  // Inverse standard normal (Acklam), the same function as ability-card.js normInv (stats-core loads without it).
+  function normInv(p) {
+    const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+    const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const q = p < 0.5 ? p : 1 - p;
+    let x;
+    if (q < 0.02425) {
+      const r = Math.sqrt(-2 * Math.log(q));
+      x = (((((c[0] * r + c[1]) * r + c[2]) * r + c[3]) * r + c[4]) * r + c[5]) / ((((d[0] * r + d[1]) * r + d[2]) * r + d[3]) * r + 1);
+    } else {
+      const r = q - 0.5, s = r * r;
+      x = (((((a[0] * s + a[1]) * s + a[2]) * s + a[3]) * s + a[4]) * s + a[5]) * r / (((((b[0] * s + b[1]) * s + b[2]) * s + b[3]) * s + b[4]) * s + 1);
+    }
+    return p < 0.5 ? x : -x;
+  }
+  // A share's standard error with the floor the batters' OBP ranking uses (0.25 / n), so a 0 % share still has a width.
+  function shareSe(x, n) {
+    n = Number(n) || 0;
+    if (!(n > 0)) return 0;
+    const p = (Number(x) || 0) / n;
+    return Math.sqrt(Math.max(p * (1 - p), 0.25 / n) / n);
+  }
+  // items: [{value, se}]; returns [{rankLo, rankHi, n}] in the same order. Bonferroni over n − 1 comparisons.
+  function bonferroniRanks(items, lowerIsBetter) {
+    const n = items.length;
+    const zc = n > 1 ? normInv(1 - 0.05 / (2 * (n - 1))) : 1.959964;
+    return items.map(e => {
+      let better = 0, worse = 0;
+      for (const o of items) {
+        if (o === e) continue;
+        const diff = (o.value - e.value) * (lowerIsBetter ? -1 : 1);
+        const se = Math.sqrt(e.se * e.se + o.se * o.se);
+        if (diff > zc * se) better++;
+        else if (-diff > zc * se) worse++;
+      }
+      return {rankLo: 1 + better, rankHi: n - worse, n};
+    });
+  }
   function pitcherRankIntervals(rows, key = 'bbRate', lowerIsBetter = true) {
     const list = (rows || []).filter(r => r && r.eligible && r.rankBy && r.rankBy[key] !== null);
-    const ci = r => (key === 'bbRate' ? r.bbCI95 : r.kCI95);
-    return list.map(r => {
-      const [lo, hi] = ci(r);
-      let better = 0, worse = 0;
-      for (const o of list) {
-        if (o === r) continue;
-        const [olo, ohi] = ci(o);
-        const oAbove = olo > hi, oBelow = ohi < lo;
-        if (lowerIsBetter ? oBelow : oAbove) better++;
-        if (lowerIsBetter ? oAbove : oBelow) worse++;
-      }
-      return {name: r.name, value: r.rankBy[key], rankLo: 1 + better, rankHi: list.length - worse, n: list.length};
-    });
+    const items = list.map(r => ({value: r.rankBy[key], se: shareSe(key === 'bbRate' ? r.bb : r.k, r.bf)}));
+    const ranks = bonferroniRanks(items, lowerIsBetter);
+    return list.map((r, i) => ({name: r.name, value: r.rankBy[key], ...ranks[i]}));
   }
 
   // PO-123 / PO-123a: one flag for every ranked row. ranked from rankPa / rankTbf (20); smallSample while ranked but under
@@ -663,7 +696,18 @@
     const T = th(), P = (T && T.pitcher) || {rankTbf: 20, drawTbf: 15, rateOuts: 6};
     const list = (rows || []).filter(r => r && r.name && !r.unknown);
     const team = list.reduce((a, r) => addCounts(a, countsOf(r)), ZERO);
+    // WO-31 R-M14 (PO-161 i): the team average beside a pitcher leaves that pitcher out (before: every pitcher incl.
+    // him, which pulled the line toward his own value; with 2 main pitchers the gap shrank about 41 %, R3 BL N-6).
+    const others = c => Object.fromEntries(Object.keys(ZERO).map(k => [k, team[k] - c[k]]));
     const main = list.filter(r => countsOf(r).bf >= P.rankTbf);
+    // WO-31 R-M03: one Bonferroni rank set per ranked metric over the main pitchers (same rule as pitcherRankIntervals).
+    const mainRanks = {};
+    for (const [key, sc] of Object.entries(FIXED_SCALE)) {
+      if (!sc.ranked || main.length < 2) continue;
+      const items = main.map(o => { const oc = countsOf(o), m = fixedMetric(key, oc); return m ? {value: m.value, se: shareSe(key === 'bbRate' ? oc.bb : oc.k, oc.bf)} : null; });
+      if (items.some(x => !x)) continue;
+      mainRanks[key] = bonferroniRanks(items, sc.lowerIsBetter);
+    }
     const out = {};
     for (const r of list) {
       const c = countsOf(r);
@@ -676,7 +720,7 @@
       const late = lines.slice(cut).reduce((a, l) => addCounts(a, countsOf(l)), ZERO);
       const metrics = {};
       for (const [key, sc] of Object.entries(FIXED_SCALE)) {
-        const m = fixedMetric(key, c), tAvg = fixedMetric(key, team);
+        const m = fixedMetric(key, c), tAvg = fixedMetric(key, others(c));
         const outsOf = h => (key === 'rPer3' ? h.rOuts : h.outs); // WO-31 R-M18: R/3 counts trusted outs only
         const need = sc.kind === 'per3' ? (outsOf(c) >= P.rateOuts) : !cardShort;
         const value = m ? m.value : null;
@@ -687,20 +731,8 @@
         };
         if (cardShort) rec.reason = `面對打者 ${c.bf} 人，未滿 ${P.drawTbf} 人`;
         else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${outsOf(c)}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';
-        // Rank range among the main pitchers (rankTbf): 95 % ranges that do not overlap separate two pitchers.
-        if (sc.ranked && main.includes(r) && main.length >= 2) {
-          const mine = rec.range;
-          let better = 0, worse = 0;
-          for (const o of main) {
-            if (o === r) continue;
-            const om = fixedMetric(key, countsOf(o));
-            if (!om || !mine) continue;
-            const above = om.range[0] > mine[1], below = om.range[1] < mine[0];
-            if (sc.lowerIsBetter ? below : above) better++;
-            if (sc.lowerIsBetter ? above : below) worse++;
-          }
-          rec.rank = {rankLo: 1 + better, rankHi: main.length - worse, n: main.length};
-        }
+        // Rank range among the main pitchers (rankTbf): WO-31 R-M03 Bonferroni sets (mainRanks above).
+        if (sc.ranked && main.includes(r) && mainRanks[key]) rec.rank = {...mainRanks[key][main.indexOf(r)]};
         const e = fixedMetric(key, early), l = fixedMetric(key, late);
         const halfOk = (h) => (sc.kind === 'per3' ? outsOf(h) >= P.rateOuts : h.bf >= P.drawTbf);
         if (lines.length >= 2 && e && l && halfOk(early) && halfOk(late)) {
@@ -815,7 +847,7 @@
 
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
-    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
+    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
     inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, pitcherFixedScale, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

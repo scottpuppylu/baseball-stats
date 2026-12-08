@@ -169,7 +169,8 @@ test('item 14 (B32): rateEligible / typeEligible read stats-thresholds.js, bound
   const src = read('app-stats.js');
   assert.match(src, /STATS_THRESHOLDS\.batter : \{rateBip: 50, typeBip: 25\}/);
   assert.match(src, /p\.rateEligible = StatsCore\.rateEligible\(p\.bipCount, TB\.rateBip\)/);
-  assert.match(src, /p\.typeEligible = StatsCore\.rateEligible\(p\.bip, TB\.typeBip\)/);
+  // WO-31 R-M08: the type gate counts typed balls only (the 4 default-line-drive games are left out)
+  assert.match(src, /p\.typeEligible = StatsCore\.rateEligible\(p\.typeBip, TB\.typeBip\)/);
   assert.equal(S.rateEligible(49, TH.batter.rateBip), false);
   assert.equal(S.rateEligible(50, TH.batter.rateBip), true);
   assert.equal(S.rateEligible(24, TH.batter.typeBip), false);
@@ -425,13 +426,22 @@ test('item 28 (PO-114): fixed scale, team average, range, rank among main pitche
   assert.deepEqual([p2.metrics.bbRate.scaleLo, p2.metrics.bbRate.scaleHi], [bb.scaleLo, bb.scaleHi]);
   assert.ok(close(bb.value, 20 / 80), `P01 BB/BF ${bb.value}`);
   assert.ok(bb.range[0] < bb.value && bb.value < bb.range[1], 'Wilson range around the value');
-  assert.ok(close(bb.teamAvg, 21 / 82), 'team average = team totals, all named pitchers');
+  // WO-31 R-M14 (PO-161 i): the team line leaves the pitcher himself out - P01's team average is P02's 1 BB / 2 BF
+  assert.ok(close(bb.teamAvg, 1 / 2), 'team average = team totals minus this pitcher');
+  assert.ok(close(p2.metrics.bbRate.teamAvg, 20 / 80), 'and P02 sees P01 only');
   assert.equal(bb.rank, null, 'one main pitcher: no 「1 人中第 1」');
   const two = S.pitcherFixedScale([
     {name: 'A', tbf: 55, bb: 5, k_total: 2, hits: 21, outs: 30, runs: 12, gameLines: []},
     {name: 'B', tbf: 54, bb: 13, k_total: 6, hits: 13, outs: 32, runs: 12, gameLines: []},
     {name: 'C', tbf: 19, bb: 0, k_total: 9, hits: 0, outs: 19, runs: 0, gameLines: []}]);
-  assert.deepEqual(two.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 2, n: 2}, '主力 n 人中第幾 is a range among rankTbf pitchers');
+  // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule (z = normInv(1 - 0.05 / (2(n-1))), se of the
+  // difference). 5/55 vs 13/54: difference .150 > 1.96 x .070, so the two are told apart (the old rule said 1-2).
+  assert.deepEqual(two.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 1, n: 2}, '主力 n 人中第幾 among rankTbf pitchers');
+  assert.deepEqual(two.B.metrics.bbRate.rank, {rankLo: 2, rankHi: 2, n: 2});
+  const close2 = S.pitcherFixedScale([
+    {name: 'A', tbf: 55, bb: 9, k_total: 2, hits: 21, outs: 30, runs: 12, gameLines: []},
+    {name: 'B', tbf: 54, bb: 13, k_total: 6, hits: 13, outs: 32, runs: 12, gameLines: []}]);
+  assert.deepEqual(close2.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 2, n: 2}, 'overlapping pitchers share a range');
   assert.equal(two.C.metrics.bbRate.rank, null, 'under rankTbf: listed, not ranked');
   assert.equal(p1.mainPitcher, true);
   assert.equal(bb.trend.insufficient, false);

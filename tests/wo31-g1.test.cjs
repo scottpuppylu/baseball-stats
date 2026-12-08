@@ -304,7 +304,9 @@ test('R-M19: estimated values are not written as 「幾分」; the contact formu
   }
   assert.ok(/沒被三振的打數比例＝\(打數 − 三振\) ÷ 打數/.test(html), 'contact formula');
   assert.ok(!/沒被三振的打數比例 \(1 − K%\)/.test(html), 'old contact formula gone');
-  assert.ok(/保送換算失分＝[^<]*不是實際失分/.test(html), 'walk conversion note');
+  // WO-31 G2 R-M04: renamed 保送換算值 and labelled 借用、相對出局 (still says it is not runs allowed).
+  assert.ok(/保送換算值＝[^<]*相對值[^<]*不是實際失分/.test(html), 'walk conversion note');
+  assert.ok(!/保送換算失分/.test(html.replace(/<details class="fl-algo" data-algo-change>[\s\S]*?<\/details>/g, '')), 'old 換算失分 name gone outside the history blocks');
   assert.ok(full.includes('說法改前／改後：'), 'PO-108 before/after block on the RC/3 card');
 });
 test('R-M20: the runs card says why there is no RISP average (base state is not recorded)', () => {

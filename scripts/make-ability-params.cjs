@@ -19,7 +19,9 @@ const logs = H.pageLogs(ctx, snap.logs).filter(l => !ctx.isGuestPlayerName(l.nam
 
 const fit = require('../ability-fit.cjs');
 const result = fit.fitSeasonParams(logs, {rankPa: T.batter.rankPa});
-const pitcherResult = fit.fitPitcherParams(snap.games, ctx, {isInningOurBat});
+// WO-31 R-M15 (PO-161 j): the pitcher reliability uses the one ranking threshold (stats-thresholds.js pitcher.rankTbf,
+// 20 BF since PO-123); before, nothing was passed and the fit fell back to 40.
+const pitcherResult = fit.fitPitcherParams(snap.games, ctx, {isInningOurBat, rankTbf: T.pitcher.rankTbf});
 const params = {
   builtFrom: `data ${String(snap.meta.dataCommit || '').slice(0, 8)}`,
   season: result.latestSeason,

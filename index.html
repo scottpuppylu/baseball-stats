@@ -294,7 +294,7 @@
                   <th class="p-3">純長打率<br>(ISO)</th>
                   <th class="p-3">場內安打率 (BABIP)</th>
                   <th class="p-3">預估創造得分 (RC)</th>
-                  <th class="p-3 font-bold text-amber-400">每 3 出局估計得分</th>
+                  <th class="p-3 font-bold text-amber-400">每 3 出局估計得分指數<span class="block text-[10px] font-normal text-slate-400">100＝隊平均</span></th>
                 </tr>
               </thead>
               <tbody id="summaryTableBody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
@@ -530,7 +530,7 @@
                   <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
                   <option value="ops">整體攻擊 (OPS)</option>
                   <option value="rc">創造分 (RC)</option>
-                  <option value="rc_3">每 3 出局估計得分 (RC/3)</option>
+                  <option value="rc3_idx">每 3 出局估計得分指數（100＝隊平均）</option>
                 </optgroup>
                 <optgroup label="打擊三圍與長打">
                   <option value="avg">打擊率 (AVG)</option>
@@ -679,7 +679,7 @@
                       <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
                       <option value="ops">整體攻擊 (OPS)</option>
                       <option value="rc">預估創造得分 (RC)</option>
-                      <option value="rc_3">每 3 出局估計得分 (RC/3)</option>
+                      <option value="rc3_idx">每 3 出局估計得分指數（100＝隊平均）</option>
                     </optgroup>
                     <optgroup label="打擊三圍與長打">
                       <option value="avg">打擊率 (AVG)</option>
@@ -1488,7 +1488,7 @@
                       <p><span class="text-slate-400">英文：</span>On-base Plus Slugging (OPS)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">OPS = OBP + SLG</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>和長條上的隊平均線比較。要注意：OPS 會高估上壘率低的長打者，因為長打率的數字本來就比上壘率大，直接相加時長打占得比較重，但每一點上壘率對得分其實更有價值。</p>
-                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列出最近 5 場（N＝5）的整體攻擊 (OPS)，和本期一起列。回測（9 場資料）顯示最近 5 場預測下一場不比本期準，所以只列數字；差距不大時寫「跟平常看不出差別」。</p>
+                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列出最近 5 場（N＝5）的整體攻擊 (OPS)，和這 5 場以前的比賽一起列（最近 5 場不算進比較基準）。回測（9 場資料）顯示最近 5 場預測下一場不比本期準，所以只列數字；差距不大時寫「跟平常看不出差別」。</p>
                       <p><span class="text-slate-400">近況與累計：</span>個人頁「近況」旁邊的比較基準、逐場紀錄的累計 OPS 和走勢線終點，三者用同一份場記資料，數字一致。</p>
                     </div>
                   </details>
@@ -1501,6 +1501,17 @@
                       <div><b>數字怎麼變：</b>快照 15 人：表格終點和走勢線終點相同由 2 人變 15 人；箭頭和數字方向相反的 2 人（例：基準 .820 → .405）改正；近況差值本身不變。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>拿掉「慢壘 1.200 以上算」的固定評語，改看隊平均線；近況不再寫「火熱／下滑」，改列最近 5 場和本期的數字。</div>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後（近況基準）</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">近況拿最近 5 場的 OPS 跟之前的比賽比，看最近有沒有明顯不一樣。</div>
+                      <div><b>改了什麼：</b>比較基準只用最近 5 場以前的單場比賽；以前用全部單場，最近 5 場同時出現在兩邊。</div>
+                      <div><b>為什麼：</b>最近 5 場也算進基準，兩邊會被拉近，真的有差也比較難看出來。</div>
+                      <div><b>數字怎麼變：</b>快照：比較基準有變的 10 人（例 1.202 → 1.708、0.639 → 0.333）；判斷結果沒有人改變，仍是「跟平常看不出差別」；不滿 6 場的人照舊不比。</div>
+                      <div><b>顯示改前／改後：</b>「本期」改寫成「之前的比賽」，排行表欄名「之前 OPS」。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -1664,6 +1675,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Runs Created per 3 Outs (RC/3)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">RC/3 = (RC × 3) / 出局</span>（出局：場記照實際記錄，失誤上壘不算出局、雙殺算 2 個出局，有記實際出局數就照記錄；紙本紀錄用 AB − H + SF；兩者相加。不到 6 個出局照算並標「樣本少」，0 個出局寫「無資料」）</p>
+                      <p><span class="text-slate-400">畫面上的數字：</span><span class="font-mono text-sky-400">指數 = 個人 RC/3 ÷ 全隊 RC/3 × 100</span>（100＝隊平均；全隊 RC/3 用全隊的 RC 和出局合起來算）。</p>
                       <p><span class="text-slate-400">怎麼看：</span>本隊是計時賽、局數不固定，所以用 3 個出局當單位，和投手的每局保送、登板期間每三出局失分同一基準。這是用公式估出來的分數，不是實際得分。</p>
                     </div>
                   </details>
@@ -1677,6 +1689,17 @@
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935</div>
                       <div><b>顯示改前／改後：</b>名稱由「每局創造得分 (RC/3出局)」「RC/局」統一成「每 3 出局估計得分」，數字不變（慢壘一局不一定 3 出局才結束，而且這是估計值）。</div>
                       <div><b>說法改前／改後：</b>改前寫「大約能幫球隊拿幾分」；改後寫「進攻效率的估計值，拿來比隊友高低」。公式的係數沒有和本隊實際得分核對過，寫成「幾分」會讓人當成真的分數。數字不變。</div>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後（只顯示指數）</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">每 3 出局估計得分只拿來跟隊友比，所以畫面改成指數，100＝隊平均。</div>
+                      <div><b>改了什麼：</b>畫面不再顯示「幾分」，改顯示指數＝個人 ÷ 全隊 × 100；全隊值用全隊的創造分 ÷ 全隊出局 × 3。</div>
+                      <div><b>為什麼：</b>這個估計值比本隊實際得分高很多，寫成分數會被當成真的會拿到的分；跟隊平均比就不受這個偏差影響。</div>
+                      <div><b>數字怎麼變：</b>快照：全隊每 3 出局 2.65；例 4.55 → 172、2.05 → 78、0.77 → 29。排名順序不變。</div>
+                      <div><b>顯示改前／改後：</b>名稱改成「每 3 出局估計得分指數」，旁邊只寫「100＝隊平均」。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -1761,7 +1784,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">縮寫：</span>LD%（平飛）、GB%（滾地）、FB%（高飛）、PU%（內野高飛比例）</p>
-                      <p><span class="text-slate-400">定義：</span>分母是場內擊球數 (BIP)，依場記記下的擊球型態計算。</p>
+                      <p><span class="text-slate-400">定義：</span>分母是有記型態的場內擊球數，依場記記下的擊球型態計算；早期 4 場沒有分型態（安打一律記成平飛），不算進型態比例。</p>
                       <p><span class="text-slate-400">怎麼看：</span>平飛球最容易變安打；高飛球是長打來源，但太多容易被 4 名外野手接殺；內野高飛幾乎都會出局。型態只用來描述，不拿來估計「應該有幾支安打」。</p>
                     </div>
                   </details>
@@ -1774,6 +1797,16 @@
                       <div><b>數字怎麼變：</b>型態比例本身不變；「預期打擊」和「運氣」相關的數字和圖都拿掉了（見最下方「已下架的指標」）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1047</div>
                       <div><b>顯示改前／改後：</b>「內野飛球率」「內野無效球」「沖天」三個名字統一成「內野高飛比例」，拿掉「低佳」標記（目前只有 1 筆資料，看不出高低好壞）；數字不變。</div>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後（不算早期 4 場）</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">擊球型態看你打出去的球各種型態占幾成，只描述打法。</div>
+                      <div><b>改了什麼：</b>早期 4 場沒有分型態、安打一律記成平飛，現在不算進型態比例；其他數字（打數、安打、場內球數）都不變。</div>
+                      <div><b>為什麼：</b>那 4 場的「平飛」是預設值，不是看到的型態，會把平飛比例灌高。</div>
+                      <div><b>數字怎麼變：</b>快照：全隊平飛 61／172＝35% → 19／104＝18%；個人例 50% → 13%、41% → 10%。目前沒有人滿 25 個有型態的場內球，型態判斷照舊先不下。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -1846,7 +1879,7 @@
                       <p><span class="text-slate-400">英文：</span>Event Weights</p>
                       <p><span class="text-slate-400">現行：</span><span class="text-sky-400" data-weights-version="borrowed-mlb2013">借用大聯盟 2013 年比例（本隊比分資料還不夠自己推算）</span></p>
                       <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400"><span class="whitespace-nowrap">保送 0.69</span> ｜ <span class="whitespace-nowrap">一安 0.89</span> ｜ <span class="whitespace-nowrap">二安 1.27</span> ｜ <span class="whitespace-nowrap">三安 1.62</span> ｜ <span class="whitespace-nowrap">全壘打 2.10</span> ｜ <span class="whitespace-nowrap">高飛犧牲打 +0.15 分</span> ｜ <span class="whitespace-nowrap">雙殺打 −0.5 分</span> ｜ <span class="whitespace-nowrap">換算 1.2</span></span>（<span class="whitespace-nowrap">換算 1.2</span>＝最後再除以 1.2，把「得分價值」換成「分」）</p>
-                      <p data-weights-scale-note><span class="text-slate-400">換算 1.2 的來源：</span>1.2 是本站一直沿用的整數，不是大聯盟 2013 年的值（1.277）。加權上壘率不用這個數；單場最佳打者和保送換算失分會用到，改成 <span class="whitespace-nowrap">1.277 時</span>每場的最佳打者和名次都不變（實際算過），只有保送換算失分的數值會<span class="whitespace-nowrap">小約 6%。</span></p>
+                      <p data-weights-scale-note><span class="text-slate-400">換算 1.2 的來源：</span>1.2 是本站一直沿用的整數，不是大聯盟 2013 年的值（1.277）。加權上壘率不用這個數；單場最佳打者和保送換算值會用到，改成 <span class="whitespace-nowrap">1.277 時</span>每場的最佳打者和名次都不變（實際算過），只有保送換算值的數值會<span class="whitespace-nowrap">小約 6%。</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>目前借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算。一季固定一版，每場用比賽當天的版本，之後加場次不會改到舊比賽的結果。高飛犧牲打、雙殺打的分數只用在單場最佳打者；高飛犧牲打 +0.15 是刻意算進去的，因為它用一個出局換回了 1 分。</p>
                     </div>
                   </details>
@@ -2022,6 +2055,16 @@
                       <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後（上壘率範圍）</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">上壘率的範圍帶是把比賽一場一場重新抽很多次，看上壘率會落在哪裡。</div>
+                      <div><b>改了什麼：</b>紙本年度彙總那一列不再當成「一場比賽」來重抽，改成每次都固定加進去；滿 5 場也只算場記的單場。</div>
+                      <div><b>為什麼：</b>一整年的彙總被當成一場，抽到或沒抽到差很多，範圍會被拉得太寬。</div>
+                      <div><b>數字怎麼變：</b>快照：有年度彙總的 9 人範圍變窄（例 .083～.527 → .340～.519、.313～.707 → .524～.700）；1 人單場不滿 5 場，改用另一種算法；其他人不變。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
+                    </div>
+                  </details>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-mvp" data-gloss-key="mvp">
                   <div class="flex items-start justify-between gap-2">
@@ -2100,8 +2143,20 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF</span>（BF＝面對打者數），附 95% 範圍（用人數少時也不會算歪的算法，叫 Wilson 區間）。控球（不保送比例）＝ 1 − 保送率，是同一個數字的另一面。</p>
-                      <p><span class="text-slate-400">排名：</span>投手排行預設照保送率由低排到高；面對滿 20 位打者才排名，名次用範圍表示（例如「第 1～2 名」）。</p>
-                      <p><span class="text-slate-400">換算失分：</span>保送換算失分＝保送率 × 0.69 ÷ 1.2（得分權重的保送價值，借用大聯盟 2013 年比例）。這是借用係數算出的換算值，只拿來比投手之間誰高誰低，不是實際失分；本隊還沒有用實際比分驗證過。</p>
+                      <p><span class="text-slate-400">排名：</span>投手排行預設照保送率由低排到高；面對滿 20 位打者才排名。名次和打者用同一套規則：兩人差距比誤差大才分得出先後，分不出的寫成範圍（例如「第 1～2 名」）。</p>
+                      <p><span class="text-slate-400">隊平均線：</span>每位投手長條上的隊平均，是扣掉他自己以後的其他投手合計。</p>
+                      <p><span class="text-slate-400">保送換算值（借用、相對出局）：</span>保送換算值＝保送率 × 0.69 ÷ 1.2（借用大聯盟 2013 年的權重，是保送跟出局比的相對值）。只放在細項裡，不是實際失分；本隊還沒有用實際比分驗證過。</p>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">保送率看投手每面對 100 位打者送出幾次保送，保送越少越能看出投手本人。</div>
+                      <div><b>改了什麼：</b>一、投手總覽的主數字改成保送率本身；換算值移到細項，標明「借用、相對出局」。二、名次改用和打者一樣的規則（多人比較時把誤差放寬）。三、長條上的隊平均扣掉投手自己。</div>
+                      <div><b>為什麼：</b>換算值用的是大聯盟權重，放在主數字容易被當成實際失分；投手名次規則以前和打者不同；投手自己也算進隊平均，會把隊平均拉向自己，主力投手尤其明顯。</div>
+                      <div><b>數字怎麼變：</b>快照：主數字 .052 → 9.1%（換算值仍在細項）；兩位主力的保送率名次由「都是第 1～2 名」變成第 1 名、第 2 名（差距大過誤差）；隊平均例 23.9% → 34.2%、23.9% → 23.8%。</div>
+                      <div><b>顯示改前／改後：</b>主數字名稱由「保送估計讓對手多得幾分」改成「保送率」，長條兩端改成 0%～60%。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -2113,7 +2168,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF ｜ 三振率 = K / BF ｜ 被上壘率 = (被安打 + BB) / BF ｜ 保送換算失分 = 保送率 × 0.69 ÷ 1.2</span></p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">保送率 = BB / BF ｜ 三振率 = K / BF ｜ 被上壘率 = (被安打 + BB) / BF ｜ 保送換算值 = 保送率 × 0.69 ÷ 1.2</span>（換算值借用大聯盟權重、是跟出局比的相對值，不是實際失分）</p>
                       <p><span class="text-slate-400">怎麼看：</span>列數字、95% 範圍和面對打者數；排行照保送率排（見「保送率（投手）」）。我方失誤從場記的「E」鍵開始記：算投手面對的打者，不算被安打或保送；失誤造成的失分只給「至少幾分、最多幾分」，累積 5 場有失誤紀錄前只計算、不顯示。被排除的場次（例如練球）不算進投手數字；沒記投手的事件歸「未知投手」，不排名。保送權重借用 MLB 2013 比例。</p>
                     </div>
                   </details>
@@ -2130,6 +2185,16 @@
                       <div><b>數字怎麼變（較新的改版）：</b>快照：一位主力投手面對打者 58 → 55、三振 3 → 2；只在練球投過的 3 位投手不再列出；兩位主力名次都是「第 1～2 名」（區間重疊）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>投手排行改照保送率由低到高排（保送最能看出投手本人）；拿掉「被長打」的說明（場記只記被安打總數）；算法不變。</div>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後（投手實力占比重算）</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">實力占比是投手數字裡有幾成是本人實力、不是運氣，後台用它把數字往隊平均拉回。</div>
+                      <div><b>改了什麼：</b>照現行排名門檻（面對 20 位打者）重算，並且不算已排除的 10/16 那一場；以前沒有指定門檻，算的時候用了舊的 40 位。</div>
+                      <div><b>為什麼：</b>門檻要和畫面上排名用的一致；被排除的場次本來就不算進投手數字，重算時也不該算。</div>
+                      <div><b>數字怎麼變：</b>保送 .862 → .789、三振 .522 → .613、被上壘 .711 → .506；可用的投手季數 7 → 4。主力投手目前不到 5 人，畫面上還不給 PR，所以畫面數字不變。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -2319,7 +2384,7 @@
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Slowpitch FIP</p>
-                      <p><span class="text-slate-400">改看：</span>「保送率（投手）」和「投手可控表現與被上壘率」：保送率、三振率、保送換算失分、被上壘率。</p>
+                      <p><span class="text-slate-400">改看：</span>「保送率（投手）」和「投手可控表現與被上壘率」：保送率、三振率、保送換算值、被上壘率。</p>
                       <p><span class="text-slate-400">為什麼：</span>公式裡有一個固定乘數 4.5，找不到出處，研究來源都建議慢壘不要用這一類指標；本隊投手樣本也少。</p>
                       <p><span class="text-slate-400">下架：</span>v261207.1047</p>
                     </div>
