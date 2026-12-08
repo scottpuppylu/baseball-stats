@@ -247,7 +247,10 @@
     const runner = isRunnerOut(pa);
     const code = runner ? 'OUT' : pa.result;
     const how = runner ? '壘上跑者出局' : [TRAJ[pa.trajectory] && pa.trajectory !== 'none' ? TRAJ[pa.trajectory] : '', PLACE[pa.location] && pa.trajectory !== 'none' ? PLACE[pa.location] : ''].filter(Boolean).join('・');
-    const runs = Number(pa.runsScored) || 0;
+    // WO-31 R-M06 (PO-159): no +N on a half whose per-PA runs cannot add up (the half's total is still shown).
+    const inn = g && g.innings && g.innings[innIdx];
+    const trusted = !(typeof StatsCore !== 'undefined' && StatsCore.playRunsTrusted && typeof isInningOurBat === 'function') || StatsCore.playRunsTrusted(g, inn, isInningOurBat);
+    const runs = trusted ? (Number(pa.runsScored) || 0) : 0;
     // 舊資料沒有 slot、只有 batterOrder（只讀來顯示）；兩個都沒有時留白，不標成替補。
     const slot = runner ? '—' : pa.slot ? (pa.slot < 90 ? pa.slot : '替') : (pa.batterOrder || '');
     return `<button type="button" class="v2r-row" data-r="pa" data-inn="${innIdx}" data-i="${paIdx}">`

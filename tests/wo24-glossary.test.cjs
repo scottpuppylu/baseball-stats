@@ -108,8 +108,8 @@ test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /選球 \(BB%\)/);
   // R72 (WO-25 G2a item 26): the card lists the RADAR_AXES axes (wOBA left the radar; BABIP joined).
-  // R72 WO-28 G3 (D 名稱): Contact% has one name everywhere, 「沒被三振的打數比例」 (PANEL_SPEC); was 「擊球掌握 (1 − K%)」.
-  for (const a of S.RADAR_AXES) assert.ok(t.includes(a.hint === 'K% 越低越好' ? '沒被三振的打數比例 (1 − K%)' : a.label.replace('長打破壞', '長打')), a.label);
+  // R72 WO-28 G3 (D 名稱): Contact% has one name everywhere, 「沒被三振的打數比例」 (PANEL_SPEC); was 「擊球掌握 (1 − K%)」. WO-31 R-M19: the card writes the real formula (AB − K) ÷ AB, not 1 − K%.
+  for (const a of S.RADAR_AXES) assert.ok(t.includes(a.hint === 'K% 越低越好' ? '沒被三振的打數比例＝(打數 − 三振) ÷ 打數' : a.label.replace('長打破壞', '長打')), a.label);
 });
 
 test('diagnosis card: 20 PA / 25 balls in play, wording 觀察', () => {

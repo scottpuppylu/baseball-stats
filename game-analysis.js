@@ -43,6 +43,9 @@
     const halfIdx = inn => (inn.topBottom === 'top' ? 0 : 1);
     const order = (game.innings || []).slice().sort((a, b) => a.inningNum - b.inningNum || halfIdx(a) - halfIdx(b));
     const scored = typeof isGameScoreRecorded === 'function' ? isGameScoreRecorded(game) : true;
+    // WO-31 R-M06 (PO-159): a half whose plays cannot add up keeps its total; its per-PA runs are not shown or used.
+    const playsOk = inn => !(typeof StatsCore !== 'undefined' && StatsCore.playRunsTrusted && typeof isInningOurBat === 'function')
+      || StatsCore.playRunsTrusted(game, inn, isInningOurBat);
     let us = 0, opp = 0;
     const halves = order.map(inn => {
       const ours = ourBat(inn), before = {us, opp};
@@ -54,14 +57,14 @@
       const recs = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
       const hits = !recs.length ? (Number(inn.hits) || 0) : ours ? recs.filter(p => !isRunnerOut(p) && HITS.includes(p.result)).length
         : recs.filter(d => d.type === 'HIT').length;
-      return {num: inn.inningNum, half: inn.topBottom, ours, runs, hits, before, after: {us, opp},
+      return {num: inn.inningNum, half: inn.topBottom, ours, runs, hits, before, after: {us, opp}, playsTrusted: playsOk(inn),
         pas: inn.plateAppearances || [], defs: inn.defensiveEvents || [], subs};
     });
     // Plate appearances in order, with the outs before each.
     const plays = [];
     for (const h of halves) for (const pa of h.pas) {
       const after = Number.isFinite(pa.outsAtEnd) ? pa.outsAtEnd : null;
-      plays.push({...pa, inning: h.num, outsBefore: after == null ? null : Math.max(0, after - (Number(pa.outsAdded) || 0)), runner: isRunnerOut(pa)});
+      plays.push({...pa, inning: h.num, outsBefore: after == null ? null : Math.max(0, after - (Number(pa.outsAdded) || 0)), runner: isRunnerOut(pa), runsTrusted: h.playsTrusted});
     }
     const batting = plays.filter(p => !p.runner);
     // Pitchers, from the defensive events.
@@ -117,7 +120,7 @@
     }
     const multi = a.rows.filter(r => r.h >= 2);
     if (multi.length) out.push({icon: '✨', color: '#22c55e', title: '單場多安打', text: multi.map(r => `${r.name} ${r.h} 安`).join('、')});
-    const rbi = a.batting.filter(p => (Number(p.runsScored) || 0) > 0);
+    const rbi = a.batting.filter(p => p.runsTrusted !== false && (Number(p.runsScored) || 0) > 0); // WO-31 R-M06
     if (rbi.length) out.push({icon: '🏃', color: '#34d399', title: '有得分的打席', text: rbi.map(p => `${p.batterName}（第 ${p.inning} 局${SHORT[p.result] || p.result}，${p.runsScored} 分）`).join('、')});
     return out.slice(0, 8);
   }
@@ -278,8 +281,10 @@
           const after = Number.isFinite(pa.outsAtEnd) ? Math.min(3, pa.outsAtEnd) : null;
           if (isRunnerOut(pa)) return `<div class="ga-pa"><span class="ga-slot">—</span><span class="ga-name">${esc(pa.batterName || '跑者')}</span>${chip('跑壘出局', COLOR.out)}<span class="ga-how">壘上跑者出局</span>${after != null ? outsDots(after) : ''}</div>`;
           const how = [TRAJ[pa.trajectory], PLACE[pa.location] && pa.trajectory !== 'none' ? `${PLACE[pa.location]}方向` : ''].filter(Boolean).join('・');
-          return `<div class="ga-pa"><span class="ga-slot">${esc(pa.slot && pa.slot < 90 ? pa.slot : '替')}</span><span class="ga-name">${esc(pa.batterName)}</span>${chip(LABEL[pa.result] || pa.result, colorOf(pa.result))}<span class="ga-how">${esc(how)}${pa.runsScored ? ` · <b class="text-emerald-300">+${esc(pa.runsScored)} 分</b>` : ''}</span>${after != null ? outsDots(after) : ''}</div>`;
+          return `<div class="ga-pa"><span class="ga-slot">${esc(pa.slot && pa.slot < 90 ? pa.slot : '替')}</span><span class="ga-name">${esc(pa.batterName)}</span>${chip(LABEL[pa.result] || pa.result, colorOf(pa.result))}<span class="ga-how">${esc(how)}${pa.runsScored && h.playsTrusted ? ` · <b class="text-emerald-300">+${esc(pa.runsScored)} 分</b>` : ''}</span>${after != null ? outsDots(after) : ''}</div>`;
         }).join('') : empty('這半局沒有逐打席紀錄。');
+        // WO-31 R-M06 (PO-159): one plain line instead of per-PA runs that cannot add up.
+        if (h.pas.length && !h.playsTrusted) body = `<div class="ga-note" data-plays-untrusted>這半局每一棒的得分記錄對不上，只看這局總分</div>${body}`;
       } else {
         // A pitching change is shown only when the new name stays for two events in a row; a name that appears on a single
         // event is shown on that event, as recorded.

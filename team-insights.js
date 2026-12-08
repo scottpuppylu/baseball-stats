@@ -605,8 +605,9 @@
     // WO-28 G3 fix2 (OD-33 A-25, PO-134): the record counts the score-confirmed games only; every other finished game
     // in the period is named as 比分未確認 (no W/L, no MVP). The batting numbers keep every game with batting records.
     const sd = document.getElementById('filterStartDate')?.value || '', ed = document.getElementById('filterEndDate')?.value || '';
-    const unconfirmed = (typeof allGames !== 'undefined' ? allGames : []).filter(g => g && g.status !== 'in_progress' && (!sd || g.date >= sd) && (!ed || g.date <= ed)
-      && !isGameScoreRecorded(g)).length;
+    // WO-31 R-M11: a game switched off from the stats (or simulated) is not counted as 比分未確認 either.
+    const unconfirmed = (typeof allGames !== 'undefined' ? allGames : []).filter(g => g && g.status !== 'in_progress' && !statsExcluded(g)
+      && (!sd || g.date >= sd) && (!ed || g.date <= ed) && !isGameScoreRecorded(g)).length;
     const record = scored.reduce((r, g) => {
       const s = scoreOf(g.game);
       if (s.us > s.opp) r.w++; else if (s.us < s.opp) r.l++; else r.t++;
@@ -694,13 +695,18 @@
   // ---------- 2d. Attendance (overview page) ----------
   // Games in the date range: finished scorebook games (lineups and substitutes count as appearances) plus
   // manually logged games (a plate appearance counts). Season summaries are not games.
+  // WO-31 R-M11: one rule for "this game is not in the stats" (the stats-exclude switch, or a simulated game).
+  function statsExcluded(g) {
+    return !!(g && (g.excludedFromLogs || g.isSimulated || (typeof isSimulatedGame === 'function' && isSimulatedGame(g))));
+  }
   function attendance() {
     const s = document.getElementById('filterStartDate')?.value || '';
     const e = document.getElementById('filterEndDate')?.value || '';
     const inRange = date => (!s || date >= s) && (!e || date <= e);
     const games = new Map();
     for (const game of (typeof allGames !== 'undefined' ? allGames : [])) {
-      if (!game || game.status === 'in_progress' || !inRange(game.date)) continue;
+      // WO-31 R-M11: games switched off from the stats are not attendance games (10 -> 9 with 10/16 off).
+      if (!game || game.status === 'in_progress' || statsExcluded(game) || !inRange(game.date)) continue;
       const players = new Map();
       for (const b of getGameOrderedBatters(game)) if (!players.has(b.name)) players.set(b.name, b.isSub ? 'sub' : 'start');
       games.set(game.id, {key: game.id, date: game.date, players});
@@ -858,8 +864,10 @@
   // game's own rows, never other games on the same date (a doubleheader's order is not recorded). Undated logs are
   // historical season totals and stay in. It follows the stats-exclude switch: when the page provides its analysis logs
   // (players switched off left out), those are read. Without a game every log counts (season-level use).
+  // WO-31 R-M05 (drift): the header date filter is not applied here; the baseline is every game before this one, so the
+  // same game's MVP does not change with the filter. The weights are unchanged (PO-161).
   function preGameLogs(game) {
-    const source = typeof getAnalysisLogs === 'function' ? getAnalysisLogs() : (typeof allLogs !== 'undefined' ? allLogs : []);
+    const source = typeof getAnalysisLogs === 'function' ? getAnalysisLogs({allDates: true}) : (typeof allLogs !== 'undefined' ? allLogs : []);
     const asOf = game && game.date ? String(game.date) : null;
     return (source || []).filter(l => Number(l.pa) > 0 && !isGuestPlayerName(l.name)
       && !(asOf && (l.gameId === game.id || (l.date && !(String(l.date) < asOf)))));
@@ -1464,5 +1472,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE, milestoneEmptyText};
+  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE, milestoneEmptyText};
 })();

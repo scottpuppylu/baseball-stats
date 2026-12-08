@@ -104,9 +104,18 @@
       return uniqueNames;
     }
 
-    function getFilteredLogs() {
-      const s = document.getElementById('filterStartDate')?.value || '';
-      const e = document.getElementById('filterEndDate')?.value || '';
+    // WO-31 R-M11: a game switched off from the stats (excludedFromLogs) or a simulated game is left out of every
+    // spray and team chart, the same rule as the batting logs and the pitcher totals (PO-106: the switch is unchanged).
+    window.isStatsExcludedGame = isStatsExcludedGame;
+    function isStatsExcludedGame(g) {
+      return !!(g && (g.excludedFromLogs || g.isSimulated || (typeof isSimulatedGame === 'function' && isSimulatedGame(g))));
+    }
+
+    function getFilteredLogs(opts) {
+      // WO-31 R-M05: {allDates: true} skips the header date filter (the MVP pre-game baseline reads every earlier game).
+      const allDates = !!(opts && opts.allDates);
+      const s = allDates ? '' : (document.getElementById('filterStartDate')?.value || '');
+      const e = allDates ? '' : (document.getElementById('filterEndDate')?.value || '');
       const rawLogs = (typeof window !== 'undefined' && Array.isArray(window.allLogs)) ? window.allLogs : (Array.isArray(allLogs) ? allLogs : []);
       // WO-25 item 16 (B05): a row imported twice (same id) counts once (StatsCore.dedupeLogs; the real data has no repeats).
       const targetLogs = StatsCore.dedupeLogs(Array.isArray(rawLogs) ? rawLogs : []);
@@ -140,8 +149,8 @@
       return rates;
     }
 
-    function getAnalysisLogs() {
-      const logs = getFilteredLogs();
+    function getAnalysisLogs(opts) {
+      const logs = getFilteredLogs(opts);
       const shouldInclude = (typeof window !== 'undefined' && window.includeChien !== undefined) ? window.includeChien : includeChien;
       return shouldInclude ? logs : logs.filter(l => l.name !== '簡承均');
     }
@@ -485,7 +494,13 @@
     // R72 WO-28 G3 audit (B1): ISO is slugging minus average, both counted per at-bat, so the leaderboard ranks it by the
     // plate-appearance threshold like AVG / SLG; it no longer waits for rateBip balls in play (that made the whole ISO board
     // 「還沒排」). Display only: rateEligible itself and the other entries are unchanged.
-    const LEADERBOARD_WAIT = Object.freeze({babip: 'rate', seca: 'rate', ld_pct: 'type'});
+    // WO-31 R-M10: the direction shares wait for the same rateBip (50) balls as the profile's direction line (rateShort).
+    // WO-31 R-M10: a rate list of fewer than StatsCore.MIN_POOL (6) qualified players shows values without places (the
+    // same rule as every PR and rank range on the site). Counting boards keep their places.
+    function leaderboardSmallPool(isCounting, n) {
+      return !isCounting && n > 0 && n < StatsCore.MIN_POOL;
+    }
+    const LEADERBOARD_WAIT = Object.freeze({babip: 'rate', seca: 'rate', ld_pct: 'type', pull_pct: 'rate', cent_pct: 'rate', oppo_pct: 'rate'});
     // Shown precision per metric (formatMetric): equal shown values share a place.
     function shownDecimals(key) {
       if (key.endsWith('_pct')) return 3;
@@ -662,6 +677,12 @@
       // WO-28 G3 (D-02, NUMBER_INVENTORY 55): a place is written as text; players with the same shown value share it
       // (StatsCore.sharedRanks at the shown precision): 「第 a 名」 or 「第 a～b 名」, and 「（分不出先後）」 when everyone ties.
       const places = leaderboardPlaces(filtered, realKey, isAscending);
+      // WO-31 R-M10: a rate list of fewer than StatsCore.MIN_POOL (6) players shows the values without places, the same
+      // rule as every PR and rank range on the site. Counting boards (PA, H, HR, BB, RC) keep their places.
+      if (leaderboardSmallPool(COUNTING_METRICS.includes(metric), filtered.length)) {
+        places.forEach(pl => { pl.lo = 99; pl.short = '先不排'; pl.text = `夠格的不到 ${StatsCore.MIN_POOL} 人，先不排`; pl.noPlace = true; });
+        document.getElementById('leaderboardMetricCard').insertAdjacentHTML('beforeend', `<p class="text-[10px] text-slate-400" data-leaderboard-small-pool>夠格的不到 ${StatsCore.MIN_POOL} 人，只列數值，先不排名次。</p>`);
+      }
 
 
       const podium = document.getElementById('leaderboardPodium');
@@ -677,7 +698,7 @@
 
       podium.innerHTML = top3.map((p, idx) => `
         <div class="border ${podiumColors[idx].border} ${podiumColors[idx].bg} rounded-2xl p-3.5 sm:p-4 flex items-center space-x-3.5 shadow-xl">
-          <div class="text-2xl sm:text-3xl font-black ${podiumColors[idx].text} w-5 sm:w-6 text-center tabular-nums">${places[idx].lo}</div>
+          <div class="text-2xl sm:text-3xl font-black ${podiumColors[idx].text} w-5 sm:w-6 text-center tabular-nums">${places[idx].noPlace ? '·' : places[idx].lo}</div>
           <div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(p.name)}; switchMainTab('tabProfile');" title="點擊檢視 ${p.name} 檔案">
             ${renderAvatarElement(p.name, 'w-16 h-16 sm:w-20 sm:h-20 text-2xl sm:text-3xl ' + podiumColors[idx].ring)}
           </div>
@@ -1134,6 +1155,7 @@
         const pts = [];
         (allGames || []).forEach(g => {
           if (isSprayChartArchived(g)) return;
+          if (isStatsExcludedGame(g)) return; // WO-31 R-M11
           if (!isGameInDateRange(g)) return;
           (g.innings || []).forEach(inn => {
             (inn.plateAppearances || []).forEach(pa => {
@@ -1372,6 +1394,7 @@
       let noSpot = 0; // WO-23 item 14: balls in play with no tapped spot are counted, never placed on a default spot
       (allGames || []).forEach(game => {
         if (isSprayChartArchived(game)) return;
+        if (isStatsExcludedGame(game)) return; // WO-31 R-M11
         if (!isGameInDateRange(game)) return;
         (game.innings || []).forEach(inn => {
           (inn.plateAppearances || []).forEach(pa => {
@@ -1514,7 +1537,8 @@
       }
       const selfCompare = Object.keys(A.ITEMS).map(key => {
         const a = items.find(i => i.key === key);
-        const b = A.item(key, whole, {params: P.items[key], gameRows: mineCareer});
+        // WO-31 R-M16: the career side gets the same settings as the span side (team value, new-player flag, ranked).
+        const b = A.item(key, whole, {params: P.items[key], gameRows: mineCareer, teamMean: teamValue(key), isNew, qualified: whole.pa >= rankPa});
         const cmp = A.selfCompare(a, b);
         // WO-28 G3 fix2 (LAYMAN_R2 §3-20): display flag only - which rows show a pulled-toward-average estimate.
         return {key, label: a.label, comparable: cmp.comparable, changed: cmp.changed, direction: cmp.direction, shrunk: a.estimate != null,
@@ -1532,11 +1556,18 @@
           const den = c.ab + c.bb + c.sf, v = den > 0 ? (c.h + c.bb) / den : NaN;
           return {id, value: v, se: den > 0 ? Math.sqrt(Math.max(v * (1 - v), 0.25 / den) / den) : 0};
         });
-        const r = A.rankIntervals(entries)[name];
-        rankText = r ? `${A.rankText(r)}（${useWoba ? '加權上壘率' : '上壘率'}）` : StatsCore.unrankedText(span.pa, rankPa);
+        // WO-31 R-M10: a pool under StatsCore.MIN_POOL (6) gives no rank range (the same rule as every PR on the site).
+        const r = pool.length >= StatsCore.MIN_POOL ? A.rankIntervals(entries)[name] : null;
+        rankText = r ? `${A.rankText(r)}（${useWoba ? '加權上壘率' : '上壘率'}）`
+          : pool.length < StatsCore.MIN_POOL ? `還沒排（滿 ${rankPa} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）` : StatsCore.unrankedText(span.pa, rankPa);
       } else rankText = StatsCore.unrankedText(span.pa, rankPa);
       // Last 20 PA: whole games, newest first, raw counts only (no score, no range).
-      const recent = [...mine].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      // WO-31 R-M11: single games only: a season-summary row (年度總數據 and the like, teamInsights.isSummaryTag) is not
+      // "recent" (it sorted first by its date). Paper rows of one game stay.
+      const summaryTag = tag => (window.teamInsights && teamInsights.isSummaryTag ? teamInsights.isSummaryTag(tag) : /總數據|彙總|總計|總結/.test(String(tag || '')));
+      const singleGame = r => !summaryTag(r.tag) && Number(r.pa) > 0;
+      const recent = mine.filter(singleGame).sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))
+        || (StatsCore.compareGameOrder({date: b.date, key: b.gameId}, {date: a.date, key: a.gameId})));
       const last = A.emptyCounts();
       let games = 0;
       for (const r of recent) {
@@ -1837,7 +1868,7 @@ function renderPlayerProfile(agg) {
               </div>
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; 創造分與出局數 open in the tap layer -->
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分 ${statFix(p.rc_3, 2)} 分：創造分 ${p.rc.toFixed(1)} 分、出局 ${p.rc_outs} 個" data-touch-detail-label="關閉細項" data-rc3-detail>
-                <span class="text-[10px] text-slate-400 block font-sans">如果一局 3 個出局都由他打，估計能得幾分</span>
+                <span class="text-[10px] text-slate-400 block font-sans">公式換算的進攻效率，越高越好</span>
                 <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p, ' 分')}</span>
               </div>
               <div class="text-[10px] text-slate-500 text-center px-1">${(m => m ? `<span class="block" data-rc3-mid>隊上中間值 ${m.value.toFixed(2)} 分（滿 ${m.need} 打席的 ${m.n} 人）</span>` : '')(rc3TeamMid(agg))}點開看創造分、出局數 ›</div>
@@ -1868,7 +1899,7 @@ function renderPlayerProfile(agg) {
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">高飛球比例</span>
                 <span class="text-sky-400 font-black text-base sm:text-lg block">${(p.fb_pct * 100).toFixed(1)}%</span>
-                <span class="text-[10px] text-slate-500 font-sans">不含全壘打</span>
+                <span class="text-[10px] text-slate-500 font-sans" data-fb-note>含全壘打</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">內野高飛比例</span>
@@ -2193,6 +2224,7 @@ function renderTeamSpatialLab(agg) {
       const points = [];
       (allGames || []).forEach(g => {
         if (isSprayChartArchived(g)) return;
+        if (isStatsExcludedGame(g)) return; // WO-31 R-M11
         if (!isGameInDateRange(g)) return;
         (g.innings || []).forEach(inn => {
           (inn.plateAppearances || []).forEach(pa => {
@@ -2292,6 +2324,14 @@ function renderTeamSpatialLab(agg) {
       `;
     }
 
+// WO-31 R-M21: [x, y] pairs for the custom chart's r (pure; tests read it through the page context).
+function customChartPairs(players, xKey, yKey, minPa) {
+  const val = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  return (players || []).filter(p => (Number(p.pa) || 0) >= (Number(minPa) || 0))
+    .map(p => [val(p[xKey]), val(p[yKey])]).filter(([x, y]) => x !== null && y !== null);
+}
+if (typeof window !== 'undefined') window.customChartPairs = customChartPairs;
+
 function renderCustomChart(agg) {
       const type = document.getElementById('customChartType').value;
       const xKey = metricSelectKey(document.getElementById('customXVar').value);
@@ -2317,8 +2357,11 @@ function renderCustomChart(agg) {
 
 
 
-      const xVals = pList.map(d => Number(d[xKey]) || 0);
-      const yVals = pList.map(d => Number(d[yKey]) || 0);
+      // WO-31 R-M21: r reads only players at the ranking threshold (batter.rankPa, 20 PA) with both values present; a
+      // missing value is left out, never read as 0. The points drawn are unchanged.
+      const rPairs = customChartPairs(pList, xKey, yKey, STATS_THRESHOLDS.batter.rankPa);
+      const xVals = rPairs.map(q => q[0]);
+      const yVals = rPairs.map(q => q[1]);
       const n = xVals.length;
 
 

@@ -14,7 +14,21 @@
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const tb = s => s.h + s.h2 + 2 * s.h3 + 3 * s.hr;
   const allLogsNow = () => (typeof allLogs !== 'undefined' ? allLogs : []);
-  const allGamesNow = () => (typeof allGames !== 'undefined' ? allGames : []).filter(g => g && g.status !== 'in_progress');
+  // WO-31 R-M01: a game the stats-exclude switch removed, or a simulated game, is not a team record either (the same rule
+  // as the pitcher totals and spray3d). The switch itself is unchanged (PO-106).
+  const allGamesNow = () => (typeof allGames !== 'undefined' ? allGames : []).filter(g => g && g.status !== 'in_progress'
+    && !g.excludedFromLogs && !g.isSimulated && !(typeof isSimulatedGame === 'function' && isSimulatedGame(g)));
+  // WO-31 R-M01 / SWEEP-A24: a half-inning's hits are recounted from its plays, without runner-out records. The old-format
+  // runner outs were saved as 1H (play_runner_*), so inn.hits counted them (9/20 showed 16 hits). inn.hits is used only
+  // for a half with no plays.
+  const HIT_RESULTS = ['1H', '2H', '3H', 'HR'];
+  const runnerOut = p => (typeof isRunnerOutPlay === 'function' ? isRunnerOutPlay(p)
+    : (typeof StatsCore !== 'undefined' && StatsCore.isRunnerOutRecord ? StatsCore.isRunnerOutRecord(p) : false));
+  function halfHits(inn) {
+    const pas = inn.plateAppearances || [];
+    if (!pas.length) return Number(inn.hits) || 0;
+    return pas.filter(p => !runnerOut(p) && HIT_RESULTS.includes(p.result)).length;
+  }
 
   // ---------- Data ----------
   // Longest run of single games (with a plate appearance) without a strikeout, and the current one.
@@ -64,12 +78,15 @@
     const rows = [];
     for (const game of allGamesNow()) {
       let runs = 0, hits = 0, hr = 0, bestInning = null;
+      // WO-31 R-M01 / PO-159: the single-inning record reads half-inning totals only where they are trusted (the final
+      // score is filled in and the halves add up to it; StatsCore.halfTotalsTrusted). Per-PA runs are never read here.
+      const halvesOk = typeof StatsCore !== 'undefined' && StatsCore.halfTotalsTrusted ? StatsCore.halfTotalsTrusted(game, isInningOurBat) : true;
       for (const inn of game.innings || []) {
         if (!isInningOurBat(game.ourRole, inn.topBottom)) continue;
         runs += Number(inn.runs) || 0; // B86: text "1" must add as 1, not concatenate
-        hits += Number(inn.hits) || 0;
-        hr += (inn.plateAppearances || []).filter(p => p.result === 'HR').length;
-        if (!bestInning || (Number(inn.runs) || 0) > bestInning.runs) bestInning = {runs: Number(inn.runs) || 0, inning: inn.inningNum};
+        hits += halfHits(inn);
+        hr += (inn.plateAppearances || []).filter(p => p.result === 'HR' && !runnerOut(p)).length;
+        if (halvesOk && (!bestInning || (Number(inn.runs) || 0) > bestInning.runs)) bestInning = {runs: Number(inn.runs) || 0, inning: inn.inningNum};
       }
       rows.push({game, runs: isGameScoreRecorded(game) ? Number(game.finalScore.us) : runs, hits, hr, bestInning});
     }
@@ -388,5 +405,5 @@
   after('renderAll', () => { if (!document.getElementById(PAGE_ID)?.classList.contains('hidden')) renderRecordsPage(); });
   try { renderProfileRecords(selectedPlayerName); } catch (error) { console.error('[team-records] init', error); }
 
-  window.teamRecords = {MIN_RATE_PA, teamRecords, teamGameRecords, playerRecord, noKStreak, renderRecordsPage};
+  window.teamRecords = {MIN_RATE_PA, teamRecords, teamGameRecords, halfHits, playerRecord, noKStreak, renderRecordsPage};
 })();

@@ -297,8 +297,10 @@
     out.raw = raw;
     const P = ctx.params || null;
     const m0 = finite(ctx.teamMean) ? ctx.teamMean : (P && finite(P.mu) ? P.mu : null);
-    const shift = ctx.isNew ? (def.lowerIsBetter ? 1 + NEW_PLAYER_SHIFT : 1 - NEW_PLAYER_SHIFT) : 1;
-    const prior = m0 === null ? null : m0 * shift;
+    // WO-31 R-M16: "5 % worse than average" moves the prior by 5 % of |m0| in the worse direction, so a negative team
+    // value (bbk) is not turned better. Same as m0 × 0.95 / × 1.05 for every positive value (unchanged there).
+    const worse = def.lowerIsBetter ? 1 : -1;
+    const prior = m0 === null ? null : (ctx.isNew ? m0 + worse * Math.abs(m0) * NEW_PLAYER_SHIFT : m0);
     let post = null;
     if (P && P.tau2 > 0 && prior !== null) {
       post = def.kind === 'binomial' ? betaPosterior(def.x(counts), n, prior, P.tau2)
@@ -422,8 +424,12 @@
     out.state = 'ranked';
     out.pr = own.pr;
     const at = x => (finite(x) ? S.percentileRank(x, pool.concat([x]), {inPool: true, lowerIsBetter: lib}).pr : null);
+    // WO-31 R-M16: a range end stands in for the player, so it is read among the others plus itself (the player is in
+    // the pool once, G104); before, the player's own value stayed in and the player counted twice.
+    const othersOnly = others.filter(finite);
+    const atEnd = x => (finite(x) ? S.percentileRank(x, othersOnly.concat([x]), {inPool: true, lowerIsBetter: lib}).pr : null);
     if (it.range && finite(it.range[0]) && finite(it.range[1])) {
-      const ends = [at(it.range[0]), at(it.range[1])];
+      const ends = [atEnd(it.range[0]), atEnd(it.range[1])];
       if (ends.every(finite)) out.prRange = ends.sort((a, b) => a - b);
     }
     out.teamPr = at(teamVal);

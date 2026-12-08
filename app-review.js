@@ -403,7 +403,11 @@
       });
 
       let totalPAs = 0;
+      // WO-31 R-M06 (PO-159): a half whose plays cannot add up keeps its total, but its per-PA runs stay out of R.
+      const untrustedHalves = [];
       (game.innings || []).forEach(inn => {
+        const playsOk = !(typeof StatsCore !== 'undefined' && StatsCore.playRunsTrusted) || StatsCore.playRunsTrusted(game, inn, isInningOurBat);
+        if (!playsOk && (inn.plateAppearances || []).length) untrustedHalves.push(`第 ${inn.inningNum} 局${inn.topBottom === 'top' ? '上' : '下'}`);
         (inn.plateAppearances || []).forEach(pa => {
           // 慢壘規則嚴格防呆：跑者出局 (RUNNER_OUT) 屬於跑壘事件，正在打擊之打者打席未結束，絕不計入打者 PA 與 AB！
           if (isRunnerOutPlay(pa)) {
@@ -433,7 +437,7 @@
             else if (pa.result === 'BB') p.bb++;
             else if (pa.result === 'SF') p.sf++;
             else if (['K', 'K_FOUL', '界外K'].includes(pa.result)) { p.k++; if (pa.result !== 'K') p.kf++; } // G113: keep the 界外K count for the split
-            p.r += (pa.runsScored || 0);
+            if (playsOk) p.r += (Number(pa.runsScored) || 0);
             p.details.push(`${pa.result}(${pa.location || ''})`);
           }
         });
@@ -613,6 +617,7 @@
               </tbody>
             </table>
           </div>
+          ${untrustedHalves.length ? `<p class="text-[11px] text-slate-500 mt-2" data-plays-untrusted>${untrustedHalves.join('、')}每一棒的得分記錄對不上，不算進 R；這局總分照算。</p>` : ''}
         </div>
 
         <!-- 落點噴流圖與戰術診斷 -->

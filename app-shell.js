@@ -216,7 +216,7 @@
       woba_idx: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       woba: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       rc: { card: "rc", title: "創造分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },
-      rc_3: { card: "rc3", title: "每 3 出局估計得分 (RC/3)", formula: "每 3 出局估計得分 = (RC × 3) / 出局", desc: "如果 3 個出局都由他來打，估計大約能幫球隊拿幾分。本隊為計時賽、局數不固定，所以用 3 個出局當單位。出局：場記照實際記錄（失誤上壘不算、雙殺算 2）；紙本紀錄沒有細項，用 AB − H + SF。不到 6 個出局會標「樣本少」。" },
+      rc_3: { card: "rc3", title: "每 3 出局估計得分 (RC/3)", formula: "每 3 出局估計得分 = (RC × 3) / 出局", desc: "用公式換算的進攻效率估計值，越高越好；拿來比隊友高低，不是本隊實際會拿到的分數。本隊為計時賽、局數不固定，所以用 3 個出局當單位。出局：場記照實際記錄（失誤上壘不算、雙殺算 2）；紙本紀錄沒有細項，用 AB − H + SF。不到 6 個出局會標「樣本少」。" },
       avg: { card: "avg", title: "打擊率 (AVG)", formula: "AVG = H / AB", desc: "打數中打成安打的比例。和本隊平均比較，看長條上的隊平均線。" },
       obp: { card: "obp", title: "上壘率 (OBP)", formula: "OBP = (H + BB) / (AB + BB + SF)", desc: "每次上場沒有出局、成功上壘的比例，排前段棒次的首要依據。" },
       slg: { card: "slg", title: "長打率 (SLG)", formula: "SLG = TB / AB", desc: "平均每個打數推進幾個壘包，看球打得多遠。" },

@@ -391,6 +391,125 @@
           : 'score override (PO-103)'};
   }
 
+  // WO-31 R-M01 / R-M18 / PO-159: half-inning TOTALS are trusted when the final score is filled in (not a PO override)
+  // and the halves add up to it. This is the half-total level only; per-PA runs inside a half are checked separately
+  // by halfPlayTrust. (PO-103's game list marks the per-inning split for inning analysis; PO-159 later ruled the
+  // 4 latest games' half totals and final score usable, so that list is not read here.)
+  function halfTotalsTrusted(game, isOurBat) {
+    const sc = scoreCheck(game, isOurBat);
+    if (!sc.tracked || isScoreOverride(game)) return false;
+    let us = 0, opp = 0;
+    (game.innings || []).forEach(inn => { if (isOurBat(game.ourRole, inn.topBottom)) us += num(inn.runs) || 0; else opp += num(inn.runs) || 0; });
+    return us === num(game.finalScore.us) && opp === num(game.finalScore.opp);
+  }
+
+  // WO-31 R-M06 / PO-159: read-side feasibility check of the plays inside one half-inning. The PO recorded one half in
+  // each of the 4 latest games so that its total adds up while its per-PA runs contradict each other; the record is
+  // never changed and no scorebook field is added. A half that fails here keeps its total (and the final score), but
+  // its per-PA runs (and RBI, single-game contribution and key moments built on them) are not used.
+  // Our half: runners on base n and outs o are walked play by play. Contradictions:
+  //   after-third-out   a record after the 3rd out
+  //   no-runner         FC / DP / SF with nobody on base, or a runner out with fewer runners than outs
+  //   sf-no-run         SF with 0 runs
+  //   runs-exceed       runs > runners who can score (HR: runs ≠ runners + 1)
+  //   bases-overflow    after the play more runners than bases (3H leaves 1, 2H at most 2, else 3) and the half goes on
+  //   third-out-run     a batter-out play makes the 3rd out and runs score on it
+  //   sum-mismatch      per-PA runs do not add up to the half's runs
+  // Their half (defensive events): no event after the 3rd out; a half that is not the game's last ends with 3 outs; and
+  // 0 ≤ reached − runs − runner outs ≤ 3. Halves with no plays are skipped (nothing to trust). Pure, read only.
+  const BATTER_OUT = new Set(['K', '界外K', 'K_FOUL', 'GO', 'FO', 'LO', 'PO', 'SF', 'DP']);
+  const BATTER_ON = new Set(['1H', '2H', '3H', 'BB', 'E', 'FC']);
+  const playOuts = p => {
+    if (finite(p.outsAdded) && num(p.outsAdded) >= 0) return Math.min(3, num(p.outsAdded));
+    if (isRunnerOutRecord(p)) return 1;
+    return p.result === 'DP' ? 2 : BATTER_OUT.has(p.result) ? 1 : 0;
+  };
+  function ourHalfIssues(inn) {
+    const pas = inn.plateAppearances || [];
+    const issues = [];
+    let n = 0, o = 0, sum = 0;
+    pas.forEach((p, i) => {
+      const add = (code) => { if (!issues.some(x => x.code === code && x.pa === i)) issues.push({code, pa: i}); };
+      if (o >= 3) add('after-third-out');
+      const r = Math.max(0, num(p.runsScored) || 0), outs = playOuts(p);
+      sum += r;
+      if (isRunnerOutRecord(p)) {
+        if (outs > n) add('no-runner');
+        if (r > Math.max(0, n - outs)) add('runs-exceed');
+        n = Math.max(0, n - outs - r);
+        o += outs;
+        return;
+      }
+      const res = p.result;
+      const batterOut = BATTER_OUT.has(res);
+      const runnerOuts = Math.max(0, batterOut ? outs - 1 : outs);
+      if ((res === 'FC' || res === 'DP' || res === 'SF') && n === 0) add('no-runner');
+      else if (runnerOuts > n) add('no-runner');
+      if (res === 'SF' && r === 0) add('sf-no-run');
+      const free = Math.max(0, n - runnerOuts);
+      if (res === 'HR') { if (r !== free + 1) add('runs-exceed'); }
+      else if (r > free) add('runs-exceed');
+      const after = o + outs;
+      if (batterOut && after >= 3 && r > 0) add('third-out-run');
+      let next = res === 'HR' ? 0 : Math.max(0, free - r) + (BATTER_ON.has(res) ? 1 : 0);
+      if (after < 3) {
+        const cap = res === '3H' ? 1 : res === '2H' ? 2 : 3;
+        if (next > cap) add('bases-overflow');
+      }
+      n = Math.min(3, next);
+      o = after;
+    });
+    if (pas.length && sum !== (num(inn.runs) || 0)) issues.push({code: 'sum-mismatch', pa: null});
+    return issues;
+  }
+  const DEF_REACH = new Set(['HIT', 'BB', 'E', 'FC']);
+  function theirHalfIssues(inn, isLast) {
+    const ev = inn.defensiveEvents || [];
+    const issues = [];
+    let o = 0, reached = 0, runnerOuts = 0;
+    ev.forEach((e, i) => {
+      if (o >= 3) issues.push({code: 'after-third-out', pa: i});
+      const outs = defOuts(e);
+      if (DEF_REACH.has(e.type)) reached++;
+      if (e.type === 'RUNNER_OUT') runnerOuts += outs;
+      else if (e.type === 'DP') runnerOuts += Math.max(0, outs - 1);
+      else if (e.type === 'FC') runnerOuts += outs;
+      o += outs;
+    });
+    const runs = num(inn.runs) || 0;
+    if (ev.length && !isLast && o < 3) issues.push({code: 'half-not-finished', pa: null});
+    const left = reached - runs - runnerOuts;
+    if (ev.length && (left < 0 || left > 3)) issues.push({code: 'runners-do-not-add-up', pa: null});
+    return issues;
+  }
+  // Every half with a problem: [{inning, topBottom, side: 'us'|'opp', issues: [{code, pa}]}]. Only games whose per-PA
+  // runs were recorded at all are read (the score is filled in, or some play carries runs); the 9/19–9/20 0:0 games never
+  // recorded runs, which the score check already covers.
+  function halfPlayTrust(game, isOurBat) {
+    const out = [];
+    if (!game) return out;
+    const inns = game.innings || [];
+    const sc = scoreCheck(game, isOurBat);
+    const anyPlayRuns = inns.some(inn => (inn.plateAppearances || []).some(p => (num(p.runsScored) || 0) > 0)
+      || (inn.defensiveEvents || []).some(e => (num(e.runs) || 0) > 0));
+    if (!sc.tracked && !anyPlayRuns && !isScoreOverride(game)) return out;
+    let lastIdx = -1;
+    inns.forEach((inn, i) => { if ((inn.plateAppearances || []).length || (inn.defensiveEvents || []).length) lastIdx = i; });
+    inns.forEach((inn, i) => {
+      const ours = isOurBat(game.ourRole, inn.topBottom);
+      const issues = ours ? ourHalfIssues(inn) : theirHalfIssues(inn, i === lastIdx);
+      if (issues.length) out.push({inning: num(inn.inningNum), topBottom: inn.topBottom, side: ours ? 'us' : 'opp', issues});
+    });
+    return out;
+  }
+  // True when the per-PA runs of this half can be used (PO-159). Computed each time (a game has at most ~100 plays), so
+  // an edit in the review page is read at once.
+  function playRunsTrusted(game, inn, isOurBat) {
+    if (!game || !inn) return true;
+    const key = `${num(inn.inningNum)}|${inn.topBottom}`;
+    return !halfPlayTrust(game, isOurBat).some(h => `${h.inning}|${h.topBottom}` === key);
+  }
+
   // ---------------- PO-120 / PO-122: our fielding error 'E' in the defence pad ----------------
   // Defensive event outs (same table as app-pitching defaultOutsForDefenseEvent; E adds no out).
   const DEF_OUTS = t => (t === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(t) ? 1 : 0);
@@ -527,13 +646,19 @@
     if (key === 'kRate') return share(Number(c.k) || 0);
     if (key === 'onBase') return share((Number(c.h) || 0) + (Number(c.bb) || 0));
     if (key === 'bbPer3') return per3(Number(c.bb) || 0);
-    if (key === 'rPer3') return per3(Number(c.runs) || 0);
+    // WO-31 R-M18: R/3 reads runs and outs from halves whose events are trusted (rRuns / rOuts, PO-159); same formula.
+    if (key === 'rPer3') {
+      const ro = c.rOuts ?? outs, rr = c.rRuns ?? (Number(c.runs) || 0);
+      return ro > 0 ? {value: rr * 3 / ro, range: byar(rr).map(v => v * 3 / ro), n: ro} : null;
+    }
     return null;
   }
   const countsOf = r => ({bf: Number(r.tbf ?? r.bf) || 0, bb: Number(r.bb) || 0, k: Number(r.k_total ?? r.k) || 0,
-    h: Number(r.hits ?? r.h) || 0, outs: Number(r.outs) || 0, runs: Number(r.runs) || 0});
-  const addCounts = (a, b) => ({bf: a.bf + b.bf, bb: a.bb + b.bb, k: a.k + b.k, h: a.h + b.h, outs: a.outs + b.outs, runs: a.runs + b.runs});
-  const ZERO = Object.freeze({bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0});
+    h: Number(r.hits ?? r.h) || 0, outs: Number(r.outs) || 0, runs: Number(r.runs) || 0,
+    rOuts: Number(r.rateOuts ?? r.outs) || 0, rRuns: Number(r.rateRuns ?? r.runs) || 0});
+  const addCounts = (a, b) => ({bf: a.bf + b.bf, bb: a.bb + b.bb, k: a.k + b.k, h: a.h + b.h, outs: a.outs + b.outs, runs: a.runs + b.runs,
+    rOuts: a.rOuts + b.rOuts, rRuns: a.rRuns + b.rRuns});
+  const ZERO = Object.freeze({bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0, rOuts: 0, rRuns: 0});
   function pitcherFixedScale(rows) {
     const T = th(), P = (T && T.pitcher) || {rankTbf: 20, drawTbf: 15, rateOuts: 6};
     const list = (rows || []).filter(r => r && r.name && !r.unknown);
@@ -552,7 +677,8 @@
       const metrics = {};
       for (const [key, sc] of Object.entries(FIXED_SCALE)) {
         const m = fixedMetric(key, c), tAvg = fixedMetric(key, team);
-        const need = sc.kind === 'per3' ? (c.outs >= P.rateOuts) : !cardShort;
+        const outsOf = h => (key === 'rPer3' ? h.rOuts : h.outs); // WO-31 R-M18: R/3 counts trusted outs only
+        const need = sc.kind === 'per3' ? (outsOf(c) >= P.rateOuts) : !cardShort;
         const value = m ? m.value : null;
         const rec = {
           key, scaleLo: sc.lo, scaleHi: sc.hi, lowerIsBetter: sc.lowerIsBetter, defenseDependent: !!sc.defenseDependent,
@@ -560,7 +686,7 @@
           teamAvg: tAvg ? tAvg.value : null, insufficient: cardShort || !need || !m, reason: null, rank: null, trend: null
         };
         if (cardShort) rec.reason = `面對打者 ${c.bf} 人，未滿 ${P.drawTbf} 人`;
-        else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${c.outs}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';
+        else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${outsOf(c)}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';
         // Rank range among the main pitchers (rankTbf): 95 % ranges that do not overlap separate two pitchers.
         if (sc.ranked && main.includes(r) && main.length >= 2) {
           const mine = rec.range;
@@ -576,7 +702,7 @@
           rec.rank = {rankLo: 1 + better, rankHi: main.length - worse, n: main.length};
         }
         const e = fixedMetric(key, early), l = fixedMetric(key, late);
-        const halfOk = (h) => (sc.kind === 'per3' ? h.outs >= P.rateOuts : h.bf >= P.drawTbf);
+        const halfOk = (h) => (sc.kind === 'per3' ? outsOf(h) >= P.rateOuts : h.bf >= P.drawTbf);
         if (lines.length >= 2 && e && l && halfOk(early) && halfOk(late)) {
           rec.trend = {early: {value: e.value, range: e.range, games: cut}, late: {value: l.value, range: l.range, games: lines.length - cut},
             diff: l.value - e.value, separated: e.range[1] < l.range[0] || l.range[1] < e.range[0], insufficient: false};
@@ -689,7 +815,7 @@
 
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
-    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS,
+    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
     inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, pitcherFixedScale, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

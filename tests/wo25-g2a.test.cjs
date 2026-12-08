@@ -255,7 +255,7 @@ test('item 25: a new scorebook record says whether the trajectory was tapped (op
   const sb = read('scorebook-v2.js');
   assert.match(sb, /trajectorySource = pa\.trajPicked \? 'tapped' : 'default'/);
   const gate = require('../scripts/data-gate.cjs');
-  const c10 = gate.list().find(r => r.id === 'C10');
+  const c10 = gate.list({snapshot: true}).find(r => r.id === 'C10');
   assert.equal(c10.status, 'WAIT', 'no tapped records yet');
 });
 
@@ -265,7 +265,7 @@ test('item 26 / PO-121: four radar axes from one constant; no axis is a formula 
   assert.match(read('player-diagnostics.js'), /StatsCore\.RADAR_AXES/);
   assert.match(read('app-stats.js'), /StatsCore\.RADAR_AXES\.map/);
   const gate = require('../scripts/data-gate.cjs');
-  assert.ok(gate.list().some(r => r.id === 'RADAR5'), 'the failed 5th axis is a gate row');
+  assert.ok(gate.list({snapshot: true}).some(r => r.id === 'RADAR5'), 'the failed 5th axis is a gate row');
 });
 
 // ---------------------------------------------------------------------------------------------- items 51-60
@@ -312,7 +312,7 @@ test('item 57 (C06): ICC is 1 for identical seasons and near 0 for unrelated one
 
 test('item 58 (C10) / item 59 (C11) / item 60 (C04): gate rows and the growth trend interval', () => {
   const gate = require('../scripts/data-gate.cjs');
-  const ids = gate.list().map(r => r.id);
+  const ids = gate.list({snapshot: true}).map(r => r.id);
   for (const id of ['C10', 'C11', 'C04', 'C03', 'C06', 'C01', 'A29']) assert.ok(ids.includes(id), id);
   const few = S.growthTrend([{pa: 4, on: 2}], 5);
   assert.equal(few.insufficient, true);
@@ -324,7 +324,7 @@ test('item 58 (C10) / item 59 (C11) / item 60 (C04): gate rows and the growth tr
 // ---------------------------------------------------------------------------------------------- item 50 data gate
 test('item 50: the data gate runs inside npm test; READY rows print at the top', () => {
   const gate = require('../scripts/data-gate.cjs');
-  const rows = gate.list();
+  const rows = gate.list({snapshot: true});
   const ready = rows.filter(r => r.status === 'READY');
   if (ready.length) console.log(`\n*** DATA GATE READY (${ready.length}): ${ready.map(r => r.id).join(', ')} — report to the director ***\n`);
   for (const r of rows) {
@@ -339,7 +339,7 @@ test('item 50: the data gate runs inside npm test; READY rows print at the top',
 
 test('G3 items 1-2: no BLOCKED row, C9/C12 gone, C07 watches QAB-A vs OBP and calls for re-evaluation below .9', () => {
   const gate = require('../scripts/data-gate.cjs');
-  const rows = gate.list();
+  const rows = gate.list({snapshot: true});
   assert.equal(rows.filter(r => r.status === 'BLOCKED').length, 0);
   assert.ok(!rows.some(r => r.id === 'C9' || r.id === 'C12'));
   const c07 = rows.find(r => r.id === 'C07');
@@ -379,7 +379,7 @@ test('item 12 (PK20): the review editor blocks a DP/SF after 2 outs and a half o
 test('items 23/32/53/57/59: the research re-run script runs on the snapshot, is seeded, and the gate rows point to it', () => {
   const rr = require('../scripts/research-rerun.cjs');
   const gate = require('../scripts/data-gate.cjs');
-  const data = gate.loadData();
+  const data = gate.loadData({snapshot: true});
   const a = rr.run(data), b = rr.run(data);
   assert.deepEqual(a, b, 'same data -> same numbers (seeded bootstrap)');
   assert.ok(a.A12.games > 0 && Number.isFinite(a.A12.obp.rho) && a.A12.obp.ci95.length === 2);
@@ -387,7 +387,7 @@ test('items 23/32/53/57/59: the research re-run script runs on the snapshot, is 
   assert.equal(a.C11.team.games, 4, 'four complete-score games');
   assert.ok(a.C06.seasons.length >= 1 && typeof a.C06.limit === 'string');
   assert.ok(a.A27.leaveOneGame.rows.length === a.A12.games && a.A27.leaveOneOpponent.length >= 1);
-  const ids = gate.list().map(r => r.id);
+  const ids = gate.list({snapshot: true}).map(r => r.id);
   for (const id of gate.RERUN) assert.ok(ids.includes(id), id);
 });
 

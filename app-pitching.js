@@ -309,7 +309,7 @@
         const defaultP = g.pitcherName || '';
         const entry = name => pMap[name] || (pMap[name] = {
           name, games: 0, gameIds: new Set(), outs: 0, tbf: 0, bb: 0,
-          k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, errors: 0, runs: 0, untrackedHalves: 0,
+          k_swing: 0, k_foul: 0, go: 0, fo: 0, dp: 0, runner_out: 0, hits: 0, errors: 0, runs: 0, rateRuns: 0, rateOuts: 0, untrackedHalves: 0,
           fullHalves: 0, walkFreeHalves: 0, errorRuns: {min: 0, max: 0, runs: 0, errors: 0}, unknown: name === UNKNOWN_PITCHER
         });
         (g.innings || []).forEach(inn => {
@@ -317,6 +317,9 @@
           if (!isOurDefense) return;
 
           const defEvents = inn.defensiveEvents || [];
+          // WO-31 R-M18 (PO-159): a defensive half whose events cannot add up (StatsCore.halfPlayTrust, e.g. 10/31 1上:
+          // 7 events, 4 runs, 0 outs) keeps its counts everywhere, but its per-event runs and outs stay out of R/3.
+          const rateOk = !(typeof StatsCore.playRunsTrusted === 'function') || StatsCore.playRunsTrusted(g, inn, isInningOurBat);
           if (defEvents.length > 0) {
             // WO-25 item 29 (B15): a half-inning pitched whole by one pitcher with 3 recorded outs is a 完整守備半局; R/3 is
             // shown with that count. PO-122: unearned-run bounds per half, charged to the pitcher on each event.
@@ -344,10 +347,15 @@
               const p = entry(pName);
               p.gameIds.add(g.id); // appearances = distinct games pitched
               // Item 28 (PO-114): per-game counts for the pitcher's earlier vs later comparison (StatsCore.pitcherFixedScale).
-              const gl = (p.gameLines || (p.gameLines = {}))[g.id] || (p.gameLines[g.id] = {date: g.date || '', key: String(g.id || ''), bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0});
+              // WO-31 R-M11: start (StatsCore.gameStartMs) so two games on one day sort in play order (12/06).
+              const gl = (p.gameLines || (p.gameLines = {}))[g.id] || (p.gameLines[g.id] = {date: g.date || '', key: String(g.id || ''), start: StatsCore.gameStartMs(g), bf: 0, bb: 0, k: 0, h: 0, outs: 0, runs: 0, rateOuts: 0, rateRuns: 0});
               const evOuts = eventOutsOf(evt), evRuns = Number(evt.runs);
               gl.outs += evOuts;
               if (Number.isFinite(evRuns) && evRuns > 0) gl.runs += evRuns;
+              if (rateOk) {
+                gl.rateOuts += evOuts; p.rateOuts += evOuts;
+                if (Number.isFinite(evRuns) && evRuns > 0) { gl.rateRuns += evRuns; p.rateRuns += evRuns; }
+              }
               if (['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT', 'E'].includes(evt.type)) gl.bf++;
               if (evt.type === 'BB') gl.bb++;
               if (evt.type === 'K' || evt.type === '界外K') gl.k++;
@@ -411,7 +419,8 @@
         // G112 D4: per-3-outs rates from the first out; under 6 outs the page adds 「樣本少」 and the raw counts.
         const bbPer3 = StatsCore.pitcherRate(p.bb, p.outs);
         // F. 登板期間每三出局失分 (R/3出局): (Runs * 3) / Outs; includes the fielders' work and luck (A05, item 33)
-        const rPer3 = StatsCore.pitcherRate(p.runs, p.outs);
+        // WO-31 R-M18: same formula, read over the trusted halves only (rateRuns / rateOuts).
+        const rPer3 = StatsCore.pitcherRate(p.rateRuns, p.rateOuts);
         // G/H. WO-25 item 13 (A30): GO/AO and sWHIP were computed and never read; removed (GO% below replaces GO/AO,
         //    StatsCore.pitcherOnBase replaces sWHIP).
         // I. 三振率 (K%): K / TBF

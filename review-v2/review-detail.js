@@ -27,7 +27,9 @@
       fact('結果', RESULT_NAME[code] || code || '—'),
       runner ? '' : fact('型態', TRAJ[pa.trajectory] || pa.trajectory || '—'),
       runner || pa.trajectory === 'none' ? '' : fact('落點', PLACE[pa.location] || pa.location || '—'),
-      fact('得分', String(Number(pa.runsScored) || 0))
+      // WO-31 R-M06 (PO-159): the stored value stays editable; it is not read as this batter's runs.
+      (typeof StatsCore !== 'undefined' && StatsCore.playRunsTrusted && typeof isInningOurBat === 'function' && !StatsCore.playRunsTrusted(g, inn, isInningOurBat))
+        ? fact('得分', '不採用（這局每一棒的得分對不上）') : fact('得分', String(Number(pa.runsScored) || 0))
     ].join('');
     const can3d = !runner && pa.trajectory !== 'none' && Number.isFinite(pa.x) && Number.isFinite(pa.y);
     R.sheet.open('pa', R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${esc(pa.batterName || '跑者')}`, TONE[code] || 'out')

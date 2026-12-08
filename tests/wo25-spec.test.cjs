@@ -121,16 +121,20 @@ test('[spec] item 5b: the game-log cumulative OPS and the sparkline end on the s
   }
 });
 
-test('item 6 A24 guard: innings[].hits equals hits recounted from the plays (snapshot, all 10 games)', () => {
+// WO-31 (SWEEP-A24 explanation): the WO-25 guard recounted hits without leaving runner outs out, so it saw no difference
+// and team-records.js kept reading the stored counter. Runner outs stored as 1H (play_runner_*) are not hits: the stored
+// counter is 6 hits too high in five 09-20 halves, and every display recounts from the plays (team-records halfHits).
+test('item 6 A24 guard (corrected in WO-31): innings[].hits vs hits recounted without runner outs', () => {
   const {snap} = snapshot();
   const HITS = new Set(['1H', '2H', '3H', 'HR']);
   const diff = [];
   for (const g of snap.games) for (const inn of g.innings || []) {
     if (!isInningOurBat(g.ourRole, inn.topBottom)) continue;
-    const n = (inn.plateAppearances || []).filter(p => HITS.has(p.result)).length;
-    if ((inn.hits || 0) !== n) diff.push(`${code(g)} ${inn.inningNum}`);
+    const n = (inn.plateAppearances || []).filter(p => HITS.has(p.result) && !S.isRunnerOutRecord(p)).length;
+    if ((inn.hits || 0) !== n) diff.push(`${code(g)} ${inn.inningNum} +${(inn.hits || 0) - n}`);
   }
-  assert.deepEqual(diff, []);
+  assert.deepEqual(diff, ['09-20#4922 1 +2', '09-20#4922 3 +1', '09-20#4922 4 +1', '09-20#2378 2 +1', '09-20#2378 4 +1']);
+  assert.match(read('team-records.js'), /hits \+= halfHits\(inn\)/, 'team records recount from the plays');
 });
 test('[spec] item 6 A24: the player video skips games excluded from stats', () => {
   assert.ok(/excludedFromLogs/.test(read('spray3d.js')), 'spray3d collectPlays checks excludedFromLogs');
@@ -231,7 +235,7 @@ test('[spec] item 50: the data gate lists every gated metric with threshold, cou
   const file = path.join(root, 'scripts', 'data-gate.cjs');
   assert.ok(fs.existsSync(file), 'scripts/data-gate.cjs');
   const gate = require(file);
-  const ids = gate.list().map(r => r.id);
+  const ids = gate.list({snapshot: true}).map(r => r.id);
   // R72 (G2a_VERDICT, G3 item 1, director-authorised): C9 (得點圈) moved to WO-30 research and C12 (被長打) was deleted
   // under PO-125, so both rows left the WO-25 gate; C07 (QAB vs OBP watch row) joined it.
   for (const id of ['A29', 'C03', 'C11', 'C06', 'C01', 'C10', 'B14', 'A12', 'C05', 'K-17', 'C2', 'C3', 'C07', 'C13'])

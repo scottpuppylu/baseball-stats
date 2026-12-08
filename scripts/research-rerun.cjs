@@ -3,12 +3,16 @@
 // gate says READY. Reads existing data only (no new scorer input, PO-29); player codes or names come from the input file.
 //   A12  first half of the games (game order) predicts the second half: Spearman of per-batter OBP / wOBA, game bootstrap
 //   C05  pitcher metrics per appearance (BF >= 5): Spearman of BB/BF, K/BF, on-base allowed, BIP out share, R/3
-//   C11  OPS vs runs: team per game (complete-score games) and batter (OPS vs runs scored per PA), same scorebook sample
+//   C11  OPS vs runs: team per game (complete-score games) and batter (OPS vs team runs scored on the batter's own PAs,
+//        per PA). The scorebook does not record who crossed the plate (PO-29), so the batter level is the team's runs on
+//        his PAs, only from games whose halves add up to the final score and halves whose per-PA runs are consistent
+//        (StatsCore.halfTotalsTrusted / playRunsTrusted, PO-159; WO-31 R-M07).
 //   C06  ICC(1) of batter OBP across seasons (paper season rows + scorebook rows; a trial while only one scorebook season exists)
 //   A27  leave-one-game / leave-one-opponent: Spearman of each batter's OBP with and without the left-out part, and the
 //        widest rank move; leave-one-season is the data-gate row A27-Y.
 // Intervals: 95% percentile bootstrap over whole games (seeded, so reruns on the same data give the same numbers).
-// Usage: node scripts/research-rerun.cjs [--games games.json --logs logs.json] [--json out.json]
+// Usage: node scripts/research-rerun.cjs [--games games.json --logs logs.json | --snapshot] [--json out.json]
+// Data loading is data-gate.cjs loadData: live origin/data by default, scorebook log rows rebuilt from games (R-M07).
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,8 +23,9 @@ const W = require('../stats-weights.js');
 const isOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const HITS = {'1H': 1, '2H': 2, '3H': 3, HR: 4};
 const excluded = g => !!(g.excludedFromLogs || g.isSimulated || /模擬|練習/.test(String(g.gameType || '')));
-const isRunnerOut = p => !!(p && (p.isRunnerOut || p.result === 'RO' || p.result === 'OUT'));
+const isRunnerOut = S.isRunnerOutRecord; // RUNNER_OUT / OUT / isRunnerOut / play_runner_* (WO-31 R-M07)
 const ourPas = g => (g.innings || []).filter(i => isOurBat(g.ourRole, i.topBottom)).flatMap(i => i.plateAppearances || []).filter(p => !isRunnerOut(p));
+const ourPasWhere = (g, keep) => (g.innings || []).filter(i => isOurBat(g.ourRole, i.topBottom) && keep(g, i)).flatMap(i => i.plateAppearances || []).filter(p => !isRunnerOut(p));
 
 function rng(seed) {
   return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -38,10 +43,11 @@ function boot(items, stat, reps = 2000, seed = 20261207) {
 }
 const round = v => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
 
-function batterLines(games) {
+// keep(g, inn): which of our halves count (default all). c11 passes the trusted-runs filter.
+function batterLines(games, keep = null) {
   const v = W.VERSIONS[W.VERSIONS.length - 1].values;
   const m = new Map();
-  for (const g of games) for (const p of ourPas(g)) {
+  for (const g of games) for (const p of (keep ? ourPasWhere(g, keep) : ourPas(g))) {
     const t = m.get(p.batterName) || {pa: 0, ab: 0, h: 0, tb: 0, bb: 0, sf: 0, runs: 0, w: 0};
     t.pa++; if (p.result !== 'BB' && p.result !== 'SF') t.ab++;
     if (HITS[p.result]) { t.h++; t.tb += HITS[p.result]; }
@@ -103,10 +109,14 @@ function c11(games) {
   const teamRho = S.spearman(team.map(t => t.ops), team.map(t => t.runs));
   // n games, exact one-sided permutation p for a perfect rank match (bootstrap degenerates at n = 4)
   const fact = n => (n <= 1 ? 1 : n * fact(n - 1));
-  const pl = gs => { const m = [...batterLines(gs).values()].filter(t => t.pa >= 10 && Number.isFinite(t.ops)); return S.spearman(m.map(t => t.ops), m.map(t => t.runs / t.pa)); };
-  const nPl = [...batterLines(games).values()].filter(t => t.pa >= 10).length;
+  // Batter level: only games whose halves add up to the final and halves whose per-PA runs are consistent (PO-159).
+  const runsGames = games.filter(g => S.halfTotalsTrusted(g, isOurBat));
+  const keep = (g, inn) => S.playRunsTrusted(g, inn, isOurBat);
+  const pl = gs => { const m = [...batterLines(gs, keep).values()].filter(t => t.pa >= 10 && Number.isFinite(t.ops)); return S.spearman(m.map(t => t.ops), m.map(t => t.runs / t.pa)); };
+  const nPl = [...batterLines(runsGames, keep).values()].filter(t => t.pa >= 10).length;
   return {team: {games: team.length, rho: round(teamRho), permP: teamRho === 1 ? round(1 / fact(team.length)) : null},
-    batter: {batters: nPl, minPa: 10, rho: round(pl(games)), ci95: (boot(games, pl) || [null, null]).map(round)}};
+    batter: {measure: '打者自己打席時的球隊得分／PA（場記沒記誰跑回本壘）', games: runsGames.length, batters: nPl, minPa: 10,
+      rho: round(pl(runsGames)), ci95: (boot(runsGames, pl) || [null, null]).map(round)}};
 }
 
 function c06(logs) {
@@ -159,8 +169,8 @@ if (require.main === module) {
     let games = JSON.parse(fs.readFileSync(arg('--games'), 'utf8')), logs = arg('--logs') ? JSON.parse(fs.readFileSync(arg('--logs'), 'utf8')) : [];
     if (!Array.isArray(games)) games = games.games || Object.values(games);
     if (!Array.isArray(logs)) logs = logs.logs || Object.values(logs);
-    data = {games, logs};
-  } else data = require('./data-gate.cjs').loadData();
+    data = require('./data-gate.cjs').loadData({games, logs});
+  } else data = require('./data-gate.cjs').loadData({snapshot: process.argv.includes('--snapshot')});
   const out = run(data);
   const text = JSON.stringify(out, null, 1);
   if (arg('--json')) fs.writeFileSync(path.resolve(arg('--json')), text); else process.stdout.write(text + '\n');

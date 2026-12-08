@@ -6,8 +6,11 @@
 //   BLOCKED the scorebook has no field to count it (PO-29/104: no new scorer input). G3: no row is BLOCKED any more
 //           (C9 得點圈 moved to WO-30 research, C12 被長打 deleted under PO-125); the status stays for future rows.
 // A row with watchBelow is a watch row: READY means "re-evaluate now" when the count drops below the threshold (C07).
-// Usage: node scripts/data-gate.cjs [--games games.json --logs logs.json] [--write DATA_GATE.md]
-// Without --games it reads the anonymous test snapshot (tests/fixtures/stats-snapshot), player codes only.
+// Usage: node scripts/data-gate.cjs [--games games.json --logs logs.json | --snapshot] [--write DATA_GATE.md]
+// Without --games it reads the live data read-only (git show origin/data:data/games.json and data/logs.json); --snapshot
+// reads the anonymous test snapshot (tests/fixtures/stats-snapshot) instead (WO-31 R-M07: never the test data by default).
+// The scorebook rows of logs.json are rebuilt from games.json the way the page does (app-review.js buildGameLogs), so a
+// stale stored log_game_* row never counts; paper / manual rows are kept as they are.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,17 +28,40 @@ function status({threshold, count, blocked, watchBelow}) {
   return Number(count) >= Number(threshold) ? 'READY' : 'WAIT';
 }
 
+// The page's log list for these games: generated scorebook rows (buildGameLogs, runner outs and excluded games left out)
+// plus every manual / paper row. The team roster is read from the stored logs (buildGameLogs writes no guest rows), so no
+// player name is needed in this script.
+function pageLogs(games, logs) {
+  const {appContext, pageLogs: page} = require('../tests/helpers/stats-harness.cjs');
+  const stored = (logs || []).filter(l => l && l.name);
+  const official = stored.length ? [...new Set(stored.map(l => l.name))] : null;
+  return page(appContext({games, official}), stored);
+}
+
+function gitShowJson(file) {
+  const {execFileSync} = require('node:child_process');
+  const text = execFileSync('git', ['show', `origin/data:${file}`], {cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe']});
+  const v = JSON.parse(text);
+  return Array.isArray(v) ? v : (v.games || v.logs || Object.values(v));
+}
+
 function loadData(opts = {}) {
-  if (opts.games) return {games: opts.games, logs: opts.logs || []};
-  const {loadSnapshot} = require('../tests/helpers/stats-harness.cjs');
-  const snap = loadSnapshot();
-  return {games: snap.games, logs: snap.logs || []};
+  let games, logs;
+  if (opts.games) { games = opts.games; logs = opts.logs || []; }
+  else if (opts.snapshot) {
+    const snap = require('../tests/helpers/stats-harness.cjs').loadSnapshot();
+    games = snap.games; logs = snap.logs || [];
+  } else {
+    try { games = gitShowJson('data/games.json'); logs = gitShowJson('data/logs.json'); }
+    catch (e) { throw new Error(`data-gate: cannot read origin/data (${String(e.message).split(String.fromCharCode(10))[0].trim()}); pass --games/--logs or --snapshot`); }
+  }
+  return {games, logs: pageLogs(games, logs)};
 }
 
 const excluded = g => !!(g.excludedFromLogs || g.isSimulated || /模擬|練習/.test(String(g.gameType || '')));
 const ourPas = g => (g.innings || []).filter(i => isOurBat(g.ourRole, i.topBottom)).flatMap(i => i.plateAppearances || []);
 const defEvents = g => (g.innings || []).filter(i => !isOurBat(g.ourRole, i.topBottom)).flatMap(i => i.defensiveEvents || []);
-const isRunnerOut = p => !!(p && (p.isRunnerOut || p.result === 'RO' || p.result === 'OUT'));
+const isRunnerOut = S.isRunnerOutRecord; // RUNNER_OUT / OUT / isRunnerOut / play_runner_* (WO-31 R-M07)
 
 // Split-half reliability (odd / even games in game order, Spearman, Spearman-Brown) of a per-player rate.
 function splitHalf(games, stat, minGames = 4) {
@@ -193,11 +219,11 @@ function markdown(rowsList, when) {
 // Gate rows whose READY means "re-run the research check" (scripts/research-rerun.cjs keys).
 const RERUN = ['A12', 'C05', 'C11', 'C06', 'A27-Y'];
 
-module.exports = {list, status, counts, loadData, markdown, RERUN};
+module.exports = {list, status, counts, loadData, pageLogs, markdown, RERUN};
 
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-  const opts = arg('--games') ? {games: JSON.parse(fs.readFileSync(arg('--games'), 'utf8')), logs: arg('--logs') ? JSON.parse(fs.readFileSync(arg('--logs'), 'utf8')) : []} : {};
+  const opts = arg('--games') ? {games: JSON.parse(fs.readFileSync(arg('--games'), 'utf8')), logs: arg('--logs') ? JSON.parse(fs.readFileSync(arg('--logs'), 'utf8')) : []} : {snapshot: process.argv.includes('--snapshot')};
   if (opts.games && !Array.isArray(opts.games)) opts.games = opts.games.games || Object.values(opts.games);
   if (opts.logs && !Array.isArray(opts.logs)) opts.logs = opts.logs.logs || Object.values(opts.logs);
   const out = list(opts);
