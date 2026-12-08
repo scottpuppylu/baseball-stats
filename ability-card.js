@@ -398,7 +398,7 @@
   // are put into the pool and read with the same percentileRank) and a line where the team average lands (D4: the
   // PR of the team-average value, not a fixed 50). Only StatsCore.percentileRank is used; no new math.
   const PLAIN_LABELS = Object.freeze({woba: '綜合打擊', avg: '打擊率', obp: '上壘率', slg: '長打率', iso: '長打力',
-    k_pct: '少被三振', bb_pct: '保送率', bbk: '保送減三振（每打席）'}); // WO-28 G3 fix2 (LAYMAN_R2 §3-17): was 保送比三振多多少
+    k_pct: '少被三振', bb_pct: '保送率', bbk: '保送比三振多多少'}); // R72 WO-28 G3 audit: fix2 LAYMAN_R2 §3-17 wording reverted (not an OD-33 item)
   // D7: 綜合打擊 on top. The collapsed card keeps five rows (WO-23 G3 height bound); the other three open with 「詳細」.
   const PR_ORDER = Object.freeze(['woba', 'avg', 'slg', 'iso', 'k_pct', 'obp', 'bb_pct', 'bbk']);
   const PR_SUMMARY = 5;

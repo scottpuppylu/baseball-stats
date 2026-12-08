@@ -964,7 +964,7 @@
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">各棒差距</span>
           <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">${stdDevOps.toFixed(3)}</span>
-          <span class="text-[10px] text-slate-500 block">各棒整體攻擊 (OPS) 平均離中間多遠；數字越大，各棒高低差越多</span>
+          <span class="text-[10px] text-slate-500 block">各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多</span>
         </div>
       `;
 

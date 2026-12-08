@@ -100,7 +100,7 @@
         <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || '<p class="fl-empty">還沒有比賽紀錄，從「比賽場記」開始第一場。</p>'}</div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與攻擊指數要滿 ${minPa} 打席（上場打擊次數，含保送）才列入。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
+        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與攻擊指數要滿 ${minPa} 打席才列入。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
           ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
           ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}

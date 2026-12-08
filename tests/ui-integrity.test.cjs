@@ -131,7 +131,9 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // (wording unchanged) so the 14 columns fit at 1280. Handlers and ids unchanged.
 const BASELINE = {
   // R72 (WO-28 G3 fix2 §4-2): re-hashed after the comparison explanation line moved out of the table body and its 資料累積中 cells took the two-line A-49 form (display only).
-  "script": "decd449e1096684b2635bbd3781354bb9695984e5baab461a662377ab1c44719",
+  // R72 (WO-28 G3 director audit of 569ab01): re-hashed after B1 (ISO leaderboard no longer waits on 50 batted balls), B2
+  // (本期 label says 逐場合計, 不含年度彙總) and the PO-137 reverts. Display only; handlers and ids unchanged. List: out/WO-28/g3/final/AUDIT_FIX.md.
+  "script": "63e0a538a99ba22fe36fa9ec4a1257aa548c5a62292f3a58f0687034eec971f7",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

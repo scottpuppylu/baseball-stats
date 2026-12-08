@@ -368,6 +368,15 @@
     return `<svg viewBox="-4 0 308 60" class="w-full h-16" role="img" aria-label="雙人累計 OPS 走勢">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b)}</svg>`;
   }
 
+  // R72 WO-28 G3 audit (B2): since WO-25 item 5a the period line is single games only (form().season, the same baseline
+  // the 近況 numbers are compared with), but the compare card still said 「本期 n 場＋年度彙總」 over that number. The label
+  // now says what the number is, in the profile game log's words (「逐場合計（n 打席，不含年度彙總）」). Display only.
+  function seasonHeadText(games, played, season) {
+    return games.length > played.length
+      ? `本期 ${played.length} 場・逐場合計（${season.pa} 打席，<span style="white-space:nowrap">不含年度彙總）</span>`
+      : `本期 ${played.length} 場・${season.pa} 打席`;
+  }
+
   function compareCard(name, games, color, better) {
     if (!games.length) return `<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-400"><b style="color:${color}">${esc(name)}</b>：此日期範圍內沒有逐場紀錄。</div>`;
     const {season, played, recentCount, recent, trend} = form(games);
@@ -379,7 +388,7 @@
       ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
       <div class="font-mono font-black text-white text-base">${line(recent)}<span class="text-xs text-slate-400 font-semibold">　OPS ${rate(recent.ops)}</span></div>
       <div class="text-xs space-y-0.5">${trend}</div>` : '<div class="text-xs text-slate-400">只有年度彙總，沒有單場紀錄可看近況。</div>'}
-      <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">本期 ${played.length} 場${games.length > played.length ? '＋年度彙總' : ''}・${season.pa} 打席　${line(season)}　OPS ${rate(season.ops)}</div>
+      <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80" data-h2h-season>${seasonHeadText(games, played, season)}　${line(season)}　OPS ${rate(season.ops)}</div>
     </div>`;
   }
 
@@ -646,7 +655,7 @@
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-recent>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
           <div class="text-xs mt-1 flex flex-col gap-0.5 whitespace-nowrap"><span>OPS ${rate(recent.ops)}</span>${trend}</div>
         </div>
@@ -757,12 +766,12 @@
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
         <table class="w-full text-xs text-slate-200 min-w-[640px]" data-attendance>
           <thead class="bg-slate-950 text-slate-400">
-            <tr><th class="p-2 text-left">隊員</th><th class="p-2">出賽／總場數</th><th class="p-2">出賽率</th><th class="p-2">先發<span class="block text-[9px] font-normal text-slate-500">開賽就在打線</span></th><th class="p-2">替補<span class="block text-[9px] font-normal text-slate-500">中途才上場</span></th><th class="p-2">最近出賽</th><th class="p-2">連續未出賽</th></tr>
+            <tr><th class="p-2 text-left">隊員</th><th class="p-2">出賽／總場數</th><th class="p-2">出賽率</th><th class="p-2">先發</th><th class="p-2">替補</th><th class="p-2">最近出賽</th><th class="p-2">連續未出賽</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
       </div>
-      <p class="text-[11px] text-slate-500">依頁首日期範圍（可用學年按鈕切換學期）。場記賽事以先發打線與替補名單計算出場（未打到打席的替補也算）；手動補登以有打席計算，先發＝開賽時就排在打線裡，替補＝比賽中途才上場；先發／替補欄只統計場記賽事。進行中的比賽與年度彙總不列入。只列正式隊員；支援選手不列入。</p>`;
+      <p class="text-[11px] text-slate-500">依頁首日期範圍（可用學年按鈕切換學期）。場記賽事以先發打線與替補名單計算出場（未打到打席的替補也算）；手動補登以有打席計算，先發／替補欄只統計場記賽事。進行中的比賽與年度彙總不列入。只列正式隊員；支援選手不列入。</p>`;
   }
 
   // ---------- 3. Post-game image ----------

@@ -107,8 +107,6 @@
       // WO-28 G3 fix1 (LAYMAN_R1 §8-2): a range that is not one place also says the pitchers cannot be told apart yet
       // (display only; pitcherRankText and the ranks are unchanged).
       const pitcherRankPlain = rank => { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi && !/分不出先後|先不排名/.test(t) ? `${t}，和同範圍的人還分不出先後` : t; };
-      // WO-28 G3 fix1 (LAYMAN_R1 §8-1/§9-11): innings in words, 「10 局又 2 個出局」 (ipDisplay stays as data).
-      const ipPlain = outs => `${Math.floor((outs || 0) / 3)} 局${(outs || 0) % 3 ? `又 ${(outs || 0) % 3} 個出局` : ''}`;
       const fs = p && p.fixedScale;
       const list = (ctx && ctx.list) || [];
       const pct = v => (v * 100).toFixed(1) + '%';
@@ -173,7 +171,7 @@
             ${pitcherErrorSplitHtml(p, ctx && ctx.gate, ctx && ctx.team)}
           </details>
           <details class="wo28p-more-box" data-pitcher-work><summary>工作量<span aria-hidden="true">›</span></summary>
-            <ul class="wo28p-list"><li>出賽 ${p.games || 0} 場</li><li>投 ${ipPlain(p.outs)}（共 ${p.outs || 0} 個出局）</li><li>面對 ${p.tbf || 0} 位打者</li>
+            <ul class="wo28p-list"><li>出賽 ${p.games || 0} 場</li><li>投 ${p.ipDisplay} 局（${p.outs || 0} 出局）</li><li>面對 ${p.tbf || 0} 位打者</li>
             ${p.untrackedHalves ? `<li>另有 ${p.untrackedHalves} 局防守沒有逐筆紀錄，沒算進來</li>` : ''}</ul>
           </details>
           <details class="wo28p-more-box" data-pitcher-trend><summary>跟自己比（前期／後期）<span aria-hidden="true">›</span></summary>
@@ -462,8 +460,6 @@
     window.renderPitchingStudio = renderPitchingStudio;
     function renderPitchingStudio() {
       const pList = getAggregatedPitcherStats();
-      // WO-28 G3 fix1 (LAYMAN_R1 §8-1/§9-11): innings in words, 「10 局又 2 個出局」 (ipDisplay stays as data).
-      const ipPlain = outs => `${Math.floor((outs || 0) / 3)} 局${(outs || 0) % 3 ? `又 ${(outs || 0) % 3} 個出局` : ''}`;
       const heroCardsContainer = document.getElementById('pitchingHeroCards');
       const tbody = document.getElementById('pitchingTableBody');
       const advCard = document.getElementById('pitchingTacticalAdvisoryCard');
@@ -556,7 +552,7 @@
 
       // 3. 繪製出局型態分析圖 (Pitching Out Profile Chart)
       if (countEl) countEl.textContent = currentP.tracked
-        ? `面對 ${currentP.tbf} 位打者｜投 ${ipPlain(currentP.outs)}（共 ${currentP.outs} 個出局）`
+        ? `面對 ${currentP.tbf} 位打者｜投 ${currentP.ipDisplay} 局（${currentP.outs} 出局）`
         : `出賽 ${currentP.games} 場 | 資料不足（未記錄守備事件）`;
       if (goAoEl) {
         // G112 A13a/A13b: GO% = GO / (GO + FO) (StatsCore.goShare; DP not added). 60% and 47% match the old GO/AO
@@ -631,7 +627,7 @@
                 <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}${rank ? `<small class="block text-[10px] font-normal text-slate-400" data-rank-text>保送率 <span class="wo28p-nowrap">${rank.rankLo === rank.rankHi ? `第 ${rank.rankLo} 名` : rank.rankLo <= 1 && rank.rankHi >= rank.n ? '先不排名</span><span class="wo28p-nowrap">（還分不出誰好）' : `第 ${rank.rankLo}～${rank.rankHi} 名</span><span class="wo28p-nowrap">（還分不出先後）`}</span></small>` : ''}</span>
               </td>
               <td class="px-2 py-3 text-center">${p.games}</td>
-              <td class="px-2 py-3 text-center text-teal-300 font-bold" data-ip-cell>${p.tracked ? ipPlain(p.outs).replace('又 ', '<br>又 ') : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
+              <td class="px-2 py-3 text-center text-teal-300 font-bold" data-ip-cell>${p.tracked ? p.ipDisplay : '<span class="text-amber-300 text-xs" title="沒有逐筆守備事件">資料不足</span>'}</td>
               <td class="px-2 py-3 text-center text-slate-400">${p.outs}</td>
               <td class="px-2 py-3 text-center text-slate-300">${p.tbf}</td>
               <td class="px-2 py-3 text-center font-bold text-emerald-400" title="保送率">${fmt(p.bbRate, v => (v * 100).toFixed(1) + '%')}</td>

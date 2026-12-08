@@ -481,7 +481,10 @@
       note.textContent = text;
     }
     // WO-28 G3 (D-02): leaderboard metrics that wait for a data-layer flag before they are ranked.
-    const LEADERBOARD_WAIT = Object.freeze({iso: 'rate', babip: 'rate', seca: 'rate', ld_pct: 'type'});
+    // R72 WO-28 G3 audit (B1): ISO is slugging minus average, both counted per at-bat, so the leaderboard ranks it by the
+    // plate-appearance threshold like AVG / SLG; it no longer waits for rateBip balls in play (that made the whole ISO board
+    // 「還沒排」). Display only: rateEligible itself and the other entries are unchanged.
+    const LEADERBOARD_WAIT = Object.freeze({babip: 'rate', seca: 'rate', ld_pct: 'type'});
     // Shown precision per metric (formatMetric): equal shown values share a place.
     function shownDecimals(key) {
       if (key.endsWith('_pct')) return 3;
@@ -588,7 +591,7 @@
         { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
         { label: '攻擊指數最高', val: topWrc ? aboveTeamText(topWrc.ops_plus).replace(/^(.*?隊平均的?)\s*(.+)$/, '$1<br>$2') : NO_DATA, sub: topWrc ? leadSub(wrcLead, `・用 OPS 跟隊平均比・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`,
-          detail: topWrc ? `攻擊指數（隊平均＝100）${statFix(topWrc.ops_plus, 1)}：${aboveTeamText(topWrc.ops_plus)}。攻擊指數＝自己的整體攻擊 (OPS，上壘率＋長打率) ÷ 全隊 OPS × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null, small: true }
+          detail: topWrc ? `攻擊指數（隊平均＝100）${statFix(topWrc.ops_plus, 1)}：${aboveTeamText(topWrc.ops_plus)}。攻擊指數＝自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null, small: true }
       ];
 
 
@@ -850,7 +853,7 @@
         { group: '綜合產值' },
         { key: 'ops_plus', label: '攻擊指數（隊平均＝100，OPS+）', sub: '隊平均有算進他自己；越高越好', fmt: v => v.toFixed(1) },
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
-        { key: 'ops', label: '整體攻擊 (OPS)', sub: '上壘率＋長打率', fmt: v => v.toFixed(3) },
+        { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => v.toFixed(3) },
         { key: 'rc', label: '估計創造得分 (RC)', fmt: v => v.toFixed(1), neutral: true },
         { key: 'rc_3', label: '每 3 出局估計得分', fmt: v => v.toFixed(2) },
         { group: '打擊三圍與長打' },
@@ -858,7 +861,7 @@
         { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3), range: 'obp' },
         { key: 'slg', label: '長打率 (SLG)', fmt: v => v.toFixed(3), range: 'slg' },
         { key: 'iso', label: '純長打率 (ISO)', fmt: v => v.toFixed(3), range: 'iso' },
-        { key: 'babip', label: '場內安打率 (BABIP)', sub: '打進場內的球有幾成變安打', fmt: v => v.toFixed(3), neutral: true },
+        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
         { group: '紀律與接觸' },
         { key: 'bb_pct', label: '保送率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%', range: 'bb_pct' },
         { key: 'k_pct', label: '三振率 (K%，越低越好)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
@@ -874,7 +877,7 @@
         { key: 'oppo_pct', label: '推打方向比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { group: '基礎累積' },
         { key: 'pa', label: '打席數 (PA)', fmt: v => v, neutral: true },
-        { key: 'ab', label: '打數 (AB)', sub: '打席扣掉保送和高飛犧牲打', fmt: v => v, neutral: true },
+        { key: 'ab', label: '打數 (AB)', fmt: v => v, neutral: true },
         { key: 'h', label: '安打數 (H)', fmt: v => v, neutral: true },
         { key: 'hr', label: '全壘打 (HR)', fmt: v => v, neutral: true }
       ];
@@ -1580,8 +1583,8 @@
       const head = `<span class="text-xs font-bold text-slate-300">${escHtml(abilityRawLabel(it.key, it.label))}${it.key === 'woba' ? '（原始值）' : ''}</span>`;
       if (it.noData) return `<div class="ab-item p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">${head}<div class="text-sm text-slate-500 mt-1">無資料</div></div>`;
       // WO-28 item 1/2: the tap-open layer shows the raw number, its sample and the 95% range; no score, no reliability sentence.
-      // WO-28 G3 fix2 (LAYMAN_R2 §3-17): one plain line where the layman got stuck (OD-33 A-12: raw vs 100-index, bbk).
-      const ITEM_NOTE = {woba: '上面的綜合打擊指數是同一項換成「100＝隊平均」', bbk: '（保送次數－三振次數）÷ 打席，正數＝保送比三振多'};
+      // WO-28 G3 fix2 (LAYMAN_R2 §3-17): one plain line where the layman got stuck (OD-33 A-12: raw vs 100-index). R72 WO-28 G3 audit: the bbk formula line is gone (not an OD-33 item).
+      const ITEM_NOTE = {woba: '上面的綜合打擊指數是同一項換成「100＝隊平均」'};
       return `<div class="ab-item min-w-0 p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">
         <div class="flex items-start justify-between gap-2">${head}</div>${ITEM_NOTE[it.key] ? `<div class="text-[10px] text-slate-500 leading-snug" data-ability-item-note>${ITEM_NOTE[it.key]}</div>` : ''}
         <div class="font-mono tabular-nums text-white text-base font-bold mt-0.5">${escHtml(it.rawText)} <span class="text-[10px] text-slate-500 font-normal">${it.n} ${it.unit === 'AB' ? '打數' : '打席'}</span></div>
@@ -1749,7 +1752,6 @@ function renderPlayerProfile(agg) {
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">打擊率／上壘率／長打率</span>
-                <span class="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/50">越高越好</span>
               </div>
               <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div class="px-0.5">
@@ -1766,8 +1768,8 @@ function renderPlayerProfile(agg) {
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
-                <span>長打力（長打率－打擊率）: <b class="text-slate-300 font-bold">${rateFix(p, 'iso')}</b></span>
-                <span>打進場變安打率（打進場內的球有幾成變安打）: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
+                <span>長打力: <b class="text-slate-300 font-bold">${rateFix(p, 'iso')}</b></span>
+                <span>打進場變安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
               </div>
             </div>
 
@@ -1775,7 +1777,6 @@ function renderPlayerProfile(agg) {
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">整體攻擊</span>
-                <span class="text-[10px] text-sky-400 font-mono font-bold bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-800/50">越高越好</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div>
@@ -1807,7 +1808,6 @@ function renderPlayerProfile(agg) {
               <details class="text-[10px] text-slate-500 px-1">
                 <summary class="cursor-pointer select-none">看原始數字</summary>
                 <span class="block mt-1 font-mono tabular-nums">wOBA ${p.pa > 0 ? statFix(p.woba, 3) : NO_DATA}</span>
-                <span class="block mt-1">綜合打擊：保送和各種安打照價值加權；和攻擊指數算法不同，所以數字不一樣。</span>
               </details>
             </div>
 
@@ -1818,7 +1818,7 @@ function renderPlayerProfile(agg) {
                 <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">BB%</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <span class="text-[10px] text-slate-400 block font-sans">保送率（保送 ${p.bb}／${p.pa} 打席，越高越好）</span>
+                <span class="text-[10px] text-slate-400 block font-sans">保送率（保送 ${p.bb}／${p.pa} 打席）</span>
                 <span class="font-mono text-purple-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>
               </div>
               <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
@@ -1877,7 +1877,7 @@ function renderPlayerProfile(agg) {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-slate-800/80 font-mono text-xs">
               <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">擊球方向</span><span class="text-[10px] text-slate-400 block">有方向 ${p.direction_n} 球${p.direction_unknown ? `；${p.direction_unknown} 球還沒記方向` : ''}</span><span class="text-[10px] text-slate-500 block font-sans">拉打＝打向自己這一側，推打＝打向另一側</span>
+                  <span class="text-[11px] text-slate-400 block font-sans font-semibold mb-0.5">擊球方向</span><span class="text-[10px] text-slate-400 block">有方向 ${p.direction_n} 球${p.direction_unknown ? `；${p.direction_unknown} 球還沒記方向` : ''}</span>
                   <span class="text-slate-200">
                     ${p.directionTracked && rateShort(p) ? `<span class="text-slate-400 font-sans" data-accum="direction">方向 ${rateAccum(p)}</span>` : `拉打: <b class="text-amber-400">${p.directionTracked ? (p.pull_pct * 100).toFixed(0) + '%' : NO_DATA}</b> | 中線: <b class="text-sky-400">${p.directionTracked ? (p.cent_pct * 100).toFixed(0) + '%' : NO_DATA}</b> | 推打: <b class="text-emerald-400">${p.directionTracked ? (p.oppo_pct * 100).toFixed(0) + '%' : NO_DATA}</b>`}
                   </span>

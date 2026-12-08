@@ -324,7 +324,8 @@
       ['打擊率', rate(c.avg)], ['上壘率', rate(c.obp)], ['長打率', rate(c.slg)], ['OPS', rate(c.ops)], ['壘打數', tb(c)], ['猛打賞', me.fun.threeHit], ['多轟場', me.fun.multiHr]
     ].map(([k, v]) => `<div class="bg-slate-950/70 border border-slate-800 rounded-lg py-1.5"><div class="text-[10px] text-slate-400">${k}</div><div class="font-mono font-black text-white">${v}</div></div>`).join('')}</div>`
       // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外: 猛打賞／未分類／出賽 9+): one line of plain definitions under the career line (display only).
-      + `<p class="text-[10px] text-slate-500 mt-1" data-career-note>猛打賞＝單場 3 安以上；多轟場＝單場 2 轟以上${me.hasSummary ? '；出賽的「+」＝另有年度彙總，場數不明' : ''}；三振下面的「未分類」＝舊紀錄沒分界外三振或揮空三振。</p>`;
+      // R72 WO-28 G3 audit (PO-137): the 猛打賞／多轟場 definitions are gone (readers know them); the 「+」 and 「未分類」 notes stay.
+      + `<p class="text-[10px] text-slate-500 mt-1" data-career-note>${me.hasSummary ? '出賽的「+」＝另有年度彙總，場數不明；' : ''}三振下面的「未分類」＝舊紀錄沒分界外三振或揮空三振。</p>`;
     const highs = card('生涯單場最佳', `<ul class="space-y-1">${me.highs.map(h => `<li class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">${h.key}</span><span class="flex items-center gap-2">${h.value ? when(h) : ''}<b class="font-mono text-white">${h.value || '—'}</b></span></li>`).join('')}</ul>`);
     const streaks = card('連續紀錄（生涯）', `<ul class="space-y-1 text-xs">${[
       ['最長連續安打', `${me.streaks.bestHit} 場`, `進行中 ${me.streaks.hit} 場`], ['最長連續有上壘的場數', `${me.streaks.bestOnBase} 場`, `進行中 ${me.streaks.onBase} 場`],

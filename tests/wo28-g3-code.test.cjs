@@ -438,14 +438,13 @@ test('fix1 §14-2: correlation text has a plain strength phrase and none of the 
   assert.doesNotMatch(body, /高度相關|中度相關|低度相關/);
 });
 
-test('fix1 §8-1 / §8-2: pitcher innings read 「N 局又 M 個出局」 and an open rank range says 還分不出先後', () => {
+// R72 WO-28 G3 audit (PO-137): innings are back to the 10.2 form (ipDisplay); 「N 局又 M 個出局」 and ipPlain are gone. Was:
+// ipPlain(32) === '10 局又 2 個出局'. The open-range sentence (§8-2) is unchanged.
+test('fix1 §8-2 (§8-1 reverted by PO-137): pitcher innings read 10.2 again and an open rank range says 還分不出先後', () => {
   const src = read('app-pitching.js');
-  const ip = src.match(/const ipPlain = outs => [^\n]+/)[0].replace(/^const /, 'var ');
-  const ctx = vm.createContext({Math});
-  vm.runInContext(ip, ctx);
-  assert.equal(ctx.ipPlain(32), '10 局又 2 個出局');
-  assert.equal(ctx.ipPlain(30), '10 局');
-  assert.equal(ctx.ipPlain(0), '0 局');
+  assert.doesNotMatch(src, /ipPlain|局又/);
+  assert.match(src, /<li>投 \$\{p\.ipDisplay\} 局（\$\{p\.outs \|\| 0\} 出局）<\/li>/);
+  assert.match(src, /data-ip-cell>\$\{p\.tracked \? p\.ipDisplay : /);
   assert.match(src, /還分不出先後/);
   // R72 (WO-28 G3 fix2, PO-132/137): the 界外三振 rule line is no longer on the pitcher page; it lives in the glossary only.
   assert.doesNotMatch(src, /界外三振＝兩好球後打界外就算三振（本隊規則）/);
@@ -481,7 +480,8 @@ test('fix1 盤點表以外: game counts name their denominator; attendance defau
   assert.match(lu, />本期還沒上場</);
   const tr = read('team-records.js');
   assert.match(tr, /'出賽場數'/);
-  assert.match(tr, /猛打賞＝單場 3 安以上/);
+  // R72 WO-28 G3 audit (PO-137): the 猛打賞／多轟場 definitions are gone; was assert.match(tr, /猛打賞＝單場 3 安以上/).
+  assert.doesNotMatch(tr, /猛打賞＝|多轟場＝/);
   assert.match(tr, /「未分類」＝舊紀錄沒分界外三振或揮空三振/);
   // R72 (WO-28 G3 fix2, PO-133/137 不用): the 打席 definition and the rate hints are back to the cba9cbf wording.
   assert.match(tr, /比率類需滿 \$\{MIN_RATE_PA\} 打席。/);
@@ -527,4 +527,72 @@ test('fix2 OD-33 A-26: the team game table 上場 head says it counts substitute
   const ti = read('team-insights.js');
   assert.match(ti, /data-team-onfield>上場<span class="block text-\[9px\] font-normal text-slate-500">含替補<\/span>/);
   assert.match(ti, /本隊規則：先發 10 人都打擊、也都守備/);
+});
+
+// ---------- WO-28 G3 audit (總監驗收 569ab01): B1, B2, PO-137 revert ----------
+test('audit B1: the ISO leaderboard ranks by plate appearances, not by the 50-ball rateBip flag', () => {
+  const st = read('app-stats.js');
+  const wait = st.match(/const LEADERBOARD_WAIT = Object\.freeze\((\{[^}]*\})\);/)[1];
+  const W8 = vm.runInNewContext(`(${wait})`);
+  assert.equal(W8.iso, undefined, 'ISO waits for nothing but the PA threshold');
+  assert.equal(W8.babip, 'rate', 'BABIP still waits for rateBip (unchanged)');
+  // On the snapshot: players with 20+ PA but under 50 balls in play used to make the whole ISO board 「還沒排」.
+  const {ctx, logs} = snapshotContext();
+  const agg = ctx.getAggregatedStats(logs);
+  const need = TH.batter.rankPa;
+  const eligible = agg.players.filter(p => p.pa >= need && p.iso !== null && Number.isFinite(Number(p.iso)));
+  assert.ok(eligible.length >= 1, 'someone has 20+ PA');
+  assert.ok(eligible.some(p => p.rateEligible === false), 'the snapshot has the B1 case: 20+ PA, under 50 balls in play');
+  const pctx = vm.createContext({StatsCore: S, RATE_KEYS: ['avg', 'obp', 'slg', 'iso', 'babip', 'woba', 'seca', 'ops']});
+  vm.runInContext(extract('shownDecimals') + '\n' + extract('leaderboardPlaces'), pctx);
+  const ranked = eligible.slice().sort((a, b) => b.iso - a.iso);
+  const places = pctx.leaderboardPlaces(ranked, 'iso', false);
+  assert.equal(places.length, ranked.length, 'every 20+ PA player gets a place');
+  assert.equal(places[0].lo, 1);
+  assert.match(places[0].short, /^第 1(～\d+)? 名$/);
+  // The rendered value cell shows the ISO number (formatVal) for a ranked row, not the 「滿 50 顆才算」 cell.
+  assert.ok(st.includes(': wait ? (waitKind === \'type\' ? typeFixCell(p) : rateFixCell(p, realKey)) : formatVal(p[realKey], realKey)}'));
+});
+
+test('audit B2: the compare card period line says what its number is (single games only, no season summary)', () => {
+  const ti = read('team-insights.js');
+  const ctx = vm.createContext({});
+  vm.runInContext(fn2(ti, 'seasonHeadText'), ctx);
+  const games = [{summary: false}, {summary: false}, {summary: false}, {summary: false}, {summary: true}];
+  const played = games.filter(g => !g.summary);
+  const withSummary = ctx.seasonHeadText(games, played, {pa: 9});
+  assert.match(withSummary, /^本期 4 場・逐場合計（9 打席，<span style="white-space:nowrap">不含年度彙總）<\/span>$/);
+  assert.doesNotMatch(withSummary, /＋年度彙總/);
+  assert.equal(ctx.seasonHeadText(played, played, {pa: 9}), '本期 4 場・9 打席');
+  // The number is form().season (single games), the same baseline as the 近況 comparison; the label no longer claims more.
+  const card = fn2(ti, 'compareCard');
+  assert.match(card, /data-h2h-season>\$\{seasonHeadText\(games, played, season\)\}/);
+  assert.doesNotMatch(card, /＋年度彙總/);
+  assert.match(ti, /const season = played\.length \? statsFor\(played\.flatMap\(g => g\.logs\)\) : /, 'form() unchanged');
+});
+
+test('audit PO-137: basic baseball words are not explained on screen (reverted wording stays out)', () => {
+  const banned = {
+    'app-pitching.js': [/局又/, /個出局）<\/li>/],
+    'app-stats.js': [/OPS，上壘率＋長打率/, /sub: '上壘率＋長打率'/, /打席扣掉保送和高飛犧牲打/, /打進場內的球有幾成變安打/,
+      /長打力（長打率－打擊率）/, />越高越好<\/span>/, /打席，越高越好）/, /拉打＝打向自己這一側/, /保送次數－三振次數/, /和攻擊指數算法不同/],
+    'ability-card.js': [/保送減三振/],
+    'game-analysis.js': [/已經 2 人出局時還打出安打/],
+    'team-insights.js': [/開賽就在打線/, /中途才上場/, /先發＝開賽時就排在打線裡/, /＋年度彙總'\s*:\s*''\}・\$\{season\.pa\}/],
+    'team-records.js': [/猛打賞＝/, /多轟場＝/],
+    'ui-app.js': [/上場打擊次數，含保送/],
+    'app-lineup.js': [/各棒整體攻擊 \(OPS\) 平均/]
+  };
+  for (const [f, list] of Object.entries(banned)) {
+    const src = read(f);
+    for (const re of list) assert.doesNotMatch(src, re, `${f}: ${re}`);
+  }
+  // Kept: A-41's 「其餘出局是三振等」 layer, the A-04/07 index line, and the σ sentence without 「(OPS)」.
+  assert.match(read('app-pitching.js'), /另外 \$\{rest\} 個是三振、雙殺、跑壘出局等，不算在這個比例。/);
+  assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 \(OPS\) ÷ 全隊 OPS × 100/);
+  assert.match(read('app-lineup.js'), /各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多/);
+  assert.match(read('ability-card.js'), /bbk: '保送比三振多多少'/);
+  // A-24 (PO-137 不改): the team recent card keeps the slash-line header.
+  assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">AVG \/ OBP \/ SLG<\/span>/);
+  assert.match(read('game-analysis.js'), /title: `兩出局後的安打 \$\{clutch\.length\} 支`/);
 });

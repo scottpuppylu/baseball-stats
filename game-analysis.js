@@ -106,7 +106,7 @@
       out.push({icon: p.result === 'HR' ? '💥' : '⚡', color: colorOf(p.result), title: `${p.batterName} ${LABEL[p.result]}`, text: `第 ${p.inning} 局・${[TRAJ[p.trajectory], PLACE[p.location] && `${PLACE[p.location]}方向`].filter(Boolean).join('・')}`});
     }
     const clutch = a.batting.filter(p => p.outsBefore === 2 && HITS.includes(p.result));
-    if (clutch.length) out.push({icon: '🎯', color: '#38bdf8', title: `已經 2 人出局時還打出安打 ${clutch.length} 支`, text: clutch.map(p => `${p.batterName}（第 ${p.inning} 局${SHORT[p.result]}）`).join('、')});
+    if (clutch.length) out.push({icon: '🎯', color: '#38bdf8', title: `兩出局後的安打 ${clutch.length} 支`, text: clutch.map(p => `${p.batterName}（第 ${p.inning} 局${SHORT[p.result]}）`).join('、')});
     // Three or more straight batters on base within a half-inning.
     for (const h of ourHalves) {
       let run = 0, best = 0, names = [], bestNames = [];

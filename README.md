@@ -40,6 +40,8 @@ PWA 只快取必要靜態檔與移除憑證的離線 HTML，不快取 GitHub/API
 
 WO-23：wRC+ 已下架，同一數字留在隱藏欄 `woba_idx` 只給舊排棒讀；`tests/helpers/lineup-harness.cjs`＋`tests/fixtures/wo23-lineup-before.json` 驗證排棒輸出與 13315bd 逐位相同（WO-25 重做排棒時再換）。
 
+WO-28（白話數字）：畫面只顯示白話數字（名次範圍「第 a～b 名」、PR、100＝隊平均的指數），專業算法留在底層與名詞卡；排棒每場固定 60 分鐘。測試：`tests/wo28-spec.test.cjs`（工單驗收規格）、`tests/wo28-g2-batter.test.cjs`、`tests/wo28-g2-pitcher.test.cjs`、`tests/wo28-g2-insights.test.cjs`、`tests/wo28-g2-lineup.test.cjs`、`tests/wo28-g2-glossary.test.cjs`（G2 各區）、`tests/wo28-g3-code.test.cjs`（G3 修正、改名禁字、PO-137 不解釋基本名詞）、`tests/ui-wo28-fixes.cjs`（瀏覽器回歸：雷達樣本註、資料重繪不留白）。
+
 ## 既有風險接受
 
 **RISK_ACCEPTED，並非 SECURITY_PASS。** Product Owner 於 2026/10/16 明確選擇保留正式站現有 Token 直接讀寫模式，接受公開憑證可還原及濫用的風險。Token 值與權限不變，未輪替或撤銷；沒有把它增加到其他程式、文件、APK 或 PWA 快取。原本的字元陣列不是安全保護。GitHub 安全保護若拒絕推送／發布，必須停止，不能略過或關閉。
