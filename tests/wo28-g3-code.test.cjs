@@ -239,7 +239,9 @@ test('A1: 「連續上壘」 is renamed 「連續有上壘的場數」; the old 
 
 test('A2: unrankedText says 「還沒排（n／need 打席）」, the ability card wording; logic unchanged', () => {
   assert.equal(S.unrankedText(7, 20), '還沒排（7／20 打席）');
-  assert.doesNotMatch(read('stats-core.js') + read('app-stats.js'), /未排名（/);
+  // R72 WO-28 G3 director ruling 4: 「部分項目未排名（…）」 (PA already met, pool too small) is back to the cba9cbf wording;
+  // every other 「未排名（」 stays gone.
+  assert.doesNotMatch((read('stats-core.js') + read('app-stats.js')).replace(/部分項目未排名（/g, ''), /未排名（/);
 });
 
 test('B: the recent-form opponent line has no trailing 「・」', () => {
@@ -595,4 +597,27 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   // A-24 (PO-137 不改): the team recent card keeps the slash-line header.
   assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">AVG \/ OBP \/ SLG<\/span>/);
   assert.match(read('game-analysis.js'), /title: `兩出局後的安打 \$\{clutch\.length\} 支`/);
+});
+
+test('director ruling 2: ISO uses the PA gate on every page (no 50-ball wait); BABIP still waits', () => {
+  const st = read('app-stats.js');
+  assert.match(st, /const RATE_GATED = \['babip'\], TYPE_GATED/);
+  assert.doesNotMatch(st, /rateFix\(p, 'iso'\)|rateFixCell\(p, 'iso'\)/);
+  assert.match(st, /長打力: <b class="text-slate-300 font-bold">\$\{statFix\(p\.iso, 3\)\}/);
+  assert.match(st, /<td class="p-3 font-mono tabular-nums">\$\{statFix\(p\.iso, 3\)\}<\/td>/);
+  assert.match(st, /rateFix\(p, 'babip'\)/);
+  assert.doesNotMatch(read('index.html'), /純長打率同此規則/);
+  assert.doesNotMatch(read('stats-thresholds.js'), /\/\/ ISO, BABIP, LD% need 50/);
+  assert.equal(TH.batter.rateBip, 50, 'threshold value unchanged');
+});
+
+test('director rulings 4/5: 「未排名」 wording restored; no 越高／越低越好 on standard stats', () => {
+  const st = read('app-stats.js');
+  assert.match(st, /部分項目未排名（該項沒有數值/);
+  assert.doesNotMatch(st, /部分項目先不比/);
+  for (const f of ['app-stats.js', 'app-shell.js', 'app-pitching.js', 'index.html']) {
+    const lines = read(f).split('\n').filter(l => /越[高低]越好/.test(l) && !/token/i.test(l));
+    // Kept on purpose: our own metrics (保送估計讓對手多得幾分, 場內出局數比) and 「沒有越高越好」 (no direction).
+    for (const l of lines) assert.ok(/沒有越高越好|walkRuns|場內出局數比|投手平均換到幾個出局/.test(l), `${f}: ${l.trim().slice(0, 80)}`);
+  }
 });

@@ -59,7 +59,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261208.0838</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261208.0911</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -1258,7 +1258,7 @@
                   <th class="px-2 py-3 text-center">面對<br>打者</th>
                   <th class="px-2 py-3 text-center font-bold text-emerald-400">保送率</th>
                   <th class="px-2 py-3 text-center font-bold text-purple-300">被上壘率</th>
-                  <th class="px-2 py-3 text-center text-amber-300 font-bold">每局保送<span class="block text-[10px] font-normal text-slate-500">越低越好</span></th>
+                  <th class="px-2 py-3 text-center text-amber-300 font-bold">每局保送</th>
                   <th class="px-2 py-3 text-center text-sky-400 font-bold">打進場的球<br>換到幾成出局</th>
                   <th class="px-2 py-3 text-center text-amber-400 font-bold">界外K占比<span class="block text-[10px] font-normal text-slate-500">只描述</span></th>
                   <th class="px-2 py-3 text-center">三振<span class="block text-[10px] font-normal text-slate-500">合計</span></th>
@@ -1436,7 +1436,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>On-Base Percentage (OBP)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">OBP = (H + BB) / (AB + BB + SF)</span></p>
-                      <p><span class="text-slate-400">怎麼看：</span>越高越好，排前段棒次時常拿來參考。</p>
+                      <p><span class="text-slate-400">怎麼看：</span>排前段棒次時常拿來參考。</p>
                       <p><span class="text-slate-400">連續有上壘的場數：</span>個人紀錄的「連續有上壘的場數」數的是連續幾場至少上壘一次；賽事分析的「同一局連續 N 人上壘」數的是同一局內的打者人數。兩者都只算安打和保送，野手選擇、失誤上壘不算。</p>
                     </div>
                   </details>
@@ -1528,7 +1528,7 @@
                       <p><span class="text-slate-400">英文：</span>Batting Average on Balls In Play (BABIP)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">BABIP = (H − HR) / (AB − K − HR + SF)</span></p>
                       <p><span class="text-slate-400">怎麼看：</span>比平常高很多，可能是運氣好，也可能是擊球強、跑得快；樣本少時波動大，之後常會回到平均。</p>
-                      <p><span class="text-slate-400">樣本門檻：</span>個人擊球滿 50 顆才標為「比率可比較」（純長打率同此規則）；目前全隊還沒有人達到，數字照列。也是能力雷達的一軸。</p>
+                      <p><span class="text-slate-400">樣本門檻：</span>個人擊球滿 50 顆才標為「比率可比較」；目前全隊還沒有人達到，數字照列。也是能力雷達的一軸。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -1611,7 +1611,7 @@
                       <div><b>顯示改前／改後：</b>名稱由「加權得分創造指數 (wRC+)」改成「綜合打擊指數 (wOBA+)」；數字由不顯示改成整數。</div>
                       <div><b>為什麼：</b>大聯盟的 wRC+ 是另一套算法（要換算成得分、扣掉聯盟平均）；本站算的其實是加權上壘率跟隊平均的比，叫 wOBA+ 才是誠實的名稱。它和隊內 OPS 比很接近，兩個都保留是網站管理者的決定。</div>
                       <div><b>數字怎麼變：</b>數字和舊版 wRC+ 一樣；頁面改列整數。和攻擊指數 (OPS+) 的排名相關（1＝兩邊排名完全一樣）.976（滿 20 打席 10 人）、.994（全部 16 人），資料截至 2026-12-06（10 場）。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261208.0838</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -1619,7 +1619,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">攻擊指數 (OPS+)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>攻擊指數：拿你的整體攻擊（上壘率加長打率）跟全隊平均比：100 代表和隊平均一樣，100 以下是低於隊平均，越高越好。</p>
+                  <p class="text-slate-100" data-fl-lead>攻擊指數：拿你的整體攻擊（上壘率加長打率）跟全隊平均比：100 代表和隊平均一樣，100 以下是低於隊平均。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1669,7 +1669,7 @@
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
-                      <div class="fl-algo-lead">每 3 出局估計得分是「如果 3 個出局都由你來打，大約能幫球隊拿幾分」，越高越好。</div>
+                      <div class="fl-algo-lead">每 3 出局估計得分是「如果 3 個出局都由你來打，大約能幫球隊拿幾分」。</div>
                       <div><b>改了什麼：</b>「出局」改成照場記實際記的算：失誤上壘不算出局，雙殺算 2 個出局。只有紙本紀錄的部分，仍用「打數 − 安打 + 高飛犧牲打」估算。</div>
                       <div><b>為什麼：</b>舊算法把失誤上壘也當出局、雙殺只算 1 個，出局數不準，數字就會偏。</div>
                       <div><b>數字怎麼變：</b>3 人有變（例如 4.29 → 4.68、1.47 → 1.59、0.80 → 0.77），其他人不變。</div>
@@ -1690,7 +1690,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送率 (BB%) 與 三振率 (K%)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送率與三振率：每 100 次上場選到幾次保送、被三振幾次；保送率越高越好，三振率越低越好。</p>
+                  <p class="text-slate-100" data-fl-lead>保送率與三振率：每 100 次上場選到幾次保送、被三振幾次。</p>
                   <p class="text-slate-300" data-fl-note="B08">依本隊規則：本隊正式比賽 1 好 1 壞開局；兩好球後的界外球＝三振。和 MLB 不同，不能直接比。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
@@ -1741,7 +1741,7 @@
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
-                      <div class="fl-algo-lead">沒被三振的打數比例是打數裡有幾成沒被三振、把球打進場，越高越好。</div>
+                      <div class="fl-algo-lead">沒被三振的打數比例是打數裡有幾成沒被三振、把球打進場。</div>
                       <div><b>改了什麼：</b>打數是 0 的人，以前顯示 100%，現在寫「無資料」。</div>
                       <div><b>為什麼：</b>沒打過就沒有比例，顯示 100% 會誤導。</div>
                       <div><b>數字怎麼變：</b>只影響打數 0 的人。</div>
@@ -2016,7 +2016,7 @@
                       <div><b>為什麼：</b>20～80 分數要懂標準差才看得懂；算法留在底下，畫面只放長條、範圍和隊平均線。</div>
                       <div><b>數字怎麼變：</b>底下的估計值和拉回方式不變，只是畫法改了。</div>
                       <div><b>顯示改前／改後：</b>能力分「55」→「贏過隊上幾成的人」加範圍帶。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261208.0838</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261208.0911</div>
                     </div>
                   </details>
                 </div>
@@ -2091,7 +2091,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送率（投手）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送率：投手每面對 100 位打者送出幾次保送，越低越好；慢壘打者幾乎都碰得到球，保送等於白送對方上壘，所以是投手最重要的一項。</p>
+                  <p class="text-slate-100" data-fl-lead>保送率：投手每面對 100 位打者送出幾次保送；慢壘打者幾乎都碰得到球，保送等於白送對方上壘，所以是投手最重要的一項。</p>
                   <p class="text-slate-300" data-fl-note="B08">依本隊規則：本隊正式比賽 1 好 1 壞開局；兩好球後的界外球＝三振。開局已經有 1 壞球，保送率和 MLB 不同，不能直接比。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
@@ -2106,7 +2106,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">投手可控表現與被上壘率</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>投手可控表現與被上壘率：每 100 位打者保送越少、三振越多越好；被上壘越低越好，但含隊友守備的影響。</p>
+                  <p class="text-slate-100" data-fl-lead>投手可控表現與被上壘率：每 100 位打者的保送、三振與被上壘；被上壘含隊友守備的影響。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2207,7 +2207,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">每局保送與登板期間每三出局失分</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>每局保送與登板期間每三出局失分：投手在場上時，平均每 3 個出局送出幾次保送、球隊丟幾分；兩個都是越低越好。</p>
+                  <p class="text-slate-100" data-fl-lead>每局保送與登板期間每三出局失分：投手在場上時，平均每 3 個出局送出幾次保送、球隊丟幾分。</p>
                   <p class="text-slate-300" data-fl-note="A05">失分算在當時記錄的投手身上，不追究跑者是誰放上壘的（換投時前一位投手留下的跑者回來，也算在場上這位），也包含隊友失誤和守備的影響。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
@@ -2220,7 +2220,7 @@
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
-                      <div class="fl-algo-lead">每局保送和登板期間每三出局失分看投手在場上時平均每 3 個出局送出幾次保送、球隊丟幾分，越低越好。</div>
+                      <div class="fl-algo-lead">每局保送和登板期間每三出局失分看投手在場上時平均每 3 個出局送出幾次保送、球隊丟幾分。</div>
                       <div><b>改了什麼：</b>出局太少時以前直接不顯示；現在照算，不到 6 個出局加註「樣本少」。</div>
                       <div><b>為什麼：</b>藏起數字反而看不出投了多少；標「樣本少」比較誠實。</div>
                       <div><b>數字怎麼變：</b>數字不變，只有出局少的 5 名投手多了「樣本少」。</div>

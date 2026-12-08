@@ -317,6 +317,7 @@
         // WO-25 item 14 (B32, G25 / G44): the rate and type thresholds come from stats-thresholds.js. The calculation layer
         // only flags them (rateEligible: ISO / BABIP / LD% from rateBip balls in play; typeEligible: type shares from
         // typeBip); below a threshold the raw counts stay and the page shows counts only (display: WO-28 / WO-20).
+        // (WO-28 G3 ruling 2: the pages no longer use rateEligible for ISO; the flag itself is unchanged.)
         {
           const TB = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter : {rateBip: 50, typeBip: 25};
           p.bipCount = Math.max(0, bipDenom);
@@ -648,7 +649,7 @@
 
 
       const formatVal = (val, key) => formatMetric(key, val);
-      // WO-28 G3 (D-02, NUMBER_INVENTORY 61/62/65/69): ISO / BABIP / SecA wait for rateBip balls in play, LD% for typeBip
+      // WO-28 G3 (D-02, NUMBER_INVENTORY 61/62/65/69): BABIP / SecA wait for rateBip balls in play (ISO: PA gate only, B1), LD% for typeBip
       // typed balls (the data-layer flags rateEligible / typeEligible). A player below the flag is not ranked: the row
       // stays at the bottom with 「還沒排」 and 「資料累積中（目前 n／需要 m）」 instead of a rate. Display only.
       const waitKind = LEADERBOARD_WAIT[realKey] || null;
@@ -851,7 +852,7 @@
       // Rows with a range: the two 95% ranges overlap → 「看不出差別」, else 「A 較高」 (AbilityCard.selfCompare rule).
       const metricsMeta = [
         { group: '綜合產值' },
-        { key: 'ops_plus', label: '攻擊指數（隊平均＝100，OPS+）', sub: '隊平均有算進他自己；越高越好', fmt: v => v.toFixed(1) },
+        { key: 'ops_plus', label: '攻擊指數（隊平均＝100，OPS+）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
         { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => v.toFixed(3) },
         { key: 'rc', label: '估計創造得分 (RC)', fmt: v => v.toFixed(1), neutral: true },
@@ -864,7 +865,7 @@
         { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
         { group: '紀律與接觸' },
         { key: 'bb_pct', label: '保送率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%', range: 'bb_pct' },
-        { key: 'k_pct', label: '三振率 (K%，越低越好)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
+        { key: 'k_pct', label: '三振率 (K%)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
         { key: 'bb_k_ratio', label: '保送三振比 (BB/K)', fmt: v => v.toFixed(2) },
         { key: 'contact_pct', label: '沒被三振的打數比例', fmt: v => (v * 100).toFixed(1) + '%', range: 'contact' },
         { group: '擊球品質與方向（場記擊球型態）' },
@@ -904,7 +905,8 @@
         }
         note.innerHTML = `中間欄的意思：「某人較高」＝差得夠多，不像只是運氣；「還分不出」＝兩人打席都還少，這個差距可能只是運氣；「只列數字」＝這列不判斷誰好。`;
       }
-      const RATE_GATED = ['iso', 'babip'], TYPE_GATED = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct'];
+      // R72 WO-28 G3 director ruling 2: ISO is per at-bat, so it follows the PA gate like AVG/SLG (no 50-ball wait). Display only.
+      const RATE_GATED = ['babip'], TYPE_GATED = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct'];
       metricsMeta.forEach(m => {
         // WO-28 G3 fix2 (LAYMAN_R2 §4-2/門檻-3): below 50 batted balls (25 typed balls) the profile shows 「資料累積中」;
         // the comparison now says the same instead of a number. Display only (rateEligible / typeEligible unchanged).
@@ -1213,7 +1215,8 @@
       const n = rankPaNow();
       const who = withName ? `${p.name} ` : '';
       return (Number(p.pa) || 0) < n ? `${who}${StatsCore.unrankedText(p.pa, n)}`
-        : `${who}部分項目先不比（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
+        // R72 WO-28 G3 director ruling 4: back to the cba9cbf wording (「先不比」 had weak support).
+        : `${who}部分項目未排名（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
     }
     // B42: a radar with no PR on any axis is not drawn; say why in plain words.
     function radarEmptyText(p) {
@@ -1575,7 +1578,7 @@
       return {full: StatsCore.kSplitText(p.k, p.k_foul, p.k_swing), plain: StatsCore.kSplitText(p.k, p.k_foul, p.k_swing, false)};
     }
     function abilityRawLabel(key, fallback) {
-      if (key === 'k_pct') return '三振率（越低越好）';
+      if (key === 'k_pct') return '三振率';
       return (AbilityCard.PLAIN_LABELS && AbilityCard.PLAIN_LABELS[key]) || fallback;
     }
     function abilityItemHtml(it) {
@@ -1768,7 +1771,7 @@ function renderPlayerProfile(agg) {
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
-                <span>長打力: <b class="text-slate-300 font-bold">${rateFix(p, 'iso')}</b></span>
+                <span>長打力: <b class="text-slate-300 font-bold">${statFix(p.iso, 3)}</b></span>
                 <span>打進場變安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
               </div>
             </div>
@@ -2517,7 +2520,7 @@ function renderCustomChart(agg) {
           <td class="p-3 font-mono text-sky-400 font-bold tabular-nums">${statFix(p.ops, 3)}</td>
           <td class="p-3 font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
           <td class="p-3 font-mono text-purple-300 tabular-nums" data-woba-plus title="wOBA ${p.pa > 0 ? statFix(p.woba, 3) : NO_DATA}">${wobaPlusText(p)}</td>
-          <td class="p-3 font-mono tabular-nums">${rateFixCell(p, 'iso')}</td>
+          <td class="p-3 font-mono tabular-nums">${statFix(p.iso, 3)}</td>
           <td class="p-3 font-mono text-slate-400 tabular-nums">${rateFixCell(p, 'babip')}</td>
           <td class="p-3 font-mono text-sky-300 font-bold tabular-nums">${p.rc.toFixed(1)}</td>
           <td class="p-3 font-mono text-amber-300 font-bold tabular-nums">${rc3Text(p)}</td>

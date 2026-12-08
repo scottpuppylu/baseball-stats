@@ -136,12 +136,12 @@
       const goFo = (p.go || 0) + (p.fo || 0);
       const goStyle = p.goPct === null ? '' : p.goPct >= 0.60 ? '本期滾地出局較多' : p.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
       const rows = [
-        {key: 'bbRate', big: true, title: '保送率', hint: '越低越好', fmt: pct, lo: M.bbRate.scaleLo, hi: M.bbRate.scaleHi,
+        {key: 'bbRate', big: true, title: '保送率', fmt: pct, lo: M.bbRate.scaleLo, hi: M.bbRate.scaleHi,
           value: M.bbRate.value, range: M.bbRate.range, teamAvg: M.bbRate.teamAvg, rankLine: rankLine('bbRate'),
           note: small ? `樣本還不多（${p.tbf} 位打者）` : ''},
-        {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局・越低越好', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
+        {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
           value: M.bbPer3.value, range: M.bbPer3.range, teamAvg: M.bbPer3.teamAvg, shortText: per3Short('bbPer3', '保送', p.bb || 0)},
-        {key: 'kRate', title: '三振率', hint: '三振 ÷ 面對打者・越高越好', fmt: pct, lo: M.kRate.scaleLo, hi: M.kRate.scaleHi,
+        {key: 'kRate', title: '三振率', hint: '三振 ÷ 面對打者', fmt: pct, lo: M.kRate.scaleLo, hi: M.kRate.scaleHi,
           value: M.kRate.value, range: M.kRate.range, teamAvg: M.kRate.teamAvg, rankLine: rankLine('kRate'),
           note: `三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}`}
       ];
@@ -219,7 +219,7 @@
           <li data-fkr-line>${fkrLine}</li>
           <li>被上壘率（含守備）${pct(p.onBase)}</li>
           <li>打進場的球換到的出局數（雙殺算 2 個出局）÷ 打進場的球：${p.bipOutPct === null ? '無資料' : (p.bipOutPct * 100).toFixed(1) + '%'}；打進場的球至少換到 1 個出局的比例（雙殺只算 1 次）：${pct(p.bipOneOutPct)}${p.bipOutPct !== null && p.bipOneOutPct !== null && !(p.dp > 0) ? '（本期沒有雙殺，所以兩個一樣）' : ''}；雙殺 ${p.dp || 0} 次</li>
-          <li>平均每局保送 ${p.bbPer3 === null ? '無資料' : p.bbPer3.toFixed(2) + ' 次'}，越低越好</li>
+          <li>平均每局保送 ${p.bbPer3 === null ? '無資料' : p.bbPer3.toFixed(2) + ' 次'}</li>
         </ul>${pitcherErrorSplitHtml(p, ctx && ctx.gate, ctx && ctx.team)}
         <p class="wo28p-note">${ctl.weights ? escHtml(ctl.weights) : ''}</p>`;
       return `<div class="col-span-full wo28p-tile" data-pitcher-main>

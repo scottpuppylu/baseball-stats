@@ -9,7 +9,7 @@
       rankPa: 20,          // ranked / given a PR from 20 PA (PO-123, was 40); ranks always shown as ranges
       sampleSolidPa: 40,   // PO-123a: ranked players under 40 PA (20-39) carry smallSample: true (the 樣本少 hint)
       careerRankPa: 40,    // career team-record rate leaderboards (team-records.js), several seasons: stays 40 (PO-123)
-      rateBip: 50,         // ISO, BABIP, LD% need 50 balls in play
+      rateBip: 50,         // BABIP, LD% need 50 balls in play (ISO is per at-bat: PA gate only, WO-28 G3)
       typeBip: 25,         // batted-ball type shares need 25 balls in play; below, counts only
       kSplitK: 10          // swinging / foul-strikeout split shown from 10 K
     }),

@@ -66,7 +66,8 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   const rows = [...html.matchAll(/data-pitcher-row="(\w+)"/g)].map(m => m[1]);
   assert.deepEqual(rows, ['bbRate', 'bbPer3', 'kRate', 'onBase', 'bipOut', 'rPer3', 'goFo']);
   assert.match(html, /wo28p-row wo28p-row-main" data-pitcher-row="bbRate"/, 'first row is the large one');
-  assert.match(html, /越低越好/);
+  // R72 WO-28 G3 director ruling 5: standard stats no longer carry 「越高／越低越好」 (PO-137); the hint row stays.
+  assert.doesNotMatch(html, /保送率<small>越低越好|越高越好/);
   const more = html.indexOf('<details class="wo28p-more-box" data-pitcher-more>');
   assert.ok(more > html.indexOf('data-pitcher-row="kRate"') && more < html.indexOf('data-pitcher-row="onBase"'), 'rows 4-7 sit inside a closed details');
   assert.doesNotMatch(html.slice(more, more + 80), /\bopen\b/);
