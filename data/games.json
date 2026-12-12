@@ -157,7 +157,7 @@
       {
         "inningNum": 1,
         "topBottom": "bottom",
-        "runs": 0,
+        "runs": 1,
         "hits": 2,
         "plateAppearances": [
           {
@@ -197,7 +197,7 @@
             "location": "LF",
             "x": 0.158,
             "y": 0.281,
-            "runsScored": 0,
+            "runsScored": 1,
             "outsAdded": 0,
             "outsAtEnd": 1,
             "desc": "盧宣嘉 擊出深遠三壘安打"
