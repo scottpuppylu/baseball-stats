@@ -1,5 +1,293 @@
 [
   {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_4",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "陳泓銘",
+    "jersey": 4,
+    "pa": 3,
+    "ab": 3,
+    "h": 1,
+    "h1": 0,
+    "h2": 1,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 1,
+    "k_swing": 0,
+    "k_foul": 1,
+    "bip": 2,
+    "ld": 1,
+    "gb": 0,
+    "fb": 1,
+    "pu": 0,
+    "pull": 2,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_8",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "簡承均",
+    "jersey": 8,
+    "pa": 3,
+    "ab": 3,
+    "h": 1,
+    "h1": 1,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 0,
+    "k_swing": 0,
+    "k_foul": 0,
+    "bip": 3,
+    "ld": 1,
+    "gb": 0,
+    "fb": 2,
+    "pu": 0,
+    "pull": 1,
+    "cent": 2,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_44",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "盧宣嘉",
+    "jersey": 44,
+    "pa": 3,
+    "ab": 3,
+    "h": 0,
+    "h1": 0,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 1,
+    "k_swing": 0,
+    "k_foul": 1,
+    "bip": 2,
+    "ld": 0,
+    "gb": 0,
+    "fb": 2,
+    "pu": 0,
+    "pull": 1,
+    "cent": 1,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_41",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "廖仲毅",
+    "jersey": 41,
+    "pa": 3,
+    "ab": 3,
+    "h": 0,
+    "h1": 0,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 0,
+    "k_swing": 0,
+    "k_foul": 0,
+    "bip": 3,
+    "ld": 0,
+    "gb": 1,
+    "fb": 2,
+    "pu": 0,
+    "pull": 2,
+    "cent": 1,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_98",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "陳柏翰",
+    "jersey": 98,
+    "pa": 3,
+    "ab": 3,
+    "h": 1,
+    "h1": 1,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 0,
+    "k_swing": 0,
+    "k_foul": 0,
+    "bip": 3,
+    "ld": 0,
+    "gb": 1,
+    "fb": 2,
+    "pu": 0,
+    "pull": 1,
+    "cent": 2,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_99",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "陳威騏",
+    "jersey": 99,
+    "pa": 3,
+    "ab": 3,
+    "h": 1,
+    "h1": 1,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 1,
+    "k_swing": 1,
+    "k_foul": 0,
+    "bip": 2,
+    "ld": 1,
+    "gb": 0,
+    "fb": 1,
+    "pu": 0,
+    "pull": 1,
+    "cent": 1,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_31",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "孫煜哲",
+    "jersey": 31,
+    "pa": 3,
+    "ab": 3,
+    "h": 2,
+    "h1": 2,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 0,
+    "k_swing": 0,
+    "k_foul": 0,
+    "bip": 3,
+    "ld": 1,
+    "gb": 2,
+    "fb": 0,
+    "pu": 0,
+    "pull": 0,
+    "cent": 3,
+    "oppo": 0,
+    "roe": 1,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_26",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "林楊大禎",
+    "jersey": 26,
+    "pa": 3,
+    "ab": 3,
+    "h": 0,
+    "h1": 0,
+    "h2": 0,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 1,
+    "k_swing": 1,
+    "k_foul": 0,
+    "bip": 2,
+    "ld": 0,
+    "gb": 2,
+    "fb": 0,
+    "pu": 0,
+    "pull": 1,
+    "cent": 1,
+    "oppo": 0,
+    "roe": 2,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
+  },
+  {
+    "id": "log_game_game_20261212_1168c9258e7b964b73345f67a16edaad_30",
+    "gameId": "game_20261212_1168c9258e7b964b73345f67a16edaad",
+    "date": "2026-12-12",
+    "tag": "場記賽事: 聯賽 vs 友隊選手",
+    "name": "洪銘駿",
+    "jersey": 30,
+    "pa": 2,
+    "ab": 2,
+    "h": 2,
+    "h1": 1,
+    "h2": 1,
+    "h3": 0,
+    "hr": 0,
+    "bb": 0,
+    "sf": 0,
+    "k": 0,
+    "k_swing": 0,
+    "k_foul": 0,
+    "bip": 2,
+    "ld": 0,
+    "gb": 1,
+    "fb": 1,
+    "pu": 0,
+    "pull": 2,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
+  },
+  {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_4",
     "gameId": "game_20261212_e5a41fe44435fbe09c4424d300fb1945",
     "date": "2026-12-12",
@@ -25,7 +313,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_8",
@@ -53,7 +345,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_44",
@@ -81,7 +377,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_41",
@@ -109,7 +409,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_98",
@@ -137,7 +441,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_99",
@@ -165,7 +473,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_26",
@@ -193,7 +505,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_46",
@@ -221,7 +537,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261212_e5a41fe44435fbe09c4424d300fb1945_31",
@@ -249,7 +569,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_4",
@@ -277,7 +601,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_41",
@@ -305,7 +633,11 @@
     "pu": 0,
     "pull": 3,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_44",
@@ -333,7 +665,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_47",
@@ -361,7 +697,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_99",
@@ -389,7 +729,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_98",
@@ -417,7 +761,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_95",
@@ -445,7 +793,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 2
+    "oppo": 2,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_30",
@@ -473,7 +825,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_2",
@@ -501,7 +857,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 1
+    "oppo": 1,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_35e51b49c1a34f4789d1607e69e8861a_26",
@@ -529,7 +889,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_4",
@@ -557,7 +921,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_41",
@@ -585,7 +953,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_44",
@@ -613,7 +985,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_47",
@@ -641,7 +1017,11 @@
     "pu": 0,
     "pull": 3,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_99",
@@ -669,7 +1049,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_98",
@@ -697,7 +1081,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_95",
@@ -725,7 +1113,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_30",
@@ -753,7 +1145,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_2",
@@ -781,7 +1177,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261206_ecceb3a335f737d3c21f4abbb2255d96_26",
@@ -809,7 +1209,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_4",
@@ -837,7 +1241,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_99",
@@ -865,7 +1273,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 1,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_44",
@@ -893,7 +1305,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 1,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_8",
@@ -921,7 +1337,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_47",
@@ -949,7 +1369,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_41",
@@ -977,7 +1401,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_98",
@@ -1005,7 +1433,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_34",
@@ -1033,7 +1465,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_2",
@@ -1061,7 +1497,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_dd450080ecd9ae8a08a207923cfbe14c_30",
@@ -1089,7 +1529,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_4",
@@ -1117,7 +1561,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_44",
@@ -1145,7 +1593,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 1
+    "oppo": 1,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_8",
@@ -1173,7 +1625,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_47",
@@ -1201,7 +1657,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_41",
@@ -1229,7 +1689,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_99",
@@ -1257,7 +1721,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_98",
@@ -1285,7 +1753,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_30",
@@ -1313,7 +1785,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 1
+    "oppo": 1,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_95",
@@ -1341,7 +1817,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261205_c5e2e67180095bf59da0e3f6f1c4b942_34",
@@ -1369,7 +1849,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_2",
@@ -1397,7 +1881,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_8",
@@ -1425,7 +1913,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_44",
@@ -1453,7 +1945,11 @@
     "pu": 0,
     "pull": 2,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_47",
@@ -1481,7 +1977,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 3,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 1,
+    "fc": 1,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_99",
@@ -1509,7 +2009,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_30",
@@ -1537,7 +2041,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_72",
@@ -1565,7 +2073,11 @@
     "pu": 0,
     "pull": 1,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_4",
@@ -1593,7 +2105,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 2,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 1,
+    "outs": 3
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_95",
@@ -1621,7 +2137,11 @@
     "pu": 1,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_34",
@@ -1649,7 +2169,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_98",
@@ -1677,7 +2201,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20261031_7eaa4623aeb2445c72f06092f9e5eeaa_46",
@@ -1705,7 +2233,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 1,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_3276_41",
@@ -1732,8 +2264,12 @@
     "fb": 1,
     "pu": 0,
     "pull": 0,
-    "cent": 3,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_3276_8",
@@ -1759,9 +2295,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 3,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_3276_4",
@@ -1788,8 +2328,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 3,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_3276_47",
@@ -1815,9 +2359,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_3276_98",
@@ -1845,7 +2393,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_3276_30",
@@ -1871,9 +2423,13 @@
     "gb": 0,
     "fb": 1,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_3276_2",
@@ -1899,9 +2455,13 @@
     "gb": 0,
     "fb": 1,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_3276_44",
@@ -1927,9 +2487,13 @@
     "gb": 0,
     "fb": 1,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_3276_24",
@@ -1957,7 +2521,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_3276_99",
@@ -1983,9 +2551,13 @@
     "gb": 0,
     "fb": 2,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_4002_99",
@@ -2012,8 +2584,12 @@
     "fb": 1,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_4002_8",
@@ -2039,9 +2615,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_4002_44",
@@ -2067,9 +2647,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_4002_47",
@@ -2096,8 +2680,12 @@
     "fb": 1,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_4002_41",
@@ -2125,7 +2713,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_4002_30",
@@ -2151,9 +2743,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_4002_98",
@@ -2180,8 +2776,12 @@
     "fb": 2,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260919_4002_4",
@@ -2208,8 +2808,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260919_4002_34",
@@ -2235,9 +2839,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260919_4002_72",
@@ -2263,9 +2871,13 @@
     "gb": 0,
     "fb": 2,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260920_4922_47",
@@ -2292,8 +2904,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 1
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_8",
@@ -2319,9 +2935,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_26",
@@ -2347,9 +2967,13 @@
     "gb": 1,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_44",
@@ -2358,10 +2982,10 @@
     "tag": "場記賽事: 聯賽 vs 友隊選手",
     "name": "盧宣嘉",
     "jersey": 44,
-    "pa": 3,
-    "ab": 2,
-    "h": 2,
-    "h1": 2,
+    "pa": 2,
+    "ab": 1,
+    "h": 1,
+    "h1": 1,
     "h2": 0,
     "h3": 0,
     "hr": 0,
@@ -2375,9 +2999,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_4",
@@ -2404,8 +3032,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_30",
@@ -2431,9 +3063,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_2",
@@ -2442,10 +3078,10 @@
     "tag": "場記賽事: 聯賽 vs 友隊選手",
     "name": "劉憬翰",
     "jersey": 2,
-    "pa": 3,
-    "ab": 2,
-    "h": 2,
-    "h1": 2,
+    "pa": 2,
+    "ab": 1,
+    "h": 1,
+    "h1": 1,
     "h2": 0,
     "h3": 0,
     "hr": 0,
@@ -2460,8 +3096,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_41",
@@ -2488,8 +3128,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 2,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_4922_98",
@@ -2498,10 +3142,10 @@
     "tag": "場記賽事: 聯賽 vs 友隊選手",
     "name": "陳柏翰",
     "jersey": 98,
-    "pa": 3,
-    "ab": 3,
-    "h": 2,
-    "h1": 2,
+    "pa": 2,
+    "ab": 2,
+    "h": 1,
+    "h1": 1,
     "h2": 0,
     "h3": 0,
     "hr": 0,
@@ -2516,8 +3160,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_95",
@@ -2543,9 +3191,13 @@
     "gb": 1,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_24",
@@ -2554,10 +3206,10 @@
     "tag": "場記賽事: 聯賽 vs 友隊選手",
     "name": "楊智翔",
     "jersey": 24,
-    "pa": 2,
-    "ab": 2,
-    "h": 1,
-    "h1": 1,
+    "pa": 1,
+    "ab": 1,
+    "h": 0,
+    "h1": 0,
     "h2": 0,
     "h3": 0,
     "hr": 0,
@@ -2573,7 +3225,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 1
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_72",
@@ -2599,9 +3255,13 @@
     "gb": 0,
     "fb": 1,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_4922_99",
@@ -2627,9 +3287,13 @@
     "gb": 0,
     "fb": 2,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260920_2378_47",
@@ -2656,8 +3320,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 1
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_2378_8",
@@ -2683,9 +3351,13 @@
     "gb": 0,
     "fb": 1,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_2378_44",
@@ -2711,9 +3383,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_2378_4",
@@ -2740,8 +3416,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 1
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 1,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_2378_30",
@@ -2767,9 +3447,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 2,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_2378_2",
@@ -2795,9 +3479,13 @@
     "gb": 1,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
+    "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_2378_41",
@@ -2824,8 +3512,12 @@
     "fb": 0,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 1
   },
   {
     "id": "log_game_game_20260920_2378_95",
@@ -2851,9 +3543,13 @@
     "gb": 0,
     "fb": 0,
     "pu": 0,
-    "pull": 1,
-    "cent": 1,
-    "oppo": 0
+    "pull": 0,
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 0
   },
   {
     "id": "log_game_game_20260920_2378_46",
@@ -2880,8 +3576,12 @@
     "fb": 1,
     "pu": 0,
     "pull": 0,
-    "cent": 1,
-    "oppo": 0
+    "cent": 0,
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_game_game_20260920_2378_24",
@@ -2909,7 +3609,11 @@
     "pu": 0,
     "pull": 0,
     "cent": 0,
-    "oppo": 0
+    "oppo": 0,
+    "roe": 0,
+    "fc": 0,
+    "dp": 0,
+    "outs": 2
   },
   {
     "id": "log_1790886964992",
