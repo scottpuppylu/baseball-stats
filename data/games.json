@@ -4184,7 +4184,7 @@
         "inningNum": 3,
         "topBottom": "bottom",
         "runs": 0,
-        "hits": 1,
+        "hits": 2,
         "plateAppearances": [
           {
             "playId": "play_1796434703618",
@@ -4232,7 +4232,7 @@
             "playId": "play_1796434802642",
             "batterName": "盧宣嘉",
             "slot": 2,
-            "result": "E",
+            "result": "1H",
             "trajectory": "grounder",
             "location": "SS",
             "x": 0.407,
