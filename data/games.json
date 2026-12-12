@@ -130,8 +130,8 @@
     "currentBatterIdx": 9,
     "status": "finished",
     "finalScore": {
-      "us": 0,
-      "opp": 3
+      "us": 4,
+      "opp": 5
     },
     "scoreTracked": true,
     "innings": [
