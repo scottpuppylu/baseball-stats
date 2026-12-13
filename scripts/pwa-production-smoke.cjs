@@ -94,7 +94,7 @@ const built = require('./build-pwa.cjs').build(file => execFileSync('git', ['sho
           // measure the roster avatars.
           const editorAvatars=await page.locator('#panelHealth .health-player-avatar').evaluateAll(photos=>photos.filter(e=>!e.closest('[data-health-roster]')).map(e=>[e.offsetWidth,e.offsetHeight]));
           const rosterChip = page.locator('.ui-section-bar button', {hasText: '名冊'});
-          if (await rosterChip.count()) { await rosterChip.first().click(); await page.waitForFunction(() => document.querySelector('#panelHealth .fl-health-list')?.getClientRects().length > 0); }
+          if (await rosterChip.count() && await rosterChip.first().isVisible()) { await rosterChip.first().click(); await page.waitForFunction(() => document.querySelector('#panelHealth .fl-health-list')?.getClientRects().length > 0); }
           const healthAvatars=editorAvatars.concat(await page.locator('#panelHealth [data-health-roster] .health-player-avatar').evaluateAll(photos=>photos.map(e=>[e.offsetWidth,e.offsetHeight])));
           assert.equal(healthAvatars.length,rows+1);
           for(const size of healthAvatars)assert.deepEqual(size,[96,96]);
