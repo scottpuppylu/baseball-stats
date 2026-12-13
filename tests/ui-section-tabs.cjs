@@ -130,7 +130,8 @@ const pickStart = () => {
       await page.evaluate(() => switchMainTab('tabRecords'));
       await page.waitForTimeout(600);
       for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(250); }
-      await page.waitForTimeout(1800);
+      // WO-17 G2 (PK21-3): wait until the entrances have played (condition, up to 8 s) instead of a fixed time only.
+      await page.waitForFunction(() => ![...document.querySelectorAll('[data-fl-enter]')].some(el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }), null, {timeout: 8000}).catch(() => {});
       const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-fl-enter]')].filter(el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length);
       assert.equal(hidden, 0, 'nothing on screen stays hidden after its entrance');
       assert.deepEqual(errors, [], 'runtime errors');
