@@ -18,6 +18,7 @@
   <script src="app-config.js?v=20261016-pwa1"></script>
   <script src="pwa.js?v=20261016-pwa1"></script>
   <style>
+    @layer fl { /* G5 (WO-17 G2): same single layer as the site stylesheets */
     input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     input[type=number] { -moz-appearance: textfield; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -33,6 +34,7 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    } /* @layer fl */
   </style>
   <link rel="stylesheet" href="ui-comfort.css?v=20261016-pwa1">
   <link rel="stylesheet" href="ui-theme.css">

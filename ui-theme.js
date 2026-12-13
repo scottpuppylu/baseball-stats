@@ -5,6 +5,11 @@
   const root = document.documentElement;
   if (!root.classList.contains('ui-flight')) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // F1 (WO-17 G2): one animation-length multiplier for CSS and JS. --fl-motion-scale (ui-theme.css :root, 1 = today's
+  // lengths) is read once, the first time an animation plays, so it never adds a style recalculation of its own.
+  let motionScale;
+  const dur = ms => typeof ms === 'number' ? ms * (motionScale ??= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fl-motion-scale')) || 1) : ms;
+  const scaled = options => options && typeof options === 'object' ? {...options, duration: dur(options.duration), ...(options.delay != null ? {delay: dur(options.delay)} : {})} : dur(options);
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
   // Everything a finger can press: buttons, links styled as buttons, clickable cards and rows, chips, summaries, selects.
   const PRESSABLE = 'button, [role="button"], a.inline-flex, label.cursor-pointer, [onclick], .cursor-pointer, summary, select, [data-player], [data-game], [data-health-name], tr[onclick]';
@@ -27,8 +32,8 @@
     Object.assign(glow.style, {left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px`});
     try {
       overlay.getAnimations({subtree: true}).forEach(a => a.cancel());
-      overlay.animate([{opacity: 1}, {opacity: 1, offset: .3}, {opacity: 0}], {duration: 560, easing: EASE});
-      glow.animate([{transform: 'scale(.04)'}, {transform: 'scale(1)'}], {duration: 560, easing: EASE});
+      overlay.animate([{opacity: 1}, {opacity: 1, offset: .3}, {opacity: 0}], {duration: dur(560), easing: EASE});
+      glow.animate([{transform: 'scale(.04)'}, {transform: 'scale(1)'}], {duration: dur(560), easing: EASE});
     } catch (e) { /* older engines: the press compression still gives feedback */ }
   }
 
@@ -88,7 +93,7 @@
   // blur (opacity/filter do not move layout, so taps and measurements land where the user sees them).
   const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
   const motionOk = () => !reduceMotion.matches && document.visibilityState === 'visible';
-  const play = (el, frames, options) => { try { return el.animate(frames, {fill: 'none', ...options}); } catch (e) { return null; /* not supported */ } };
+  const play = (el, frames, options) => { try { return el.animate(frames, {fill: 'none', ...scaled(options)}); } catch (e) { return null; /* not supported */ } };
   // While a glass surface slides in, a plain blur stands in for its refraction (recomputing the lens on every moving
   // frame costs most of a frame on phones); the refraction returns as soon as the surface comes to rest.
   const MOVING_GLASS = 'blur(10px) saturate(150%) brightness(.8)';
@@ -108,7 +113,9 @@
     const from = enterFrom(kind, lift); // a plain fade animates opacity only: a transform track would lift every block onto its own layer
     return play(el, from === 'none' ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: from}, {opacity: 1, transform: 'none'}], {duration: duration || (ENTER[kind] || ENTER.rise)[1], delay, easing, fill});
   }
-  window.flMotion = {ENTER, SMOOTH, enterFrom, enter};
+  window.flMotion = {ENTER, SMOOTH, enterFrom, enter, dur, scaled};
+  // A18 (WO-17 G2): the page breakpoints in one place (values = today's; table in docs/DESIGN.md §4.2).
+  window.flBreakpoints = Object.freeze({phoneMax: 767, tablet: 768, sm: 640, lg: 1024, desktop: 1280, desktopMaxQuery: 1279.98, wide: 1440});
   // WO-05B9 (PO-61 E7): the new page is on screen from its first frame. It used to rise from opacity 0 with its sections
   // held invisible for 50 ms+, so for 100–150 ms (longer on a slow phone, whose first frame after the switch comes late)
   // only the starfield and the title bar showed. Now the page itself settles by movement only and its sections brighten

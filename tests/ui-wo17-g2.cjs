@@ -4,9 +4,14 @@
 // PK21-1 phone: the scroll position after leaving a page and coming back is recorded (the fix belongs to WO-19).
 // B06  the team average shown on different pages is one number (Profile, Lineup = getAggregatedStats).
 // B16  real clicks per plate appearance in the v2 scorebook for each result key (baseline; PO-29/104: no new inputs).
+// SNAP regression-table rows 1/3/8/9/11/14/17/20/24: computed values that screenshots cannot hold (title family and
+//      weight, tablet bottom bar hidden, Clawd layer, outdoor high-contrast colours, :active press scales, animation
+//      lengths with ?motion and with reduced motion) equal tests/fixtures/wo17-g2-computed.json, recorded at 79d7f24 (321cbe9 screen; that
+//      commit only adds tests and escaping), before any G2 token/layer change.
+//      Re-record only with WO17_SNAPSHOT_WRITE=1 and a director-approved visible change.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const {chromium} = require('playwright');
+const {chromium, webkit} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 const report = {};
@@ -25,6 +30,64 @@ async function openPage(browser, width, height, extra = {}) {
   return {context, page, errors};
 }
 const settle = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+const SNAP_FILE = path.join(__dirname, 'fixtures', 'wo17-g2-computed.json');
+
+// One layout's computed snapshot. Probe elements that may be absent (Clawd, the high-contrast scorebook) are built
+// as bare elements with the real ids/classes, so the cascade for those selectors is what gets recorded.
+async function computedSnapshot(page) {
+  return page.evaluate(async () => {
+    const pick = (el, props, pseudo) => { const s = getComputedStyle(el, pseudo); return Object.fromEntries(props.map(p => [p, s.getPropertyValue(p)])); };
+    const out = {};
+    for (const tab of ['Home', 'Overview', 'Profile']) {
+      switchMainTab('tab' + tab);
+      await new Promise(r => setTimeout(r, 400));
+      const panel = document.getElementById('panel' + tab);
+      [...panel.querySelectorAll('h1, h2, h3, .fl-hero-title')].slice(0, 6).forEach((el, i) => {
+        const v = pick(el, ['font-family', 'font-weight']);
+        out[`${tab} title ${i}`] = {family: v['font-family'].split(',')[0].trim(), weight: v['font-weight']};
+      });
+    }
+    // Every page's scene layer (E7 merges these rules): which picture, which entrance keyframes, how long.
+    for (const tab of ['Analytics', 'Pitching', 'Records', 'Leaderboard', 'Compare', 'Health', 'Games', 'Lineup', 'Glossary', 'Changelog', 'Profile', 'Scorebook', 'Home']) {
+      switchMainTab('tab' + tab);
+      await new Promise(r => setTimeout(r, 300));
+      // The entrance fade is time-based (1.1s): jump it to its end so opacity is read at the same point every run.
+      // Scroll-driven animations (fl-scene-drift) are left alone; at scroll 0 they are already deterministic.
+      for (const a of document.getAnimations()) if (a.effect?.pseudoElement === '::before' && a.effect.target === document.body && a.timeline === document.timeline) a.finish();
+      const s = pick(document.body, ['animation-name', 'animation-duration', 'background-image', 'background-size', 'background-position', 'opacity', 'z-index'], '::before');
+      s['background-image'] = s['background-image'].replace(/url\("?[^")]*\/([^"/)]+)"?\)/g, '$1');
+      // Without the scroll-driven override (full-layout test mode, or engines without scroll timelines) each page plays
+      // its own fl-scene-<page> keyframes: read that path too.
+      const full = document.documentElement.classList.contains('fl-full-layout');
+      document.documentElement.classList.add('fl-full-layout');
+      s.fallback = pick(document.body, ['animation-name', 'animation-duration', 'animation-timing-function'], '::before');
+      if (!full) document.documentElement.classList.remove('fl-full-layout');
+      out['scene ' + tab] = s;
+    }
+    switchMainTab('tabOverview');
+    await new Promise(r => setTimeout(r, 600));
+    const nav = document.querySelector('.ui-mobile-nav');
+    out.mobileNav = nav ? pick(nav, ['display', 'visibility']) : 'absent';
+    out.scene = pick(document.body, ['animation-name', 'animation-duration', 'animation-timing-function', 'background-image'], '::before');
+    out.scene['background-image'] = out.scene['background-image'].replace(/^.*\//, '').slice(0, 60);
+    for (const sel of ['#mainNavigation', '.ui-mobile-nav', '.ui-section-bar', '#flTools']) {
+      const el = document.querySelector(sel); if (el) out['motion ' + sel] = pick(el, ['transition-duration', 'transition-delay', 'animation-duration']);
+    }
+    const holder = document.createElement('div');
+    holder.innerHTML = '<div id="flClawd"></div><div class="v2-live hc"><div class="v2l-sheet"><div class="v2s-chips"><button class="v2s-chip" disabled></button></div></div><div class="v2l-rec"></div><div class="v2l-recent"></div><div class="v2l-sit"></div><div class="v2s-item"></div><button class="v2s-lbtn"></button><div class="v2s-why"></div><div class="v2l-padwrap"><button class="v2l-key v2l-key-off"></button><button class="v2l-key"></button></div></div>';
+    holder.style.cssText = 'position:absolute;left:-9999px;top:0';
+    document.body.appendChild(holder);
+    const clawd = holder.querySelector('#flClawd');
+    out.clawd = clawd ? pick(clawd, ['z-index', 'position']) : null;
+    for (const el of holder.querySelectorAll('.v2-live.hc *')) out['hc ' + el.className] = pick(el, ['color', 'background-color', 'border-top-color', 'background-image']);
+    holder.remove();
+    const press = [];
+    const walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && /:active/.test(r.selectorText)) { const t = r.style.getPropertyValue('transform'), sc = r.style.getPropertyValue('scale'); if (t || sc) press.push(`${r.selectorText.slice(0, 80)} => ${t || ''}${sc ? ' scale:' + sc : ''}`); } } };
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch { /* cross-origin */ } }
+    out.press = press.sort();
+    return out;
+  });
+}
 
 (async () => {
   fs.mkdirSync(output, {recursive: true});
@@ -147,9 +210,39 @@ const settle = page => page.evaluate(() => new Promise(r => requestAnimationFram
         assert.ok(typeof clicks[code] === 'number' && clicks[code] <= max, `${w} ${code}: ${clicks[code]} clicks (baseline ${max})`);
       }
     }
+    // ---------- SNAP: computed values screenshots cannot hold (4 layouts; ?motion; reduced motion) ----------
+    let webkitBrowser = null;
+    try {
+      const got = {};
+      for (const [name, w, h, q, extra] of [['phone390', 390, 844, '', {}], ['tabletP', 820, 1180, '', {}], ['tabletL', 1180, 820, '', {}], ['desktop', 1440, 900, '', {}],
+        ['phone390-motion', 390, 844, '?motion&clawd', {}], ['desktop-motion', 1440, 900, '?motion&clawd', {}], ['phone390-reduce', 390, 844, '?motion', {reducedMotion: 'reduce'}],
+        // WebKit: the per-page scene keyframes (fl-scene-<page>) are what plays where scroll-driven animations are missing.
+        ['webkit-desktop-motion', 1440, 900, '?motion', {engine: 'webkit'}], ['webkit-phone390-motion', 390, 844, '?motion', {engine: 'webkit'}]]) {
+        const {engine, ...opts} = extra;
+        const b = engine === 'webkit' ? (webkitBrowser ||= await webkit.launch({headless: true})) : browser;
+        const context = await b.newContext({viewport: {width: w, height: h}, isMobile: engine !== 'webkit' && w < 768, hasTouch: w < 1200, ...opts});
+        await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
+        const page = await context.newPage();
+        await page.goto(url + '/' + q);
+        await page.waitForFunction(() => window.teamRecords && typeof allLogs !== 'undefined' && allLogs.length && !document.documentElement.classList.contains('fl-booting'), null, {timeout: 60000});
+        await page.evaluate(() => document.fonts.ready);
+        got[name] = await computedSnapshot(page);
+        await context.close();
+      }
+      report.snapshot = got;
+      if (process.env.WO17_SNAPSHOT_WRITE === '1') {
+        fs.writeFileSync(SNAP_FILE, JSON.stringify(got, null, 1) + '\n');
+        console.log('SNAP written', SNAP_FILE);
+      } else {
+        const want = JSON.parse(fs.readFileSync(SNAP_FILE, 'utf8'));
+        for (const layout of Object.keys(want)) for (const key of Object.keys(want[layout])) {
+          assert.deepEqual(got[layout]?.[key], want[layout][key], `${layout} ${key}`);
+        }
+      }
+    } finally { if (webkitBrowser) await webkitBrowser.close(); }
   } finally {
     fs.writeFileSync(path.join(output, 'ui-wo17-g2.json'), JSON.stringify(report, null, 1));
     await browser.close();
   }
-  console.log('ui-wo17-g2: fonts, compare height, scroll-back record, team average, clicks per PA OK');
+  console.log('ui-wo17-g2: fonts, compare height, scroll-back record, team average, clicks per PA, computed snapshot OK');
 })().catch(e => { console.error(e); process.exit(1); });

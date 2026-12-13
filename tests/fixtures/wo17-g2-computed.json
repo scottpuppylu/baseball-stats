@@ -1,0 +1,3053 @@
+{
+ "phone390": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup-portrait.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "grid",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview-portrait.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "tabletP": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup-portrait.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "none",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview-portrait.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgba(0, 0, 0, 0)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "tabletL": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "none",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgba(0, 0, 0, 0)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "desktop": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "none",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgba(0, 0, 0, 0)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "phone390-motion": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup-portrait.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "grid",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview-portrait.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "desktop-motion": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "none",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgba(0, 0, 0, 0)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "phone390-reduce": {
+  "Home title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "\"TK Mincho\"",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "\"TK Mincho\"",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Records": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Health": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Games": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup-portrait.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "grid",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "animation-timing-function": "ease",
+   "background-image": "bg-overview-portrait.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "1e-05s",
+   "transition-delay": "0s",
+   "animation-duration": "1e-05s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "1e-05s",
+   "transition-delay": "0s",
+   "animation-duration": "1e-05s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "1e-05s",
+   "transition-delay": "0s",
+   "animation-duration": "1e-05s"
+  },
+  "motion #flTools": {
+   "transition-duration": "1e-05s",
+   "transition-delay": "0s",
+   "animation-duration": "1e-05s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "webkit-desktop-motion": {
+  "Home title 0": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "TK Mincho",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "none",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgba(0, 0, 0, 0)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ },
+ "webkit-phone390-motion": {
+  "Home title 0": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 1": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 2": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Home title 3": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Overview title 0": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 0": {
+   "family": "TK Mincho",
+   "weight": "700"
+  },
+  "Profile title 1": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 2": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 3": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 4": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "Profile title 5": {
+   "family": "TK Mincho",
+   "weight": "900"
+  },
+  "scene Analytics": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Pitching": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-pitching",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Records": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-records",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Leaderboard": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-leaderboard",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Compare": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-compare",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Health": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-health",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Games": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-analytics",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Lineup": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-lineup",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Glossary": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-glossary",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Changelog": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-changelog",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Profile": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-size": "auto, cover, auto",
+   "background-position": "0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-profile",
+    "animation-duration": "0.8s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Scorebook": {
+   "animation-name": "fl-scene-scorebook",
+   "animation-duration": "0.46s",
+   "background-image": "radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0) 60%), radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 60%), radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, 0.4), rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(10, 11, 14, 0.1), rgba(10, 11, 14, 0.4) 60%, rgba(10, 11, 14, 0.6)), bg-scorebook-setup-portrait.webp, none",
+   "background-size": "340px 340px, 340px 340px, 520px 520px, auto, cover, auto",
+   "background-position": "0px 0px, 0px 0px, 0px 0px, 0% 0%, 50% 50%, 0% 0%",
+   "opacity": "1",
+   "z-index": "-1",
+   "fallback": {
+    "animation-name": "fl-scene-scorebook",
+    "animation-duration": "0.46s",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   }
+  },
+  "scene Home": {
+   "animation-name": "none",
+   "animation-duration": "0s",
+   "background-image": "none",
+   "background-size": "auto",
+   "background-position": "0% 0%",
+   "opacity": "1",
+   "z-index": "auto",
+   "fallback": {
+    "animation-name": "none",
+    "animation-duration": "0s",
+    "animation-timing-function": "ease"
+   }
+  },
+  "mobileNav": {
+   "display": "grid",
+   "visibility": "visible"
+  },
+  "scene": {
+   "animation-name": "fl-scene-in, fl-scene-drift",
+   "animation-duration": "1.1s, auto",
+   "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
+   "background-image": "bg-overview-portrait.webp\"), none"
+  },
+  "motion #mainNavigation": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-mobile-nav": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion .ui-section-bar": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "motion #flTools": {
+   "transition-duration": "0s",
+   "transition-delay": "0s",
+   "animation-duration": "0s"
+  },
+  "clawd": {
+   "z-index": "auto",
+   "position": "fixed"
+  },
+  "hc v2l-sheet": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-chips": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2s-chip": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-rec": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2l-recent": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-sit": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-item": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-lbtn": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "hc v2s-why": {
+   "color": "rgb(255, 210, 63)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-padwrap": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(229, 231, 235)",
+   "background-image": "none"
+  },
+  "hc v2l-key v2l-key-off": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgba(0, 0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "repeating-linear-gradient(135deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 8px, rgb(51, 51, 51) 8px, rgb(51, 51, 51) 10px)"
+  },
+  "hc v2l-key": {
+   "color": "rgb(255, 255, 255)",
+   "background-color": "rgb(0, 0, 0)",
+   "border-top-color": "rgb(255, 255, 255)",
+   "background-image": "none"
+  },
+  "press": [
+   "html.ui-flight .ui-release:active:not(#fl-x) => none",
+   "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+  ]
+ }
+}

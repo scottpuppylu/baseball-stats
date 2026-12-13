@@ -24,7 +24,7 @@
   const config = window.BASEBALL_APP_CONFIG || {};
   const page = () => document.body.dataset.page || '';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const play = (el, frames, options) => { try { return el.animate(frames, options); } catch (e) { return null; } };
+  const play = (el, frames, options) => { try { return el.animate(frames, window.flMotion?.scaled ? window.flMotion.scaled(options) : options); } catch (e) { return null; } };
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
   const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
   const OUT_EXPO = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));

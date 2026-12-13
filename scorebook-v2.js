@@ -562,7 +562,7 @@
     if (typeof root.animate !== 'function') return;
     const reduce = reducedMotion.matches || !!inPlace;
     const enter = kind === 'enter';
-    const timing = {duration: reduce ? FX.fade : enter ? FX.enter : FX.exit, easing: FX.ease, fill: enter ? 'none' : 'forwards', id: `v2-${kind}`};
+    const timing = {duration: (window.flMotion?.dur || (x => x))(reduce ? FX.fade : enter ? FX.enter : FX.exit), easing: FX.ease, fill: enter ? 'none' : 'forwards', id: `v2-${kind}`};
     const clip = insetOf(rect || contentRect());
     const frames = reduce ? {opacity: enter ? [0, 1] : [1, 0]}
       : enter ? [{clipPath: clip, opacity: 0}, {opacity: 1, offset: 0.55}, {clipPath: FULL, opacity: 1}] : {clipPath: [FULL, clip], opacity: [1, 0]};
@@ -1480,7 +1480,7 @@
     // 時間照全站 1.75×（420 → 240 ms）；減少動態時改成淡一下。只動 transform／opacity。
     const frames = reducedMotion.matches ? {opacity: [1, .55, 1]}
       : {translate: ['0px 0px', '-5px 0px', '4px 0px', '-3px 0px', '2px 0px', '0px 0px']}; // 用 translate（不是 transform）：按鈕的 transform:none !important 會蓋過動畫
-    try { el.animate(frames, {duration: reducedMotion.matches ? 160 : 240, easing: 'ease-out', id: 'v2-shake'}); } catch (error) { /* 不支援就算了 */ }
+    try { el.animate(frames, {duration: (window.flMotion?.dur || (x => x))(reducedMotion.matches ? 160 : 240), easing: 'ease-out', id: 'v2-shake'}); } catch (error) { /* 不支援就算了 */ }
   }
   const onDown = event => {
     event.stopPropagation();
@@ -1814,7 +1814,7 @@
     gapStyle.id = 'v2lu-more-gap';
     document.head.append(gapStyle);
     const setGap = px => {
-      const text = px ? `html body[data-page="Lineup"] .ui-section-bar:not(#v2-x) { margin-right: ${px}px !important; }` : '';
+      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x) { margin-right: ${px}px !important; } }` : '';  // G5: same layer as the site CSS
       if (gapStyle.textContent !== text) gapStyle.textContent = text;
     };
     // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。

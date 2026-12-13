@@ -22,7 +22,8 @@ function exportRef(ref) {
     fs.mkdirSync(dir, {recursive: true});
     const tarFile = path.join(OUT, `src-${sha}.tar`);
     execFileSync('git', ['archive', '--format=tar', '-o', tarFile, sha], {cwd: root});
-    execFileSync('tar', ['-xf', tarFile, '-C', dir]);
+    // Relative names + cwd: GNU tar (Git Bash) reads "D:\\..." as a remote host; bsdtar accepts both.
+    execFileSync('tar', ['-xf', path.basename(tarFile), '-C', path.basename(dir)], {cwd: OUT});
     fs.rmSync(tarFile);
   }
   return dir;

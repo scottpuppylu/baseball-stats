@@ -301,7 +301,7 @@
     if (!force && was && (was.w !== w || was.h !== h) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       try {
         thumb.animate([{transform: `translate(${was.x}px, ${was.y}px) scale(${was.w / w}, ${was.h / h})`}, {transform: `translate(${x}px, ${y}px)`}],
-          {duration: 500, easing: 'cubic-bezier(.34, 1.4, .64, 1)'});
+          {duration: (window.flMotion?.dur || (x => x))(500), easing: 'cubic-bezier(.34, 1.4, .64, 1)'});
       } catch (e) { /* no Web Animations: the thumb just takes its new size */ }
     }
   }
@@ -759,7 +759,7 @@
     // backward case always was: no scroll animation, so reduced motion needs nothing more (WO-03 B1, 總監 DD-18).
     if (window.scrollY > top || target.getBoundingClientRect().top > innerHeight * .6) window.scrollTo({top, behavior: 'instant'});
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && how === 'swipe') {
-      target.animate([{opacity: 0, transform: `translate3d(${dir * 60}px, 0, 0)`}, {opacity: 1, transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.16, 1, .3, 1)'});
+      target.animate([{opacity: 0, transform: `translate3d(${dir * 60}px, 0, 0)`}, {opacity: 1, transform: 'none'}], {duration: (window.flMotion?.dur || (x => x))(420), easing: 'cubic-bezier(.16, 1, .3, 1)'});
     }
   }
   function applyTabs() {
