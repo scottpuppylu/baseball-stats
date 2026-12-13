@@ -73,11 +73,15 @@ const built = require('./build-pwa.cjs').build(file => execFileSync('git', ['sho
         assert.ok(state.shown && state.textLength > 20 && state.overflow <= 1, `${width}px ${tab}`);
         if (tab === 'Profile') {
           assert.equal(await page.getByRole('button',{name:'更換選手照片',exact:true}).count(),0);
-          assert.equal(await page.locator('#playerProfileBio [data-profile-health] span').count(),5);
+          // WO-17 G2 (PK22-1): the health line shows only the filled values (player-health-ui.js), so the span count
+          // follows the data (0-5); something is always shown: the values and/or the 「＋補資料」 button.
+          const healthSpans = await page.locator('#playerProfileBio [data-profile-health] span').count();
+          const fillButton = await page.locator('#playerProfileBio [data-profile-health] [data-health-open]').count();
+          assert.ok(healthSpans <= 5 && healthSpans + fillButton >= 1, `profile health line: ${healthSpans} values, ${fillButton} fill button`);
           const photo = await page.locator('#playerProfileBio div[onclick="triggerAvatarUpload()"] > :first-child').boundingBox();
           const size = width < 768 ? 120 : 144;
           assert.deepEqual([photo.width,photo.height],[size,size],'production avatar dimensions remain unchanged');
-          report.pages.at(-1).profileHealth = {fields:5,avatarWidth:photo.width,avatarHeight:photo.height};
+          report.pages.at(-1).profileHealth = {fields:healthSpans,fillButton,avatarWidth:photo.width,avatarHeight:photo.height};
         }
         if (tab === 'Health') {
           const rows = await page.locator('[data-health-roster] [data-health-name]').count();
