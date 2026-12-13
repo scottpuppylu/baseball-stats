@@ -80,7 +80,8 @@ const built = require('./build-pwa.cjs').build(file => execFileSync('git', ['sho
           assert.ok(healthSpans <= 5 && healthSpans + fillButton >= 1, `profile health line: ${healthSpans} values, ${fillButton} fill button`);
           const photo = await page.locator('#playerProfileBio div[onclick="triggerAvatarUpload()"] > :first-child').boundingBox();
           const size = width < 768 ? 120 : 144;
-          assert.deepEqual([photo.width,photo.height],[size,size],'production avatar dimensions remain unchanged');
+          // WO-17 G2 (PK22): layout can give 144.00003 px; compare to 0.01 px.
+          assert.deepEqual([photo.width,photo.height].map(v=>Math.round(v*100)/100),[size,size],'production avatar dimensions remain unchanged');
           report.pages.at(-1).profileHealth = {fields:healthSpans,fillButton,avatarWidth:photo.width,avatarHeight:photo.height};
         }
         if (tab === 'Health') {
