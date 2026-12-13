@@ -178,7 +178,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
         bg: getComputedStyle(document.querySelector('.v2-live')).backgroundColor, key: getComputedStyle(document.querySelector('.v2-live .v2l-key')).borderTopWidth}));
       assert.deepEqual(hc, {live: true, host: true, bg: 'rgb(0, 0, 0)', key: '3px'}, 'outdoor high contrast: black, 3 px frames, setup follows');
       await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; document.querySelector('.v2-live .v2l-sheet [data-act="hc"]').click(); });
-      fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-look-contrast.json'), JSON.stringify(t, null, 2));
+      fs.mkdirSync(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), {recursive: true}); fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-look-contrast.json'), JSON.stringify(t, null, 2));
       await context.close();
       passed.push(`B1 語意色＝網站 --fl-red/green/accent/amber，亮底黑字對比 ${Object.values(t.contrast).join(' / ')}（皆 ≥7:1）；戶外高對比在記分與開賽設定都生效`);
     }
@@ -192,7 +192,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       const ms = v => v == null ? null : Math.round(v);
       timing.push({name, clickSyncMs: ms(m.clickSyncMs), animStartMs: ms(m.animStartMs), animRunMs: ms(m.animRunMs), doneMs: ms(m.doneMs), clickableMs: ms(m.clickableMs)});
       console.log(`v2-look timing ${JSON.stringify(timing.at(-1))}`);
-      fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-look-timing.json'), JSON.stringify(timing, null, 2));
+      fs.mkdirSync(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), {recursive: true}); fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-look-timing.json'), JSON.stringify(timing, null, 2));
       assert.equal(m.hasAnim, true, `${name}: entering plays v2-enter`);
       assert.equal(m.dur, 280, `${name}: enter 490 ms ÷ 1.75 = 280 ms`);
       assert.match(m.easing, /cubic-bezier\(0\.2, 0\.8, 0\.2, 1\)/, `${name}: site easing`);

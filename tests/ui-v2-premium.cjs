@@ -365,7 +365,10 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
     passed.push('AC-6 按下當下 brightness(1.18)＋scale(.97)、截圖可見、排版 0 變動；放開 80 ms 單調回彈');
     passed.push('AC-7 結果鍵 Serif Flight 700（中文落 TK Gothic 黑體）、小字 500，字型已載入');
     passed.push('高對比 4 尺寸：無場景、鍵實底 #000、無彩虹邊、圓角 12');
-    fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-premium-contrast.json'), JSON.stringify(contrastLog, null, 1));
+    // WO-17 G2 (C15): the output folder may not exist yet when run alone (ENOENT); create it first.
+    const qaDir = process.env.UI_QA_OUTPUT || require('node:os').tmpdir();
+    fs.mkdirSync(qaDir, {recursive: true});
+    fs.writeFileSync(path.join(qaDir, 'ui-v2-premium-contrast.json'), JSON.stringify(contrastLog, null, 1));
     assert.deepEqual(errors, [], 'no page errors');
     assert.equal(externalGitHub, 0, 'no request reached GitHub');
     assert.deepEqual(hashes(), diskBefore, 'data/*.json untouched');

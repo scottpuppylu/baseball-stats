@@ -264,7 +264,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
     passed.push('AC-3 兩位數比分＋「待上傳 99」＋最長姓名：4 尺寸記分盤每顆鍵位置 0 px 差、膠囊與比分不截斷、無溢出');
     const flat = Object.values(contrastLog).flatMap(c => Object.values(c));
     passed.push(`AC-5 結果標籤、本場成績、記分盤字、閃色對比最低 ${Math.min(...flat)}:1（高對比模式，全部 ≥7:1，合成後實際顏色；一般模式見 ui-v2-premium）`);
-    fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-art-contrast.json'), JSON.stringify(contrastLog, null, 2));
+    fs.mkdirSync(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), {recursive: true}); fs.writeFileSync(path.join(process.env.UI_QA_OUTPUT || require('node:os').tmpdir(), 'ui-v2-art-contrast.json'), JSON.stringify(contrastLog, null, 2));
 
     // ---------- A9 轉場：轉向立即結束；離開還原 inert 與焦點；捲走設定卡後原地淡出 ----------
     {
