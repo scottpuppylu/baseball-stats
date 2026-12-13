@@ -177,6 +177,9 @@ async function save(p,bats) {
         const names=await b.locator('[data-health-player] option').evaluateAll(o=>o.map(x=>x.value));
         const second=names.find(n=>n!==name);await b.locator('[data-health-player]').selectOption(second);
         await open(p);await p.locator('[data-health-player]').selectOption(name);await p.locator('[name="weightKg"]').fill('79.1');await save(p,'R');
+        // WO-17 G3 (B37 sibling, 74.5 !== 79.1 seen twice under full-suite load, not reproduced since): say which step lost
+        // the value, A's save not reaching the cloud or B's save overwriting it. Investigation: out\WO-17\g3\HEALTH_181.md.
+        assert.equal(await p.evaluate(async n=>(await fetchGitHubContent('data/health.json',15000)).content[n].weightKg,name),79.1,'device A save reached the cloud');
         await b.locator('[name="weightKg"]').fill('81.2');await save(b,'L');
         const merged=await b.evaluate(async()=> (await fetchGitHubContent('data/health.json')).content);
         assert.equal(merged[name].weightKg,79.1);assert.equal(merged[second].weightKg,81.2);

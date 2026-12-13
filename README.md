@@ -42,6 +42,8 @@ WO-23：wRC+ 已下架，同一數字留在隱藏欄 `woba_idx` 只給舊排棒�
 
 WO-28（白話數字）：畫面只顯示白話數字（名次範圍「第 a～b 名」、PR、100＝隊平均的指數），專業算法留在底層與名詞卡；排棒每場固定 60 分鐘。測試：`tests/wo28-spec.test.cjs`（工單驗收規格）、`tests/wo28-g2-batter.test.cjs`、`tests/wo28-g2-pitcher.test.cjs`、`tests/wo28-g2-insights.test.cjs`、`tests/wo28-g2-lineup.test.cjs`、`tests/wo28-g2-glossary.test.cjs`（G2 各區）、`tests/wo28-g3-code.test.cjs`（G3 修正、改名禁字、PO-137 不解釋基本名詞）、`tests/ui-wo28-fixes.cjs`（瀏覽器回歸：雷達樣本註、資料重繪不留白）。
 
+WO-17（外觀地基，畫面零變化）：外觀規則只有一份，[DESIGN.md](docs/DESIGN.md)（舊的 [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 降為歷史紀錄，兩份衝突時以 DESIGN.md 為準）。顏色、字級、字重、圓角、陰影、間距、時長都是 `ui-theme.css` 開頭 `:root` 的 `--fl-*` 變數，新寫的樣式只用變數，寫死的值由 `tests/css-literal-ratchet.test.cjs` 鎖上限、只能變少。全部站內 CSS（`ui-theme.css`、`ui-v2.css`、`ui-comfort.css`、`vendor/tailwind-site.css`、`index.html` 內嵌樣式）都包在同一個 `@layer fl` 裡；Tailwind 檔由 `scripts/build-tailwind.cjs` 產生後交給 `scripts/tailwind-post.cjs` 包層與換時長變數。動畫時長全部乘上 `--fl-motion-scale`（目前 1＝現行 1.75× 的值）；JS 動畫用 `window.flMotion.dur()`／`scaled()`，斷點用 `window.flBreakpoints`。共用的 HTML 跳脫：`escape-html.js`（`window.flEscapeHtml`），各單改到哪就把舊的複本換過去。測試：`tests/ui-wo17-g2.cjs`（4 版型＋`?motion`＋減少動態＋WebKit 的計算值快照，基準 `tests/fixtures/wo17-g2-computed.json`）、`tests/wo17-g2-guards.test.cjs`（層、括號平衡、倍率、不加漸層字等守衛）、`tests/wo17-g2-tools.test.cjs`。效能量測（DD-32，不在 `npm test`）：[tests/perf/README.md](tests/perf/README.md)。`npm test` 會在輸出資料夾寫 `timings.json`（每支測試耗時）。
+
 ## 既有風險接受
 
 **RISK_ACCEPTED，並非 SECURITY_PASS。** Product Owner 於 2026/10/16 明確選擇保留正式站現有 Token 直接讀寫模式，接受公開憑證可還原及濫用的風險。Token 值與權限不變，未輪替或撤銷；沒有把它增加到其他程式、文件、APK 或 PWA 快取。原本的字元陣列不是安全保護。GitHub 安全保護若拒絕推送／發布，必須停止，不能略過或關閉。

@@ -177,10 +177,20 @@ async function menu(page, act) { await v2(page, '.v2-live [data-act="menu"]'); a
     await page.screenshot({path:path.join(output,`${width}-Review.png`)});
     // The spray chart lives in 數據分析 → 全隊落點 (場記 no longer has its own copy): tapping a point shows its detail.
     await tab(page,'Analytics',mobile);
-    const point = page.locator('#teamSpatialPointsContainer circle').first();
-    await point.evaluate(element => element.scrollIntoView({block:'center'}));
-    await point.click({force:true});
-    assert.ok(await page.locator('.ui-touch-detail').isVisible());
+    // B37 (WO-17 G3): the point was clicked with force at the spot it had right after scrollIntoView, but the page above
+    // the chart keeps growing for ~0.3 s (charts still drawing), so the 9 px circle could move out from under the click and
+    // nothing opened. Now: a titled point that is on top at its own centre, clicked normally (Playwright waits until it stops
+    // moving and checks the click lands on it), then wait for the layer. Proof: out\WO-17\g3 b37-shift*.json.
+    const points = page.locator('#teamSpatialPointsContainer circle');
+    await points.first().evaluate(element => element.scrollIntoView({block:'center'}));
+    const pointIndex = await page.evaluate(() => [...document.querySelectorAll('#teamSpatialPointsContainer circle')].findIndex(circle => {
+      if (!circle.querySelector('title')?.textContent.trim()) return false;
+      const box = circle.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === circle;
+    }));
+    assert.ok(pointIndex >= 0, 'a spray point with a detail can be tapped');
+    await points.nth(pointIndex).click();
+    await page.locator('.ui-touch-detail').waitFor({state:'visible',timeout:5000});
     await click(page,'.ui-touch-detail button');
     assert.deepEqual(errors,[],`${width} workflow runtime errors`);
     results.push({width,height,role,dh,passed:['recommended-custom-lineup','start-game','walk','runner-out-batter-preserved','substitution','field-hit-rbi-score','inning-sync','rotate-state-preserved','pitch-only','pitcher-replace-slot','defense-events','finish-sync','review-edit-failure-retry','touch-spray-detail']});
