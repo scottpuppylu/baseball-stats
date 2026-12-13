@@ -1,4 +1,4 @@
-// Deterministic release builder: change the original HTML in place; never create a second credential file.
+// Deterministic release builder: writes the release into a stage folder (never into the source); never creates a second credential file.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -32,25 +32,21 @@ function build(read) {
 }
 module.exports = {build, digest, extras, lazy, publicOnly};
 if (require.main === module) {
+  // WO-17 G2 (K06): the builder never writes into the source checkout. The built index.html/sw.js and every published
+  // file are written (copied, not moved) into the stage folder; without --stage it only prints the summary.
   const root = path.resolve(__dirname, '..');
   const result = build(file => fs.readFileSync(path.join(root, file)));
-  for (const file of ['index.html', 'sw.js']) fs.writeFileSync(path.join(root, file), result.files.get(file));
   const stageAt = process.argv.indexOf('--stage');
   if (stageAt !== -1) {
     const stage = path.resolve(process.argv[stageAt + 1]);
     if (stage === root || stage.startsWith(root + path.sep)) throw new Error('Stage must be outside source checkout');
     fs.mkdirSync(stage, {recursive: true});
-    for (const file of result.files.keys()) {
-      fs.mkdirSync(path.dirname(path.join(stage, file)), {recursive: true});
-      fs.renameSync(path.join(root, file), path.join(stage, file));
-    }
-    for (const file of result.publicOnly) {
-      fs.mkdirSync(path.dirname(path.join(stage, file)), {recursive: true});
-      fs.renameSync(path.join(root, file), path.join(stage, file));
-    }
+    const put = (file, bytes) => { fs.mkdirSync(path.dirname(path.join(stage, file)), {recursive: true}); fs.writeFileSync(path.join(stage, file), bytes); };
+    for (const [file, bytes] of result.files) put(file, bytes);
+    for (const file of result.publicOnly) put(file, fs.readFileSync(path.join(root, file)));
     // Preserve the site's existing last-resort public JSON fallback, but never put it in the SW shell cache.
-    fs.renameSync(path.join(root, 'data'), path.join(stage, 'data'));
+    fs.cpSync(path.join(root, 'data'), path.join(stage, 'data'), {recursive: true});
     fs.writeFileSync(path.join(stage, '.nojekyll'), '');
   }
-  console.log(JSON.stringify({version: result.version, publicFiles: result.files.size, credentialFiles: 1}));
+  console.log(JSON.stringify({version: result.version, publicFiles: result.files.size, credentialFiles: 1, staged: stageAt !== -1}));
 }

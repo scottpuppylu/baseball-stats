@@ -243,13 +243,13 @@
   function lineScore(a) {
     const innings = [...new Set(a.halves.map(h => h.num))].sort((x, y) => x - y);
     const row = (ours, name) => {
-      const cells = innings.map(n => { const h = a.halves.find(z => z.num === n && z.ours === ours); return `<td>${h ? (a.scored ? h.runs : h.hits) : '–'}</td>`; }).join('');
+      const cells = innings.map(n => { const h = a.halves.find(z => z.num === n && z.ours === ours); return `<td>${h ? esc(a.scored ? h.runs : h.hits) : '–'}</td>`; }).join('');
       const total = a.scored ? (ours ? a.score.us : a.score.opp) : a.halves.filter(h => h.ours === ours).reduce((s, h) => s + h.hits, 0);
       const hits = a.halves.filter(h => h.ours === ours).reduce((s, h) => s + h.hits, 0);
-      return `<tr class="${ours ? 'ga-us' : ''}"><th>${esc(name)}</th>${cells}<td class="ga-total">${total}</td><td>${hits}</td></tr>`;
+      return `<tr class="${ours ? 'ga-us' : ''}"><th>${esc(name)}</th>${cells}<td class="ga-total">${esc(total)}</td><td>${esc(hits)}</td></tr>`;
     };
     const first = a.game.ourRole === '先攻';
-    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${n}</th>`).join('')}<th>${a.scored ? '得分' : '合計'}</th><th>安打</th></tr></thead>
+    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${esc(n)}</th>`).join('')}<th>${a.scored ? '得分' : '合計'}</th><th>安打</th></tr></thead>
       <tbody>${first ? row(true, TEAM) + row(false, a.game.opponent || '對手') : row(false, a.game.opponent || '對手') + row(true, TEAM)}</tbody></table></div>`;
   }
 
@@ -271,7 +271,7 @@
   // Every half-inning, in order.
   function timeline(a) {
     return a.halves.map(h => {
-      const head = `<div class="ga-half-head"><span class="ga-inning">${h.num} 局${h.half === 'top' ? '上' : '下'}</span>
+      const head = `<div class="ga-half-head"><span class="ga-inning">${esc(h.num)} 局${h.half === 'top' ? '上' : '下'}</span>
           <span class="text-xs ${h.ours ? 'text-sky-300' : 'text-slate-400'}">${h.ours ? '本隊進攻' : `防守${startingPitcher(h.defs) ? `・投手 ${esc(startingPitcher(h.defs))}` : ''}`}</span>
           <span class="ml-auto text-xs font-bold ${h.runs ? 'text-white' : 'text-slate-500'}">${a.scored ? `${h.ours ? '得' : '失'} ${h.runs} 分・` : ''}${h.hits} 安打${halfExtras(h)}</span></div>`; // WO-28 G3 (D-07, NUMBER_INVENTORY 167)
       const subs = h.subs.map(s => `<div class="ga-note">🔄 換人：第 ${esc(s.slot)} 棒 ${esc(s.outPlayer)} → ${esc(s.inPlayer)}</div>`).join('');

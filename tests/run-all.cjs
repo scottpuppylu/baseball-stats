@@ -25,9 +25,11 @@ function failureDetail(text) {
 const root = path.resolve(__dirname, '..');
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 const browserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui-section-jump', 'ui-spray3d', 'ui-joined-cards', 'ui-app-shell', 'ui-changelog', 'ui-local-cache', 'ui-player-health', 'ui-scorebook-lineup', 'ui-pwa', 'ui-pwa-slow', 'ui-pwa-update', 'ui-pwa-migration', 'ui-apple-webkit', 'ui-pwa-rollback', 'ui-startup', 'ui-workflows', 'ui-audit-fixes', 'ui-audit-fixes-2', 'ui-data-safety', 'ui-round3', 'spray-archive-browser', 'ui-insights', 'ui-lineup', 'ui-data-fixes', 'ui-review-fixes', 'ui-records', 'ui-responsive', 'ui-mobile-comfort', 'ui-avatar', 'ui-avatar-menu', 'ui-tablet', 'ui-v2-parity', 'ui-v2-b4', 'ui-v2-ready', 'ui-v2-look', 'ui-v2-art', 'ui-v2-lineup-access', 'ui-v2-premium', 'ui-v2-review', 'ui-v2-lineup-rec', 'ui-v2-po52', 'ui-v2-legacy-gaps', 'ui-v2-two-out-block', 'ui-v2-two-out-look', 'ui-wo22-fixes', 'ui-wo25-e-key', 'ui-wo28-fixes']
-  .filter(name => fs.existsSync(path.join(__dirname, `${name}.cjs`)))
   // `node tests/run-all.cjs ui-avatar ui-tablet` runs only the named browser tests (the unit tests always run).
   .filter(name => process.argv.length <= 2 || process.argv.slice(2).includes(name));
+// WO-17 G2 (PK23c): a listed test file that does not exist is an error, not a silent skip (a rename used to drop it).
+const missingTests = browserTests.filter(name => !fs.existsSync(path.join(__dirname, `${name}.cjs`)));
+if (missingTests.length) { console.error(`browser test file missing: ${missingTests.join(', ')}`); process.exit(1); }
 
 // Windows can allocate port 2049 for listen(0); Fetch/Chrome reject it even when the preview is healthy.
 // Probe an unprivileged high port instead of a browser-restricted service port.
@@ -90,6 +92,10 @@ function run(args, env) {
 (async () => {
   fs.mkdirSync(output, {recursive: true});
   const results = [];
+  // WO-17 G2 (R60): every step's wall time goes to timings.json in the output folder (CI time budget, slowest tests).
+  const timings = [], started = Date.now();
+  const timed = (name, t0) => timings.push({name, ms: Date.now() - t0});
+  let t0 = Date.now();
   const units = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.cjs')).map(f => path.join('tests', f));
   console.log(`▶ unit tests (${units.length} files)`);
   const unit = spawnSync(process.execPath, ['--test', ...units], {cwd: root, encoding: 'utf8'});
@@ -97,9 +103,11 @@ function run(args, env) {
   unit.stderr = redact(unit.stderr);
   const summary = (unit.stdout.match(/^(?:ℹ|#) (tests|pass|fail) \d+$/gm) || []).join(', ');
   results.push({name: 'unit', ok: unit.status === 0, detail: summary});
+  timed('unit', t0);
   if (unit.status !== 0) console.log(unit.stdout.split('\n').filter(l => /✖|Error|expected|actual/.test(l)).slice(0, 30).join('\n'));
 
   for (const name of browserTests) {
+    t0 = Date.now();
     const port = await freePort(), cdpPort = await freePort();
     const preview = startPreview(port);
     let browser;
@@ -120,7 +128,9 @@ function run(args, env) {
       if (browser) await browser.close().catch(() => {});
       preview.child.kill();
     }
+    timed(name, t0);
   }
+  fs.writeFileSync(path.join(output, 'timings.json'), JSON.stringify({totalMs: Date.now() - started, at: new Date().toISOString(), steps: timings}, null, 1));
 
   console.log('\n結果：');
   for (const r of results) console.log(`${r.ok ? '✔' : '✖'} ${r.name}  ${r.ok ? r.detail : `\n${r.detail}`}`);

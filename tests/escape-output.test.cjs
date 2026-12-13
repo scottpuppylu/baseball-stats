@@ -96,3 +96,26 @@ test('V-56: the video progress sheet escapes its label (it carries a player name
   await gv.withProgress(`正在製作 ${BAD} 的擊球回顧影片…`, async () => 1);
   noMarkup(markup, 'progress');
 });
+
+// WO-17 G2 (K05): the half-inning head, the line-score header and cells, and the replay half names also escape.
+test('K05: the timeline head and the line score escape a bad inning number and totals', () => {
+  const ga = loadInner('game-analysis.js', ['timeline', 'lineScore']);
+  const {a} = analysisCase();
+  noMarkup(ga.timeline({...a, halves: [{...a.halves[0], hits: 0}]}), 'timeline head');
+  noMarkup(ga.lineScore(a), 'line score header');
+  noMarkup(ga.lineScore({...a, score: {us: BAD, opp: 0}}), 'line score total');
+  // Normal data renders exactly as before (numbers unchanged by escaping).
+  const plain = ga.lineScore({...a, halves: [{...a.halves[0], num: 1, hits: 2, runs: 1}]});
+  assert.ok(plain.includes('<th>1</th>') && plain.includes('<td class="ga-total">1</td><td>2</td>'), plain);
+});
+test('K05: the replay half names (review-v2) escape the inning number', () => {
+  const src = read('review-v2/review-core.js');
+  const lines = ['  const esc = value =>', '  const halfName = (num, half) =>'].map(m => src.split('\n').find(l => l.startsWith(m)));
+  const label = src.match(/halfLabel = h => `[^`]*`/)[0];
+  const ctx = vm.createContext({});
+  vm.runInContext(lines.join('\n') + `\nthis.halfName = halfName; this.halfLabel = ${label.replace('halfLabel = ', '')};`, ctx);
+  noMarkup(ctx.halfName(BAD, 'top'), 'halfName');
+  noMarkup(ctx.halfLabel({num: BAD, half: 'top'}), 'halfLabel');
+  assert.equal(ctx.halfName(3, 'bottom'), '3 局下');
+  assert.equal(ctx.halfLabel({num: 4, half: 'top'}), '4上');
+});

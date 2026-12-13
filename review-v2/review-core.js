@@ -33,7 +33,7 @@
   const isRunnerOut = pa => (typeof isRunnerOutPlay === 'function' ? isRunnerOutPlay(pa) : pa.result === 'OUT');
   const ourBat = (g, inn) => (typeof isInningOurBat === 'function' ? isInningOurBat(g.ourRole, inn.topBottom) : (g.ourRole === '先攻') === (inn.topBottom === 'top'));
   const tagLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '比賽';
-  const halfName = (num, half) => `${num} 局${half === 'top' ? '上' : '下'}`;
+  const halfName = (num, half) => `${esc(num)} 局${half === 'top' ? '上' : '下'}`;
   const resultOf = g => {
     if (g.status === 'in_progress') return 'live';
     if (!scored(g)) return 'none';
@@ -203,7 +203,7 @@
     const shift = Math.max(0, lo - Math.min(cu, co)) - Math.max(0, Math.max(cu, co) - hi);
     const endY = key => (key === 'us' ? cu : co) + shift + 5.5;
     const usPts = pts('us'), oppPts = pts('opp');
-    const gp = gapOf(s), halfLabel = h => `${h.num}${h.half === 'top' ? '上' : '下'}`;
+    const gp = gapOf(s), halfLabel = h => `${esc(h.num)}${h.half === 'top' ? '上' : '下'}`;
     const stop = gp ? `<line x1="${x(n - 1).toFixed(1)}" x2="${x(n - 1).toFixed(1)}" y1="${T - 6}" y2="${H - B}" class="v2r-stop"/><text x="${(x(n - 1) - 6).toFixed(1)}" y="${T - 10}" text-anchor="end" class="v2r-stop-t">逐局記到 ${halfLabel(halves[n - 1])}</text>` : '';
     return `<svg class="v2r-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="比分走勢：${US} ${last.us}、${esc(oppName)} ${last.opp}">
       ${grid.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="v2r-grid"/><text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="v2r-cx">${v}</text>`).join('')}
