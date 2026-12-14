@@ -665,7 +665,7 @@
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-recent>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
           <div class="text-xs mt-1 flex flex-col gap-0.5 whitespace-nowrap"><span>OPS ${rate(recent.ops)}</span>${trend}</div>
         </div>

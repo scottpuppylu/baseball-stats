@@ -28,7 +28,7 @@ function startPreview(port) {
   });
 }
 
-const OFF_NOTE = '已 2 出局，不能記雙殺、犧飛';
+const OFF_NOTE = '已 2 出局，不能記雙殺、高飛犧牲打'; // WO-19 D-02: 犧飛 → 高飛犧牲打
 const DEF_NOTE = '已 2 出局，不能記雙殺';
 const OVER_NOTE = '這樣改會讓這半局超過 3 出局';
 
@@ -230,7 +230,7 @@ const OVER_NOTE = '這樣改會讓這半局超過 3 出局';
       await openRec(2);
       let look = await recLook();
       assert.ok(look.off.includes('DP') && look.off.includes('SF'), `R1: record 3: DP and SF disabled ${JSON.stringify(look)}`);
-      assert.ok(look.why.includes('這一筆之前已 2 出局，不能記雙殺') && look.why.includes('這一筆之前已 2 出局，不能記犧飛'), `R1: record 3: reasons ${JSON.stringify(look.why)}`);
+      assert.ok(look.why.includes('這一筆之前已 2 出局，不能記雙殺') && look.why.includes('這一筆之前已 2 出局，不能記高飛犧牲打'), `R1: record 3: reasons ${JSON.stringify(look.why)}`);
       assert.ok(!look.off.includes('FO') && !look.off.includes('1H'), 'R1: record 3: same-out or no-out choices stay enabled');
       // 繞過畫面：直接把選項設成雙殺再存，handler 也擋，資料不變。
       const before = await state(page);

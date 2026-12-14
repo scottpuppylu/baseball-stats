@@ -150,7 +150,9 @@ const BASELINE = {
     // R72 (WO-19 G2 batch 4, D-02/D-10): re-hashed. Display text only: wording unified with the leaderboard names
     // (ISO, 攻擊指數, 高飛犧牲打, n 安打, SF note), user-facing 「GitHub」 → 「雲端」, the empty spray-chart note moved above
     // the field at 12px, 場數不足 nowrap. Handlers and ids unchanged.
-    "script": "17f4650c3038e45d7e42b034b326720034dfebc959e3ef3527b22b244b303f8c",
+    // R72 (WO-19 G3, 總監核准僅文字): re-hashed. app-scorebook.js user-facing 「GitHub」 → 「雲端」 in four UI strings (sync button,
+    // failure toast, progress toast, success toast). Function names, commit messages, handlers and ids unchanged.
+    "script": "246b12388cdb746b33f548a51e899788f540053bbab5dee546e495c26773448f",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

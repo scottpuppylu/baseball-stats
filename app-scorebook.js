@@ -64,7 +64,7 @@
           inningSyncResetTimer = setTimeout(() => {
             inningSyncResetTimer = null;
             if (inningSyncBtn && !gamesWritesInFlight) {
-              inningSyncBtn.innerHTML = '<span>☁️</span> 上傳本局戰況至 GitHub';
+              inningSyncBtn.innerHTML = '<span>☁️</span> 上傳本局戰況至雲端';
               inningSyncBtn.className = 'bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-xl text-xs font-black shadow-lg shadow-amber-600/30 transition flex items-center gap-1.5';
               inningSyncBtn.disabled = false;
             }
@@ -78,7 +78,7 @@
           inningSyncBtn.innerHTML = '<span>✕</span> 同步失敗重試';
           inningSyncBtn.disabled = gamesWritesInFlight > 0; // another upload still running: unlocked when it ends
         }
-        showToast(`場記資料同步至 GitHub 失敗：${err.message}\n（本地 localStorage 已安全暫存，資料不會遺失！）`, 'error');
+        showToast(`場記資料同步至雲端失敗：${err.message}\n（本地 localStorage 已安全暫存，資料不會遺失！）`, 'error');
         return false;
       }
     }
@@ -1273,7 +1273,7 @@
 
     window.syncCurrentInningToCloud = async function() {
       if (!activeGame) return;
-      showToast('正在將當局比賽戰況與日誌同步至 GitHub...');
+      showToast('正在將當局比賽戰況與日誌同步至雲端...');
 
       const existingIdx = allGames.findIndex(g => g.id === activeGame.id);
       if (existingIdx !== -1) {
@@ -1284,7 +1284,7 @@
       localCache.set('rebas_all_games', JSON.stringify(allGames));
 
       const success = await commitGamesToGitHub(allGames, `場記同步: 第${activeGame.currentInning}局 vs ${activeGame.opponent}`);
-      showSyncResult(success, '✅ 當局場記已成功同步推播至 GitHub！', '當局場記同步失敗；已保留本機紀錄，請再次點擊上傳。');
+      showSyncResult(success, '✅ 當局場記已成功同步推播至雲端！', '當局場記同步失敗；已保留本機紀錄，請再次點擊上傳。');
     };
 
     // 完賽上傳期間鎖住即時記分區（inert：點擊與鍵盤都無效），避免上傳途中新增的打席在完賽後被清除。

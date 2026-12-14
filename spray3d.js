@@ -571,6 +571,7 @@
     }
 
     // Size the stage: tall on phones (portrait), wide on tablets and desktops.
+    // Breakpoint exception (WO-19 A18, 總監 accepted): 640 picks the canvas aspect (portrait vs landscape), not the page layout.
     const portrait = () => innerWidth < 640;
     function size() {
       const width = stage.clientWidth;

@@ -44,6 +44,14 @@ WO-28（白話數字）：畫面只顯示白話數字（名次範圍「第 a～b
 
 WO-17（外觀地基，畫面零變化）：外觀規則只有一份，[DESIGN.md](docs/DESIGN.md)（舊的 [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) 降為歷史紀錄，兩份衝突時以 DESIGN.md 為準）。顏色、字級、字重、圓角、陰影、間距、時長都是 `ui-theme.css` 開頭 `:root` 的 `--fl-*` 變數，新寫的樣式只用變數，寫死的值由 `tests/css-literal-ratchet.test.cjs` 鎖上限、只能變少。全部站內 CSS（`ui-theme.css`、`ui-v2.css`、`ui-comfort.css`、`vendor/tailwind-site.css`、`index.html` 內嵌樣式）都包在同一個 `@layer fl` 裡；Tailwind 檔由 `scripts/build-tailwind.cjs` 產生後交給 `scripts/tailwind-post.cjs` 包層與換時長變數。動畫時長全部乘上 `--fl-motion-scale`（目前 1＝現行 1.75× 的值）；JS 動畫用 `window.flMotion.dur()`／`scaled()`，斷點用 `window.flBreakpoints`。共用的 HTML 跳脫：`escape-html.js`（`window.flEscapeHtml`），各單改到哪就把舊的複本換過去。測試：`tests/ui-wo17-g2.cjs`（4 版型＋`?motion`＋減少動態＋WebKit 的計算值快照，基準 `tests/fixtures/wo17-g2-computed.json`）、`tests/wo17-g2-guards.test.cjs`（層、括號平衡、倍率、不加漸層字等守衛）、`tests/wo17-g2-tools.test.cjs`。效能量測（DD-32，不在 `npm test`）：[tests/perf/README.md](tests/perf/README.md)。`npm test` 會在輸出資料夾寫 `timings.json`（每支測試耗時）。
 
+WO-19（全站外觀，2026-12-14 G3）：[DESIGN.md](docs/DESIGN.md) 的全站外觀規範已套用到全站，畫面有改（WO-17 是零變化，WO-19 不是）：字重只用 400／600／900（`--fl-w-regular`／`--fl-w-semi`／`--fl-w-heavy`）；字級全部對到字級階、改用 rem、最小 12px（200% 文字放大時字會跟著放大）；圓角 7 階；外陰影只剩 `--fl-shadow-float`；大數字一律 `--fl-ink-max`；焦點框 `--fl-focus`；斷點收成 767.98／1279.98，例外 1024、1439、359、480、640 都在程式旁註解原因。每一項的現況與轉出單號看 DESIGN.md §13 和 [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。使用者看得到的字不寫「GitHub」，一律寫「雲端」（函式名、commit 訊息字串不改）；場記顯示「高飛犧牲打」，鍵值仍是 `SF`。WO-19 新增或角色改變的檔：
+- `tests/demo/wo19-demo.js`（新）：關起來的設計 demo，網址加 `?demo=h700`（h3 字重 700 對照）、`?demo=scene`（場景淡入候選、曲線、按下縮放）、`?demo=components`（P3 共用元件）。**只由測試伺服器 `tests/ui-preview-server.cjs` 注入，正式站開不到**；PO 定案前主線不改值。
+- `ui-comfort.js`：頂部定義 `window.flBreakpoints`（`phone`／`compact`／`tablet`），JS 判斷版型一律讀它，不寫死寬度。
+- `ui-delight.js`：Clawd 停點用整個框避開文字、h1、分段控制、區段列，停留中持續重查；場記頁不出現。
+- `ui-theme.css`：開頭 `:root` 的字級、字重、圓角、陰影 token 已改值；後段有 P3 共用元件 `.fl-small-sample`／`.fl-pr`／`.fl-range`／`.fl-legend`（用法寫在旁邊註解，WO-20 逐頁套用）和 `forced-colors` 區塊。
+- `scripts/build-backgrounds.py`：重產場景背景（排行榜背景拿掉地球）；`assets/bg-leaderboard*.webp` 由它產生。
+- `ui-app.js`：頂列雲端同步燈只在同步異常時顯示，並有 aria-label。
+
 ## 既有風險接受
 
 **RISK_ACCEPTED，並非 SECURITY_PASS。** Product Owner 於 2026/10/16 明確選擇保留正式站現有 Token 直接讀寫模式，接受公開憑證可還原及濫用的風險。Token 值與權限不變，未輪替或撤銷；沒有把它增加到其他程式、文件、APK 或 PWA 快取。原本的字元陣列不是安全保護。GitHub 安全保護若拒絕推送／發布，必須停止，不能略過或關閉。

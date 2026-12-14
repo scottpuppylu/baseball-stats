@@ -333,6 +333,7 @@ body.v2-live-on { overflow: hidden; }
 .v2s-lbtn { flex: 0 0 auto; height: 44px; padding: 0 12px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-line); background: var(--v2-neutral); color: var(--v2-ink); font-size: var(--fl-fs-13); font-weight: var(--fl-fw-800); white-space: nowrap; }
 .v2s-lbtn[data-act="pick-batter"] { padding: 0 10px; }
 .v2-live.hc .v2s-lbtn { background: var(--v2-key); border: 2px solid var(--v2-line); }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 359 = the narrowest phones (320–359), scorebook keys shrink. */
 @media (max-width: 359px) { .v2s-lbtn { padding: 0 8px; font-size: var(--fl-fs-6); } }
 .v2s-switch { position: relative; padding-right: 76px; }
 .v2s-switch > i { position: absolute; right: 14px; top: 50%; width: 50px; height: 30px; margin-top: -15px; border-radius: var(--fl-rad-999px); background: var(--v2-neutral); border: 2px solid var(--v2-ink-3); }
@@ -498,6 +499,7 @@ body.v2-live-on .ui-app-bar { display: none !important; }
   .v2s-field .v2f { min-height: 320px; max-height: 52vh; }
 }
 /* ---- 平板橫式、桌機：左邊比分＋卡＋球場，右邊記分盤 ---- */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .v2-live {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -551,6 +553,7 @@ body.v2-live-on .ui-app-bar { display: none !important; }
   .v2u-row { grid-template-columns: 32px minmax(0, 1fr) minmax(128px, auto); }
   .v2u-start { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .v2l-setup {
     display: grid; column-gap: 24px; row-gap: 12px;
@@ -823,6 +826,7 @@ body.v2r-sheet-on { overflow: hidden; }
   .v2r-sheet::after { display: none; }
 }
 /* 平板橫、桌機（≥1024）：左邊常駐場次清單，看別場 1 下 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) {
   /* WO-05 B8：左側清單下方空白。清單改成和網站左側導覽同樣的直立玻璃欄：高度跟視窗走（頂列以下到視窗底），
      場次多時欄內捲動；捲動頁面時停在頂列下面（原本 top 12 px 會躲到頂列後面）。欄寬不變，對手名不截斷。 */
@@ -839,6 +843,7 @@ body.v2r-sheet-on { overflow: hidden; }
 }
 
 /* 手機：打者表 7 欄要放得下，不靠橫向捲動（G-B4 實看）。 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 480 = small phones, the review batter table fits 7 columns without scrolling. */
 @media (max-width: 480px) {
   .v2r-table th, .v2r-table td { padding: 8px 4px; }
   .v2r-table table { font-size: var(--fl-fs-2); }
@@ -1071,6 +1076,7 @@ body.v2r-sheet-on { overflow: hidden; }
   background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-scorebook-live-portrait.webp") center / cover no-repeat, var(--v2-bg);
 }
 /* 橫式、桌機：橫式「進行中」場景，cover。 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .v2-live:not(.hc) { background: var(--v2-stars), var(--v2-scene-veil), url("assets/bg-scorebook-live.webp") center / cover no-repeat, var(--v2-bg); }
 }
@@ -1101,6 +1107,7 @@ html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before {
   background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-scorebook-setup-portrait.webp") center / cover no-repeat, #0a0b0e;
   animation: fl-scene-scorebook var(--fl-dur-460) var(--fl-ease, ease) both;
 }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before { background: var(--v2-scene-stars), linear-gradient(180deg, rgba(10, 11, 14, .1), rgba(10, 11, 14, .4) 60%, rgba(10, 11, 14, .6)), url("assets/bg-scorebook-setup.webp") center / cover no-repeat, #0a0b0e; }
 }
@@ -1160,6 +1167,7 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: var(--fl-c-000) !
   .v2l-recent:not(#v2-x) { padding: 0 6px; border: 6px solid transparent; border-left-width: 0; border-right-width: 0; }
 }
 /* 橫式、桌機：打者卡和本半局並排在左欄上方，球場吃下面整個左欄寬（不比現況小）。 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .v2l-main { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   /* 左欄只有一半寬：打者卡多分一點，姓名不被截成「劉…」。 */
@@ -1196,6 +1204,7 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: var(--fl-c-000) !
    右欄上方原本空著（1366×1024 超過一半），改放「本半局」清單，跟著剩下的高度伸縮。
    左欄：記分盤、打者卡（整欄寬，名字完整）、球場（多分到寬度，變大）。.v2l-main 在這裡用 display: contents，
    DOM 不變，只是三個子元素直接排進外層格線。手機、平板直向不受影響。 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .v2-live {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);

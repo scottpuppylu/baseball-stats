@@ -23,7 +23,7 @@ function startPreview(port) {
   });
 }
 
-const OFF_NOTE = '已 2 出局，不能記雙殺、犧飛';
+const OFF_NOTE = '已 2 出局，不能記雙殺、高飛犧牲打'; // WO-19 D-02: 犧飛 → 高飛犧牲打
 const DEF_NOTE = '已 2 出局，不能記雙殺';
 const OVER_NOTE = '這樣改會讓這半局超過 3 出局';
 

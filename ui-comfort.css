@@ -112,6 +112,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #appWorkspace { padding: 24px; }
 }
 /* Include wide touch tablets, even when their viewport reaches desktop widths. */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1439 = mid-width desktop / touch tablet tier below the full 1440 desktop. */
 @media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (pointer: coarse) {
   body { padding-left: 0; }
   html { scroll-padding-top: 130px; }
@@ -148,6 +149,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   .ui-nav-backdrop { position: fixed; inset: 0; z-index: 49; background: var(--fl-c-02061799); }
   body.ui-nav-open .ui-nav-backdrop { display: block; }
 }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 768px) and (max-width: 1023.98px) {
   #appHeader .ui-header-brand > button { display: flex; min-height: 26px; }
   #syncStatusBadge { display: none; }
@@ -612,6 +614,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .ui-touch-detail.wo28p-detail { max-height: min(70dvh, 520px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; }
 .ui-touch-detail.wo28p-detail .wo28p-list, .ui-touch-detail.wo28p-detail .wo28p-note, .ui-touch-detail.wo28p-detail .wo28p-sub { font-size: var(--fl-fs-2); color: var(--fl-c-e2e8f0); }
 .wo28p-no-radar > .wo28p-radar-off { display: none !important; }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) { .wo28p-no-radar > :first-child { grid-column: 1 / -1; } }
 #pitchingTableBody tr.wo28p-unranked td { opacity: .62; }
 @keyframes wo28p-band { from { opacity: 0; transform: scaleX(.2); } }
@@ -715,6 +718,7 @@ span[data-accum].font-sans.font-normal { white-space: normal !important; }
 [data-ab-box] { min-width: 0 !important; flex: 0 1 auto !important; }
 
 /* WO-28 B-04: 桌機逐場表要整張放得下（最右欄不被切），只放寬賽事欄換行與欄距 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) {
   table[data-gamelog] { min-width: 0; }
   table[data-gamelog] th, table[data-gamelog] td { padding-left: 5px; padding-right: 5px; }
@@ -723,6 +727,7 @@ span[data-accum].font-sans.font-normal { white-space: normal !important; }
   table[data-gamelog] td[data-to-date] > span { white-space: nowrap !important; }
 }
 /* WO-28 B-06: 1024 px 以上（含 1280 有側欄時）投手表 14 欄放得下：名次小字在「保送率」與括號說明處換行（每段仍不斷字），欄距略收 */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) {
   #pitchingTableBody [data-rank-text] { white-space: normal; }
   #pitchingTableBody tr > td, [data-pitching-thead] th { padding-left: 6px; padding-right: 6px; }

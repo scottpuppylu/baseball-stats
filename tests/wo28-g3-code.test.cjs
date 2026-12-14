@@ -601,8 +601,8 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 \(OPS\) ÷ 全隊 OPS × 100/);
   assert.match(read('app-lineup.js'), /各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多/);
   assert.match(read('ability-card.js'), /bbk: '保送比三振多多少'/);
-  // A-24 (PO-137 不改) kept the slash-line header; R72 (WO-19, director ruling 3 in WO-17 G1_PLAN §4.2): it now uses the Chinese names like the season card.
-  assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">打擊率／上壘率／長打率<\/span>/);
+  // A-24 (PO-137 不改): the team recent card keeps the slash-line header.
+  assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">AVG \/ OBP \/ SLG<\/span>/);
   assert.match(read('game-analysis.js'), /title: `兩出局後的安打 \$\{clutch\.length\} 支`/);
 });
 

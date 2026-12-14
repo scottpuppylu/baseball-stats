@@ -289,7 +289,7 @@ html.ui-flight {
   --fl-ink-2: #b4bcc8;
   --fl-ink-3: #8e98a6;
   --fl-ink-soft: #d2d8e0;
-  --fl-ink-max: #f4f6f9; /* WO-19 B1: the one colour of a big number (DR §2.4: colour only for meaning) */
+  --fl-ink-max: var(--fl-c-f3f5f8); /* G3: alias of the nearest existing value (1/255 brighter before), no new hex */ /* WO-19 B1: the one colour of a big number (DR §2.4: colour only for meaning) */
   /* Lines */
   --fl-line: rgba(255, 255, 255, .085);
   --fl-line-2: rgba(255, 255, 255, .13);
@@ -759,6 +759,7 @@ html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mo
   html.ui-flight #appWorkspace { max-width: 1520px; padding: 26px 30px 48px 16px !important; }
   html.ui-flight .ui-page-heading { margin-bottom: 26px; }
 }
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1439 = mid-width desktop / touch tablet tier below the full 1440 desktop. */
 @media (min-width: 1280px) and (max-width: 1439px) and (hover: hover) and (pointer: fine) {
   html.ui-flight #appHeader > div { gap: 8px 10px; padding: 9px 12px !important; }
   html.ui-flight #appHeader button { padding: 6px 10px; font-size: var(--fl-fs-12_5); }
@@ -766,6 +767,7 @@ html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mo
   html.ui-flight #appHeader input[type="date"] { width: 128px; padding: 6px 8px; font-size: var(--fl-fs-12_5); }
 }
 /* KPI cards: six across only when there is room; otherwise three across (values were being cut off on tablets). */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1439 = mid-width desktop / touch tablet tier below the full 1440 desktop. */
 @media (min-width: 768px) and (max-width: 1439px) {
   html.ui-flight #teamSummaryCards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
@@ -2003,6 +2005,7 @@ html.ui-flight #panelProfile .lg\:grid-cols-5 > div > div.flex.justify-between:f
 html.ui-flight #panelProfile .lg\:grid-cols-5 > div > div.flex.justify-between:first-child > span:first-child { white-space: nowrap; }
 /* An English gloss after a Chinese title (「真實 vs. 預期 (Actual vs. xStats)」) is dropped on phones and tablets rather than
    breaking the title or pushing its badge out of the card; a card header row keeps its right-hand badge whole. */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (max-width: 1023.98px) { html.ui-flight main .ui-en { display: none; } }
 html.ui-flight main .rounded-xl > div.flex.justify-between:first-child { column-gap: 8px; }
 html.ui-flight main .rounded-xl > div.flex.justify-between:first-child > span:last-child:not(:first-child) { white-space: nowrap; flex-shrink: 0; }
@@ -2262,6 +2265,7 @@ html.ui-flight :is(.fl-lineup-rules.is-open .fl-fold-toggle, .fl-fold-toggle[ari
    and on desktop a 7/12 column clipped the recommended table and squeezed its title (B10 visual check). */
 /* Review: the result beside how the score went from tablet landscape up; at 820 px each half (372 px) was too narrow
    for the hero's numbers (AVG and MVP ellipsized), so tablet portrait keeps them stacked. */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) {
   html.ui-flight #panelGames > section[data-ga-part] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 16px; align-items: start; }
   html.ui-flight #panelGames > section[data-ga-part] > * { grid-column: 1 / -1; margin-top: 0 !important; }
@@ -2290,6 +2294,7 @@ html.ui-flight.ui-conn-bar body[data-page="Home"] #appWorkspace { overflow-ancho
 /* 主頁 on landscape tablets: 近期比賽 and 區間焦點 side by side under the hero. Each rail shows two whole cards and a
    faded edge of the next, so the cut is clearly "more to the side" and never a card sliced at the column seam.
    Portrait tablets keep the bands stacked (a half-width rail there showed only one and a half cards). */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   html.ui-flight .fl-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
   html.ui-flight .fl-home > :not(.fl-band), html.ui-flight .fl-home > .fl-band-all { grid-column: 1 / -1; }
@@ -2368,7 +2373,7 @@ html.ui-flight #panelAnalytics section.grid > [data-fl-gated].flex-col.justify-b
 /* WO-03 G3: 指標說明 cards — the English subtitle keeps the top-right corner (it wraps there if long); the title wraps
    beside it instead of pushing it onto a line of its own. */
 html.ui-flight main #panelGlossary div.flex.items-start.justify-between { flex-wrap: nowrap; }
-html.ui-flight main #panelGlossary div.flex.items-start.justify-between > span.font-bold { flex: 1 1 auto; min-width: 0; white-space: normal; word-break: keep-all; } /* breaks only at the spaces: 「…與 / 雙殺打」 */
+html.ui-flight main #panelGlossary div.flex.items-start.justify-between > span.font-bold { flex: 1 1 auto; min-width: 0; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; } /* breaks only at the spaces: 「…與 / 雙殺打」 */
 html.ui-flight main #panelGlossary div.flex.items-start.justify-between > span.font-mono { flex: 0 1 auto; max-width: 50%; white-space: normal; }
 /* WO-03 G3 v2: a chart header with a legend: when both do not fit on one line the legend moves under the title, so the
    title itself is not broken (「…落點噴流」 stays whole). */
@@ -2522,11 +2527,26 @@ html.ui-flight #panelProfile > .ui-section-bar + * { --fl-panel-gap: 16px; }
 /* Podium: the value drops under 打席 when the card is narrow (t768 cut 192.8 to 192.!) and keeps a gap from it. */
 html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline { flex-wrap: wrap; column-gap: 8px; }
 html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline > .font-mono { margin-left: auto; }
+/* WO-19 G3 (200% text): the card puts the name block on its own row once it has under 3.5 rem of room. t768 gives it 62 px at
+   normal size, so nothing moves there; at 200% text (t768–d1440) the name, place and value stop running out of the card. */
+html.ui-flight #leaderboardPodium > div { flex-wrap: wrap; row-gap: 8px; }
+html.ui-flight #leaderboardPodium > div > .flex-1 { flex-basis: 3.5rem; }
+/* WO-19 G3 (200% text): one-line ellipsis boxes clip sideways only. With overflow: hidden they also shaved the top and bottom of
+   the serif glyphs once text grew (Records names and ranks, the Profile picker name). The ellipsis is unchanged. */
+html.ui-flight :is(.pf-pick-name, #panelRecords span.truncate, #panelRecords [data-record-row] .font-mono.text-slate-500, #panelRecords [data-record-row] span.text-\[10px\], #teamSummaryCards [data-summary-val]) { overflow: clip visible; }
+/* The date・game line is split into nowrap pieces (ui-seg); the pieces may go to a second line instead of being cut (p390 at 200% cut 「vs 友隊選手」). */
+html.ui-flight #panelRecords [data-record-row] span.ui-seg-holder { white-space: normal; }
+/* A section header stacked as a column (phones) keeps its pieces inside the card: the title block, the nowrap note and the
+   filter-button row were sized to their one-line width (Pitching and Profile at 200% text ran 150 px past the screen). */
+html.ui-flight section > .flex.flex-col > * { max-width: 100%; }
+html.ui-flight section > .flex.flex-col > span.font-mono { white-space: normal; }
+html.ui-flight section > .flex.flex-col > .flex.items-center { flex-wrap: wrap; }
 /* Short stat labels never break inside the word (t1024 split 上壘率 into 上壘／率). */
 html.ui-flight .pf-metric-grid .text-center span.block { word-break: keep-all; }
 
 
 /* t1024: five metric cards in one row left 43 px per stat cell (0.588 and 上壘率 overflowed); landscape tablets use 3 columns. */
+/* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   html.ui-flight #panelProfile .pf-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -2556,6 +2576,10 @@ html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono,
 html.ui-flight main > [id^="panel"]:not(#panelScorebook) span.font-mono.font-black.text-lg.block:is(.text-emerald-300, .text-emerald-400, .text-sky-400, .text-amber-400, .text-rose-400, .text-purple-300),
 html.ui-flight [data-record-hero] .font-mono.font-black,
 html.ui-flight [id^="panel"] :is(h2, h3).text-amber-200 { color: var(--fl-ink-max); }
+/* G3 (總監 G2B4 decision 4): gold is the only coloured title on the site; the 最新里程碑 tile title and its milestone line
+   were green, so they take the neutral inks (the tile frame keeps its tint). */
+html.ui-flight [data-record-hero="最新里程碑"] > div:first-child { color: var(--fl-ink-2); }
+html.ui-flight [data-record-hero="最新里程碑"] .text-emerald-200 { color: var(--fl-ink-max); }
 /* ---------- WO-19 G2 batch 3: navigation and glass ---------- */
 /* B2: navigation icons share one ink (ui-comfort.js drops the sidebar icons' colour classes); the current page takes the accent. */
 html.ui-flight #mainNavigation > button > svg, html.ui-flight .ui-mobile-nav button svg { color: var(--fl-ink-2); }

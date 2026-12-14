@@ -36,7 +36,7 @@
   });
   const RESULT_NAME = {
     '1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地出局', FO: '飛球接殺', LO: '平飛接殺', K: '三振', '界外K': '界外K',
-    DP: '雙殺', FC: '野選', SF: '犧飛', RO: '跑者出局', OUT: '跑者出局', E: '失誤上壘'
+    DP: '雙殺', FC: '野選', SF: '高飛犧牲打', RO: '跑者出局', OUT: '跑者出局', E: '失誤上壘'
   };
   const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', E: '我方失誤', RUN: '失分'};
   // 進攻 5×3：所有結果都在主盤，沒有「更多」（PO-35／F7）。[代碼, 大字, 小字]
@@ -44,11 +44,11 @@
   const OFF_PAD = [
     ['1H', '1H', '一安'], ['2H', '2H', '二安'], ['3H', '3H', '三安'], ['HR', 'HR', '全壘打'], ['BB', 'BB', '保送'],
     ['GO', '滾地', '出局'], ['FO', '飛球', '接殺'], ['LO', '平飛', '接殺'], ['K', 'K', '三振'], ['E', '失誤', '上壘'],
-    ['DP', '雙殺', '兩出局'], ['FC', '野選', '出局'], ['SF', '犧飛', '出局'], ['界外K', '界外K', '三振'], ['RO', '跑者', '出局']
+    ['DP', '雙殺', '兩出局'], ['FC', '野選', '出局'], ['SF', '高飛', '犧牲打'], ['界外K', '界外K', '三振'], ['RO', '跑者', '出局']
   ];
   // 打者卡第二行「本場成績」小標籤用的短名。
   const CARD_SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地', FO: '飛球', LO: '平飛', K: '三振', '界外K': '界外K',
-    DP: '雙殺', FC: '野選', SF: '犧飛', RO: '跑者出局', OUT: '跑者出局', E: '失誤'};
+    DP: '雙殺', FC: '野選', SF: '高飛犧牲打', RO: '跑者出局', OUT: '跑者出局', E: '失誤'};
   const QUICK = new Set(['K', '界外K', 'BB', 'RO']); // 不用落點與型態，按下就記
   // 防守 4×3（含換投、跑者出局）。[代碼, 大字, 小字, 事件型別, 失分]
   // PO-120（WO-25）：第 3 列加一個「失誤」鍵（我方失誤讓打者上壘），和 HIT 一樣按一下就記：不選守備員、不多一步、不必填；
@@ -63,7 +63,7 @@
   const TRAJ_RULES = {GO: ['grounder'], FO: ['fly', 'line'], LO: ['line', 'fly'], SF: ['fly', 'line']};
   const TRAJ_LABEL = {grounder: '滾地', line: '平飛', fly: '高飛'};
   const INFIELD = ['P', 'C', '1B', '2B', '3B', 'SS'];
-  const POS_NAME = {P: '投手', C: '捕手', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外', SF: '自由', RC: '右中', RF: '右外'};
+  const POS_NAME = {P: '投手', C: '捕手', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外', SF: '自由/左中', RC: '右中', RF: '右外'};
   // 舊版 submitBattedBallPlay 的出局數表（9722-9726）
   const outsFor = code => (['GO', 'FO', 'LO', 'K', '界外K', 'FC'].includes(code) ? 1 : code === 'DP' ? 2 : code === 'SF' ? 1 : 0);
   const DEF_OUTS = type => (type === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(type) ? 1 : 0);
@@ -441,7 +441,7 @@
         + '<button type="button" data-act="undo-last" data-v2-fb data-v2-hap>復原上一筆</button>'
         + '<button type="button" data-act="end" data-v2-fb data-v2-hap>結束比賽</button></div></div>';
     } else if (bat) {
-      // B8-5：已 2 出局時雙殺、犧飛鍵 disabled，鍵盤上方一行說明。
+      // B8-5：已 2 出局時雙殺、高飛犧牲打鍵 disabled，鍵盤上方一行說明。
       const outs = g.currentOuts || 0;
       const off = OFF_PAD.filter(([code]) => blockedAtTwo('pa', code, outs)).map(([code]) => code);
       els.pad.innerHTML = (off.length ? `<p class="v2l-padnote" data-v2-padnote>${esc(twoOutNote(off))}</p>` : '')
@@ -979,10 +979,10 @@
     DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打', E: '我方失誤，打者上壘'};
   // WO-23 item 14: hits get no automatic spot any more; this only picks the default trajectory chip (unchanged).
   const HIT_TRAJ_ZONE = {'1H': '2B', '2H': 'LF', '3H': 'RC', HR: 'SF'};
-  // B8-5（PO-55c）：已 2 出局不能記雙殺、犧飛（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
+  // B8-5（PO-55c）：已 2 出局不能記雙殺、高飛犧牲打（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
   // 改一筆：看「那一筆之前的出局數」（照 recountHalfOuts 的算法），改了會讓這半局 outsAdded 加總超過 3 也不讓改。
   // outsFor／DEF_OUTS 的算法與資料結構都不變。
-  const TWO_OUT_BLOCK = {DP: '雙殺', SF: '犧飛'};
+  const TWO_OUT_BLOCK = {DP: '雙殺', SF: '高飛犧牲打'};
   const twoOutNote = codes => `已 2 出局，不能記${codes.map(c => TWO_OUT_BLOCK[c]).join('、')}`;
   const blockedAtTwo = (kind, code, outs) => outs >= 2 && (kind === 'pa' ? code in TWO_OUT_BLOCK : code === 'DP');
   function outsBeforeRecord(list, ref) {
