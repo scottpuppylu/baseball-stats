@@ -674,13 +674,17 @@
 
 
       const info = leaderboardGlossary[metric] || { title: metric, formula: '', desc: '' };
+      // WO-19 A1 (PO-102): the card shows the metric and its 打席 rule; the formula and the explanation open on tap.
       document.getElementById('leaderboardMetricCard').innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-1">
-          <span class="font-bold text-amber-300 text-xs">${info.title}</span>
-          ${info.formula ? `<span class="font-mono text-sky-400 text-[10px] sm:text-[11px] bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">${info.formula}</span>` : ''}
+          <span class="font-bold text-amber-300 text-xs" data-leaderboard-metric-title>${info.title}</span>
         </div>
-        <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed">${info.desc}</p>
         <p class="text-[10px] text-slate-400" data-leaderboard-min-pa>${leaderboardMinPaText(minPa, leaderboardMinPaEdited, COUNTING_METRICS.includes(metric))}</p>
+        <details class="lb-metric-more" data-leaderboard-more>
+          <summary>公式與說明</summary>
+          ${info.formula ? `<span class="font-mono text-sky-400 text-[10px] sm:text-[11px] bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">${info.formula}</span>` : ''}
+          <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed">${info.desc}</p>
+        </details>
       `;
 
 

@@ -143,7 +143,9 @@ const BASELINE = {
     // default-LD games, R-M09 form baseline = games before the last 5, R-M13 RC/3 index (100＝隊平均), R-M14 team average
     // minus self, PO-153 compare baseline line, glossary before/after blocks, nowrap on the new RC/3 index and 之前的比賽上壘率
     // lines (phone/tablet line breaks). Handlers and ids unchanged. List: out/WO-31/G2_TASK_REPORT.md.
-    "script": "e59e4ab5d7f1078ea9dc506018e93720a03daf16a37e1fae169183704fe6aa27",
+    // R72 (WO-19 G2 batch 1, PO-102): re-hashed. Display markup only: the leaderboard metric card shows the 打席 rule and
+    // folds the formula and explanation into a <details> 「公式與說明」. Handlers and ids unchanged.
+    "script": "4ae77c96926d4e22eb191efff18001eb1392f33b83f9bf5208a7836556d6ccc3",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

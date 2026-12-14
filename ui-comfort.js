@@ -910,8 +910,9 @@
   }, {passive: true});
   function updateDock() {
     if (sectionBar.hidden) return;
-    // The bar's sticky top moves down 56 px under the player compact bar (球員檔案), so re-read it when that changes.
-    const key = sectionBar.classList.contains('pf-under-compact') ? 'c' : '';
+    // WO-19 D-03: the player compact bar now sits inside the top bar, so the chips keep one sticky top on 球員檔案 too; the
+    // top can still differ per page (the phone top bar height is set per page while the token moves), so re-read it then.
+    const key = document.body.dataset.page || '';
     if (dockTop === null || key !== dockKey) { dockTop = parseFloat(getComputedStyle(sectionBar).top) || 0; dockKey = key; }
     const top = sectionBar.getBoundingClientRect().top, docked = window.scrollY > 0 && top <= dockTop + 1;
     if (sectionBar.classList.contains('is-docked') !== docked) sectionBar.classList.toggle('is-docked', docked);
@@ -920,11 +921,6 @@
     if (!docked && window.scrollY > 0 && top > dockTop + 1 && top < dockTop + 24 && settleFrames < 40) { settleFrames++; requestAnimationFrame(updateDock); }
     else settleFrames = 0;
   }
-  // The compact bar can come or go after the last scroll frame (its IntersectionObserver runs later), with no further
-  // scroll to re-check; so check again when that marker changes. Only that change: is-docked itself is ignored.
-  new MutationObserver(() => {
-    if (sectionBar.classList.contains('pf-under-compact') !== (dockKey === 'c')) updateDock();
-  }).observe(sectionBar, {attributes: true, attributeFilter: ['class']});
 
   // Wide tables keep the player column in view while scrolling sideways (single-row headers only,
   // so grouped headers never get a mismatched sticky cell). A narrow first column (slot / rank) also

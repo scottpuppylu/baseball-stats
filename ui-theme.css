@@ -280,6 +280,7 @@ html.ui-flight {
   --fl-ink-2: #b4bcc8;
   --fl-ink-3: #8e98a6;
   --fl-ink-soft: #d2d8e0;
+  --fl-ink-max: #f4f6f9; /* WO-19 B1: the one colour of a big number (DR §2.4: colour only for meaning) */
   /* Lines */
   --fl-line: rgba(255, 255, 255, .085);
   --fl-line-2: rgba(255, 255, 255, .13);
@@ -1687,7 +1688,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mo
   font-size: clamp(19px, 5.2vw, 26px) !important; line-height: 1.15; font-weight: var(--fl-fw-700) !important; letter-spacing: -.01em;
   margin-top: 2px; text-shadow: var(--fl-num-glow);
 }
-html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mono.font-black.block.text-white {
+html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section span.font-mono.font-black.block.text-white { /* WO-19 batch 1: not on the three sample pages */
   background: linear-gradient(180deg, var(--fl-c-ffffff) 30%, var(--fl-c-c9dcf5)); -webkit-background-clip: text; background-clip: text; color: transparent !important;
   text-shadow: none;
 }
@@ -1714,12 +1715,12 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section span[class*=
   border-color: rgba(255, 255, 255, .14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 8px -4px rgba(0, 0, 0, .6);
 }
 /* Section titles: one calm gradient instead of a different colour per section. */
-html.ui-flight body[data-page]:not([data-page="Home"]) main section :is(h2, h3) {
+html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section :is(h2, h3) { /* WO-19 batch 1: not on the three sample pages */
   background: linear-gradient(180deg, var(--fl-c-ffffff) 35%, var(--fl-c-bcd3f0)) !important; -webkit-background-clip: text !important; background-clip: text !important;
   color: transparent !important; letter-spacing: .06em;
   text-shadow: none !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); /* a text shadow would paint over the gradient fill */
 }
-html.ui-flight body[data-page]:not([data-page="Home"]) main section :is(h2, h3) * { color: inherit; }
+html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section :is(h2, h3) * { color: inherit; }
 /* Tables: no grid, a quiet header, hairlines between rows, the row under the mouse lights up. */
 html.ui-flight body[data-page]:not([data-page="Home"]) main section table thead th {
   background: rgba(14, 16, 21, .72) !important; color: var(--fl-ink-3) !important; font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); letter-spacing: .1em;
@@ -1768,7 +1769,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace :is(main se
   text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
 }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > section:not(.grid) { padding-left: 2px !important; padding-right: 2px !important; }
-html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > :not([hidden]) ~ :not([hidden]) { margin-top: 52px !important; }
+html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > :not([hidden]) ~ :not([hidden]) { margin-top: var(--fl-panel-gap, 52px) !important; } /* WO-19: --fl-panel-gap lets one block sit closer without another !important */
 @media (max-width: 767px) {
   html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > :not([hidden]) ~ :not([hidden]) { margin-top: 26px !important; } /* phones: space matters (density ceiling in ui-mobile-comfort) */
 }
@@ -2138,7 +2139,6 @@ html.ui-flight #panelProfile .pf-studio-title { font-size: var(--fl-fs-4) !impor
   }
   body[data-page="Profile"] .pf-compact { visibility: visible; }
   body[data-page="Profile"] .pf-compact.is-on { transform: none; opacity: 1; pointer-events: auto; }
-  html.ui-flight body[data-page="Profile"] .ui-section-bar.pf-under-compact { top: calc(var(--fl-top-h) + 56px) !important; }
 }
 .pf-compact-who { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; height: 44px; padding: 0; background: none; border: 0; color: var(--fl-c-fff); text-align: left; }
 .pf-compact-avatar { flex: none; width: 36px; height: 36px; }
@@ -2425,4 +2425,92 @@ html.ui-flight .fl-more-link { min-height: 44px; }
 html.ui-flight .ui-release:active:not(#fl-x) { transform: none; }
 /* G113：三振一律同時列出界外K、揮空K（表格內數字下方一行小字）。 */
 .ga-ksplit { display: block; font-size: var(--fl-fs-10); line-height: 1.2; color: var(--fl-c-94a3b8); }
+/* =====================================================================================================
+   WO-19 G2 batch 1 — three-page sample: 總覽、排行榜、球員檔案 (總監 D-01: shown to 總監 before it spreads; batch 2
+   drops the page scope and deletes the old rules it overrides).
+   ===================================================================================================== */
+/* A1 / D-03 phones: top bar → title and date pill in one row → page switcher → section chips (the one row that docks).
+   Shorter steps between them so the first number comes up sooner. */
+@media (max-width: 767px) {
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) #appWorkspace > .fl-subnav { margin-top: 6px; margin-bottom: 0; padding: 2px; }
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .ui-page-heading { margin-bottom: 6px; }
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]).ui-tabbed .ui-section-bar { padding-top: 4px; padding-bottom: 4px; }
+}
+/* A19 tablets: the page switcher spans the content width like on phones (was 281 px of 768 / 1024). */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .fl-subnav { width: auto; }
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .fl-subnav button { flex: 1 0 auto; }
+}
+/* A2: a section title that only repeats the page title (h1) or its own chip is kept for screen readers and the chip
+   label (ui-comfort.js reads it) but not drawn. index.html marks them fl-dup-title. */
+html.ui-flight .fl-dup-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* B3 / D4 / K11: the English eyebrow always sits on its own line above the title, quiet ink-3, 8 px gap. */
+html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) .ui-has-eyebrow { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; row-gap: 8px; }
+html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) .ui-has-eyebrow > * { margin-left: 0; }
+html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"] { color: var(--fl-ink-3); flex-basis: auto; }
+/* B4: solid section titles (no gradient fill). */
+html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) main section :is(h2, h3) { color: var(--fl-ink-max); letter-spacing: .06em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) main section span.font-mono.font-black.block.text-white { color: var(--fl-ink-max); }
+/* B1: big numbers in one ink; colour stays only where it means something (medal rank, above / below team average). */
+html.ui-flight #teamSummaryCards [data-summary-val],
+html.ui-flight #leaderboardPodium .font-mono.font-black,
+html.ui-flight #leaderboardTableBody td.text-amber-400,
+html.ui-flight #playerProfileBio b:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400),
+html.ui-flight #panelProfile span.font-mono.font-black:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400, .text-purple-300, .text-purple-400, .text-teal-400, .text-amber-300) { color: var(--fl-ink-max); }
+html.ui-flight #playerProfileBio [data-ab-box] { color: var(--fl-ink-2); }
+/* A1 排行榜 controls: the select already names the metric, so its label is for screen readers only; the 打席 rule
+   reads on one line (label, box, unit). */
+html.ui-flight #panelLeaderboard label[for="leaderboardMetricSelect"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.ui-flight #panelLeaderboard label[for="leaderboardMinPa"] { flex: 0 0 auto; width: auto; }
+/* A1 排行榜: the metric card is the metric name and its 打席 rule; formula and explanation sit behind 「公式與說明」. */
+html.ui-flight #leaderboardMetricCard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+html.ui-flight #leaderboardMetricCard > * { margin-top: 0; }
+html.ui-flight #leaderboardMetricCard > :first-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* same words as the select above */
+html.ui-flight #leaderboardMetricCard > p { flex: 1 1 12em; }
+html.ui-flight #leaderboardMetricCard > .lb-metric-more[open] { flex-basis: 100%; }
+html.ui-flight .lb-metric-more > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; cursor: pointer; list-style: none;
+  color: var(--fl-accent); font-size: var(--fl-fs-13); font-weight: var(--fl-fw-600);
+}
+html.ui-flight .lb-metric-more > summary::-webkit-details-marker { display: none; }
+html.ui-flight .lb-metric-more > summary::after { content: '▾'; font-size: var(--fl-fs-3); transition: transform var(--fl-dur-200) var(--fl-ease); }
+html.ui-flight .lb-metric-more[open] > summary::after { transform: rotate(180deg); }
+html.ui-flight .lb-metric-more > :not(summary) { margin-top: 6px; }
+html.ui-flight .lb-metric-more > span { display: inline-block; }
+/* D-03 球員檔案: once the head scrolls away the player bar takes the title's place inside the top bar (ui-delight.js),
+   so the section chips are the only row docked under it. */
+html.ui-flight #flTopbar > .pf-compact { display: none; }
+@media (max-width: 1279.98px) {
+  html.ui-flight body[data-page="Profile"] #flTopbar > .pf-compact.is-on {
+    display: flex; position: static; flex: 1 1 auto; min-width: 0; height: 44px; padding: 0; gap: 6px; transform: none; opacity: 1; visibility: visible;
+    background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; animation: fl-pf-in var(--fl-dur-300) var(--fl-ease);
+  }
+  html.ui-flight body[data-page="Profile"] #flTopbar.fl-pf-on > .fl-top-title { display: none; }
+  html.ui-flight #flTopbar > .pf-compact .pf-compact-who { gap: 8px; cursor: pointer; }
+  html.ui-flight #flTopbar > .pf-compact .pf-compact-step { gap: 4px; }
+  html.ui-flight #flTopbar > .pf-compact .pf-compact-step > button { width: 44px; height: 44px; margin: -2px 0; border-radius: var(--fl-rad-50pct); font-size: var(--fl-fs-8); } /* 44 px target inside the 40 px row */
+}
+@media (max-width: 767px) {
+  html.ui-flight #flTopbar > .pf-compact :is(.pf-compact-avatar, .pf-compact-no) { display: none; }
+  html.ui-flight #flTopbar > .pf-compact .pf-compact-name { font-size: var(--fl-fs-8); }
+}
+@keyframes fl-pf-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* WO-19 batch 1: a title that is now only for screen readers leaves no 52 px section gap behind it. */
+html.ui-flight #panelLeaderboard .fl-dup-title + * { margin-top: 0; }
+html.ui-flight #panelProfile > .ui-section-bar + * { --fl-panel-gap: 16px; }
+/* Podium: the value drops under 打席 when the card is narrow (t768 cut 192.8 to 192.!) and keeps a gap from it. */
+html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline { flex-wrap: wrap; column-gap: 8px; }
+html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline > .font-mono { margin-left: auto; }
+/* Short stat labels never break inside the word (t1024 split 上壘率 into 上壘／率). */
+html.ui-flight .pf-metric-grid .text-center span.block { word-break: keep-all; }
+/* The phone top bar is really 56 px tall (40 px buttons + 16 px padding), not the 52 px token, so the docked chips slid 5 px
+   under it. Sample pages use the true height now; batch 2 moves the token itself for every page. */
+@media (max-width: 767px) {
+  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) { --fl-top-h: 56px; }
+}
+/* t1024: five metric cards in one row left 43 px per stat cell (0.588 and 上壘率 overflowed); landscape tablets use 3 columns. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html.ui-flight #panelProfile .pf-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 } /* @layer fl */

@@ -508,7 +508,8 @@
       const bar = document.createElement('div');
       bar.className = 'pf-compact';
       bar.inert = true;
-      bar.innerHTML = '<button type="button" class="pf-compact-who" aria-label="回到球員資料"><span class="pf-compact-avatar"></span><span class="pf-compact-name"></span><span class="pf-compact-no"></span></button>'
+      // WO-19 D-03: the name is a plain role=button (not a <button>), so inside the top bar it is text, not one more glass lens.
+      bar.innerHTML = '<div role="button" tabindex="0" class="pf-compact-who" aria-label="回到球員資料"><span class="pf-compact-avatar"></span><span class="pf-compact-name"></span><span class="pf-compact-no"></span></div>'
         + '<span class="pf-compact-step"><button type="button" data-pf-step="-1" aria-label="上一位球員">‹</button><button type="button" data-pf-step="1" aria-label="下一位球員">›</button></span>';
       document.body.append(bar);
       const badge = document.getElementById('playerSelectAvatarBadge'); // the small photo populatePlayerSelect keeps current
@@ -529,8 +530,12 @@
         bar.inert = !on;
         // Marker classes on the two elements that change, not on body: a body class re-styled the whole long page
         // (one 40 ms frame at the moment the bar appeared, CPU 4x).
+        // WO-19 D-03: the bar sits inside the top bar (in place of the page title), so the section chips are the only
+        // docked row under it (was a second 56 px glass row with the chips docked below it).
+        const top = document.getElementById('flTopbar');
+        if (on && top && bar.parentElement !== top) (top.querySelector('.fl-top-title') || top.firstElementChild)?.after(bar);
+        top?.classList.toggle('fl-pf-on', on);
         bar.classList.toggle('is-on', on);
-        document.querySelector('.ui-section-bar')?.classList.toggle('pf-under-compact', on);
       };
       // Shown only once the head has gone up under the top bar (a hidden page reports a zero box: never shown).
       new IntersectionObserver(([entry]) => {
@@ -538,6 +543,9 @@
         show(!entry.isIntersecting && box.height > 0 && box.bottom <= (entry.rootBounds ? entry.rootBounds.top : 0) + 1);
       }, {rootMargin: '-64px 0px 0px 0px'}).observe(identity);
       playerSelect.addEventListener('change', () => { if (shown) requestAnimationFrame(sync); });
+      bar.addEventListener('keydown', event => {
+        if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.pf-compact-who')) { event.preventDefault(); event.target.click(); }
+      });
       bar.addEventListener('click', event => {
         const step = event.target.closest('[data-pf-step]');
         if (step) { stepPlayer(Number(step.dataset.pfStep)); return; }
