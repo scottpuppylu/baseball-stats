@@ -231,7 +231,7 @@
     obp:    {label: '上壘率', kind: 'binomial', x: c => c.h + c.bb, n: c => c.ab + c.bb + c.sf, unit: 'PA', digits: 3, bootstrap: true},
     bb_pct: {label: '保送率', kind: 'binomial', x: c => c.bb, n: c => c.pa, unit: 'PA', pct: true},
     slg:    {label: '長打率', kind: 'normal', y: c => (c.partsKnown ? tb(c) / c.ab : null), n: c => c.ab, unit: 'AB', digits: 3},
-    iso:    {label: '純長打率', kind: 'normal', y: c => (c.partsKnown ? (tb(c) - c.h) / c.ab : null), n: c => c.ab, unit: 'AB', digits: 3},
+    iso:    {label: '長打力', kind: 'normal', y: c => (c.partsKnown ? (tb(c) - c.h) / c.ab : null), n: c => c.ab, unit: 'AB', digits: 3},
     woba:   {label: '加權上壘率', kind: 'normal', y: c => (c.partsKnown && c.woba_den > 0 ? c.woba_num / c.woba_den : null), n: c => c.woba_den, unit: 'PA', digits: 3},
     bbk:    {label: '(保送−三振)／打席', kind: 'normal', y: c => (c.pa > 0 ? (c.bb - c.k) / c.pa : null), n: c => c.pa, unit: 'PA', digits: 3}
   });

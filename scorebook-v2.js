@@ -1823,6 +1823,15 @@
     function toHeading() {
       setGap(0);
       more.classList.remove('v2lu-more-bar');
+      // WO-19 G2 batch 4（總監）：沒有 chips 那排時放進頂列（工具鍵左邊），不再自己佔一列；頂列不存在才退回頁首標題列。
+      const topbar = document.getElementById('flTopbar'), tools = document.getElementById('flToolsButton');
+      if (topbar && tools && tools.parentElement === topbar) {
+        more.classList.remove('v2lu-more-head');
+        more.classList.add('v2lu-more-top');
+        if (more.nextElementSibling !== tools) topbar.insertBefore(more, tools);
+        return;
+      }
+      more.classList.remove('v2lu-more-top');
       if (!heading) { more.remove(); return; }
       more.classList.add('v2lu-more-head');
       if (heading.lastElementChild !== more) heading.append(more);
@@ -1841,7 +1850,7 @@
       }
       clearTimeout(fallbackTimer);
       if (!barShown) { toHeading(); return; }
-      more.classList.remove('v2lu-more-head');
+      more.classList.remove('v2lu-more-head', 'v2lu-more-top');
       more.classList.add('v2lu-more-bar');
       // 先量 r5 原本的樣子（按鍵還沒插進來、那排沒讓位）：那排下緣到下一塊上緣的距離。
       // （下一塊的上間距有的是跟著「那排的下一個兄弟」的規則給的，插進按鍵後可能變，所以用量的、不用算的。）

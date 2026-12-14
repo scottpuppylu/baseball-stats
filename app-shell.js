@@ -441,7 +441,7 @@
 
 
       const modalStatus = document.getElementById('defenseModalSyncStatus');
-      if (modalStatus) modalStatus.textContent = '正在寫入 GitHub 雲端...';
+      if (modalStatus) modalStatus.textContent = '正在寫入雲端...';
 
 
       try {
@@ -461,7 +461,7 @@
       } catch (err) {
         setStatusBadge(`[寫入失敗] 守備排名同步失敗: ${err.message}`, 'error');
         if (modalStatus) modalStatus.textContent = `同步失敗: ${err.message}`;
-        showToast(`守備排名寫入 GitHub 失敗：${err.message}`, 'error');
+        showToast(`守備排名寫入雲端失敗：${err.message}`, 'error');
         return false;
       }
     }

@@ -921,7 +921,7 @@
           <span class="text-[10px] text-slate-400 block font-medium">第 3～5 棒長打率 (SLG)</span>
           <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${coreSlg.toFixed(3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>純長打率 ${coreIso.toFixed(3)}</span>
+            <span>長打力 ${coreIso.toFixed(3)}</span>
             <span>全壘打 ${coreHr} 支</span>
           </div>
         </div>

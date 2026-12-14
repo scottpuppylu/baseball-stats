@@ -916,30 +916,30 @@
       // Rows with a range: the two 95% ranges overlap → 「看不出差別」, else 「A 較高」 (AbilityCard.selfCompare rule).
       const metricsMeta = [
         { group: '綜合產值' },
-        { key: 'ops_plus', label: '攻擊指數（隊平均＝100，OPS+）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
+        { key: 'ops_plus', label: '攻擊指數（隊平均＝100）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
         { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => v.toFixed(3) },
-        { key: 'rc', label: '估計創造得分 (RC)', fmt: v => v.toFixed(1), neutral: true },
+        { key: 'rc', label: '創造分 (RC)', fmt: v => v.toFixed(1), neutral: true },
         { key: 'rc3_idx', label: '每 3 出局估計得分指數', sub: '100＝隊平均', fmt: v => v.toFixed(0) }, // WO-31 R-M13
         { group: '打擊三圍與長打' },
         { key: 'avg', label: '打擊率 (AVG)', fmt: v => v.toFixed(3), range: 'avg' },
         { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3), range: 'obp' },
         { key: 'slg', label: '長打率 (SLG)', fmt: v => v.toFixed(3), range: 'slg' },
-        { key: 'iso', label: '純長打率 (ISO)', fmt: v => v.toFixed(3), range: 'iso' },
-        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
+        { key: 'iso', label: '長打力 (ISO)', fmt: v => v.toFixed(3), range: 'iso' },
+        { key: 'babip', label: '打進場變安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
         { group: '紀律與接觸' },
         { key: 'bb_pct', label: '保送率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%', range: 'bb_pct' },
         { key: 'k_pct', label: '三振率 (K%)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
-        { key: 'bb_k_ratio', label: '保送三振比 (BB/K)', fmt: v => v.toFixed(2) },
+        { key: 'bb_k_ratio', label: '保送／三振 (BB/K)', fmt: v => v.toFixed(2) },
         { key: 'contact_pct', label: '沒被三振的打數比例', fmt: v => (v * 100).toFixed(1) + '%', range: 'contact' },
         { group: '擊球品質與方向（場記擊球型態）' },
-        { key: 'ld_pct', label: '平飛球比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
+        { key: 'ld_pct', label: '平飛球比例 (LD%)', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { key: 'gb_pct', label: '滾地球比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { key: 'fb_pct', label: '高飛球比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { key: 'pu_pct', label: '內野高飛比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
-        { key: 'pull_pct', label: '拉打比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
+        { key: 'pull_pct', label: '拉打率 (Pull%)', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { key: 'cent_pct', label: '中線比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
-        { key: 'oppo_pct', label: '推打方向比例', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
+        { key: 'oppo_pct', label: '推打方向比例 (Oppo%)', fmt: v => (v * 100).toFixed(1) + '%', neutral: true },
         { group: '基礎累積' },
         { key: 'pa', label: '打席數 (PA)', fmt: v => v, neutral: true },
         { key: 'ab', label: '打數 (AB)', fmt: v => v, neutral: true },
@@ -1220,7 +1220,7 @@
       if (countB) countB.textContent = `${ptsListB.length} 球`;
 
       const renderSvgDots = (pts) => {
-        if (pts.length === 0) return '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="11">尚無場記落點</text>';
+        if (pts.length === 0) return '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="12">尚無場記落點</text>';
         return sprayDotsSvg(pts);
       };
 
@@ -1513,7 +1513,7 @@
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">中線比例</span>
               <span class="text-sky-400 font-mono font-black text-lg block">${dirCell(centerCount, centPct)}</span>
-              <span class="text-[9px] text-slate-500">二游中路 / 自由外野</span>
+              <span class="text-[9px] text-slate-500">二游中路 / 中外野</span>
             </div>
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">推打方向比例</span>
@@ -2145,7 +2145,7 @@ function renderPlayerProfile(agg) {
 
       if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
-        xLabel = '純長打率 (ISO)'; yLabel = '攻擊指數 (OPS+)';
+        xLabel = '長打力 (ISO)'; yLabel = '攻擊指數 (OPS+)';
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
         quadrantDesc = '十字虛線是隊平均；右上＝兩項都高於隊平均。';
@@ -2293,7 +2293,7 @@ function renderTeamSpatialLab(agg) {
       if (countEl) countEl.textContent = `當前樣本: ${points.length} 顆擊球`;
 
       if (points.length === 0) {
-        ptsContainer.innerHTML = '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="11">尚無符合篩選之擊球落點</text>';
+        ptsContainer.innerHTML = '<text x="200" y="40" text-anchor="middle" fill="#94a3b8" font-size="12" stroke="#0d1712" stroke-width="4" paint-order="stroke">尚無符合篩選之擊球落點</text>';
         advisoryCard.innerHTML = `
           <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-center space-y-2">
             <span class="text-amber-400 font-bold block text-sm">此維度尚無落點數據</span>
@@ -2396,7 +2396,7 @@ function renderCustomChart(agg) {
       const axisKeys = type === 'bubble' ? [xKey, yKey, zKey] : [xKey, yKey];
       const pList = agg.players.filter(p => (!axisKeys.some(k => BATTED_BALL_KEYS.includes(k)) || p.tracked) && (!axisKeys.some(k => ['pull_pct','cent_pct','oppo_pct'].includes(k)) || p.directionTracked));
       const cCanvas = document.getElementById('customChart'); if (!cCanvas || !cCanvas.getContext) return; const ctx = cCanvas.getContext('2d');
-      // 軸與圖例用選單上的中文名稱（例如「隊內 OPS 比 (OPS+)」），不再顯示 OPS_PLUS 這類內部代號。
+      // 軸與圖例用選單上的中文名稱（例如「攻擊指數 (OPS+)」），不再顯示 OPS_PLUS 這類內部代號。
       const labelOf = key => (document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim();
       const point = c => `${c.raw.name}：${labelOf(xKey)} ${customChartText(xKey, c.raw.x, c.raw.pa)}、${labelOf(yKey)} ${customChartText(yKey, c.raw.y, c.raw.pa)}`;
 
@@ -2729,7 +2729,7 @@ function renderCustomChart(agg) {
         const gameId = targetLog.gameId || id.replace('log_game_', '').split('_')[0];
         const matchGame = allGames.find(g => g.id === gameId);
         const gameDesc = matchGame ? `${matchGame.date} vs ${matchGame.opponent}` : '此場比賽';
-        if (!confirm(`此筆日誌源自【場記賽事 (${gameDesc})】。\n確認要徹底刪除該場比賽及其所有球員日誌？\n（刪除後賽事庫與全隊日誌將同步清除並推播至 GitHub）`)) return;
+        if (!confirm(`此筆日誌源自【場記賽事 (${gameDesc})】。\n確認要徹底刪除該場比賽及其所有球員日誌？\n（刪除後賽事庫與全隊日誌將同步清除並推播至雲端）`)) return;
 
         // 1. 自 allGames 中移除該比賽
         allGames = allGames.filter(g => g.id !== gameId);
@@ -2746,7 +2746,7 @@ function renderCustomChart(agg) {
         renderAll();
         showSyncResult(gamesSynced && logsSynced, `已徹底刪除【${gameDesc}】比賽紀錄與全隊對應日誌！`, gamesSynced ? undefined : '刪除尚未同步：賽事上傳失敗，日誌也先不送出；已保留本機刪除，請點「重新同步」重試。');
       } else {
-        if (!confirm(`確認自 GitHub 雲端資料庫永久刪除此筆日誌（#${targetLog.jersey} ${targetLog.name} - ${targetLog.date}）？`)) return;
+        if (!confirm(`確認自雲端資料庫永久刪除此筆日誌（#${targetLog.jersey} ${targetLog.name} - ${targetLog.date}）？`)) return;
         const updated = allLogs.filter(l => l.id !== id);
         const success = await commitLogsToGitHub(updated, `delete: remove manual log ${id}`);
         showSyncResult(success, '已自雲端資料庫刪除該筆日誌', '雲端刪除失敗，該筆日誌尚未刪除，請重試。');
@@ -2876,7 +2876,7 @@ function renderCustomChart(agg) {
       const k = Number(document.getElementById('new_k').value);
       let inputError = '';
       if (![pa, bb, sf, h1, h2, h3, hr, k].every(n => Number.isInteger(n) && n >= 0)) inputError = '所有數據必須是大於或等於 0 的整數。';
-      else if (bb + sf > pa) inputError = '保送與犧牲飛的合計不能超過打席。';
+      else if (bb + sf > pa) inputError = '保送與高飛犧牲打的合計不能超過打席。';
       else if (h > ab) inputError = '安打合計不能超過打數。';
       else if (k > ab - h) inputError = '三振不能超過打數扣除安打的次數。';
       if (inputError) { showToast(inputError, 'error'); return; }

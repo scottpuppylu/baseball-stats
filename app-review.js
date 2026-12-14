@@ -818,7 +818,7 @@
               <h3 class="text-sm sm:text-base font-black text-amber-300 flex items-center gap-2">
                 <span>✏️</span> 編輯歷史賽事資訊、打席與投手守備數據
               </h3>
-              <p class="text-xs text-slate-400 font-mono mt-0.5">修改賽事比分、打席與投手守備事件，儲存時將自動同步至 GitHub 並即時重算打者與投手賽伯計量指標</p>
+              <p class="text-xs text-slate-400 font-mono mt-0.5">修改賽事比分、打席與投手守備事件，儲存時將自動同步至雲端並即時重算打者與投手賽伯計量指標</p>
             </div>
             <button type="button" onclick="toggleEditCurrentReviewGame()" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded border border-slate-700 bg-slate-900 transition">✕ 取消</button>
           </div>
@@ -864,7 +864,7 @@
           <div class="pt-3 border-t border-slate-800 flex items-center justify-end space-x-3">
             <button type="button" onclick="toggleEditCurrentReviewGame()" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-medium hover:bg-slate-800 transition">取消返回</button>
             <button type="button" onclick="saveEditedReviewGame('${game.id}')" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 text-xs font-black transition shadow-lg flex items-center gap-1.5">
-              <span>💾</span> 儲存修改並同步至 GitHub (自動更新全隊攻守與投手數據)
+              <span>💾</span> 儲存修改並同步至雲端 (自動更新全隊攻守與投手數據)
             </button>
           </div>
         </div>
@@ -1052,7 +1052,7 @@
         let outs = 0;
         list.forEach((item, i) => {
           const code = ourBat ? item.result : item.type;
-          if (outs >= 2 && (code === 'DP' || (ourBat && code === 'SF'))) out.push(`${half}第 ${i + 1} 筆：之前已 2 出局，不能記${code === 'DP' ? '雙殺' : '犧飛'}`);
+          if (outs >= 2 && (code === 'DP' || (ourBat && code === 'SF'))) out.push(`${half}第 ${i + 1} 筆：之前已 2 出局，不能記${code === 'DP' ? '雙殺' : '高飛犧牲打'}`);
           outs += Number(item.outsAdded) || 0;
         });
         if (outs > 3) out.push(`${half}：這樣改會讓這半局超過 3 出局`);
@@ -1178,7 +1178,7 @@
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
             <span class="text-slate-400 text-[10px] block">中間</span>
             <span class="text-sky-400 font-mono font-black text-lg block">${directionStats.known ? `${centerCount} 球` : '無資料'}</span>
-            <span class="text-[9px] text-slate-500">二游中線 / 自由中外野</span>
+            <span class="text-[9px] text-slate-500">二游中路 / 中外野</span>
           </div>
           <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
             <span class="text-slate-400 text-[10px] block">推打</span>

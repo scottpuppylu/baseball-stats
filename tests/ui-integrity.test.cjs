@@ -147,7 +147,10 @@ const BASELINE = {
     // folds the formula and explanation into a <details> 「公式與說明」. Handlers and ids unchanged.
     // R72 (WO-19 G2 batch 2, PO-102/124): re-hashed. Display markup only: index.html drops four English eyebrows on 打線
     // (N14) and the 能力卡 RC/3 tile drops its explanation line (it is in the tap layer). Handlers and ids unchanged.
-    "script": "da8c20ce937eeec2e62a34a7b3602847fc4fdcd873ab76ad4f1f1a494dd3b596",
+    // R72 (WO-19 G2 batch 4, D-02/D-10): re-hashed. Display text only: wording unified with the leaderboard names
+    // (ISO, 攻擊指數, 高飛犧牲打, n 安打, SF note), user-facing 「GitHub」 → 「雲端」, the empty spray-chart note moved above
+    // the field at 12px, 場數不足 nowrap. Handlers and ids unchanged.
+    "script": "17f4650c3038e45d7e42b034b326720034dfebc959e3ef3527b22b244b303f8c",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

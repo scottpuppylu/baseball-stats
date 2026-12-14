@@ -204,7 +204,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
         return {radius: getComputedStyle(s).borderTopLeftRadius, h: items.map(i => Math.round(i.getBoundingClientRect().height)), bg: [...new Set(items.map(i => getComputedStyle(i).backgroundColor))],
           on: on && getComputedStyle(on).borderTopColor, onIdx: items.indexOf(on), cur: activeGame.currentBatterIdx};
       });
-      assert.equal(sheet.radius, '24px', `${name}: sheet top radius 24`);
+      assert.equal(sheet.radius, '22px', `${name}: sheet top radius 22`); // WO-19 G1: 24 is off the radius scale, sheets use --fl-r-xl (22)
       for (const hh of sheet.h) assert.ok(hh >= 52 && hh <= 56, `${name}: roster row 52–56 px (${hh})`);
       assert.deepEqual([sheet.onIdx, sheet.on], [sheet.cur, 'rgb(124, 192, 255)'], `${name}: current batter has a blue border`);
       await tap(page, '.v2l-sheet [data-act="close"]');

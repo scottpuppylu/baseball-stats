@@ -243,7 +243,7 @@ function countModelCalls(names) {
         const where = async () => page.evaluate(() => {
           const more = document.querySelector('.v2lu-more'), bar = document.querySelector('.ui-section-bar');
           const m = more.getBoundingClientRect();
-          const base = {tag: more.tagName, inTablist: !!more.closest('[role="tablist"], .ui-section-bar'), place: more.parentElement.matches('.ui-page-heading') ? 'heading' : (more.previousElementSibling === bar ? 'bar' : 'other')};
+          const base = {tag: more.tagName, inTablist: !!more.closest('[role="tablist"], .ui-section-bar'), place: more.parentElement.matches('.ui-page-heading') ? 'heading' : more.parentElement.id === 'flTopbar' ? 'topbar' : (more.previousElementSibling === bar ? 'bar' : 'other')}; // WO-19 B4: no chip row -> the top bar
           if (base.place !== 'bar') return base;
           const b = bar.getBoundingClientRect();
           return {...base, reserve: Math.round((m.right - b.right) * 100) / 100, need: Math.round((m.width + 8) * 100) / 100,

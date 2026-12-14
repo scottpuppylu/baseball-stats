@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>淡江航太系壘 | 賽伯計量分析與 GitHub 雲端數據庫</title>
+  <title>淡江航太系壘 | 賽伯計量分析與雲端數據庫</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="theme-color" content="#0a0b0e">
@@ -204,7 +204,7 @@
               <input type="number" id="new_bb" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 font-mono">
             </div>
             <div>
-              <label class="block text-slate-400 mb-1">高飛犧牲 (SF)</label>
+              <label class="block text-slate-400 mb-1">高飛犧牲打 (SF)</label>
               <input type="number" id="new_sf" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 font-mono">
             </div>
             <div>
@@ -237,7 +237,7 @@
             </div>
             <div class="col-span-2 md:col-span-6 flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800/60">
               <button type="button" id="cancelAddLogBtn" class="bg-slate-800 text-slate-400 px-3 py-1.5 rounded-lg">取消</button>
-              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg font-medium">儲存並寫入 GitHub 雲端</button>
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg font-medium">儲存並寫入雲端</button>
             </div>
           </form>
 
@@ -266,7 +266,7 @@
             </div>
             <div class="col-span-1 md:col-span-4 flex justify-end gap-2 pt-2 border-t border-slate-800/60">
               <button type="button" id="cancelAddPlayerBtn" class="bg-slate-800 text-slate-400 px-3 py-1.5 rounded-lg">取消</button>
-              <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-1.5 rounded-lg font-medium">建立檔案並同步至 GitHub</button>
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-1.5 rounded-lg font-medium">建立檔案並同步至雲端</button>
             </div>
           </form>
 
@@ -285,17 +285,17 @@
                   <th class="p-3 text-center">三安</th>
                   <th class="p-3 text-center">全壘打</th>
                   <th class="p-3 text-center">保送</th>
-                  <th class="p-3 text-center">高犧 (SF)</th>
+                  <th class="p-3 text-center">高飛犧牲打<br>(SF)</th>
                   <th class="p-3 text-center">三振</th>
-                  <th class="p-3">打擊率</th>
-                  <th class="p-3">上壘率</th>
-                  <th class="p-3">長打率</th>
+                  <th class="p-3">打擊率<br>(AVG)</th>
+                  <th class="p-3">上壘率<br>(OBP)</th>
+                  <th class="p-3">長打率<br>(SLG)</th>
                   <th class="p-3">整體攻擊<br>(OPS)</th>
                   <th class="p-3">攻擊指數</th>
                   <th class="p-3 wo28-keep-case">綜合打擊指數 (wOBA+)</th>
-                  <th class="p-3">純長打率<br>(ISO)</th>
-                  <th class="p-3">場內安打率 (BABIP)</th>
-                  <th class="p-3">預估創造得分 (RC)</th>
+                  <th class="p-3">長打力<br>(ISO)</th>
+                  <th class="p-3">打進場變安打率 (BABIP)</th>
+                  <th class="p-3">創造分 (RC)</th>
                   <th class="p-3 font-bold text-amber-400">每 3 出局估計得分指數<span class="block text-[10px] font-normal text-slate-400">100＝隊平均</span></th>
                 </tr>
               </thead>
@@ -318,10 +318,10 @@
                     <th class="p-3 text-center">安打</th>
                     <th class="p-3 text-center">全壘打</th>
                     <th class="p-3 text-center">保送</th>
-                    <th class="p-3 text-center">高犧 (SF)</th>
+                    <th class="p-3 text-center">高飛犧牲打<br>(SF)</th>
                     <th class="p-3 text-center">三振</th>
-                    <th class="p-3">打擊率</th>
-                    <th class="p-3">整體攻擊<br>指數 (OPS)</th>
+                    <th class="p-3">打擊率<br>(AVG)</th>
+                    <th class="p-3">整體攻擊<br>(OPS)</th>
                     <th class="p-3 text-center">操作</th>
                   </tr>
                 </thead>
@@ -523,7 +523,7 @@
           </div>
 
 
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 sm:p-3.5 rounded-xl border border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 sm:p-3.5 rounded-xl border border-slate-800/80 lb-controls">
             <div class="flex items-center space-x-2.5 w-full sm:w-auto">
               <label for="leaderboardMetricSelect" class="text-xs text-slate-400 font-medium shrink-0">排行指標：</label>
               <select id="leaderboardMetricSelect" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500 font-medium w-full sm:w-auto">
@@ -650,8 +650,8 @@
                       <option value="avg">打擊率 (AVG)</option>
                       <option value="obp" selected>上壘率 (OBP)</option>
                       <option value="slg">長打率 (SLG)</option>
-                      <option value="iso">純長打率 (ISO)</option>
-                      <option value="babip">場內安打率 (BABIP)</option>
+                      <option value="iso">長打力 (ISO)</option>
+                      <option value="babip">打進場變安打率 (BABIP)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
                       <option value="bb_pct">保送率 (BB%)</option>
@@ -659,7 +659,7 @@
                       <option value="contact_pct">沒被三振的打數比例</option>
                     </optgroup>
                     <optgroup label="擊球品質與方向（場記擊球型態）">
-                      <option value="ld_pct">平飛球率 (LD%)</option>
+                      <option value="ld_pct">平飛球比例 (LD%)</option>
                       <option value="gb_pct">滾地球率 (GB%)</option>
                       <option value="fb_pct">高飛球率 (FB%)</option>
                       <option value="pu_pct">內野高飛比例 (PU%)</option>
@@ -679,19 +679,19 @@
                       <option value="ops_plus" selected>攻擊指數 (OPS+)</option>
                       <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
                       <option value="ops">整體攻擊 (OPS)</option>
-                      <option value="rc">預估創造得分 (RC)</option>
+                      <option value="rc">創造分 (RC)</option>
                       <option value="rc3_idx">每 3 出局估計得分指數（100＝隊平均）</option>
                     </optgroup>
                     <optgroup label="打擊三圍與長打">
                       <option value="avg">打擊率 (AVG)</option>
                       <option value="slg">長打率 (SLG)</option>
-                      <option value="iso">純長打率 (ISO)</option>
+                      <option value="iso">長打力 (ISO)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
                       <option value="bb_pct">保送率 (BB%)</option>
                     </optgroup>
                     <optgroup label="擊球品質與方向（場記擊球型態）">
-                      <option value="ld_pct">平飛球率 (LD%)</option>
+                      <option value="ld_pct">平飛球比例 (LD%)</option>
                     </optgroup>
                     <optgroup label="基礎累積">
                       <option value="hr">全壘打 (HR)</option>
@@ -703,10 +703,10 @@
                   <select id="customZVar" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
                     <option value="pa" selected>打席數 (PA)</option>
                     <option value="hr">全壘打 (HR)</option>
-                    <option value="rc">創造得分 (RC)</option>
+                    <option value="rc">創造分 (RC)</option>
                     <option value="h">安打數 (H)</option>
                     <option value="ops_plus">攻擊指數 (OPS+)</option>
-                    <option value="ld_pct">平飛球率 (LD%)</option>
+                    <option value="ld_pct">平飛球比例 (LD%)</option>
                   </select>
                 </div>
               </div>
@@ -1014,7 +1014,7 @@
                     <th class="p-2.5 text-center">長打率</th>
                     <th class="p-2.5 text-center">整體攻擊 (OPS)</th>
                     <th class="p-2.5 text-center">攻擊指數</th>
-                    <th class="p-2.5 text-center">純長打率 (ISO)</th>
+                    <th class="p-2.5 text-center">長打力 (ISO)</th>
                     <th class="p-2.5 text-center">保送率</th>
                     <th class="p-2.5 text-center">沒被三振的打數比例</th>
                     <th class="p-2.5 text-center font-bold text-indigo-400">棒次適配度</th>
@@ -1061,7 +1061,7 @@
                 <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">DIGITAL SCOREBOOK & SPRAY CHART</span>
                 <h2 class="text-xl font-black text-white tracking-tight">慢速壘球數位圖像化場記系統</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">實況球場圖像記錄、球員打球落點噴流圖、歷史賽事覆盤診斷，支援每局結束 GitHub 雲端一鍵同步</p>
+              <p class="text-xs text-slate-400 mt-1">實況球場圖像記錄、球員打球落點噴流圖、歷史賽事覆盤診斷，支援每局結束雲端一鍵同步</p>
             </div>
             <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar bg-slate-950/80 p-1 rounded-xl border border-slate-800 shrink-0">
               <button onclick="switchScorebookSubTab('live')" id="btnScoreSubLive" class="text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition whitespace-nowrap">
@@ -1514,9 +1514,9 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-iso" data-gloss-key="iso">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">純長打率 (ISO)</span>
+                    <span class="font-bold text-white text-sm">長打力 (ISO)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>純長打率：扣掉一壘安打後，平均每個打數多跑幾個壘；越高代表越像長打者。</p>
+                  <p class="text-slate-100" data-fl-lead>長打力：扣掉一壘安打後，平均每個打數多跑幾個壘；越高代表越像長打者。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1608,7 +1608,7 @@
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>wOBA Plus (wOBA+)</p>
                       <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">wOBA+ = wOBA ÷ 全隊 wOBA × 100</span>（四捨五入到整數；全隊平均含本人；0 打席寫「—」）</p>
-                      <p><span class="text-slate-400">怎麼看：</span>100 是隊平均，120 代表比隊平均高兩成。20～39 打席加註樣本還不多。</p>
+                      <p><span class="text-slate-400">怎麼看：</span>100 是隊平均。20～39 打席加註樣本還不多。</p>
                       <p><span class="text-slate-400">和攻擊指數 (OPS+)：</span>兩個數字很接近：排名相關（1＝兩邊排名完全一樣）.976（滿 20 打席的 10 人）、.994（有打席的 16 人），資料截至 2026-12-06（10 場）。差別在綜合打擊照每種結果的得分價值加權，攻擊指數是上壘率和長打率直接相加。兩個都保留是網站管理者的決定。</p>
                     </div>
                   </details>
@@ -1640,7 +1640,7 @@
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
-                      <div class="fl-algo-lead">隊內 OPS 比是拿你的 OPS 跟全隊比：100 是隊平均，120 代表比隊平均高兩成。</div>
+                      <div class="fl-algo-lead">攻擊指數是拿你的 OPS 跟全隊比：100 是隊平均。</div>
                       <div><b>改了什麼：</b>名稱由「標準化攻擊指數」改成「隊內 OPS 比」，之後再改成「攻擊指數」（「整體攻擊」專指 OPS 原值），並寫明隊平均也包含自己；算法不變。另一個和它幾乎一樣的「加權得分創造指數」曾經下架，現在改名「綜合打擊指數 (wOBA+)」重新顯示；兩個都保留。</div>
                       <div><b>為什麼：</b>舊名稱容易誤會成跟全聯盟比。兩個指數在本隊資料裡幾乎完全同步，當時先只留這一個；現在的結論是兩個都保留（網站管理者決定，見「綜合打擊指數 (wOBA+)」卡）。</div>
                       <div><b>數字怎麼變：</b>多數人變動不到 1（全隊 OPS 從 1.304 變 1.298）；受跑者出局修正影響的人變動 1～8。</div>
@@ -1928,8 +1928,8 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">守位：</span>投手 P、捕手 C、一壘 1B、二壘 2B、三壘 3B、游擊 SS；外野左外 LF、左中 SF、右中 RC、右外 RF。</p>
-                      <p><span class="text-slate-400">怎麼看：</span>左中外野 (SF) 通常由跑得最快、範圍最大的人守，負責左中外野的大片區域。</p>
+                      <p><span class="text-slate-400">守位：</span>投手 P、捕手 C、一壘 1B、二壘 2B、三壘 3B、游擊 SS；外野左外 LF、自由/左中 SF、右中 RC、右外 RF（守位的 SF 和高飛犧牲打的 SF 不同）。</p>
+                      <p><span class="text-slate-400">怎麼看：</span>自由/左中 (SF) 通常由跑得最快、範圍最大的人守，負責左中外野的大片區域。</p>
                     </div>
                   </details>
                 </div>
@@ -2204,7 +2204,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">英文：</span>Zone Control Rate (ZCR)</p>
-                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (BF − BB) / BF ＝ 1 − 保送率（BB / BF）</span>（BF＝面對打者數；以前寫 TBF，是同一個數）</p>
+                      <p><span class="text-slate-400">公式：</span><span class="font-mono text-sky-400">ZCR = (BF − BB) / BF ＝ 1 − 保送率（BB / BF）</span>（BF＝面對打者數）</p>
                       <p><span class="text-slate-400">怎麼看：</span>和保送率是同一個數字的兩面：控球 91% 就是保送 9%。和全隊投手平均比較。</p>
                     </div>
                   </details>
@@ -2399,7 +2399,7 @@
       <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
         <div class="flex items-center space-x-2.5">
           <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">COACH ONLY</span>
-          <h3 class="text-base sm:text-lg font-bold text-white tracking-tight">各守位守備能力排名設定 (GitHub 雲端同步)</h3>
+          <h3 class="text-base sm:text-lg font-bold text-white tracking-tight">各守位守備能力排名設定 (雲端同步)</h3>
         </div>
         <button onclick="closeDefenseModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
@@ -2407,7 +2407,7 @@
 
       <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs text-slate-300">
         <div class="bg-amber-950/20 border border-amber-800/40 rounded-xl p-3 text-[11px] text-amber-300/90 leading-relaxed">
-          <span class="font-bold">說明：</span>為慢速壘球 10 個正規守位個別指派選手適性順位（第 1 順位為先發首選，第 2～5 順位為備選/應急）。此設定會即時推播至 GitHub 雲端資料庫（<code>data/defense.json</code>），並作為「最佳棒次推薦」指派守備位置與適性加權之依據。
+          <span class="font-bold">說明：</span>為慢速壘球 10 個正規守位個別指派選手適性順位（第 1 順位為先發首選，第 2～5 順位為備選/應急）。此設定會即時推播至雲端資料庫（<code>data/defense.json</code>），並作為「最佳棒次推薦」指派守備位置與適性加權之依據。
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" id="defenseRosterContainer"></div>
       </div>
@@ -2418,7 +2418,7 @@
         <div class="flex gap-2">
           <button onclick="closeDefenseModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-1.5 rounded-lg text-xs transition">關閉</button>
           <button onclick="saveDefenseRankings()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-5 py-1.5 rounded-lg text-xs transition shadow flex items-center gap-1.5">
-            <span>儲存配置並同步 GitHub</span>
+            <span>儲存配置並同步雲端</span>
           </button>
         </div>
       </div>
@@ -3167,7 +3167,7 @@
         if (putRes.status === 409 && attempt < 2) continue;
         if (!putRes.ok) {
           const errData = await putRes.json().catch(() => ({}));
-          throw new Error(errData.message || `GitHub API 寫入拒絕 (HTTP ${putRes.status})`);
+          throw new Error(errData.message || `雲端寫入被拒絕 (HTTP ${putRes.status})`);
         }
         const resData = await putRes.json();
         const sha = resData && resData.content ? resData.content.sha : null;
@@ -3266,7 +3266,7 @@
       if (files.includes(DATA_FILE_PATH) && ok) ok = (await commitLogsToGitHub(allLogs, '重新同步：未上傳的日誌修改')) && ok;
       if (files.includes(GUESTS_FILE_PATH)) ok = (await commitGuestsToGitHub(guestPlayers, '重新同步：未上傳的支援名冊修改')) && ok;
       renderAll();
-      showSyncResult(ok, '未上傳的修改已全部同步至 GitHub', logsHeld ? '仍有修改尚未同步：賽事上傳失敗，日誌也先不送出；資料保留在這台裝置，請稍後再試。' : '仍有修改尚未同步；資料保留在這台裝置，請稍後再試。');
+      showSyncResult(ok, '未上傳的修改已全部同步到雲端', logsHeld ? '仍有修改尚未同步：賽事上傳失敗，日誌也先不送出；資料保留在這台裝置，請稍後再試。' : '仍有修改尚未同步；資料保留在這台裝置，請稍後再試。');
       return ok;
     };
     // ★ 待同步草稿（結束）
@@ -3304,7 +3304,7 @@
       localStorage.setItem('rebas_guest_players', JSON.stringify(guestPlayers));
       syncJerseyMaps();
       commitGuestsToGitHub(guestPlayers, `feat: add guest player ${cleanName}`).then(success => {
-        showSyncResult(success, `支援選手 ${cleanName} 已同步至 GitHub`, '支援名冊同步失敗；已保留本機名單，請稍後重試。');
+        showSyncResult(success, `支援選手 ${cleanName} 已同步到雲端`, '支援名冊同步失敗；已保留本機名單，請稍後重試。');
       });
       return cleanName;
     };

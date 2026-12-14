@@ -538,16 +538,8 @@ def moon_v2(w, h, seed, portrait):
         alb = np.stack([g, g * .985, g * .96], -1) * .72
         return alb, height
     render_planet(img, cx, cy, r, (-.82, .25, .3), surface, bump=1.6, atmosphere=None)
-    # Earthrise
-    er = min(w, h) * (.05 if not portrait else .085)
-    ex, ey = (w * .74, horizon - h * .17) if not portrait else (w * .7, horizon - h * .13)
-    fe = er / 22.0
-    def esurf(px, py, pz):
-        land = fbm3(px * fe + 3, py * fe, pz * fe, 5, 1.0, .55, seed + 40) > .55
-        clouds = np.clip((fbm3(px * fe * 2, py * fe * 2, pz * fe * 2, 6, 1.0, .55, seed + 41) - .45) * 2.2, 0, 1)
-        base = np.where(land[..., None], np.array([.16, .2, .1], np.float32), np.array([.04, .14, .36], np.float32))
-        return base * (1 - clouds[..., None]) + clouds[..., None] * .82, None
-    render_planet(img, ex, ey, er, (-.82, .25, .3), esurf, atmosphere=((.4, .65, 1.0), max(2, er * .06), .9))
+    # WO-19 E3: no earthrise. The page scene drifts up and scales 1.16 as the page scrolls, which carried the small earth
+    # into the content column (behind the 排行榜 formula card); the moon horizon stays as the scene.
     return img, rng
 
 

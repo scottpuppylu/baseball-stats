@@ -494,7 +494,7 @@
     const identity = document.getElementById('profileIdentity');
     const pick = document.getElementById('playerPick');
     if (pick) pick.append(wrap); else playerSelect.after(wrap);
-    const compact = window.matchMedia('(max-width: 1279.98px)');
+    const compact = window.matchMedia((window.flBreakpoints || {}).compact || '(max-width: 1279.98px)');
     const markIdentity = () => {
       if (!identity) return;
       identity.classList.toggle('fl-player-row', compact.matches);
@@ -984,7 +984,10 @@
     // Scrolling moves the page under it: it ducks back rather than end up on top of what scrolled in.
     const onScroll = () => { if (C) C.until = 0; };
     window.addEventListener('scroll', onScroll, {passive: true, once: true});
+    // Re-checked while it stays: what loads or moves in after it landed (a late panel, a shifted control) sends it back (WO-19 G3: 0 covers).
+    const free = () => { const r = C.el.getBoundingClientRect(); return roomAt(r.left, r.top, r.width, r.height, parseInt(C.el.style.zIndex, 10) || 0); };
     while (mine(t) && C.mood === 'peek' && performance.now() < C.until) {
+      if (!free()) { C.until = 0; break; }
       if (glance && !fine.matches) look(any([-1, 0, 1, 0]));
       if (!C.busyFace && Math.random() < .22) setFace(any(IDLE));
       if (wave && Math.random() < .18) { C.el.classList.add('is-waving'); await wait(900); if (C) C.el.classList.remove('is-waving'); }
@@ -1003,21 +1006,40 @@
   const OBSTACLE = 'h1, h2, h3, h4, h5, h6, button, a, input, select, textarea, label, summary, th, td, canvas, img, svg, [role="tab"], [role="button"], .fl-subnav, .ui-section-bar';
   const BARS = '#appHeader, .ui-mobile-nav, #mainNavigation';
   function roomAt(x, y, w, h, z) {
-    const pad = 6, boxes = new Map();
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
-      const px = x - pad + (i + .5) * (w + 2 * pad) / 5, py = y - pad + (j + .5) * (h + 2 * pad) / 4;
+    // Text is tested by overlap with the whole box (padded), not by the sample point alone: a short number such as "34"
+    // can sit between two sample points (WO-19 G2 batch 4: 3 such rests in 350). Each element met under a sample point is
+    // checked once, with its own text and, when it is not much bigger than the box, the text inside it.
+    const pad = 6, seen = new Set(), L = x - pad, T = y - pad, R = x + w + pad, B = y + h + pad, area = (R - L) * (B - T);
+    const overlaps = b => b.width && b.right > L && b.left < R && b.bottom > T && b.top < B;
+    const textIn = el => {
+      const r = el.getBoundingClientRect(), deep = r.width * r.height <= area * 6;
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!deep && n.parentNode !== el) continue;
+        if (!n.nodeValue.trim() || (C && C.el.contains(n))) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        if ([...rg.getClientRects()].some(overlaps)) return true;
+      }
+      return false;
+    };
+    // The page title, the segmented control and the section bar are tested by their whole box as well: a control edge can
+    // fall between two sample rows (WO-19 G2 batch 4: one rest in 322 hung over the leaderboard control by 7 px).
+    for (const el of document.querySelectorAll('h1, .fl-subnav, .ui-section-bar')) {
+      if (!el.getClientRects().length || !overlaps(el.getBoundingClientRect())) continue;
+      const bar = el.closest(BARS);
+      if (bar && z < (parseInt(getComputedStyle(bar).zIndex, 10) || 0)) continue;
+      return false;
+    }
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) {
+      const px = L + (i + .5) * (R - L) / 7, py = T + (j + .5) * (B - T) / 5;
       if (px < 0 || py < 0 || px >= window.innerWidth || py >= window.innerHeight) continue;
-      const el = document.elementFromPoint(px, py);
-      if (!el || el === document.body || el === document.documentElement) continue;
+      const el = document.elementsFromPoint(px, py).find(e => !(C && C.el.contains(e))); // never itself (it is a button)
+      if (!el || el === document.body || el === document.documentElement || seen.has(el)) continue;
+      seen.add(el);
       const bar = el.closest(BARS);
       if (bar && z < (parseInt(getComputedStyle(bar).zIndex, 10) || 0)) continue; // behind that glass: hidden there
       if (el.closest(OBSTACLE)) return false;
-      if (!boxes.has(el)) {
-        const list = [];
-        el.childNodes.forEach(n => { if (n.nodeType === 3 && n.nodeValue.trim()) { const r = document.createRange(); r.selectNodeContents(n); list.push(...r.getClientRects()); } });
-        boxes.set(el, list);
-      }
-      if (boxes.get(el).some(b => px >= b.left - pad && px <= b.right + pad && py >= b.top - pad && py <= b.bottom + pad)) return false;
+      if (textIn(el)) return false;
     }
     return true;
   }

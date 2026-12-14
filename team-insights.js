@@ -658,14 +658,14 @@
         <td class="p-2 text-center font-mono">${line(p.recent)}</td>
         <td class="p-2 text-center font-mono text-white font-bold">${rate(p.recent.ops)}</td>
         <td class="p-2 text-center font-mono text-slate-400">${rate(p.season.ops)}</td>
-        <td class="p-2 text-center font-mono ${p.comparable ? 'text-slate-200' : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '場數不足'}</td>
+        <td class="p-2 text-center font-mono whitespace-nowrap ${p.comparable ? 'text-slate-200' : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '場數不足'}</td>
         <td class="p-2 text-center whitespace-nowrap">${tag}</td>
       </tr>`;
     }).join('');
     section.innerHTML = `${head}
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-recent>
-          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
+          <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
           <div class="text-xs mt-1 flex flex-col gap-0.5 whitespace-nowrap"><span>OPS ${rate(recent.ops)}</span>${trend}</div>
         </div>

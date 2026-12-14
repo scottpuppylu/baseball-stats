@@ -508,7 +508,7 @@ test('fix1 §4-2 phone compare table keeps both players\' value columns', () => 
   assert.equal(keyRank('領先優勢'), 0);
   assert.equal(keyRank('#'), 100);
   const css = read('ui-comfort.css');
-  assert.match(css, /@media \(max-width: 767px\) \{ #compareHeadA > div, #compareHeadB > div \{ flex-direction: column; gap: 2px; \} \}/);
+  assert.match(css, /@media \(max-width: 767.98px\) \{ #compareHeadA > div, #compareHeadB > div \{ flex-direction: column; gap: 2px; \} \}/);
 });
 
 test('fix1 run-all follow-ups: footer plain line skips the glossary and follows the footer; long accum text may wrap', () => {
@@ -601,8 +601,8 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 \(OPS\) ÷ 全隊 OPS × 100/);
   assert.match(read('app-lineup.js'), /各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多/);
   assert.match(read('ability-card.js'), /bbk: '保送比三振多多少'/);
-  // A-24 (PO-137 不改): the team recent card keeps the slash-line header.
-  assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">AVG \/ OBP \/ SLG<\/span>/);
+  // A-24 (PO-137 不改) kept the slash-line header; R72 (WO-19, director ruling 3 in WO-17 G1_PLAN §4.2): it now uses the Chinese names like the season card.
+  assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">打擊率／上壘率／長打率<\/span>/);
   assert.match(read('game-analysis.js'), /title: `兩出局後的安打 \$\{clutch\.length\} 支`/);
 });
 

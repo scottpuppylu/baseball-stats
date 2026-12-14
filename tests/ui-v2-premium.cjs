@@ -219,7 +219,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         return {
           bg: cs(live).backgroundImage,
           mat,
-          us: [cs(live.querySelector('[data-v2-us]')).fontFamily.includes('Serif Flight'), cs(live.querySelector('[data-v2-us]')).fontWeight],
+          us: [cs(live.querySelector('[data-v2-us]')).fontFamily.includes('TK Mincho'), cs(live.querySelector('[data-v2-us]')).fontWeight], // WO-19 C7/D-05: the big score is the title Mincho
           stat: [...live.querySelectorAll('.v2l-card .v2l-stat')].map(s => cs(s).borderTopLeftRadius),
           key: {radius: cs(key).borderTopLeftRadius, layers: (cs(key).backgroundImage.match(/linear-gradient/g) || []).length, inset: cs(key).boxShadow.includes('inset'),
             drop: /rgba\(0, 0, 0, 0\.9\) 0px 12px 26px -14px/.test(cs(key).boxShadow), rim: before.content !== 'none' && (before.webkitMaskComposite || before.maskComposite || '') !== '' && before.backgroundImage.includes('linear-gradient')},
@@ -237,10 +237,10 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       });
       assert.match(look.bg, /bg-scorebook-live/, `${name}: R1 background is the scorebook's own in-game scene (PO-58: not the cover's bg-orbit)`);
       for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '22px'], `${name}: R2 ${s} translucent material, radius 22 — actual ${JSON.stringify([glass, radius, seen])}`);
-      assert.deepEqual(look.us, [true, '700'], `${name}: R4 score in Serif Flight 700`);
+      assert.deepEqual(look.us, [true, '900'], `${name}: R4 score in TK Mincho 900 (WO-19 D-05, C4 weights 400/600/900)`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);
       assert.deepEqual(look.key, {radius: '12px', layers: 2, inset: true, drop: true, rim: true}, `${name}: R7 keycap (two-layer face, rim mask, top highlight + drop shadow), radius stays 12`);
-      assert.deepEqual(look.font, {first: 'Serif Flight', gothicBeforeMincho: true, weight: '700', small: '500', loaded: [true, true], check: [true, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);
+      assert.deepEqual(look.font, {first: 'Serif Flight', gothicBeforeMincho: true, weight: '600', small: '400', /* WO-19 C4/D-05: weights 400/600/900, scorebook digits 600 */ loaded: [true, true], check: [true, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);
       assert.deepEqual([look.line, look.diamond], ['1.5px', '1.75px'], `${name}: R8 field lines 1.5 / infield 1.75`);
       // PO-49（REVISION 4）：外野草地綠；內野整片紅土（菱形不填色，壘間與投手丘都是土），都壓暗。
       const rgb = c => c.match(/[\d.]+/g).map(Number);
@@ -324,7 +324,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         const rows = [...s.querySelectorAll('.v2s-lrow, .v2s-item')];
         return {grab: [a.width, a.height], rows: rows.length, glass: rows.every(r => getComputedStyle(r).backgroundImage.includes('linear-gradient')), radius: getComputedStyle(s).borderTopLeftRadius};
       });
-      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '24px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 24`);
+      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '22px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 22`); // WO-19 G1 radius scale
       assert.ok(sheet.rows >= 9, `${name}: lineup rows listed (${sheet.rows})`);
       m += await measureAll(page, '.v2-live .v2l-sheet', 'text', 4.5, `${name} 打序 sheet`, log, fails);
       await closeSheet(page);

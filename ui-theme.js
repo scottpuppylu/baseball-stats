@@ -239,7 +239,7 @@
       wasOpen = open;
       stopLeaving(nav);
       if (!motionOk() || window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)').matches) return;
-      const phone = window.innerWidth < 768;
+      const phone = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches;
       if (!open) { // slides back the way it came; the phone 更多 sheet is a two-column grid, the tablet drawer a column (ui-comfort.css)
         if (!exitOk()) return;
         const back = leave(nav, phone ? {display: 'grid', 'grid-template-columns': '1fr 1fr', gap: '8px'} : {display: 'flex'}, [[nav, glassOut(phone ? 'translateY(40px)' : 'translateX(-28px)'), {duration: 460}]]);

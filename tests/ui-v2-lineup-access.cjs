@@ -172,7 +172,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait-820', 820, 1180], ['ta
       assert.deepEqual(look.btnLabels, ['從這棒打', '換人']);
       assert.deepEqual(look.footer, ['換投', 'DH 制'], `${name}: 底部換投、DH 制`);
       assert.equal(look.overflow, false, `${name}: 打序 sheet 不溢出`);
-      assert.equal(look.radius, '24px');
+      assert.equal(look.radius, '22px'); // WO-19 G1: radius scale, --fl-r-xl
       await page.mouse.click(k[1] + k[3] / 2, k[2] + k[4] / 2);
       assert.equal(await records(page), before, `${name}: sheet 開著時點記分盤位置 0 筆新紀錄`);
       if (await sheetName(page)) await tap(page, '.v2l-sheet [data-act="close"]');

@@ -151,83 +151,92 @@
   --fl-c-fff: #fff;
   --fl-c-fff4d6: #fff4d6;
   --fl-c-ffffff: #ffffff;
-  /* font-size */
-  --fl-fs-1: 24px;
-  --fl-fs-10: 10px;
-  --fl-fs-11: 9px;
-  --fl-fs-11_5: 11.5px;
-  --fl-fs-12: 22px;
-  --fl-fs-12_5: 12.5px;
-  --fl-fs-13: 15px;
-  --fl-fs-13_5: 13.5px;
-  --fl-fs-14_5: 14.5px;
-  --fl-fs-15: 26px;
-  --fl-fs-15_5: 15.5px;
-  --fl-fs-16: 19px;
-  --fl-fs-17: 32px;
-  --fl-fs-2: 13px;
-  --fl-fs-20: 30px;
-  --fl-fs-21: 20px;
-  --fl-fs-22: 28px;
-  --fl-fs-26: 21px;
-  --fl-fs-3: 12px;
-  --fl-fs-34: 34px;
-  --fl-fs-36: 36px;
-  --fl-fs-38: 38px;
-  --fl-fs-4: 17px;
-  --fl-fs-40: 40px;
-  --fl-fs-42: 42px;
-  --fl-fs-44: 44px;
-  --fl-fs-48: 48px;
-  --fl-fs-5: 11px;
-  --fl-fs-52: 52px;
-  --fl-fs-6: 14px;
-  --fl-fs-7: 23px;
-  --fl-fs-8: 16px;
-  --fl-fs-9: 18px;
-  /* font-weight */
-  --fl-fw-400: 400;
-  --fl-fw-500: 500;
-  --fl-fw-560: 560;
-  --fl-fw-600: 600;
-  --fl-fw-640: 640;
-  --fl-fw-650: 650;
-  --fl-fw-700: 700;
-  --fl-fw-750: 750;
-  --fl-fw-800: 800;
-  --fl-fw-900: 900;
-  /* radius */
-  --fl-rad-10px: 10px;
-  --fl-rad-11px: 11px;
+  /* font-size (C3 / C5 / GD3, WO-19 batch 4): one type scale in rem, 12 px floor; the numbered names stay as aliases.
+     The fluid steps are the DR ones: display-1, number-lg, number-hero. */
+  --fl-fs-display-1: clamp(1.625rem, 4.2vw, 2.125rem);
+  --fl-fs-num-lg: clamp(1.375rem, 5.2vw, 1.875rem);
+  --fl-fs-num-hero: clamp(2.5rem, 9vw, 4.5rem);
+  --fl-fs-1: 1.5rem;
+  --fl-fs-10: 0.75rem; /* was 10px */
+  --fl-fs-11: 0.75rem; /* was 9px */
+  --fl-fs-11_5: 0.75rem; /* was 11.5px */
+  --fl-fs-12: 1.375rem;
+  --fl-fs-12_5: 0.8125rem; /* was 12.5px */
+  --fl-fs-13: 0.9375rem;
+  --fl-fs-13_5: 0.875rem; /* was 13.5px */
+  --fl-fs-14_5: 0.875rem; /* was 14.5px */
+  --fl-fs-15: 1.5rem; /* was 26px */
+  --fl-fs-15_5: 0.9375rem; /* was 15.5px */
+  --fl-fs-16: 1.125rem; /* was 19px */
+  --fl-fs-17: 2rem;
+  --fl-fs-2: 0.8125rem;
+  --fl-fs-20: 1.75rem; /* was 30px */
+  --fl-fs-21: 1.25rem;
+  --fl-fs-22: 1.75rem;
+  --fl-fs-26: 1.25rem; /* was 21px */
+  --fl-fs-3: 0.75rem;
+  --fl-fs-34: 2rem; /* was 34px */
+  --fl-fs-36: 2rem; /* was 36px */
+  --fl-fs-38: 2.5rem; /* was 38px */
+  --fl-fs-4: 1.0625rem;
+  --fl-fs-40: 2.5rem;
+  --fl-fs-42: 2.5rem; /* was 42px */
+  --fl-fs-44: 3rem; /* was 44px */
+  --fl-fs-48: 3rem;
+  --fl-fs-5: 0.75rem; /* was 11px */
+  --fl-fs-52: 3rem; /* was 52px */
+  --fl-fs-6: 0.875rem;
+  --fl-fs-7: 1.375rem; /* was 23px */
+  --fl-fs-8: 1rem;
+  --fl-fs-9: 1.125rem;
+  /* font-weight (C4, WO-19 batch 4): three weights only, 400 / 600 / 900 (DR §3.2). The numbered names stay as aliases;
+     700-800 drew the same font files as 900, 560-650 the same as 600. */
+  --fl-w-regular: 400;
+  --fl-w-semi: 600;
+  --fl-w-heavy: 900;
+  --fl-fw-400: var(--fl-w-regular);
+  --fl-fw-500: var(--fl-w-regular);
+  --fl-fw-560: var(--fl-w-semi);
+  --fl-fw-600: var(--fl-w-semi);
+  --fl-fw-640: var(--fl-w-semi);
+  --fl-fw-650: var(--fl-w-semi);
+  --fl-fw-700: var(--fl-w-heavy);
+  --fl-fw-750: var(--fl-w-heavy);
+  --fl-fw-800: var(--fl-w-heavy);
+  --fl-fw-900: var(--fl-w-heavy);
+  /* radius (G1, WO-19 batch 4): the DR steps only, 8 / 12 / 18 / 22 / 28 / 34 / pill, plus 50% circles; 1, 1.5 and 2 px stay
+     as hairline exceptions (bars a few px thick). The numbered names stay as aliases. */
+  --fl-rad-10px: 12px; /* was 10px */
+  --fl-rad-11px: 12px; /* was 11px */
   --fl-rad-12px: 12px;
-  --fl-rad-14px: 14px;
-  --fl-rad-16px: 16px;
+  --fl-rad-14px: 12px; /* was 14px */
+  --fl-rad-16px: 18px; /* was 16px */
   --fl-rad-18px: 18px;
   --fl-rad-1_5px: 1.5px;
   --fl-rad-1px: 1px;
-  --fl-rad-20px: 20px;
+  --fl-rad-20px: 22px; /* was 20px */
   --fl-rad-22px: 22px;
-  --fl-rad-24px: 24px;
-  --fl-rad-26px: 26px;
+  --fl-rad-24px: 22px; /* was 24px */
+  --fl-rad-26px: 28px; /* was 26px */
   --fl-rad-28px: 28px;
   --fl-rad-2px: 2px;
-  --fl-rad-30px: 30px;
-  --fl-rad-4px: 4px;
+  --fl-rad-30px: 28px; /* was 30px */
+  --fl-rad-4px: 8px; /* was 4px */
   --fl-rad-50pct: 50%;
-  --fl-rad-6px: 6px;
+  --fl-rad-6px: 8px; /* was 6px */
   --fl-rad-8px: 8px;
   --fl-rad-999px: 999px;
-  --fl-rad-9px: 9px;
+  --fl-rad-9px: 8px; /* was 9px */
   /* shadow */
   --fl-sh-1: none;
-  --fl-sh-10: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 6px 16px -12px rgba(0, 0, 0, .8);
+  --fl-sh-10: inset 0 0 0 .5px rgba(255, 255, 255, .18), var(--fl-shadow-float);
   --fl-sh-11: inset 0 0 0 2px #fff;
   --fl-sh-2: 1px 0 0 #22324a;
   --fl-sh-3: inset 0 0 0 1px rgba(224, 242, 254, 0.35);
   --fl-sh-4: inset 0 0 0 .5px rgba(255, 255, 255, .18);
   --fl-sh-5: inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .14);
   --fl-sh-6: inset 0 0 0 .5px rgba(255, 255, 255, .1);
-  --fl-sh-7: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 12px -6px rgba(0, 0, 0, .7);
+  --fl-sh-7: inset 0 1px 0 rgba(255, 255, 255, .3), var(--fl-shadow-float);
   --fl-sh-8: inset 0 0 0 .5px rgba(255, 255, 255, .14);
   --fl-sh-9: inset 0 0 0 .5px rgba(255, 255, 255, .14), 0 0 0 2px #38bdf8;
   /* duration */
@@ -287,6 +296,8 @@ html.ui-flight {
   --fl-line-3: rgba(255, 255, 255, .2);
   /* One cool accent; data hues desaturated but bright enough for small text in daylight. */
   --fl-accent: #7cc0ff;
+  /* GD3 focus ring: one token for every keyboard focus (P63). */
+  --fl-focus: 2px solid var(--fl-accent);
   --fl-accent-strong: #a7d4ff;
   --fl-green: #6fdba6;
   --fl-red: #ff8b8b;
@@ -300,13 +311,18 @@ html.ui-flight {
   --fl-edge: linear-gradient(160deg, rgba(255, 255, 255, .5), rgba(160, 200, 255, .22) 22%, rgba(255, 255, 255, .06) 45%, rgba(255, 255, 255, .04) 60%, rgba(255, 205, 160, .2) 85%, rgba(255, 255, 255, .3));
   /* Opaque base under the glass fill, so the refractive edge only shows as a hairline (border-box paints under padding too). */
   --fl-glass-base: linear-gradient(180deg, #1a1d23, #14171c);
-  --fl-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .04), 0 1px 1px rgba(0, 0, 0, .5), 0 8px 20px -12px rgba(0, 0, 0, .75);
+  --fl-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .04), 0 1px 1px rgba(0, 0, 0, .5), var(--fl-shadow-float);
   --fl-blur: blur(18px) saturate(165%);
+  /* Shadow (G3, WO-19 batch 4): one outer drop for everything that floats (glass controls, sheets); the inset
+     highlights are the glass material itself, not shadows, and stay as they were. */
+  --fl-shadow-float: 0 12px 28px -16px rgba(0, 0, 0, .85);
   /* Shape and motion */
-  --fl-r-sm: 9px;
+  --fl-r-sm: 8px;
   --fl-r: 12px;
   --fl-r-lg: 18px;
-  --fl-r-xl: 24px;
+  --fl-r-xl: 22px;
+  --fl-r-pill: 999px; /* chips, bars (G1) */
+  --fl-r-round: 50%; /* dots */
   --fl-ease: cubic-bezier(.2, .8, .2, 1);
   --fl-spring: cubic-bezier(.34, 1.4, .64, 1);
   /* Type (C1, WO-17 G2): the only font declarations; faces in "Type v3" below. */
@@ -409,14 +425,15 @@ html.ui-flight [class*="border-purple-"], html.ui-flight [class*="border-indigo-
 html.ui-flight [class*="border-teal-"] { border-color: rgba(111, 216, 207, .32); }
 
 /* ---------- Shape ---------- */
-html.ui-flight .rounded-md { border-radius: var(--fl-r-sm); }
+html.ui-flight .rounded, html.ui-flight .rounded-md { border-radius: var(--fl-r-sm); }
+html.ui-flight .rounded-full { border-radius: var(--fl-rad-999px); }
 html.ui-flight .rounded-lg { border-radius: var(--fl-rad-11px); }
 html.ui-flight .rounded-xl { border-radius: var(--fl-rad-14px); }
 html.ui-flight .rounded-2xl { border-radius: var(--fl-r-lg); }
 html.ui-flight .rounded-3xl { border-radius: var(--fl-r-xl); }
 /* Soft, low shadows instead of glows. */
 html.ui-flight .shadow-sm, html.ui-flight .shadow, html.ui-flight .shadow-md { box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
-html.ui-flight .shadow-lg, html.ui-flight .shadow-xl, html.ui-flight .shadow-2xl { box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 18px 40px -22px rgba(0, 0, 0, .85); }
+html.ui-flight .shadow-lg, html.ui-flight .shadow-xl, html.ui-flight .shadow-2xl { box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, var(--fl-shadow-float); }
 
 /* ---------- Cards and sections ---------- */
 html.ui-flight main section,
@@ -428,7 +445,7 @@ html.ui-flight #teamSummaryCards > div {
     linear-gradient(var(--fl-card), var(--fl-card)) padding-box,
     linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(160, 200, 255, .08) 25%, rgba(255, 255, 255, .04) 55%, rgba(255, 205, 160, .07) 85%, rgba(255, 255, 255, .12)) border-box !important;
   border: 1px solid transparent !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 22px 44px -30px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--fl-shadow-float) !important;
 }
 html.ui-flight main section section { background: var(--fl-bg-2) !important; box-shadow: var(--fl-sh-1) !important; }
 /* A grid <section> (the overview summary row, the analytics chart pair) only lays out separate cards;
@@ -450,7 +467,7 @@ html.ui-flight #appHeader {
   border-bottom: 1px solid var(--fl-line) !important;
   box-shadow: 0 1px 0 rgba(255, 255, 255, .03);
 }
-html.ui-flight .ui-team-logo { box-shadow: 0 0 0 1px var(--fl-line-2), 0 6px 16px -6px rgba(0, 0, 0, .8); }
+html.ui-flight .ui-team-logo { box-shadow: 0 0 0 1px var(--fl-line-2), var(--fl-shadow-float); }
 html.ui-flight #syncStatusBadge { font-family: var(--fl-font); letter-spacing: .01em; }
 html.ui-flight #mainNavigation {
   background: rgba(255, 255, 255, .025) !important;
@@ -589,7 +606,7 @@ html.ui-flight input:focus, html.ui-flight select:focus, html.ui-flight textarea
   border-color: rgba(124, 192, 255, .7) !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 0 0 3px rgba(124, 192, 255, .2) !important;
 }
-html.ui-flight :focus-visible { outline: 2px solid var(--fl-accent) !important; outline-offset: 3px; }
+html.ui-flight :focus-visible { outline: var(--fl-focus) !important; outline-offset: 3px; }
 html.ui-flight input[type="checkbox"], html.ui-flight input[type="radio"] { accent-color: var(--fl-accent); }
 html.ui-flight select option { background: var(--fl-card-2); color: var(--fl-ink); }
 
@@ -616,7 +633,7 @@ html.ui-flight [class*="bg-black/"] > div {
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)), rgba(20, 22, 27, .9) !important;
   border: 1px solid var(--fl-line-2) !important;
   border-radius: var(--fl-r-xl);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .95) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float) !important;
   -webkit-backdrop-filter: blur(30px) saturate(160%);
   backdrop-filter: blur(30px) saturate(160%);
 }
@@ -627,12 +644,12 @@ html.ui-flight #globalToastContainer > * {
   border: 1px solid var(--fl-line-2) !important;
   border-radius: var(--fl-rad-16px) !important;
   color: var(--fl-ink) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float) !important;
 }
-html.ui-flight .ui-app-bar { border-radius: var(--fl-rad-16px); -webkit-backdrop-filter: var(--fl-blur); backdrop-filter: var(--fl-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 14px 34px -14px rgba(0, 0, 0, .9); }
+html.ui-flight .ui-app-bar { border-radius: var(--fl-rad-16px); -webkit-backdrop-filter: var(--fl-blur); backdrop-filter: var(--fl-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float); }
 
 /* Avatars: a thin glass ring instead of a thick blue border. */
-html.ui-flight img.rounded-full { box-shadow: 0 0 0 1px var(--fl-line-3), 0 4px 12px -4px rgba(0, 0, 0, .8); }
+html.ui-flight img.rounded-full { box-shadow: 0 0 0 1px var(--fl-line-3), var(--fl-shadow-float); }
 html.ui-flight [class*="ring-sky-"] { --tw-ring-color: rgba(124, 192, 255, .55); }
 
 /* ---------- Accessibility and preferences ---------- */
@@ -658,7 +675,7 @@ html.ui-flight {
   --fl-liquid: linear-gradient(180deg, rgba(30, 34, 42, .58), rgba(18, 21, 27, .66));
   --fl-liquid-edge: linear-gradient(160deg, rgba(255, 255, 255, .34), rgba(160, 200, 255, .14) 22%, rgba(255, 255, 255, .05) 50%, rgba(255, 205, 160, .12) 82%, rgba(255, 255, 255, .22));
   --fl-liquid-blur: blur(28px) saturate(175%) brightness(1.04);
-  --fl-liquid-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 .5px rgba(255, 255, 255, .04), 0 30px 60px -28px rgba(0, 0, 0, .9);
+  --fl-liquid-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 .5px rgba(255, 255, 255, .04), var(--fl-shadow-float);
 }
 /* Navigation group labels (數據 / 比賽 / 參考): mission-panel captions. */
 html.ui-flight .ui-nav-group { color: var(--fl-ink-3) !important; font-size: var(--fl-fs-3) !important; font-weight: var(--fl-fw-600); letter-spacing: .32em !important; padding: 14px 12px 4px !important; }
@@ -669,7 +686,7 @@ html.ui-flight .fl-side-foot { display: none; }
 html.ui-flight .ui-mobile-nav {
   background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03) 48%, rgba(255, 255, 255, .055)) !important;
   border: 1px solid rgba(255, 255, 255, .17) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(255, 255, 255, .07), inset 0 0 20px rgba(255, 255, 255, .045), 0 16px 36px -14px rgba(0, 0, 0, .85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(255, 255, 255, .07), inset 0 0 20px rgba(255, 255, 255, .045), var(--fl-shadow-float);
 }
 /* Labels and icons keep a soft shadow so they read over any content passing underneath, including in sunlight. */
 html.ui-flight .ui-mobile-nav button { color: var(--fl-c-eef1f5) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 8px rgba(0, 0, 0, .35); }
@@ -677,7 +694,7 @@ html.ui-flight .ui-mobile-nav button svg { filter: drop-shadow(0 1px 1.5px rgba(
 html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mobile-nav button[aria-expanded="true"] {
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)) !important;
   border: 1px solid rgba(255, 255, 255, .22) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 14px -6px rgba(0, 0, 0, .6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), var(--fl-shadow-float) !important;
 }
 
 /* ---------- Desktop with a mouse (>=1280px): floating glass sidebar + one-line command bar ---------- */
@@ -755,14 +772,14 @@ html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mo
 
 /* ---------- Tablets (touch, any width) and narrow laptops: full-width content; every page sits in the side drawer
    (collapsed to save space). The phone tab bar is never shown on tablets. ---------- */
-@media (min-width: 768px) and (max-width: 1279px), (min-width: 768px) and (pointer: coarse) {
+@media (min-width: 768px) and (max-width: 1279.98px), (min-width: 768px) and (pointer: coarse) {
   html.ui-flight .ui-mobile-nav { display: none !important; }
-  html.ui-flight #appHeader { border-radius: 0 0 24px 24px; -webkit-backdrop-filter: var(--fl-liquid-blur); backdrop-filter: var(--fl-liquid-blur); background: var(--fl-liquid) !important; }
+  html.ui-flight #appHeader { border-radius: 0 0 22px 22px; -webkit-backdrop-filter: var(--fl-liquid-blur); backdrop-filter: var(--fl-liquid-blur); background: var(--fl-liquid) !important; }
   html.ui-flight #mainNavigation { top: 12px !important; bottom: 12px !important; left: 12px !important; height: auto !important; max-height: none !important; border-radius: var(--fl-rad-28px) !important; }
 }
 
 /* ---------- Drawer (tablets) and the "更多" sheet (phone): liquid glass panel ---------- */
-@media (max-width: 1279px), (pointer: coarse) {
+@media (max-width: 1279.98px), (pointer: coarse) {
   html.ui-flight #mainNavigation {
     background: var(--fl-liquid) padding-box, var(--fl-liquid-edge) border-box !important;
     border: 1px solid transparent !important;
@@ -774,7 +791,7 @@ html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mo
 }
 
 /* ---------- Phone (<768px): floating capsule tab bar ---------- */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   /* #3 / #17 (WO-19): one token for the tab bar zone (8 px gap + 62 px capsule + safe area); the page ends 26 px above
      it, clear of the fade below (E1). */
   html.ui-flight { --fl-bar-zone: calc(70px + env(safe-area-inset-bottom)); }
@@ -801,7 +818,7 @@ html.ui-flight .to-slate-900 { --tw-gradient-to: #121419 var(--tw-gradient-to-po
 
 /* Hover (mouse only): a quiet lift of light, never a jump. Selected states glide between looks. */
 @media (hover: hover) and (pointer: fine) {
-  html.ui-flight button:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 1px 1px rgba(0, 0, 0, .5), 0 12px 26px -14px rgba(0, 0, 0, .85); }
+  html.ui-flight button:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 1px 1px rgba(0, 0, 0, .5), var(--fl-shadow-float); }
   html.ui-flight #mainNavigation > button:hover:not(.tab-active) { background: rgba(255, 255, 255, .06) !important; }
 }
 html.ui-flight #mainNavigation > button, html.ui-flight .ui-mobile-nav button, html.ui-flight .ui-section-bar button { transition: transform var(--fl-dur-300) var(--fl-spring), background-color var(--fl-dur-250) var(--fl-ease), color var(--fl-dur-250) var(--fl-ease), box-shadow var(--fl-dur-300) var(--fl-ease); }
@@ -819,7 +836,7 @@ html.ui-flight span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][cl
   html.ui-flight #attendanceGrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
 }
 /* Below desktop width the eyebrow sits above its title instead of squeezing it. */
-@media (max-width: 1279px) {
+@media (max-width: 1279.98px) {
   html.ui-flight .ui-has-eyebrow { flex-wrap: wrap; row-gap: 6px; } /* marked by ui-comfort.js (a :has() rule here slowed every restyle) */
   html.ui-flight span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"] { flex-basis: 100%; margin-left: 0 !important; }
 }
@@ -835,7 +852,7 @@ html.ui-flight {
   --lens-floor: rgba(19, 22, 28, .56);
   --lens-fill: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .045) 44%, rgba(255, 255, 255, .02) 56%, rgba(255, 255, 255, .06));
   --lens-blur: blur(16px) saturate(180%) brightness(1.04);
-  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .045), 0 1px 1px rgba(0, 0, 0, .35), 0 12px 28px -16px rgba(0, 0, 0, .85);
+  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .045), 0 1px 1px rgba(0, 0, 0, .35), var(--fl-shadow-float);
   --lens-rim: linear-gradient(155deg, rgba(255, 255, 255, .62), rgba(var(--fl-tint, 190, 215, 255), .34) 24%, rgba(255, 255, 255, .07) 50%, rgba(var(--fl-tint, 255, 210, 170), .22) 80%, rgba(255, 255, 255, .38));
 }
 html.ui-flight :is(.fl-lens, .fl-chip, .fl-version, .fl-point-chip, .fl-subnav, .ui-section-bar button, #appHeader button, .ui-date-toggle, #uiDrawerToggle, #panelScorebook [id^="btnScoreSub"]) {
@@ -871,7 +888,7 @@ html.ui-flight .fl-lens { min-height: 46px; padding: 10px 20px; font-size: var(-
 html.ui-flight .ui-mobile-nav {
   background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .035) 46%, rgba(255, 255, 255, .055)), rgba(16, 18, 24, .3) !important;
   border: 1px solid transparent !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .06), inset 0 0 24px rgba(255, 255, 255, .04), 0 18px 40px -16px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .06), inset 0 0 24px rgba(255, 255, 255, .04), var(--fl-shadow-float) !important;
   isolation: isolate;
 }
 html.ui-flight .ui-mobile-nav::before {
@@ -895,7 +912,7 @@ html.ui-flight :is(.fl-tab-thumb, .fl-subnav-thumb) {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
   border-radius: var(--fl-rad-20px);
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, .1));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 0 0 .5px rgba(255, 255, 255, .22), 0 6px 16px -8px rgba(0, 0, 0, .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 0 0 .5px rgba(255, 255, 255, .22), var(--fl-shadow-float);
   transform-origin: 0 0; /* WO-03 B4 R-1: the size is set at once and played as a scale (ui-comfort.js moveThumb) */
   transition: transform var(--fl-dur-500) var(--fl-spring), opacity var(--fl-dur-200) var(--fl-ease);
 }
@@ -914,7 +931,7 @@ html.ui-flight .fl-subnav button[aria-current="page"] { color: var(--fl-ink); fo
 html.ui-flight .fl-subnav-thumb { border-radius: var(--fl-rad-999px); }
 /* Desktop lists every page in the sidebar already. */
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) { html.ui-flight .fl-subnav { display: none; } }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .fl-subnav { width: auto; margin: -4px 0 14px; }
   html.ui-flight .fl-subnav button { flex: 1 0 auto; padding: 7px 12px; font-size: var(--fl-fs-13_5); }
 }
@@ -991,10 +1008,10 @@ html.ui-flight .ui-section-bar { top: var(--fl-top-h) !important; }
   html.ui-flight #appHeader { top: 14px; }
   html.ui-flight body[data-page="Home"] #appHeader { margin: 14px 14px 0 0; }
 }
-@media (max-width: 1279px) {
+@media (max-width: 1279.98px) {
   html.ui-flight #appHeader { border-radius: 0 0 22px 22px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight { --fl-top-h: 56px; } /* WO-19 batch 2: the bar is really 56 px (40 px buttons + 16 px padding) */
   html.ui-flight #flTopbar { gap: 8px; padding: 6px 12px !important; }
   html.ui-flight #flTopbar #uiDateToggle { display: none !important; }
@@ -1048,7 +1065,7 @@ html.ui-flight .fl-rail-3 { grid-auto-columns: minmax(260px, 1fr); max-width: 11
 html.ui-flight .fl-card {
   scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 190px; padding: 22px; border-radius: var(--fl-rad-26px); text-align: left; color: var(--fl-ink);
   background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)), var(--fl-c-121419) !important; border: 0 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .08), 0 28px 50px -34px rgba(0, 0, 0, .95) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float) !important;
 }
 html.ui-flight .fl-card-date { font-family: var(--fl-font); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-600); letter-spacing: .2em; color: var(--fl-ink-3); }
 html.ui-flight .fl-card-title { font-size: var(--fl-fs-26); font-weight: var(--fl-fw-650); letter-spacing: .06em; }
@@ -1066,7 +1083,7 @@ html.ui-flight .fl-tiles { display: grid; grid-template-columns: repeat(2, minma
 html.ui-flight .fl-tile {
   display: flex; flex-direction: column; gap: 10px; min-height: 260px; padding: 30px; border-radius: var(--fl-rad-30px); overflow: hidden;
   background: radial-gradient(120% 90% at 100% 0%, rgba(var(--fl-tint, 124, 192, 255), .16), rgba(var(--fl-tint, 124, 192, 255), 0) 55%), linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .01)), var(--fl-c-111317);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .08), 0 30px 60px -40px rgba(0, 0, 0, .95);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float);
 }
 html.ui-flight .fl-tile h3 { margin: 4px 0 0; font-family: var(--fl-font) !important; font-size: clamp(26px, 3vw, 36px); font-weight: var(--fl-fw-600) !important; letter-spacing: .1em !important; color: var(--fl-c-f3f5f8); }
 html.ui-flight .fl-tile > p:not(.fl-eyebrow) { margin: 0; color: var(--fl-ink-2); font-size: var(--fl-fs-13); line-height: 1.7; }
@@ -1080,10 +1097,10 @@ html.ui-flight .fl-home-foot p { margin: 0; color: var(--fl-ink-3); font-size: v
   html.ui-flight body[data-page="Home"] #appWorkspace { padding-right: 14px !important; }
   html.ui-flight .fl-hero { min-height: calc(100vh - 28px); margin-top: calc(-1 * var(--fl-top-h) - 14px); border-radius: 0 0 34px 34px; padding-top: calc(var(--fl-top-h) + 12vh); }
 }
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 768px) and (max-width: 1279.98px) {
   html.ui-flight .fl-tiles { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .fl-hero {
     padding: calc(var(--fl-top-h) + 7vh) 20px calc(118px + env(safe-area-inset-bottom));
     background: linear-gradient(180deg, rgba(8, 9, 12, .3), rgba(8, 9, 12, 0) 26%, rgba(8, 9, 12, 0) 52%, rgba(8, 9, 12, .8) 86%, var(--fl-bg)), url('assets/bg-orbit-portrait.webp') center 60% / cover no-repeat, #07080b;
@@ -1103,7 +1120,7 @@ html.ui-flight .fl-home-foot p { margin: 0; color: var(--fl-ink-3); font-size: v
 
 /* ---------- Header logo and sidebar brand go home ---------- */
 html.ui-flight .fl-home-link { cursor: pointer; }
-html.ui-flight .fl-home-link:focus-visible, html.ui-flight .fl-side-brand:focus-visible { outline: 2px solid var(--fl-accent); outline-offset: 3px; }
+html.ui-flight .fl-home-link:focus-visible, html.ui-flight .fl-side-brand:focus-visible { outline: var(--fl-focus); outline-offset: 3px; }
 html.ui-flight .fl-side-brand { display: none !important; }
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   html.ui-flight #mainNavigation::before { content: none !important; display: none !important; }
@@ -1112,7 +1129,7 @@ html.ui-flight .fl-side-brand { display: none !important; }
     background: none !important; border: 0 !important; border-bottom: 1px solid var(--fl-line) !important; border-radius: 0; box-shadow: var(--fl-sh-1) !important;
     font-family: var(--fl-mincho); font-size: var(--fl-fs-16); font-weight: var(--fl-fw-600); letter-spacing: .16em; color: var(--fl-ink);
   }
-  html.ui-flight #mainNavigation > .fl-side-brand img { width: 68px; height: 68px; border-radius: var(--fl-rad-50pct); box-shadow: 0 0 0 1px var(--fl-line-2), 0 8px 20px -8px rgba(0, 0, 0, .8); }
+  html.ui-flight #mainNavigation > .fl-side-brand img { width: 68px; height: 68px; border-radius: var(--fl-rad-50pct); box-shadow: 0 0 0 1px var(--fl-line-2), var(--fl-shadow-float); }
 }
 
 /* ---------- Touch preview card for chart points ---------- */
@@ -1171,7 +1188,7 @@ html.ui-flight #flTools .ui-date-controls > div { flex-direction: row !important
 html.ui-flight #flTools input[type="date"] { flex: 1 1 130px !important; height: 44px; min-height: 44px; width: auto !important; }
 html.ui-flight #appHeader .fl-top-logo { background: none !important; border: 0 !important; box-shadow: var(--fl-sh-1) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.ui-flight #appHeader .fl-top-logo::before, html.ui-flight #appHeader .fl-top-logo::after { content: none !important; }
-@media (max-width: 767px) { html.ui-flight #flTopbar #uiDrawerToggle { display: none !important; } }
+@media (max-width: 767.98px) { html.ui-flight #flTopbar #uiDrawerToggle { display: none !important; } }
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   html.ui-flight .fl-top-title { opacity: 0; transform: translateY(6px); }
   html.ui-flight #appHeader.fl-title-on .fl-top-title { opacity: 1; transform: none; }
@@ -1295,7 +1312,7 @@ html.fl-booting body::after {
 html.ui-flight body[data-page]::before { content: none; }
 /* E7 (WO-17 G2): one scene layer for every page below; a page only names its picture (--scene-url) and its own
    keyframes (same frames, a different name, so switching pages restarts the fade as before). */
-html.ui-flight body:is([data-page="Overview"], [data-page="Analytics"], [data-page="Games"], [data-page="Pitching"], [data-page="Records"], [data-page="Leaderboard"], [data-page="Compare"], [data-page="Health"], [data-page="Lineup"], [data-page="Glossary"], [data-page="Changelog"], [data-page="Profile"])::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(10, 11, 14, .16), rgba(10, 11, 14, .24) 55%, rgba(10, 11, 14, .44)), var(--scene-url) center / cover no-repeat, #0a0b0e; animation: var(--scene-anim) var(--fl-dur-800) var(--fl-ease) both; }
+html.ui-flight body:is([data-page="Overview"], [data-page="Analytics"], [data-page="Games"], [data-page="Pitching"], [data-page="Records"], [data-page="Leaderboard"], [data-page="Compare"], [data-page="Health"], [data-page="Lineup"], [data-page="Glossary"], [data-page="Changelog"], [data-page="Profile"])::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--scene-veil, linear-gradient(180deg, rgba(10, 11, 14, .16), rgba(10, 11, 14, .24) 55%, rgba(10, 11, 14, .44))), var(--scene-url) center / cover no-repeat, #0a0b0e; animation: var(--scene-anim) var(--fl-dur-800) var(--fl-ease) both; }
 html.ui-flight body[data-page="Overview"] { --scene-url: url("assets/bg-overview.webp"); --scene-anim: fl-scene-overview; }
 html.ui-flight body[data-page="Analytics"], html.ui-flight body[data-page="Games"] { --scene-url: url("assets/bg-analytics.webp"); --scene-anim: fl-scene-analytics; }
 html.ui-flight body[data-page="Pitching"] { --scene-url: url("assets/bg-pitching.webp"); --scene-anim: fl-scene-pitching; }
@@ -1339,7 +1356,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Scorebook
     linear-gradient(rgba(12, 14, 18, .62), rgba(12, 14, 18, .62)) padding-box,
     linear-gradient(155deg, rgba(255, 255, 255, .32), rgba(170, 205, 255, .12) 25%, rgba(255, 255, 255, .04) 55%, rgba(255, 210, 170, .1) 82%, rgba(255, 255, 255, .22)) border-box !important;
   border: 1px solid transparent !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 30px 60px -36px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--fl-shadow-float) !important;
   -webkit-backdrop-filter: blur(18px) saturate(150%) brightness(.8); backdrop-filter: blur(18px) saturate(150%) brightness(.8);
   --fl-lens-defocus: 7; --fl-lens-tone: saturate(150%) brightness(.8); --fl-lens-gate: 1;
 }
@@ -1407,28 +1424,28 @@ html.ui-flight .ui-section-bar:not(#fl-x) { background: transparent !important; 
    selection shown as slightly denser glass. No specular blobs or glow. Gradients and shadows only (compositor-cheap). */
 html.ui-flight .fl-subnav:not(#fl-x) {
   background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, .045)), rgba(10, 11, 14, .3) !important; /* WO-19 batch 3: a dark floor for labels over planets */
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14), 0 12px 32px -22px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14), var(--fl-shadow-float) !important;
 }
 html.ui-flight :is(.fl-subnav-thumb, .fl-tab-thumb) {
   background: rgba(255, 255, 255, .12) !important;
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 18px -12px rgba(0, 0, 0, .8) !important;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .16), var(--fl-shadow-float) !important;
 }
 html.ui-flight .fl-subnav:not(#fl-x) button { color: rgba(226, 232, 240, .86); }
 html.ui-flight .fl-subnav:not(#fl-x) button[aria-current="page"] { color: var(--fl-c-fff); }
 html.ui-flight .ui-section-bar:not(#fl-x) button {
   color: rgba(232, 236, 242, .82) !important; font-weight: var(--fl-fw-600);
   background: rgba(255, 255, 255, .05) !important;
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 6px 16px -12px rgba(0, 0, 0, .8) !important;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16), var(--fl-shadow-float) !important;
 }
 html.ui-flight .ui-section-bar:not(#fl-x) button[aria-current="true"] {
   color: var(--fl-c-fff) !important; font-weight: var(--fl-fw-700);
   background: rgba(150, 200, 255, .14) !important;
-  box-shadow: inset 0 0 0 .5px rgba(190, 220, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 16px -12px rgba(0, 0, 0, .8) !important;
+  box-shadow: inset 0 0 0 .5px rgba(190, 220, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .14), var(--fl-shadow-float) !important;
 }
 html.ui-flight :is(.ui-section-bar button, .fl-subnav):not(#fl-x)::after { content: none !important; }
 html.ui-flight #appHeader button {
   background: rgba(255, 255, 255, .06) !important;
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 8px 20px -14px rgba(0, 0, 0, .9) !important;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), var(--fl-shadow-float) !important;
 }
 html.ui-flight #appHeader button::after { content: none !important; }
 
@@ -1468,7 +1485,7 @@ html.ui-flight .fl-notices:empty { display: none; }
 html.ui-flight .fl-notice {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
   padding: 10px 12px; border-radius: var(--fl-rad-16px); color: var(--fl-c-fde68a); font-size: var(--fl-fs-13_5); line-height: 1.5;
-  background: rgba(40, 30, 8, .92); border: 1px solid rgba(251, 191, 36, .45); box-shadow: 0 12px 30px -14px rgba(0, 0, 0, .9);
+  background: rgba(40, 30, 8, .92); border: 1px solid rgba(251, 191, 36, .45); box-shadow: var(--fl-shadow-float);
 }
 html.ui-flight .fl-notice span { flex: 1 1 220px; }
 html.ui-flight .fl-notice button { min-height: 36px; padding: 6px 12px; border-radius: var(--fl-rad-999px); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); color: var(--fl-c-1c1406); background: var(--fl-c-fbbf24) !important; border: 0 !important; }
@@ -1496,7 +1513,7 @@ html.ui-flight .transition { transition-property: opacity, transform; } /* WO-03
 .s3-row::-webkit-scrollbar { display: none; }
 .s3-row > * { flex-shrink: 0; }
 .s3-chip { min-height: 36px; }
-@media (min-width: 640px) { .s3-row { flex-wrap: wrap; overflow: visible; } .s3-chip { min-height: 32px; } }
+@media (min-width: 768px) { .s3-row { flex-wrap: wrap; overflow: visible; } .s3-chip { min-height: 32px; } }
 
 /* 賽事分析 (game-analysis.js): game picker, summary, timeline and batter cards in the site's clear glass. */
 .ga-picker { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
@@ -1507,7 +1524,7 @@ html.ui-flight .transition { transition-property: opacity, transform; } /* WO-03
 .ga-score { font-size: var(--fl-fs-44); line-height: 1; font-weight: var(--fl-fw-600); color: var(--fl-c-f3f5f8); font-variant-numeric: tabular-nums; }
 .ga-score span { color: var(--fl-c-64748b); margin: 0 6px; font-weight: var(--fl-fw-400); }
 .ga-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 640px) { .ga-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .ga-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .ga-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: var(--fl-rad-12px); background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); }
 .ga-stat b { font-size: var(--fl-fs-21); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ga-stat span { font-size: var(--fl-fs-3); color: var(--fl-c-b3bfce); }
@@ -1636,7 +1653,7 @@ html.ui-flight #flSearch {
   display: flex; flex-direction: column; max-height: min(70vh, 620px); border-radius: var(--fl-rad-26px); overflow: hidden;
   background: linear-gradient(180deg, rgba(36, 40, 50, .66), rgba(18, 21, 27, .78)) !important;
   -webkit-backdrop-filter: blur(22px) saturate(160%) brightness(.7); backdrop-filter: blur(22px) saturate(160%) brightness(.7);
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .16), 0 40px 80px -30px rgba(0, 0, 0, .95);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .16), var(--fl-shadow-float);
   --fl-lens-defocus: 9; --fl-lens-tone: saturate(160%) brightness(.55);
 }
 html.ui-flight .fl-search-box { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
@@ -1664,7 +1681,7 @@ html.ui-flight .fl-step > button {
   box-shadow: var(--fl-sh-5) !important;
 }
 html.ui-flight .fl-player-row > #playerSelect { min-width: 0; }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   /* Phones: the photo, the name list and the arrows explain themselves; the label would squeeze the name. */
   html.ui-flight .fl-player-row > label { display: none; }
   html.ui-flight .fl-player-row { column-gap: 8px; }
@@ -1676,7 +1693,7 @@ html.ui-flight #flPull {
   position: fixed; z-index: 96; left: 50%; top: calc(env(safe-area-inset-top) + 8px); width: 40px; height: 40px; border-radius: var(--fl-rad-50pct);
   display: grid; place-items: center; color: var(--fl-ink); opacity: 0; transform: translate(-50%, -60px); pointer-events: none;
   background: linear-gradient(180deg, rgba(40, 44, 54, .7), rgba(20, 23, 29, .8)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25), 0 10px 24px -10px rgba(0, 0, 0, .9); transition: opacity var(--fl-dur-200), transform var(--fl-dur-300) var(--fl-ease);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25), var(--fl-shadow-float); transition: opacity var(--fl-dur-200), transform var(--fl-dur-300) var(--fl-ease);
 }
 html.ui-flight #flPull svg { width: 20px; height: 20px; }
 html.ui-flight #flPull.is-ready { color: var(--fl-accent); }
@@ -1692,12 +1709,12 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section {
 }
 /* Numbers: the headline of every small box. */
 html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mono.font-black.block {
-  font-size: clamp(19px, 5.2vw, 26px) !important; line-height: 1.15; font-weight: var(--fl-fw-700) !important; letter-spacing: -.01em;
+  font-size: var(--fl-fs-num-lg) !important; line-height: 1.15; font-weight: var(--fl-fw-700) !important; letter-spacing: -.01em;
   margin-top: 2px; text-shadow: var(--fl-num-glow);
 }
 /* WO-19 B1/B4 (batch 2): the gradient number fill is gone on every page; numbers are solid ink-max (rule in the WO-19 block). */
 /* The overview's headline cards: bigger still. */
-html.ui-flight #teamSummaryCards span.font-black.block { font-size: clamp(26px, 7vw, 34px) !important; line-height: 1.1; font-weight: var(--fl-fw-700) !important; letter-spacing: -.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+html.ui-flight #teamSummaryCards span.font-black.block { font-size: var(--fl-fs-display-1) !important; line-height: 1.1; font-weight: var(--fl-fw-700) !important; letter-spacing: -.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
 html.ui-flight #teamSummaryCards span.font-semibold.block { font-size: var(--fl-fs-3) !important; letter-spacing: .1em; color: var(--fl-ink-3) !important; }
 /* Their labels. */
 html.ui-flight body[data-page]:not([data-page="Home"]) main section span[class*="text-[10px]"].block {
@@ -1737,7 +1754,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section table tbody 
 html.ui-flight body[data-page] main :is(select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) {
   background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03)) !important;
   border-color: rgba(255, 255, 255, .14) !important; border-radius: var(--fl-rad-14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 6px 18px -12px rgba(0, 0, 0, .8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), var(--fl-shadow-float);
 }
 html.ui-flight body[data-page] main :is(select, input):focus {
   border-color: rgba(124, 192, 255, .75) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 0 4px rgba(124, 192, 255, .18), 0 0 24px rgba(124, 192, 255, .18) !important;
@@ -1757,7 +1774,7 @@ html.ui-flight body[data-page] main :is(select, input):focus {
    No backdrop blur in the content layer: scrolling stays light (the scene behind is dimmed by its veil instead). */
 html.ui-flight body[data-page]:not([data-page="Home"]) {
   --fl-material: linear-gradient(180deg, rgba(28, 32, 40, .74), rgba(16, 18, 24, .74));
-  --fl-material-edge: inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 0 0 .5px rgba(255, 255, 255, .05), 0 22px 44px -30px rgba(0, 0, 0, .95);
+  --fl-material-edge: inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 0 0 .5px rgba(255, 255, 255, .05), var(--fl-shadow-float);
   --fl-label-2: rgba(232, 238, 246, .66);
   --fl-label-3: rgba(232, 238, 246, .46);
   --fl-separator: rgba(255, 255, 255, .085);
@@ -1770,11 +1787,11 @@ html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace :is(main se
 }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > section:not(.grid) { padding-left: 2px !important; padding-right: 2px !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > :not([hidden]) ~ :not([hidden]) { margin-top: var(--fl-panel-gap, 52px) !important; } /* WO-19: --fl-panel-gap lets one block sit closer without another !important */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main > [id^="panel"] > :not([hidden]) ~ :not([hidden]) { margin-top: 26px !important; } /* phones: space matters (density ceiling in ui-mobile-comfort) */
 }
 /* Section titles carry the page now. */
-html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section:not(.grid) h2 { font-size: clamp(21px, 5.6vw, 27px) !important; line-height: 1.3; font-weight: var(--fl-fw-700) !important; }
+html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section:not(.grid) h2 { font-size: var(--fl-fs-12) !important; line-height: 1.3; font-weight: var(--fl-fw-700) !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section :is(p, span).text-xs:is(.text-slate-400, .text-slate-500) { color: var(--fl-label-2) !important; }
 /* Data groups: thick material, rounded, no border. The overview's headline cards too. */
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section :is([class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"]):not(button):not(input):not(select):not(textarea):not(table):not(thead):not(tbody):not(tr):not(td):not(th),
@@ -1813,20 +1830,21 @@ html.ui-flight body[data-page]:not([data-page="Home"]) .ga-batter.ga-mvp { backg
 html.ui-flight body[data-page]:not([data-page="Home"]) .ga-game.ga-on { background: linear-gradient(180deg, rgba(124, 192, 255, .22), rgba(124, 192, 255, .08)), var(--fl-material) !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) .ga-stat b { font-size: var(--fl-fs-15); font-weight: var(--fl-fw-700); text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
 html.ui-flight body[data-page]:not([data-page="Home"]) .ga-stat span { letter-spacing: .08em; color: var(--fl-ink-2); } /* WO-03 B3: 4.5 contrast on the glass card */
-html.ui-flight body[data-page]:not([data-page="Home"]) .ga-score { font-size: clamp(48px, 13vw, 64px); font-weight: var(--fl-fw-700); letter-spacing: -.02em; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
+html.ui-flight body[data-page]:not([data-page="Home"]) .ga-score { font-size: var(--fl-fs-num-hero); font-weight: var(--fl-fw-700); letter-spacing: -.02em; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 html.ui-flight body[data-page]:not([data-page="Home"]) :is(.ga-line, .ga-table) :is(th, td) { border-bottom-color: var(--fl-separator); }
 /* Layout after the frames went (2026/11/03): one leading edge for titles, notes and cards; numbers sized by their own
    cell; the overview's headline cards in three roomy columns on wider screens; content no wider than reads well. */
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace .ui-num-cell { container-type: inline-size; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section .ui-num-cell > span.font-mono.font-black.block {
-  font-size: clamp(16px, 21cqi, 26px) !important; white-space: nowrap;
+  font-size: var(--fl-num-cell-fs, var(--fl-fs-num-lg)) !important; white-space: nowrap;
 }
+@container (max-width: 142.98px) { html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section .ui-num-cell > span.font-mono.font-black.block { --fl-num-cell-fs: var(--fl-fs-12); } }
+@container (max-width: 104.98px) { html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section .ui-num-cell > span.font-mono.font-black.block { --fl-num-cell-fs: var(--fl-fs-4); } }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section:not(.grid) > :first-child :is(h2, h3, p) { margin-left: 0 !important; padding-left: 0 !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section:not(.grid) > :first-child { padding-left: 0 !important; margin-bottom: 14px; }
 @media (min-width: 768px) {
   html.ui-flight #teamSummaryCards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
   html.ui-flight #teamSummaryCards > div { padding: 20px 22px !important; min-height: 128px; }
-  html.ui-flight #teamSummaryCards span.font-black.block { font-size: clamp(30px, 2.6vw, 40px) !important; }
 }
 @media (min-width: 1280px) {
   html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main { max-width: 1240px; margin-left: auto !important; margin-right: auto !important; }
@@ -1842,7 +1860,7 @@ html.ui-flight .fl-click-spark.is-nav { background: rgba(170, 210, 255, .95); bo
   }
 }
 @media print { html.ui-flight .fl-click-spark { display: none !important; } }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main section:not(.grid) > :first-child { margin-bottom: 10px; }
 }
 /* Overview toolbar: the two views are one segmented control; the three actions are quiet buttons in one row, told apart by
@@ -1859,7 +1877,7 @@ html.ui-flight .fl-actions > #downloadBackupBtn { color: var(--fl-ink-2) !import
 html.ui-flight .fl-seg-row { flex-direction: column !important; align-items: stretch !important; }
 html.ui-flight .fl-seg { overflow: visible !important; flex-shrink: 0 !important; align-self: flex-start; align-items: stretch !important; max-width: 100%; }
 html.ui-flight .fl-seg > button { flex-shrink: 0; white-space: nowrap; }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .fl-seg { display: flex !important; width: 100%; align-self: stretch; }
   html.ui-flight .fl-seg > button { flex: 1 1 0; white-space: normal; }
 }
@@ -1880,7 +1898,7 @@ html.ui-flight #panelScorebook .fl-seg > [id^="btnScoreSub"] { background: trans
 html.ui-flight #panelScorebook .fl-seg > [id^="btnScoreSub"][class*="bg-amber"] { background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08)) !important; color: var(--fl-c-fff) !important; box-shadow: var(--fl-sh-7) !important; }
 html.ui-flight #panelScorebook .fl-seg { border: 0 !important; }
 /* 場記 lineup rows: borderless material like every other card; the batter now up keeps its strong gold frame. */
-html.ui-flight .lineup-row:not(.lineup-current) { border-color: transparent !important; background: var(--fl-material, var(--fl-c-141821)) !important; border-radius: var(--fl-rad-18px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 14px 30px -24px rgba(0, 0, 0, .9); }
+html.ui-flight .lineup-row:not(.lineup-current) { border-color: transparent !important; background: var(--fl-material, var(--fl-c-141821)) !important; border-radius: var(--fl-rad-18px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), var(--fl-shadow-float); }
 /* 比賽場記 has one view now (the live scorer): no sub-page switch. */
 html.ui-flight #panelScorebook .fl-sb-switch { display: none !important; }
 /* 賽事分析: the game picker heads the page as a material card; the overview's parts are separated by space and a title. */
@@ -1902,7 +1920,7 @@ html.ui-flight :is(.fl-actions, .fl-action-grid, .ui-review-bar) > * { margin: 0
 html.ui-flight :is(.fl-actions, .fl-action-grid, .ui-review-bar) > button {
   display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 8px 10px !important;
   border: 0 !important; border-radius: var(--fl-rad-16px) !important; background: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .04)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 20px -14px rgba(0, 0, 0, .9) !important; animation: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), var(--fl-shadow-float) !important; animation: none !important;
   font-size: var(--fl-fs-13_5) !important; font-weight: var(--fl-fw-650) !important; line-height: 1.25; text-align: center; white-space: nowrap !important; width: 100%; min-width: 0;
 }
 html.ui-flight :is(.fl-actions, .fl-action-grid, .ui-review-bar) > button > span:first-child:not(:only-child) { font-size: var(--fl-fs-4); line-height: 1; }
@@ -1923,7 +1941,7 @@ html.ui-flight .fl-actions > #toggleAddPlayerBtn { color: var(--fl-c-c4b5fd) !im
 html.ui-flight .ui-pair { display: flex; flex-direction: column; gap: 1px; }
 html.ui-flight .ui-pair-unit { font-size: var(--fl-fs-3); letter-spacing: .08em; color: var(--fl-label-3, var(--fl-c-8b93a1)); }
 /* Content touched by wrapping, set deliberately instead (phones): */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   /* a card's header row (title, then a badge or note on the right) stacks: title, and the note as a line under it */
   html.ui-flight body[data-page]:not([data-page="Home"]) main section :is([class*="bg-slate-9"], [class*="bg-slate-8"]) > .flex.justify-between:first-child { flex-direction: column; align-items: flex-start !important; gap: 4px !important; }
   /* the overview's headline cards: one line for each note, cut with an ellipsis if it must */
@@ -1934,7 +1952,7 @@ html.ui-flight .ui-pair-unit { font-size: var(--fl-fs-3); letter-spacing: .08em;
    room); - a label that introduces a row of buttons sits above them; - an odd last card in a two-column grid takes the row;
    - a batter's plate appearances in 賽事分析 line up in equal columns instead of a ragged run of chips. */
 html.ui-flight main :is(th, th *) { white-space: nowrap !important; }
-html.ui-flight .ui-note { font-size: max(12px, .86em); opacity: .78; display: block; line-height: 1.3; }
+html.ui-flight .ui-note { font-size: var(--fl-fs-3); opacity: .78; display: block; line-height: 1.3; }
 html.ui-flight .ui-pair .ui-note { display: inline; margin-left: .2em; }
 html.ui-flight .ui-pair > span:first-child { white-space: nowrap; }
 html.ui-flight :is(.flex, .inline-flex).ui-note-holder { flex-wrap: wrap; } /* holder classes: ui-comfort.js (no :has()) */
@@ -1943,7 +1961,7 @@ html.ui-flight :is(.flex, .inline-flex) > .ui-note { flex: 1 0 100%; }
 html.ui-flight .ui-seg { display: inline-block; }
 html.ui-flight .ui-seg-holder { text-wrap: balance; }
 html.ui-flight .ui-pair-unit, html.ui-flight .ui-note { font-weight: var(--fl-fw-500); }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .ui-label-row { flex-wrap: wrap !important; row-gap: 8px !important; }
   html.ui-flight .ui-label-row > :is(span, label):first-child { flex: 1 1 100%; }
   /* two-column card grids: an odd last card takes the full row instead of leaving a hole beside it */
@@ -1976,7 +1994,7 @@ html.ui-flight #panelProfile div.justify-between > div > span.text-slate-200 { d
 html.ui-flight #panelGlossary div.flex.items-start.justify-between { flex-wrap: wrap; }
 html.ui-flight #panelGlossary div.flex.items-start.justify-between > span.font-bold { white-space: nowrap; }
 /* 生涯紀錄: the latest milestone takes the full row on phones, so its line (🏅 生涯第 10 支安打) reads whole. */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight [data-record-hero="最新里程碑"] { grid-column: 1 / -1; }
   html.ui-flight [data-record-hero="最新里程碑"] .text-emerald-200 { white-space: nowrap; }
 }
@@ -1985,7 +2003,7 @@ html.ui-flight #panelProfile .lg\:grid-cols-5 > div > div.flex.justify-between:f
 html.ui-flight #panelProfile .lg\:grid-cols-5 > div > div.flex.justify-between:first-child > span:first-child { white-space: nowrap; }
 /* An English gloss after a Chinese title (「真實 vs. 預期 (Actual vs. xStats)」) is dropped on phones and tablets rather than
    breaking the title or pushing its badge out of the card; a card header row keeps its right-hand badge whole. */
-@media (max-width: 1023px) { html.ui-flight main .ui-en { display: none; } }
+@media (max-width: 1023.98px) { html.ui-flight main .ui-en { display: none; } }
 html.ui-flight main .rounded-xl > div.flex.justify-between:first-child { column-gap: 8px; }
 html.ui-flight main .rounded-xl > div.flex.justify-between:first-child > span:last-child:not(:first-child) { white-space: nowrap; flex-shrink: 0; }
 /* An action group beside a title (數據總覽) takes the room left, not the full width. */
@@ -2106,7 +2124,7 @@ html.ui-flight #playerPick .fl-step > button { width: 44px; height: 44px; flex: 
 #playerProfileBio .pf-fill:hover { background: rgba(56, 189, 248, .16); }
 html.ui-flight #panelProfile .pf-studio-title { font-size: var(--fl-fs-4) !important; line-height: 1.35; letter-spacing: .04em; }
 /* Phones: photo left, basics and tags beside it; the camera sits under the photo's right edge (never on it). */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   #profileIdentity { padding: 12px; }
   .pf-pick-name { font-size: var(--fl-fs-26); }
   #profileIdentity #playerProfileBio { margin-top: 12px; }
@@ -2156,7 +2174,8 @@ html.ui-flight #panelProfile .pf-studio-title { font-size: var(--fl-fs-4) !impor
   box-shadow: 0 14px 40px rgba(0, 0, 0, .45), inset 0 0 0 .5px rgba(255, 255, 255, .18);
 }
 .pf-avatar-menu > button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--fl-rad-11px); background: none; color: var(--fl-c-e5e7eb); font-size: var(--fl-fs-13); text-align: left; white-space: nowrap; }
-.pf-avatar-menu > button:hover, .pf-avatar-menu > button:focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
+.pf-avatar-menu > button:hover, .pf-avatar-menu > button:focus-visible { background: rgba(255, 255, 255, .08); }
+.pf-avatar-menu > button:focus-visible { outline: var(--fl-focus); outline-offset: -2px; }
 .pf-avatar-menu > .is-danger { color: var(--fl-c-fda4af); }
 @media (prefers-reduced-motion: reduce) { .pf-compact, body[data-page="Profile"] .pf-compact.is-on { transition: opacity var(--fl-dur-120) linear; transform: none; } }
 /* Desktop: the right column is ~1080 px wide, so the five metric cards go 3 + 2 instead of five thin columns. */
@@ -2265,7 +2284,7 @@ html.ui-flight.ui-conn-bar body[data-page="Home"] #appWorkspace { overflow-ancho
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   html.ui-flight.ui-conn-bar .fl-hero { padding-top: calc(var(--fl-top-h) + 12vh + var(--ui-conn-bar-h, 0px)); }
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight.ui-conn-bar .fl-hero { padding-top: calc(var(--fl-top-h) + 7vh + var(--ui-conn-bar-h, 0px)); }
 }
 /* 主頁 on landscape tablets: 近期比賽 and 區間焦點 side by side under the hero. Each rail shows two whole cards and a
@@ -2293,14 +2312,14 @@ html.ui-flight .fl-admin-toggle { align-self: flex-start; margin-top: 0; }
 html.ui-flight .fl-health-actions {
   position: sticky; bottom: 12px; z-index: 5; margin: 0; padding: 8px; border-radius: var(--fl-rad-18px);
   background: var(--fl-liquid, rgba(16, 18, 24, .72)) padding-box, var(--fl-liquid-edge, rgba(255, 255, 255, .14)) border-box;
-  border: 1px solid transparent; box-shadow: var(--fl-liquid-shadow, 0 18px 40px -20px rgba(0, 0, 0, .9));
+  border: 1px solid transparent; box-shadow: var(--fl-liquid-shadow, var(--fl-shadow-float));
   -webkit-backdrop-filter: var(--fl-liquid-blur, blur(18px) saturate(1.6)); backdrop-filter: var(--fl-liquid-blur, blur(18px) saturate(1.6));
 }
 html.ui-flight .fl-health-actions > button { min-height: 44px; }
 /* WO-03 G3: the buttons share the bar's width (no empty right half), and a field reached by focus stops above the bar. */
 html.ui-flight .fl-health-actions > button:not(.hidden) { flex: 1 1 0; }
 html.ui-flight .fl-health-edit :is(input, select, textarea) { scroll-margin-bottom: 96px; }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .fl-health-actions { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 /* WO-03 G3 v2: tablets have the room to show the whole form, so the bar stays in place under it and never covers a field. */
@@ -2431,7 +2450,7 @@ html.ui-flight .ui-release:active:not(#fl-x) { transform: none; }
    ===================================================================================================== */
 /* A1 / D-03 phones: top bar → title and date pill in one row → page switcher → section chips (the one row that docks).
    Shorter steps between them so the first number comes up sooner. */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight .ui-page-heading { margin-bottom: 6px; }
   html.ui-flight body.ui-tabbed .ui-section-bar { padding-top: 4px; padding-bottom: 4px; }
 }
@@ -2491,7 +2510,7 @@ html.ui-flight #flTopbar > .pf-compact { display: none; }
   html.ui-flight #flTopbar > .pf-compact .pf-compact-step { gap: 4px; }
   html.ui-flight #flTopbar > .pf-compact .pf-compact-step > button { width: 44px; height: 44px; margin: -2px 0; border-radius: var(--fl-rad-50pct); font-size: var(--fl-fs-8); } /* 44 px target inside the 40 px row */
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html.ui-flight #flTopbar > .pf-compact :is(.pf-compact-avatar, .pf-compact-no) { display: none; }
   html.ui-flight #flTopbar > .pf-compact .pf-compact-name { font-size: var(--fl-fs-8); }
 }
@@ -2565,4 +2584,91 @@ html.ui-flight .ui-mobile-nav button { font-size: var(--fl-fs-3); }
   html.ui-flight #appWorkspace > main > [id^="panel"] { margin-top: 0; } /* one panel shows at a time; its 24 px sibling gap collapsed through main into an empty band */
   html.ui-flight body:not([data-page="Home"]) .ui-page-heading > div:first-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* ---------- WO-19 G2 batch 4 ---------- */
+/* #48 one chip shape: every small pill (rounded-full + py-0.5) shares the .fl-small-sample geometry; colours stay per meaning. */
+html.ui-flight main :is(span, button, a).rounded-full.py-0\.5 { padding: 2px 8px; font-size: var(--fl-fs-3); line-height: 1.5; }
+/* #26/#27/#38 faint tables: headers already use ink-3 at 600; row dividers move from line to line-2 (DR §9.4). */
+html.ui-flight main tbody[class] > tr + tr { border-color: var(--fl-line-2); }
+/* P3 shared parts (D-02: built here, put on each page in WO-20). Preview: test server ?demo=components.
+   .fl-small-sample  one 「樣本少」 badge used site-wide instead of threshold sentences (P3-3, P3-6)
+   .fl-pr            PR bar: <div class="fl-pr"><i style="width:72%"></i><b style="left:50%"></b></div>, b = team average
+   .fl-range         range band in place of the 95% sentence (P3-1): i = band, b = the player's dot
+   .fl-legend        one legend per page (P3-5): <div class="fl-legend"><span style="--c:…">本人</span>…</div> */
+html.ui-flight .fl-small-sample { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--fl-r-pill); font-size: var(--fl-fs-3); line-height: 1.5; font-weight: var(--fl-w-regular); color: var(--fl-ink-2); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); white-space: nowrap; }
+html.ui-flight .fl-small-sample::before { content: ""; width: 6px; height: 6px; border-radius: var(--fl-r-round); border: 1px solid currentColor; }
+html.ui-flight :is(.fl-pr, .fl-range) { position: relative; height: 8px; border-radius: var(--fl-r-pill); background: rgba(255, 255, 255, .1); }
+html.ui-flight .fl-pr > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fl-ink-max); }
+html.ui-flight .fl-pr > b { position: absolute; top: -4px; bottom: -4px; width: 2px; translate: -1px 0; background: var(--fl-accent); }
+html.ui-flight .fl-range > i { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: color-mix(in srgb, var(--fl-accent) 35%, transparent); }
+html.ui-flight .fl-range > b { position: absolute; top: -3px; width: 14px; height: 14px; translate: -7px 0; border-radius: var(--fl-r-round); background: var(--fl-ink-max); }
+html.ui-flight .fl-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fl-fs-3); color: var(--fl-ink-2); }
+html.ui-flight .fl-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+html.ui-flight .fl-legend > span::before { content: ""; width: 14px; height: 3px; border-radius: var(--fl-r-pill); background: var(--c, var(--fl-accent)); }
+/* §2.5: a one-cell empty-state row is not a data row, so it drops the sticky first-column panel and its divider line. */
+html.ui-flight .ui-table-scroll tbody tr > td[colspan]:only-child { position: static; box-shadow: none; background: transparent; }
+/* G2 spacing, shared parts only (page internals are WO-20): blocks on a page sit 32 px apart (E-05, the 4 px grid), and
+   the two off-grid card paddings (14 px, 10 px) snap to 12 px / 8 px where no wider-screen padding is set. 場記 keeps its own spacing. */
+html.ui-flight :where(main > [id^="panel"].space-y-6:not(#panelScorebook)) > :not([hidden]) ~ :not([hidden]) { margin-top: var(--fl-sp-8); } /* just above Tailwind, below any page rule */
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) .p-3\.5:not([class*="sm:p-"], [class*="md:p-"]) { padding: var(--fl-sp-3); }
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) .p-2\.5:not([class*="sm:p-"], [class*="md:p-"]) { padding: var(--fl-sp-2); }
+/* GD3 forced colours (Windows high contrast): glass, scenes and gradients give way to the system colours; every panel
+   keeps a visible edge and the focus ring uses Highlight. The pixel creature steps aside. */
+@media (forced-colors: active) {
+  html.ui-flight body[data-page]::before, html.ui-flight body[data-page]::after { display: none; }
+  html.ui-flight :is(#appHeader, .fl-subnav, .ui-section-bar, #mainNavigation, .ui-mobile-nav, #flTools, .fl-lens, .fl-chip, .fl-point-chip, main [class*="rounded-2xl"], main [class*="rounded-xl"]) {
+    background: Canvas; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid CanvasText; box-shadow: none;
+  }
+  html.ui-flight :is(.fl-lens, .fl-chip, .fl-point-chip, .ui-section-bar button, #appHeader button)::before,
+  html.ui-flight :is(.fl-lens, .fl-chip, .fl-point-chip, .ui-section-bar button, #appHeader button)::after { display: none; }
+  /* the focus outline is forced to a system colour by the browser here, so the ring rule above needs no override */
+  html.ui-flight [class*="fl-clawd"] { display: none; }
+}
+/* E3: on the four pages whose planet fills the lower screen (火星, 土星, 月面, 木星) text scrolls over the bright horizon;
+   their veil is darker from the middle down. The scene stays (P76 / P77 / PO-60d), only its lower half is dimmer. */
+html.ui-flight body:is([data-page="Pitching"], [data-page="Records"], [data-page="Leaderboard"], [data-page="Lineup"]) {
+  --scene-veil: linear-gradient(180deg, rgba(10, 11, 14, .16), rgba(10, 11, 14, .3) 50%, rgba(10, 11, 14, .58));
+}
+/* 球員檔案 five metric cards wherever they run three across (768 px and up): a six-track grid, three cards of two tracks
+   then two of three, so the second row fills the width instead of leaving an empty third slot. */
+@media (min-width: 768px) {
+  html.ui-flight #panelProfile .pf-metric-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html.ui-flight #panelProfile .pf-metric-grid > * { grid-column: span 2; }
+  html.ui-flight #panelProfile .pf-metric-grid > :nth-child(n + 4):nth-last-child(-n + 2) { grid-column: span 3; }
+}
+/* 排行榜 phone controls (batch 4 ruling: the #1 card within 40 % at 390): metric and threshold share one row on the bare
+   page (no box around two controls); the threshold label stays for screen readers and reads 「≥ 20 打席」 on screen. */
+@media (max-width: 767.98px) {
+  html.ui-flight .lb-controls { flex-wrap: nowrap; gap: 8px; padding: 0; background: transparent; border: 0; }
+  html.ui-flight .lb-controls > :first-child { width: auto; flex: 1 1 0; min-width: 0; }
+  html.ui-flight .lb-controls > :first-child > select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+  html.ui-flight .lb-controls > :last-child { flex: none; padding-inline-end: 12px; }
+  html.ui-flight .lb-controls > :last-child > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.ui-flight .lb-controls > :last-child::before { content: "\2265"; color: var(--fl-ink-2); font-size: var(--fl-fs-6); }
+  html.ui-flight .lb-controls > :last-child > :is(input, span) { margin-left: 6px; }
+}
+/* B1 (batch 4): card titles, metric tags and table group rows were coloured by category (選球 purple, RC/3出局 amber,
+   pitching titles teal / amber, 比較 group rows sky): decoration, not meaning. They take the ink steps; colour stays for
+   verdicts (good / weak), medal ranks, the two 比較 sides (blue / gold), our team in the 覆盤 line score and the legend
+   swatch of the team-average marker (it names a coloured mark in the bar). */
+html.ui-flight :is(#panelProfile, #panelPitching, #panelCompare, #panelAnalytics) [class*="rounded-2xl"] > div:first-child > span.text-xs:is(.text-purple-300, .text-amber-300, .text-amber-400, .text-teal-300, .text-sky-300, .text-emerald-300),
+html.ui-flight :is(#panelPitching) #pitchingHeroCards .text-teal-400,
+html.ui-flight #compareTableBody tr.ui-group-row > td { color: var(--fl-ink); }
+html.ui-flight #panelProfile [class*="rounded-2xl"] > div:first-child > span[class*="text-[10px]"].rounded:is(.text-purple-400, .text-amber-400, .text-teal-400, .text-sky-400, .text-emerald-400) {
+  color: var(--fl-ink-2); background: rgba(255, 255, 255, .06); border-color: var(--fl-line-2);
+}
+/* Lineup 「⋯ 更多」 without a chips row (desktop): sits in the top bar left of the tools button, not on a row of its own (總監 batch 4). */
+html.ui-flight #flTopbar > .v2lu-more.v2lu-more-top { min-height: 44px; height: 44px; min-width: 0; padding: 0 16px; font-size: var(--fl-fs-6); }
+
+/* C4: Tailwind weights land on the three steps (bold / extrabold drew the 900 files already). */
+html.ui-flight .font-medium { font-weight: var(--fl-w-regular); }
+html.ui-flight :is(.font-bold, .font-extrabold) { font-weight: var(--fl-w-heavy); }
+/* browser-default bold (b, strong 700; th) onto the steps; two-type specificity: beats the reset's `b { bolder }`, loses to any class */
+:where(html.ui-flight) body :is(b, strong) { font-weight: var(--fl-w-heavy); }
+:where(html.ui-flight) body th { font-weight: var(--fl-w-semi); }
+/* C3 / C5: Tailwind sizes off the scale land on it; nothing under 12 px. */
+html.ui-flight .text-\[8px\] { font-size: var(--fl-fs-3); }
+html.ui-flight .text-3xl { font-size: var(--fl-fs-20); line-height: 1.2; }
+html.ui-flight .text-4xl { font-size: var(--fl-fs-17); line-height: 1.15; }
+
 } /* @layer fl */

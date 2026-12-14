@@ -15,7 +15,7 @@
   const BATTER_REACHED = [...HITS, 'BB', 'FC', 'E']; // the batter ended on base (for the out-type breakdown only)
   const LABEL = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外三振', K_FOUL: '界外三振',
     GO: '滾地出局', FO: '飛球出局', LO: '平飛出局', FC: '野手選擇', E: '失誤上壘', DP: '雙殺打', SF: '高飛犧牲打', OUT: '跑壘出局', RUNNER_OUT: '跑壘出局'};
-  const SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外K', K_FOUL: '界外K', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野手選擇', DP: '雙殺', SF: '犧飛', E: '失誤'};
+  const SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '界外K', K_FOUL: '界外K', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野手選擇', DP: '雙殺', SF: '高飛犧牲打', E: '失誤'};
   const TRAJ = {line: '平飛', grounder: '滾地', fly: '高飛', popup: '內野飛球'};
   const PLACE = {LF: '左外野', SF: '左中外野', RC: '右中外野', RF: '右外野', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', P: '投手', C: '捕手'};
   const COLOR = {HR: '#f59e0b', '3H': '#a855f7', '2H': '#38bdf8', '1H': '#22c55e', BB: '#cbd5e1', FC: '#cbd5e1', E: '#fbbf24', out: '#fb7185'};

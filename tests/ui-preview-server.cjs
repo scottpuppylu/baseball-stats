@@ -60,7 +60,9 @@ window.fetch = (input, options = {}) => {
   }
   return previewFetch(input, options);
 };
-</script>`;
+</script>
+<!-- WO-19 C18: design demos (?demo=h700 | scene | components) live only on this test server, never in the site. -->
+<script src="/tests/demo/wo19-demo.js" defer></script>`;
 const json = (res, status, body) => res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}).end(JSON.stringify(body));
 let swBump = 0;
 let corruptFile = '';

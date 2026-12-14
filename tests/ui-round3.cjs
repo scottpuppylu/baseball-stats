@@ -254,11 +254,11 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     const [csvDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
     await page.click('#flTools .fl-tools-done');
     const csv = fs.readFileSync(await csvDownload.path(), 'utf8').replace(/^﻿/, '').trim().split('\n');
-    assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,隊內 OPS 比,wOBA,ISO,.*,RC,RC\/3 指數（100＝隊平均）$/); // R72 (WO-24 G2): SDI / xBA / xSLG / xwOBA columns removed (items 7, 9)
+    assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,攻擊指數,wOBA,ISO,.*,RC,RC\/3 指數（100＝隊平均）$/); // R72 (WO-24 G2): SDI / xBA / xSLG / xwOBA columns removed (items 7, 9)
     // R72 (WO-31 G2 R-M13, PO-161 h): the last column was RC/局 (absolute runs, 2 decimals); it is now the index, 100＝隊平均.
     const header = csv[0].split(',');
     const values = csv.slice(1).map(line => line.split(','));
-    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('隊內 OPS 比')])), 'rounded values');
+    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('攻擊指數')])), 'rounded values');
     const [backupDownload] = await Promise.all([page.waitForEvent('download'), page.click('#downloadBackupBtn')]);
     const backup = JSON.parse(fs.readFileSync(await backupDownload.path(), 'utf8'));
     assert.match(backupDownload.suggestedFilename(), /^淡江航太系壘_完整備份_\d{4}-\d{2}-\d{2}\.json$/);

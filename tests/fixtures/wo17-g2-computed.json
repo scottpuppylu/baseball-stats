@@ -22,7 +22,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -61,7 +61,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -75,7 +75,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -89,7 +89,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -145,7 +145,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -361,7 +361,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -400,7 +400,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -414,7 +414,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -428,7 +428,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -484,7 +484,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -700,7 +700,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -739,7 +739,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -753,7 +753,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -767,7 +767,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -823,7 +823,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1039,7 +1039,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -1078,7 +1078,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1092,7 +1092,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1106,7 +1106,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1162,7 +1162,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1378,7 +1378,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -1417,7 +1417,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1431,7 +1431,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1445,7 +1445,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1501,7 +1501,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1717,7 +1717,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -1756,7 +1756,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1770,7 +1770,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1784,7 +1784,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1840,7 +1840,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2056,7 +2056,7 @@
   },
   "Profile title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "\"TK Mincho\"",
@@ -2095,7 +2095,7 @@
   "scene Pitching": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2109,7 +2109,7 @@
   "scene Records": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2123,7 +2123,7 @@
   "scene Leaderboard": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2179,7 +2179,7 @@
   "scene Lineup": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2395,7 +2395,7 @@
   },
   "Profile title 0": {
    "family": "TK Mincho",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "TK Mincho",
@@ -2434,7 +2434,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2448,7 +2448,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2462,7 +2462,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2518,7 +2518,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2734,7 +2734,7 @@
   },
   "Profile title 0": {
    "family": "TK Mincho",
-   "weight": "700"
+   "weight": "900"
   },
   "Profile title 1": {
    "family": "TK Mincho",
@@ -2773,7 +2773,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2787,7 +2787,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2801,7 +2801,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2857,7 +2857,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "1.1s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",

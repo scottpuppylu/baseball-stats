@@ -1,4 +1,7 @@
 /* This layer never writes game data, calls cloud APIs, or replaces business handlers. */
+// WO-19 A18: the two layout breakpoints, one place for every script (the CSS uses the same 767.98 / 1279.98 px).
+// The first UI script to load sets it; the others read it (with the same values as a fallback when run alone).
+window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-width: 767.98px)', compact: '(max-width: 1279.98px)', tablet: '(min-width: 768px) and (max-width: 1279.98px)' });
 (() => {
   'use strict';
   const navigation = document.getElementById('mainNavigation');
@@ -190,7 +193,7 @@
     document.body.classList.remove('ui-nav-open');
     more.setAttribute('aria-expanded', 'false');
     drawerToggle.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) (window.innerWidth < 768 ? more : drawerToggle).focus();
+    if (restoreFocus) (matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? more : drawerToggle).focus();
   }
   drawerToggle.addEventListener('click', () => {
     const open = document.body.classList.toggle('ui-nav-open');
@@ -214,7 +217,7 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && document.body.classList.contains('ui-nav-open')) closeNavigation(true);
     if (event.key === 'Tab' && document.body.classList.contains('ui-nav-open')) {
-      const items = [...navigation.querySelectorAll('button'), window.innerWidth < 768 ? more : drawerToggle].filter(button => button.getClientRects().length);
+      const items = [...navigation.querySelectorAll('button'), matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? more : drawerToggle].filter(button => button.getClientRects().length);
       const index = items.indexOf(document.activeElement);
       const next = (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
       event.preventDefault();
@@ -264,7 +267,7 @@
   heading.after(subnav);
   // WO-19 G2 batch 2 (總監 ruling 1, PO-155 first number ≤25%): on phones the page switcher sits in the title row, date pill
   // on the right; the h1 stays in the DOM for screen readers (CSS hides it). Tablets and desktops keep it under the title.
-  const subnavPhone = window.matchMedia('(max-width: 767.98px)');
+  const subnavPhone = window.matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)');
   const subnavHome = () => (subnav.parentElement === heading ? heading : subnav);
   const placeSubnav = () => {
     if (subnavPhone.matches) { if (subnav.parentElement !== heading) heading.insertBefore(subnav, datePill); }
@@ -386,7 +389,7 @@
     advanced: [0, 1, 14, 15, 16, 17, 18, 19, 20, 21, 22]
   };
   let customColumns = false;
-  columnSelect.value = window.innerWidth < 768 ? 'core' : 'all';
+  columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'all';
   function applyColumns() {
     summary.dataset.uiColumns = columnSelect.value;
     const visible = columnGroups[columnSelect.value];
@@ -627,9 +630,9 @@
   markHolders();
   // Hidden pages are handled when they are shown (their tables have no size until then).
   onResize(() => {
-    if (!customColumns) { columnSelect.value = window.innerWidth < 768 ? 'core' : 'all'; applyColumns(); }
+    if (!customColumns) { columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'all'; applyColumns(); }
     updateTableHints();
-    if (window.innerWidth >= 768) closeNavigation();
+    if (!matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches) closeNavigation();
   });
   // SVG title tooltips are otherwise difficult to discover on touch screens.
   // WO-28 G2 (B39, PO-124b): the same tap-open layer also serves any element marked [data-touch-detail="text"] (a record
@@ -696,7 +699,7 @@
     }));
   }).observe(document.body, {childList: true});
   // ---------- Phone comfort: section jump bar, back-to-top, sticky name column ----------
-  const phoneQuery = window.matchMedia('(max-width: 767.98px)');
+  const phoneQuery = window.matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)');
   const phone = () => phoneQuery.matches; // a media query: unlike innerWidth, it never forces a layout
   const sectionBar = document.createElement('nav');
   sectionBar.className = 'ui-section-bar';
@@ -752,7 +755,7 @@
   // everything in them. The desktop keeps the long page with jump chips. Each page reopens on the section left last.
   // 比賽場記 stays one page (the scorer must see everything). Code that scrolls to something inside a waiting section
   // (search, links) brings that section forward first. Off in the isolated test preview unless ?tabs.
-  const tabQuery = window.matchMedia('(max-width: 1279.98px)');
+  const tabQuery = window.matchMedia((window.flBreakpoints || {}).compact || '(max-width: 1279.98px)');
   const appConfig = window.BASEBALL_APP_CONFIG || {};
   let tabMode = false, activeTab = 0;
   const tabMemory = {}; // page -> label of the section last shown

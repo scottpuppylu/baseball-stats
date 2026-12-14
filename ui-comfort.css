@@ -108,7 +108,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #mainNavigation > button svg { width: 18px; height: 18px; }
   #appHeader > div > div:nth-child(2) { padding-top: 10px; padding-bottom: 12px; }
 }
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 768px) and (max-width: 1279.98px) {
   #appWorkspace { padding: 24px; }
 }
 /* Include wide touch tablets, even when their viewport reaches desktop widths. */
@@ -148,7 +148,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   .ui-nav-backdrop { position: fixed; inset: 0; z-index: 49; background: var(--fl-c-02061799); }
   body.ui-nav-open .ui-nav-backdrop { display: block; }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023.98px) {
   #appHeader .ui-header-brand > button { display: flex; min-height: 26px; }
   #syncStatusBadge { display: none; }
   #appHeader button[onclick="manualRefresh()"] > .sm\:hidden,
@@ -177,7 +177,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
 #panelRecords [data-record-locked] span { font-size: var(--fl-fs-6); }
 #panelRecords [data-record-locked] > div:first-child { font-size: var(--fl-fs-2); }
 
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   html { scroll-padding-top: 160px; scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   #appHeader { position: relative; }
@@ -469,11 +469,11 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .ui-apple-install { display: inline-block; min-height: 44px; padding: 12px; color: var(--fl-c-bae6fd); text-decoration: underline; }
 .ui-app-bar button { min-height: 44px; touch-action: manipulation; }
 .ui-app-bar { max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); overflow-y: auto; }
-@media (max-width: 1279px) {
+@media (max-width: 1279.98px) {
   input, select, textarea { font-size: max(16px, 1em); } /* avoid iOS focus zoom */
   #mainNavigation { height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; }
 }
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   #mainNavigation { height: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
   [id$="Modal"] { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important; }
   [id$="Modal"] > div { max-height: calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
@@ -497,7 +497,7 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .lineup-substitute { min-height: 44px; padding: 8px; border: 1px solid var(--fl-c-a78bfa); border-radius: var(--fl-rad-8px); background: var(--fl-c-2e1065); color: var(--fl-c-ede9fe); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); }
 .lineup-row.lineup-current { border: 3px solid var(--fl-c-fbbf24); padding: 10px; background: var(--fl-c-30230c); box-shadow: 0 0 0 2px var(--fl-c-fbbf2426); }
 .lineup-current .lineup-player small { color: var(--fl-c-fde68a); }
-@media (max-width: 639px) {
+@media (max-width: 767.98px) {
   .lineup-row, .live-lineup-row { grid-template-columns: 36px 36px minmax(0, 1fr); gap: 8px; padding: 10px; }
   .lineup-row.lineup-current { padding: 8px; }
   .lineup-order strong { font-size: var(--fl-fs-22); }
@@ -548,7 +548,7 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 .ui-shelf-btn { display: none; } /* phone only (shown inside the phone block above) */
 /* B42: a radar card with a sample note grows with it, so the note stays inside the card instead of covering the next one. */
 main .radar-card-noted { height: auto !important; min-height: 220px; } /* beats the phone rule main :is(.h-72, .h-64) (same weight, later) */
-@media (min-width: 640px) { main .radar-card-noted { min-height: 20rem; } }
+@media (min-width: 768px) { main .radar-card-noted { min-height: 20rem; } }
 .radar-card-noted > .radar-sample-note { flex: none; }
 main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 10px; } /* no radar drawn: no tall blank box */
 .radar-sample-note .radar-raw summary { list-style: none; }
@@ -637,7 +637,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .pr-unranked { display: inline-flex; align-items: center; gap: 6px; color: var(--fl-c-94a3b8); }
 .pr-ring { width: 10px; height: 10px; border-radius: var(--fl-rad-50pct); border: 1.5px solid var(--fl-c-94a3b8); flex: none; }
 .pr-plain { color: var(--fl-c-64748b); font-size: var(--fl-fs-5); white-space: nowrap; }
-.pr-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--fl-c-64748b); font-size: var(--fl-fs-5); margin-top: 4px; }
+.pr-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; /* WO-19 B4: 10 keeps the three keys on one line at 390 with the 12 px floor */ color: var(--fl-c-64748b); font-size: var(--fl-fs-5); margin-top: 4px; }
 .pr-legend > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .pr-legend-band, .pr-legend-team { display: inline-block; flex: none; } /* spans, not <i>: ui-round3 counts any main i as injected markup */
 .pr-legend-band { width: 18px; height: 6px; border-radius: var(--fl-rad-999px); background: rgba(224, 242, 254, 0.28); box-shadow: var(--fl-sh-3); }
@@ -674,7 +674,7 @@ td.lu-reason { white-space: normal !important; overflow-wrap: anywhere; min-widt
 /* WO-28 G2 batter：「三振 n 次 ›」點開鈕至少 36×36（手機觸控目標） */
 .wo28-k-tap { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; min-width: 36px; }
 /* WO-28 G2: the top cards' small line (「#8 P12・≥20 打席」) wraps between its phrases on a phone instead of ending in 「…」 (the theme clips every block span in these cards, ui-theme.css 1683; the big number keeps its single line). */
-@media (max-width: 767px) { html.ui-flight #teamSummaryCards span.font-mono.block { white-space: normal !important; text-overflow: clip; } }
+@media (max-width: 767.98px) { html.ui-flight #teamSummaryCards span.font-mono.block { white-space: normal !important; text-overflow: clip; } }
 /* WO-28 G2: a podium card at tablet-portrait width (three across, ~245 px) left the player's name 0 px wide beside the 冠軍 / 1st badge; the name keeps its full width and the badge drops under it when both do not fit. */
 #leaderboardPodium .flex-1 > .flex.justify-between:first-child { flex-wrap: wrap; row-gap: 2px; }
 #leaderboardPodium .flex-1 > .flex.justify-between:first-child > span.truncate { flex: 1 0 auto; max-width: 100%; }
@@ -705,7 +705,7 @@ html.ui-flight #teamSummaryCards span.font-black.block.leading-tight { font-size
 /* G3 全站檢查：總覽格子最下面那行（「#4 P06・≥20 打席」）在 390 寬旁邊有頭像時放不下，ui-theme.css 的手機規則會截成「…」；改成可換第二行，不截斷。 */
 html.ui-flight #teamSummaryCards > div > div:first-child > span.block:last-child { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 /* WO-28 G3 外行修正 1：手機比較表看不到兩位球員的數字（R1 §4-2）。表頭頭像疊在號碼上面，欄位變窄，兩位球員的欄位都能留在畫面上；「領先優勢」點一列才展開。 */
-@media (max-width: 767px) { #compareHeadA > div, #compareHeadB > div { flex-direction: column; gap: 2px; } }
+@media (max-width: 767.98px) { #compareHeadA > div, #compareHeadB > div { flex-direction: column; gap: 2px; } }
 /* WO-28 G3 外行修正 1：「資料累積中（目前 n／需要 m 顆擊球）」加了單位後變長；在球員檔案的長打力／打進場變安打率小字裡可以換行，不再撐出 320 寬或壓到旁邊的卡。 */
 span[data-accum].font-sans.font-normal { white-space: normal !important; }
 /* WO-28 G3 外行修正 1：球員檔案「長打力／打進場變安打率」兩行說明字在卡片內換行，不再伸進右邊的整體攻擊卡（桌機 L03／L06）。 */

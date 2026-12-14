@@ -363,7 +363,7 @@ test('item 12 (PK20): the review editor blocks a DP/SF after 2 outs and a half o
   const d = (type, outsAdded) => ({type, outsAdded});
   // Scenario 1: 2 outs, then DP / SF.
   assert.equal(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('DP', 2)])).length >= 1, true, 'DP after 2 outs');
-  assert.match(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('SF', 1)]))[0], /犧飛/);
+  assert.match(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('SF', 1)]))[0], /高飛犧牲打/);
   assert.match(ctx.reviewOutsProblems(half([], [d('K', 1), d('K', 1), d('DP', 2)]))[0], /雙殺/);
   // Scenario 2: more than 3 outs in the half (only outsAdded is summed).
   assert.match(ctx.reviewOutsProblems(half([o('K', 1), o('GO', 1), o('FO', 1), o('K', 1)])).join(), /超過 3 出局/);

@@ -63,7 +63,7 @@ window.toggleDiagnosticsCollapse = function() {
         return true;
       } catch (err) {
         setStatusBadge(`[寫入失敗] 頭像同步失敗: ${err.message}`, 'error');
-        showToast(`頭像寫入 GitHub 失敗：${err.message}`, 'error');
+        showToast(`頭像寫入雲端失敗：${err.message}`, 'error');
         return false;
       }
     }
@@ -96,7 +96,7 @@ window.toggleDiagnosticsCollapse = function() {
         return true;
       } catch (err) {
         setStatusBadge(`[寫入失敗] 標籤同步失敗: ${err.message}`, 'error');
-        showToast(`標籤寫入 GitHub 失敗：${err.message}`, 'error');
+        showToast(`標籤寫入雲端失敗：${err.message}`, 'error');
         return false;
       }
     }
@@ -191,7 +191,7 @@ window.toggleDiagnosticsCollapse = function() {
 
 
     async function commitLogsToGitHub(updatedLogs, commitMessage = "update: sync match logs via portal") {
-      setStatusBadge('雲端資料庫：正在寫入 GitHub...', 'pending');
+      setStatusBadge('正在寫入雲端資料庫...', 'pending');
 
 
       try {
@@ -209,7 +209,7 @@ window.toggleDiagnosticsCollapse = function() {
         return true;
       } catch (err) {
         setStatusBadge(`[寫入失敗] 雲端寫入失敗: ${err.message}`, 'error');
-        showToast(`寫入 GitHub 失敗：${err.message}`, 'error');
+        showToast(`寫入雲端失敗：${err.message}`, 'error');
         return false;
       }
     }
