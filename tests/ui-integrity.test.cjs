@@ -145,7 +145,9 @@ const BASELINE = {
     // lines (phone/tablet line breaks). Handlers and ids unchanged. List: out/WO-31/G2_TASK_REPORT.md.
     // R72 (WO-19 G2 batch 1, PO-102): re-hashed. Display markup only: the leaderboard metric card shows the 打席 rule and
     // folds the formula and explanation into a <details> 「公式與說明」. Handlers and ids unchanged.
-    "script": "4ae77c96926d4e22eb191efff18001eb1392f33b83f9bf5208a7836556d6ccc3",
+    // R72 (WO-19 G2 batch 2, PO-102/124): re-hashed. Display markup only: index.html drops four English eyebrows on 打線
+    // (N14) and the 能力卡 RC/3 tile drops its explanation line (it is in the tap layer). Handlers and ids unchanged.
+    "script": "da8c20ce937eeec2e62a34a7b3602847fc4fdcd873ab76ad4f1f1a494dd3b596",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 272,
   "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"

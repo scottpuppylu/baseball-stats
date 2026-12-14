@@ -988,7 +988,7 @@ html.ui-flight .ui-section-bar { top: var(--fl-top-h) !important; }
   html.ui-flight #appHeader { border-radius: 0 0 22px 22px; }
 }
 @media (max-width: 767px) {
-  html.ui-flight { --fl-top-h: 52px; }
+  html.ui-flight { --fl-top-h: 56px; } /* WO-19 batch 2: the bar is really 56 px (40 px buttons + 16 px padding) */
   html.ui-flight #flTopbar { gap: 8px; padding: 6px 12px !important; }
   html.ui-flight #flTopbar #uiDateToggle { display: none !important; }
   html.ui-flight #flTools { left: 10px; right: 10px; width: auto; border-radius: var(--fl-rad-24px); }
@@ -1688,10 +1688,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mo
   font-size: clamp(19px, 5.2vw, 26px) !important; line-height: 1.15; font-weight: var(--fl-fw-700) !important; letter-spacing: -.01em;
   margin-top: 2px; text-shadow: var(--fl-num-glow);
 }
-html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section span.font-mono.font-black.block.text-white { /* WO-19 batch 1: not on the three sample pages */
-  background: linear-gradient(180deg, var(--fl-c-ffffff) 30%, var(--fl-c-c9dcf5)); -webkit-background-clip: text; background-clip: text; color: transparent !important;
-  text-shadow: none;
-}
+/* WO-19 B1/B4 (batch 2): the gradient number fill is gone on every page; numbers are solid ink-max (rule in the WO-19 block). */
 /* The overview's headline cards: bigger still. */
 html.ui-flight #teamSummaryCards span.font-black.block { font-size: clamp(26px, 7vw, 34px) !important; line-height: 1.1; font-weight: var(--fl-fw-700) !important; letter-spacing: -.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
 html.ui-flight #teamSummaryCards span.font-semibold.block { font-size: var(--fl-fs-3) !important; letter-spacing: .1em; color: var(--fl-ink-3) !important; }
@@ -1715,12 +1712,8 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section span[class*=
   border-color: rgba(255, 255, 255, .14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 8px -4px rgba(0, 0, 0, .6);
 }
 /* Section titles: one calm gradient instead of a different colour per section. */
-html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section :is(h2, h3) { /* WO-19 batch 1: not on the three sample pages */
-  background: linear-gradient(180deg, var(--fl-c-ffffff) 35%, var(--fl-c-bcd3f0)) !important; -webkit-background-clip: text !important; background-clip: text !important;
-  color: transparent !important; letter-spacing: .06em;
-  text-shadow: none !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); /* a text shadow would paint over the gradient fill */
-}
-html.ui-flight body[data-page]:not([data-page="Home"]):not([data-page="Overview"]):not([data-page="Leaderboard"]):not([data-page="Profile"]) main section :is(h2, h3) * { color: inherit; }
+/* WO-19 B4 (batch 2): section titles are solid ink-max on every page (rule in the WO-19 block). */
+html.ui-flight body[data-page]:not([data-page="Home"]) main section :is(h2, h3) * { color: inherit; }
 /* Tables: no grid, a quiet header, hairlines between rows, the row under the mouse lights up. */
 html.ui-flight body[data-page]:not([data-page="Home"]) main section table thead th {
   background: rgba(14, 16, 21, .72) !important; color: var(--fl-ink-3) !important; font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); letter-spacing: .1em;
@@ -2432,25 +2425,24 @@ html.ui-flight .ui-release:active:not(#fl-x) { transform: none; }
 /* A1 / D-03 phones: top bar → title and date pill in one row → page switcher → section chips (the one row that docks).
    Shorter steps between them so the first number comes up sooner. */
 @media (max-width: 767px) {
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) #appWorkspace > .fl-subnav { margin-top: 6px; margin-bottom: 0; padding: 2px; }
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .ui-page-heading { margin-bottom: 6px; }
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]).ui-tabbed .ui-section-bar { padding-top: 4px; padding-bottom: 4px; }
+  html.ui-flight .ui-page-heading { margin-bottom: 6px; }
+  html.ui-flight body.ui-tabbed .ui-section-bar { padding-top: 4px; padding-bottom: 4px; }
 }
 /* A19 tablets: the page switcher spans the content width like on phones (was 281 px of 768 / 1024). */
 @media (min-width: 768px) and (max-width: 1279.98px) {
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .fl-subnav { width: auto; }
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) .fl-subnav button { flex: 1 0 auto; }
+  html.ui-flight .fl-subnav { width: auto; }
+  html.ui-flight .fl-subnav button { flex: 1 0 auto; }
 }
 /* A2: a section title that only repeats the page title (h1) or its own chip is kept for screen readers and the chip
    label (ui-comfort.js reads it) but not drawn. index.html marks them fl-dup-title. */
 html.ui-flight .fl-dup-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 /* B3 / D4 / K11: the English eyebrow always sits on its own line above the title, quiet ink-3, 8 px gap. */
-html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) .ui-has-eyebrow { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; row-gap: 8px; }
-html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) .ui-has-eyebrow > * { margin-left: 0; }
-html.ui-flight :is(#panelOverview, #panelLeaderboard, #panelProfile) span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"] { color: var(--fl-ink-3); flex-basis: auto; }
+html.ui-flight main .ui-has-eyebrow { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; row-gap: 8px; }
+html.ui-flight main .ui-has-eyebrow > * { margin-left: 0; }
+html.ui-flight main span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"] { color: var(--fl-ink-3); flex-basis: auto; }
 /* B4: solid section titles (no gradient fill). */
-html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) main section :is(h2, h3) { color: var(--fl-ink-max); letter-spacing: .06em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
-html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) main section span.font-mono.font-black.block.text-white { color: var(--fl-ink-max); }
+html.ui-flight body[data-page]:not([data-page="Home"]) main section :is(h2, h3) { color: var(--fl-ink-max); letter-spacing: .06em; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mono.font-black.block.text-white { color: var(--fl-ink-max); }
 /* B1: big numbers in one ink; colour stays only where it means something (medal rank, above / below team average). */
 html.ui-flight #teamSummaryCards [data-summary-val],
 html.ui-flight #leaderboardPodium .font-mono.font-black,
@@ -2504,13 +2496,36 @@ html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline { flex-wrap: wr
 html.ui-flight #leaderboardPodium .flex-1 > .flex.items-baseline > .font-mono { margin-left: auto; }
 /* Short stat labels never break inside the word (t1024 split 上壘率 into 上壘／率). */
 html.ui-flight .pf-metric-grid .text-center span.block { word-break: keep-all; }
-/* The phone top bar is really 56 px tall (40 px buttons + 16 px padding), not the 52 px token, so the docked chips slid 5 px
-   under it. Sample pages use the true height now; batch 2 moves the token itself for every page. */
-@media (max-width: 767px) {
-  html.ui-flight body:is([data-page="Overview"], [data-page="Leaderboard"], [data-page="Profile"]) { --fl-top-h: 56px; }
-}
+
+
 /* t1024: five metric cards in one row left 43 px per stat cell (0.588 and 上壘率 overflowed); landscape tablets use 3 columns. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   html.ui-flight #panelProfile .pf-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* WO-19 G2 batch 2 (總監 ruling 1): phones put the page switcher in the title row with the date pill on the right
+   (ui-comfort.js moves the nav). The h1 is for screen readers only; the top bar always names the page instead. */
+@media (max-width: 767.98px) {
+  html.ui-flight .ui-page-heading { align-items: center; gap: 8px; }
+  html.ui-flight body:not([data-page="Home"]) #appWorkspace { padding-top: 6px; } /* 25% rule: first number at 209 of 844 */
+  html.ui-flight #appWorkspace > :is(.ui-page-heading, main):not([hidden]) { margin-top: 4px; } /* beats ui-comfort.css:310 (10 px); chips to first card 8 + 4 px */
+  html.ui-flight .ui-page-heading::before { content: none; }
+  html.ui-flight .ui-page-heading > div:first-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.ui-flight .ui-page-heading > .fl-subnav { flex: 1 1 auto; min-width: 0; margin: 0; padding: 2px; }
+  html.ui-flight .ui-page-heading > .fl-subnav button { padding-left: 10px; padding-right: 10px; }
+  html.ui-flight body:not([data-page="Home"]) .fl-top-title { opacity: 1; transform: none; }
+}
+/* WO-19 batch 2 site-wide small fixes. */
+/* K-25: two glossary cards in a row no longer stretch each other when one opens. */
+html.ui-flight #panelGlossary .grid { align-items: start; }
+/* §2.5 / A3: pills, chips and the overview action buttons never break inside a word (已出席、場數不足). */
+html.ui-flight main :is(span, button, label)[class*="rounded-full"], html.ui-flight :is(.fl-actions, .fl-action-grid) > button { word-break: keep-all; }
+html.ui-flight :is(.fl-actions, .fl-action-grid) > button { min-height: 44px; }
+/* B1 tables: numbers in table cells are one ink (the 總覽 AVG column was green, OPS blue); colour stays for words that
+   mean something (status, verdicts) and in 場記. */
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono, .tabular-nums):is(.text-emerald-400, .text-sky-400, .text-sky-300, .text-amber-300, .text-amber-400, .text-purple-300) { color: var(--fl-ink); }
+/* B1 (batch 2 review): the same one ink on the 打線 analysis cards (colours there were decoration, not a verdict) and
+   on the 生涯紀錄 hero numbers and titles (the gold card frame still says "record"). */
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) span.font-mono.font-black.text-lg.block:is(.text-emerald-300, .text-emerald-400, .text-sky-400, .text-amber-400, .text-rose-400, .text-purple-300),
+html.ui-flight [data-record-hero] .font-mono.font-black,
+html.ui-flight [id^="panel"] :is(h2, h3).text-amber-200 { color: var(--fl-ink-max); }
 } /* @layer fl */

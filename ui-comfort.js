@@ -259,6 +259,15 @@
   subnav.className = 'fl-subnav';
   subnav.setAttribute('aria-label', '本區頁面');
   heading.after(subnav);
+  // WO-19 G2 batch 2 (總監 ruling 1, PO-155 first number ≤25%): on phones the page switcher sits in the title row, date pill
+  // on the right; the h1 stays in the DOM for screen readers (CSS hides it). Tablets and desktops keep it under the title.
+  const subnavPhone = window.matchMedia('(max-width: 767.98px)');
+  const subnavHome = () => (subnav.parentElement === heading ? heading : subnav);
+  const placeSubnav = () => {
+    if (subnavPhone.matches) { if (subnav.parentElement !== heading) heading.insertBefore(subnav, datePill); }
+    else if (heading.nextElementSibling !== subnav) heading.after(subnav);
+  };
+  placeSubnav();
   function renderSubnav(groupLabel, keys, current) {
     const shown = keys.filter(k => document.getElementById(`btnTab${k}`));
     subnav.hidden = !groupLabel || shown.length < 2;
@@ -689,7 +698,8 @@
   const sectionBar = document.createElement('nav');
   sectionBar.className = 'ui-section-bar';
   sectionBar.setAttribute('aria-label', '本頁段落');
-  subnav.after(sectionBar); // page switcher first, then this page's section chips
+  subnavHome().after(sectionBar); // page switcher first, then this page's section chips
+  subnavPhone.addEventListener('change', () => { placeSubnav(); placeSectionBar(); refitThumbs(); });
   let sectionTargets = [];
   let sectionJump = 0; // the latest chip jump; touching or scrolling by hand cancels its final correction
   ['touchstart', 'wheel'].forEach(type => window.addEventListener(type, () => { sectionJump++; }, {passive: true}));
@@ -701,7 +711,7 @@
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
     ['逐場成績與近況對決', '逐場對決'], ['逐場成績與近況', '逐場近況'], ['深度能力檔案', '能力檔案'], ['擊球落點噴流', '擊球落點'],
-    ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
+    ['擊球型態與方向圖', '擊球方向圖'], ['擊球方向與防守站', '方向與站位'], ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
     ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'], ['指定打擊', '賽制 DH'],
     ['出席陣容', '出席名單'], ['最佳棒次推薦', '推薦打線'], ['自訂棒次', '自訂打線'], ['投手進階分析', '投手總覽'],
     ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['排行榜', '排行榜'],
@@ -718,7 +728,9 @@
     // Drop parenthetical English / notes so a chip stays short: 「全隊空間擊球噴流 (Spray)」→ the Chinese part.
     let text = h.textContent.replace(/\s+/g, ' ').replace(/[（(][^）)]*[）)]/g, '').replace(/^[一二三四五六七八九十]+、/, '').trim();
     text = text.replace(/^[A-Za-z0-9 .&:+\-/]+(?=[一-鿿])/, '').trim() || text;
-    return text.length > 11 ? `${text.slice(0, 10)}…` : text;
+    // WO-19 C15 / K-41: no fixed 10-character cut with 「…」 (it cut words even where tablets had room); a long title gets a
+    // short name in SHORT_LABELS instead, and the chip row scrolls.
+    return text;
   };
   // ---------- Phones and tablets: a long page shows one section at a time ----------
   // The chip row becomes the page's tabs (tap one, or swipe the page sideways); the other sections wait, hidden, with
@@ -816,7 +828,7 @@
   // 球員檔案在手機、平板：段落晶片排在身分頭部（頁首）下面；其他頁與桌機照舊排在分頁切換列下面。
   function placeSectionBar() {
     const identity = pageKey() === 'Profile' && tabQuery.matches ? document.getElementById('profileIdentity') : null;
-    const home = identity && !identity.closest('.hidden') ? identity : subnav;
+    const home = identity && !identity.closest('.hidden') ? identity : subnavHome();
     if (sectionBar.previousElementSibling !== home) home.after(sectionBar);
   }
   tabQuery.addEventListener('change', placeSectionBar);
