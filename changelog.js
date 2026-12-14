@@ -7,14 +7,21 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '網站整體改版：換頁更順、外觀一致，再重排各頁、加更多圖表。'},
+    {status: '進行中', text: '各頁重新安排：功能放在最直覺的地方，按鈕位置一致。'},
+    {status: '進行中', text: '賽後補紀錄更完整：能點落點、能補漏掉的打席。'},
     {status: '接下來', text: '圖表改版：名次範圍、可能範圍，改用更好讀的圖。'},
-    {status: '接下來', text: '新手更好上手：首頁直接查自己的成績，數據旁邊就有白話說明，第一次記場記也有引導。'},
-    {status: '接下來', text: '聊天機器人收尾：對照網站的新算法，回答更準確。'},
+    {status: '接下來', text: '新手更好上手：數據旁邊就有白話說明，第一次記場記也有引導。'},
     {status: '接下來', text: '整理說明文件，讓之後接手的學弟妹也能順利維護網站。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261215.0255', items: [
+      '全站外觀統一：字重、字級、圓角一致，卡片標題改成中性色。',
+      '手機首屏的控制列變薄，數字更早出現。',
+      '底部列和頁首的玻璃效果一致；打字時底部列自動收起。',
+      '放大到 200% 時，文字不再被切掉。',
+      '場記「犧飛」改成「高飛犧牲打」；同步失敗的訊息不再寫 GitHub。'
+    ]},
     {v: 'v261214.0931', items: [
       '底層整理：外觀設定集中、動畫倍率集中，並修好不穩的測試；畫面不變。'
     ]},

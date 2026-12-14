@@ -297,7 +297,7 @@ body.v2-live-on { overflow: hidden; }
 .v2s-step { width: 56px; height: 52px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-key-edge); background: var(--v2-key); font-size: var(--fl-fs-15); font-weight: var(--fl-fw-800); }
 .v2s-primary { min-height: 60px; border-radius: var(--fl-rad-16px); border: 3px solid var(--v2-white); background: var(--v2-tone, var(--v2-white)); color: var(--v2-dark); font-size: var(--fl-fs-21); font-weight: var(--fl-fw-800); }
 .v2s-secondary { min-height: 52px; border-radius: var(--v2-r-key); border: 1px solid var(--v2-key-edge); background: var(--v2-key); font-size: var(--fl-fs-8); font-weight: var(--fl-fw-700); text-align: center; }
-/* B8-5（PO-55c）：已 2 出局不能記的鍵（雙殺、犧飛）與改一筆的選項：虛線框、變暗、沒有色條；旁邊一行說明。
+/* B8-5（PO-55c）：已 2 出局不能記的鍵（雙殺、高飛犧牲打）與改一筆的選項：虛線框、變暗、沒有色條；旁邊一行說明。
    高對比不靠變暗（會看不清），改用白色虛線框加斜線底紋，字維持白色。
    一般模式的鍵帽規則（:is 內含 .v2s-base:not(.on)）特異度 0,4,0 且在後面，所以這裡加 [disabled] 提高到 0,5,0。
    一般模式整顆鍵的 opacity 不能低於 .82：ui-v2-premium 的 AC-3 量鍵上文字對比要 ≥ 4.5（.72 時量到 4.42）。 */
