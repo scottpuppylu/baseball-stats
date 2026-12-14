@@ -190,7 +190,8 @@ function diffPaths(a, b, at = '') {
       assert.ok(ui.taps <= 5, `edit took ${ui.taps} taps`);
       assert.deepEqual(w1, ['data/games.json', 'data/logs.json'], 'one save writes games then logs like legacy');
       const edited = await gameOf(page, 'game_review_home');
-      assert.deepEqual(diffPaths(before, edited), ['/innings/0/plateAppearances/0/result'], 'only the edited field changes');
+      // WO-21a（RG-07）：改結果時，說明句跟著結果走（和場記「改一筆」同一個 applyResult），所以 desc 也會變；其他欄位不動。
+      assert.deepEqual(diffPaths(before, edited).sort(), ['/innings/0/plateAppearances/0/desc', '/innings/0/plateAppearances/0/result'], 'only the edited result and its sentence change');
       assert.equal(edited.innings[0].plateAppearances[0].result, '2H');
       assert.equal(edited.innings[0].plateAppearances[0].battingSide, 'L', 'PO-31: existing battingSide untouched');
       passed.push(`AC-8 改一個打席 ${ui.taps} 下、儲存鈕不用捲`);
@@ -209,6 +210,9 @@ function diffPaths(a, b, at = '') {
       // PO-31 新紀錄：新增打席不寫 battingSide。
       await ui.tap('.v2r [data-r="add-pa"][data-inn="0"]');
       await page.waitForSelector('.v2r-sheet [data-r="save"]', {state: 'visible'});
+      // WO-21a（RG-05，D-PO240a）：新增打席的結果預設「未選」，要先選一個結果才能新增。
+      assert.equal(await page.locator('.v2r-sheet [data-r="save"]').isDisabled(), true, 'add is disabled until a result is picked');
+      await ui.tap('.v2r-sheet [data-r="set"][data-k="result"][data-v="1H"]');
       await ui.tap('.v2r-sheet [data-r="save"]');
       await ui.done();
       const added = (await gameOf(page, 'game_review_home')).innings[0].plateAppearances.slice(-1)[0];
@@ -252,16 +256,21 @@ function diffPaths(a, b, at = '') {
         const idx = old.innings.findIndex(i => (i.plateAppearances || []).length);
         if (idx >= 0) {
           const pa = old.innings[idx].plateAppearances[0];
-          const target = pa.result === 'BB' ? 'K' : 'BB';
+          // WO-21a（RG-02）：2026-03-15 一局上第 1 筆是保送、那半局已 3 出局，改成三振會變 4 出局，現在會被擋；改成一壘安打（不加出局）。
+          const target = pa.result === 'BB' ? '1H' : 'BB';
           await ui.tap(`.v2r [data-r="pa"][data-inn="${idx}"][data-i="0"]`); await ui.sheet();
           await ui.tap('.v2r-sheet [data-r="edit"]'); await page.waitForSelector('.v2r-sheet [data-r="save"]', {state: 'visible'});
           await ui.tap(`.v2r-sheet [data-r="set"][data-k="result"][data-v="${target}"]`);
           await ui.tap('.v2r-sheet [data-r="save"]'); await ui.done();
           const now = await gameOf(page, id);
           const changed = diffPaths(old, now);
-          const allowed = [`/innings/${idx}/plateAppearances/0/result`, `/innings/${idx}/hits`, `/innings/${idx}/runs`];
+          // WO-21a（RG-07）：改結果時，型態、落點、出局數、說明句照場記「改一筆」同一套規則（applyResult）跟著改；其他欄位一個都不能動。
+          const at = `/innings/${idx}/plateAppearances/0/`;
+          const allowed = [`${at}result`, `/innings/${idx}/hits`, `/innings/${idx}/runs`, ...['desc', 'trajectory', 'location', 'x', 'y', 'outsAdded', 'outsAtEnd'].map(k => at + k)];
           assert.ok(changed.includes(allowed[0]), `${id} result changed`);
-          assert.deepEqual(changed.filter(p => !allowed.includes(p)), [], `${id} only touched fields changed: ${changed}`);
+          // 出局數變了，同半局後面各筆的「當時出局數」（outsAtEnd）重算。
+          const later = new RegExp(`^/innings/${idx}/plateAppearances/\\d+/outsAtEnd$`);
+          assert.deepEqual(changed.filter(p => !allowed.includes(p) && !later.test(p)), [], `${id} only touched fields changed: ${changed}`);
           assert.deepEqual(Object.keys(now).sort(), Object.keys(old).sort(), `${id} top-level keys kept`);
         } else {
           // 2026-10-01 沒有打席：只改對手，其他欄位不變。
@@ -304,11 +313,32 @@ function diffPaths(a, b, at = '') {
           await ui.tap('.v2r-sheet [data-r="edit"]');
         }
         await N.page.waitForSelector(`.v2r-sheet [data-r="${name.startsWith('add') ? 'save' : 'del'}"]`, {state: 'visible'});
+        // WO-21a（RG-05）：新增打席要先選結果；選舊版的預設（一壘安打）來比。
+        if (name === 'add-pa') await ui.tap('.v2r-sheet [data-r="set"][data-k="result"][data-v="1H"]');
         await ui.tap(`.v2r-sheet [data-r="${name.startsWith('add') ? 'save' : 'del'}"]`);
         const wn = await ui.done();
         const gn = norm(await gameOf(N.page, 'game_review_home')), sn = await stats(N.page)('game_review_home');
         await N.context.close();
         assert.deepEqual(wn, wl, `${name}: writes equal legacy`);
+        if (name === 'add-pa') {
+          // WO-21a：新增打席改用場記同一套輸入，和舊版刻意不同的只有三個欄位（其他全部要相同）：
+          // - 沒點落點就不假造「LF」，location／x／y 和比賽中沒點落點時一樣存 null；
+          // - 型態照場記沒點落點時的預設（trajDefault），不是固定平飛；
+          // - outsAtEnd 照半局重算（前一筆三振後是 1），舊版固定寫 0。
+          const pa = gn.innings[0].plateAppearances.slice(-1)[0];
+          assert.deepEqual([pa.location, pa.x, pa.y, pa.outsAtEnd], [null, null, null, 1], 'add-pa: no fake location, outs recounted');
+          const lp = gl.innings[0].plateAppearances.slice(-1)[0];
+          Object.assign(pa, {location: lp.location, trajectory: lp.trajectory}); delete pa.x; delete pa.y;
+        }
+        // WO-21a：存檔時照半局重算每一筆的 outsAtEnd（＝到這一筆為止的出局數加總）；舊版新增時固定寫 0／1、刪除後不重算。
+        // 先確認新版每半局都是正確的累計，再把 outsAtEnd 換成舊版的值比其他欄位。
+        gn.innings.forEach((inn, ii) => {
+          let outs = 0;
+          for (const r of [...(inn.plateAppearances || []), ...(inn.defensiveEvents || [])]) { outs += r.outsAdded || 0; assert.equal(r.outsAtEnd, Math.min(3, outs), `${name}: outsAtEnd recounted`); }
+          const li = gl.innings[ii];
+          (inn.plateAppearances || []).forEach((r, i) => { r.outsAtEnd = li.plateAppearances[i].outsAtEnd; });
+          (inn.defensiveEvents || []).forEach((r, i) => { r.outsAtEnd = li.defensiveEvents[i].outsAtEnd; });
+        });
         assert.deepEqual(gn, gl, `${name}: game equals legacy`);
         assert.deepEqual(sn, sl, `${name}: stats equal legacy`);
       }

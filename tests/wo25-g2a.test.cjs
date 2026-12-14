@@ -72,7 +72,7 @@ test('PO-123: a ranked pitcher gets a rank range, never a single rank', () => {
 test('PO-120: the E key is one cell on DEF_PAD, 0 outs, not a hit; every scorer table knows it', () => {
   const sb = read('scorebook-v2.js');
   assert.match(sb, /\['E', '失誤', '我方失誤上壘', 'E', 0\]/, 'DEF_PAD row exactly as PO-120');
-  assert.match(sb, /E: '我方失誤'/, 'DEF_NAME');
+  assert.match(read('scorebook-input.js'), /E: '我方失誤'/, 'DEF_NAME (WO-21a: shared with review in scorebook-input.js)');
   assert.match(read('app-scorebook.js'), /'E': '我方失誤，打者上壘'/, 'recordDefenseEvent desc');
   assert.match(read('review-v2/review-edit.js'), /'E'/, 'review editor type list');
   assert.ok(read('app-review.js').includes('<option value="E" ${evt.type === ' + "'E'" + ' ?'), 'legacy review option');

@@ -26,30 +26,14 @@
   try { if (localStorage.getItem(HC_KEY) === null && localStorage.getItem('rebas_ui_v2_hc') !== null) localStorage.setItem(HC_KEY, localStorage.getItem('rebas_ui_v2_hc') === '1' ? '1' : '0'); } catch (error) { /* 沒有儲存空間 */ }
   const hcSaved = () => { try { const v = localStorage.getItem(HC_KEY); return v === '1' || (v === null && localStorage.getItem('rebas_ui_v2_hc') === '1'); } catch (error) { return false; } };
 
-  // ---------- 結果與顏色（PO-34／F6；覆盤的結果標籤用同一份，B5 起從 window.uiV2.RESULT_TONE 讀） ----------
-  // out＝紅（會出局的 9 個結果）、hit＝綠、on＝藍（保送、失誤上壘）、run＝琥珀（對方得分）。
-  const RESULT_TONE = Object.freeze({
-    K: 'out', '界外K': 'out', GO: 'out', FO: 'out', LO: 'out', SF: 'out', FC: 'out', DP: 'out', RO: 'out', OUT: 'out', RUNNER_OUT: 'out',
-    '1H': 'hit', '2H': 'hit', '3H': 'hit', HR: 'hit', HIT: 'hit',
-    BB: 'on', E: 'on',
-    R1: 'run', R2: 'run', RUN: 'run'
-  });
-  const RESULT_NAME = {
-    '1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地出局', FO: '飛球接殺', LO: '平飛接殺', K: '三振', '界外K': '界外K',
-    DP: '雙殺', FC: '野選', SF: '高飛犧牲打', RO: '跑者出局', OUT: '跑者出局', E: '失誤上壘'
-  };
-  const DEF_NAME = {K: '三振', GO: '滾地刺殺', FO: '接殺', DP: '雙殺', '界外K': '界外K', RUNNER_OUT: '跑者出局', BB: '保送', HIT: '被安打', E: '我方失誤', RUN: '失分'};
-  // 進攻 5×3：所有結果都在主盤，沒有「更多」（PO-35／F7）。[代碼, 大字, 小字]
-  // WO-06 R2（C1）：固定格位、同類相鄰——安打在第一列左四格，其他上壘（保送、失誤）是右上直排，出局全在左下一塊（K 和界外K 上下相鄰）。
-  const OFF_PAD = [
-    ['1H', '1H', '一安'], ['2H', '2H', '二安'], ['3H', '3H', '三安'], ['HR', 'HR', '全壘打'], ['BB', 'BB', '保送'],
-    ['GO', '滾地', '出局'], ['FO', '飛球', '接殺'], ['LO', '平飛', '接殺'], ['K', 'K', '三振'], ['E', '失誤', '上壘'],
-    ['DP', '雙殺', '兩出局'], ['FC', '野選', '出局'], ['SF', '高飛', '犧牲打'], ['界外K', '界外K', '三振'], ['RO', '跑者', '出局']
-  ];
+  // ---------- 結果、出局數、型態、落點、句子、出局防呆：WO-21a 起放在 scorebook-input.js（覆盤共用同一份） ----------
+  const S = window.scoreInput;
+  if (!S) return;
+  const {RESULT_TONE, RESULT_NAME, DEF_NAME, OFF_PAD, QUICK, HITS, TRAJ_RULES, TRAJ_LABEL, INFIELD, POS_NAME, outsFor, DEF_OUTS,
+    zoneAt, fieldSvg, trajDefault, paDesc, DEF_DESC, HIT_TRAJ_ZONE, twoOutNote, blockedAtTwo, recBlock} = S;
   // 打者卡第二行「本場成績」小標籤用的短名。
   const CARD_SHORT = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', GO: '滾地', FO: '飛球', LO: '平飛', K: '三振', '界外K': '界外K',
     DP: '雙殺', FC: '野選', SF: '高飛犧牲打', RO: '跑者出局', OUT: '跑者出局', E: '失誤'};
-  const QUICK = new Set(['K', '界外K', 'BB', 'RO']); // 不用落點與型態，按下就記
   // 防守 4×3（含換投、跑者出局）。[代碼, 大字, 小字, 事件型別, 失分]
   // PO-120（WO-25）：第 3 列加一個「失誤」鍵（我方失誤讓打者上壘），和 HIT 一樣按一下就記：不選守備員、不多一步、不必填；
   // 換投鍵因此由兩格縮成第 3 列最右一格。舊比賽沒有 E 事件，不回填。
@@ -58,15 +42,6 @@
     ['界外K', '界外K', '三振', '界外K', 0], ['RO', '跑者', '出局', 'RUNNER_OUT', 0], ['BB', 'BB', '保送', 'BB', 0], ['HIT', '安打', '被安打', 'HIT', 0],
     ['R1', '失 1 分', '對方得分', 'RUN', 1], ['R2', '失 2 分', '對方得分', 'RUN', 2], ['E', '失誤', '我方失誤上壘', 'E', 0]
   ];
-  const HITS = ['1H', '2H', '3H', 'HR'];
-  // 和 index.html 的 TRAJECTORY_RULES 相同（舊版才是準則；原型的 FO 只能高飛、LO 只能平飛不採用）。
-  const TRAJ_RULES = {GO: ['grounder'], FO: ['fly', 'line'], LO: ['line', 'fly'], SF: ['fly', 'line']};
-  const TRAJ_LABEL = {grounder: '滾地', line: '平飛', fly: '高飛'};
-  const INFIELD = ['P', 'C', '1B', '2B', '3B', 'SS'];
-  const POS_NAME = {P: '投手', C: '捕手', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外', SF: '自由/左中', RC: '右中', RF: '右外'};
-  // 舊版 submitBattedBallPlay 的出局數表（9722-9726）
-  const outsFor = code => (['GO', 'FO', 'LO', 'K', '界外K', 'FC'].includes(code) ? 1 : code === 'DP' ? 2 : code === 'SF' ? 1 : 0);
-  const DEF_OUTS = type => (type === 'DP' ? 2 : ['GO', 'FO', 'K', '界外K', 'RUNNER_OUT'].includes(type) ? 1 : 0);
 
   // ---------- 舊版狀態的讀取 ----------
   const game = () => (typeof activeGame !== 'undefined' && activeGame) ? activeGame : (window.activeGame || null);
@@ -194,36 +169,7 @@
     warn: $('.v2l-warnbar'), lock: $('.v2l-lock'), setup: setupHost.querySelector('.v2l-setup')};
   if (hcSaved()) { root.classList.add('hc'); setupHost.classList.add('hc'); document.body.classList.add('v2-hc'); } // 沒有儲存空間：預設關
 
-  // ---------- 球場（和舊版同一套 400×400 座標；落點存成 0–1，toFixed(3)） ----------
-  // 守位判斷沿用舊版場記的落點分區（B8-3 起舊函式已移除，規則只留在這裡）。
-  function zoneAt(x, y) {
-    if (y > 340) return 'C';
-    if (y > 230 && y <= 340 && x >= 160 && x <= 240) return 'P';
-    if (y > 230 && y <= 340 && x > 240) return '1B';
-    if (y > 230 && y <= 340 && x < 160) return '3B';
-    if (y >= 180 && y <= 230 && x >= 200) return '2B';
-    if (y >= 180 && y <= 230 && x < 200) return 'SS';
-    if (y < 180) { if (x < 120) return 'LF'; if (x < 200) return 'SF'; if (x < 280) return 'RC'; return 'RF'; }
-    return 'SS';
-  }
-  // B8-2（PROPOSAL §9）：1B／3B 往外移，字框（含描邊）不碰界外線；中心仍落在 zoneAt 的同一守位。
-  const LABELS = [['C', 200, 392], ['P', 200, 308], ['1B', 314, 300], ['2B', 246, 214], ['3B', 86, 300], ['SS', 154, 214],
-    ['LF', 85, 168], ['SF', 155, 118], ['RC', 245, 118], ['RF', 315, 168]];
-  function fieldSvg(dots, interactive) {
-    const dotMarks = dots.map(d => `<circle class="v2f-dot tone-${d.tone}" cx="${(d.x * 400).toFixed(1)}" cy="${(d.y * 400).toFixed(1)}" r="7"/>`).join('');
-    return `<svg class="v2f${interactive ? ' v2f-pick' : ''}" viewBox="0 40 400 352" preserveAspectRatio="xMidYMid meet"${interactive ? ' data-v2-field role="img" aria-label="球場，點一下標落點"' : ''}>`
-      + '<path class="v2f-grass" d="M 4.1 174.1 A 215 215 0 0 1 395.9 174.1 L 200 370 Z"/>'
-      + '<path class="v2f-dirt" d="M 93.9 263.9 A 107.8 107.8 0 0 1 306.1 263.9 L 200 370 Z"/>'
-      + '<line class="v2f-line" x1="200" y1="370" x2="4.1" y2="174.1"/><line class="v2f-line" x1="200" y1="370" x2="395.9" y2="174.1"/>'
-      + '<polygon class="v2f-diamond" points="200,370 282.5,287.5 200,205 117.5,287.5"/>'
-      + LABELS.map(([k, x, y]) => `<text class="v2f-label" x="${x}" y="${y}" text-anchor="middle">${k}</text>`).join('')
-      // WO-06 R2（D）：外野方向字，放在全壘打牆外，不擋守位字與落點。
-      // B8-2（PROPOSAL §9）：左右外野字原本壓在全壘打牆弧線上，往外上方移到牆外（字框離弧線 ≥4）。
-      + [['左外野', 40, 84], ['中外野', 200, 76], ['右外野', 360, 84]].map(([t, x, y]) => `<text class="v2f-dir" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join('')
-      + dotMarks
-      + (interactive ? '<g class="v2f-mark" hidden><circle class="v2f-ring" r="14"/><circle class="v2f-core" r="3.5"/></g>' : '')
-      + '</svg>';
-  }
+  // 球場（zoneAt、fieldSvg、落點換算）在 scorebook-input.js。
 
   // ---------- 狀態（只有畫面狀態；比賽資料都在 activeGame） ----------
   const ui = {
@@ -445,9 +391,8 @@
       const outs = g.currentOuts || 0;
       const off = OFF_PAD.filter(([code]) => blockedAtTwo('pa', code, outs)).map(([code]) => code);
       els.pad.innerHTML = (off.length ? `<p class="v2l-padnote" data-v2-padnote>${esc(twoOutNote(off))}</p>` : '')
-        + '<div class="v2l-pad v2l-pad5" role="group" aria-label="打擊結果">' + OFF_PAD.map(([code, big, small]) => off.includes(code)
-          ? `<button type="button" class="v2l-key v2l-key-off tone-${RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" disabled aria-label="${esc(RESULT_NAME[code])}（${esc(twoOutNote([code]))}）"><b>${esc(big)}</b><small>不能記</small></button>`
-          : `<button type="button" class="v2l-key tone-${RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" data-v2-fb data-v2-hap aria-label="${esc(RESULT_NAME[code])}"><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('') + '</div>';
+        + '<div class="v2l-pad v2l-pad5" role="group" aria-label="打擊結果">'
+        + S.offKeys({blocked: Object.fromEntries(off.map(code => [code, twoOutNote([code])])), attr: code => `data-act="off" data-code="${esc(code)}"`}) + '</div>';
     } else {
       const outs = g.currentOuts || 0;
       const off = DEF_PAD.filter(([code]) => blockedAtTwo('def', code, outs)).map(([code]) => code);
@@ -709,11 +654,6 @@
   const hold = () => { ui.busyUntil = performance.now() + 400; };
 
   // ---------- 記錄：進攻 ----------
-  function trajDefault(code, pos) {
-    if (TRAJ_RULES[code]) return TRAJ_RULES[code][0];
-    if (!pos || INFIELD.includes(pos)) return 'grounder';
-    return HITS.includes(code) ? 'line' : 'fly';
-  }
   function recordOffense(code, pa, button) {
     const g = live();
     if (!g) return;
@@ -962,43 +902,7 @@
   }
 
   // ---------- 全部紀錄：改結果 ----------
-  function paDesc(p) { // 和 submitBattedBallPlay（9737-9746）同一套句子
-    const name = p.batterName;
-    if (p.result === 'K') return `${name} 揮棒落空遭三振 (+1 出局)`;
-    if (p.result === '界外K') return `${name} 兩好球後擊出界外球，界外三振出局 (+1 出局)`;
-    if (p.result === 'BB') return `${name} 選到四壞球保送上壘`;
-    if (p.result === 'HR') return `${name} 掃出中外野強勁大號全壘打！(+${p.runsScored} 分)`;
-    if (p.result === '1H') return `${name} 擊出 ${p.location} 方向一壘安打`;
-    if (p.result === '2H') return `${name} 掃出 ${p.location} 平飛二壘安打`;
-    if (p.result === '3H') return `${name} 擊出深遠三壘安打`;
-    if (p.result === 'DP') return `${name} 擊出雙殺打 (+2 出局)`;
-    if (p.result === 'FC') return `${name} 野手選擇上壘，壘上跑者出局 (+1 出局)`;
-    return `${name} 擊出 ${p.location} 方向 ${p.result}`;
-  }
-  const DEF_DESC = {GO: '內野滾地刺殺 (+1 出局)', FO: '外野高飛/平飛接殺 (+1 出局)', K: '投手送出漂亮三振 K！(+1 出局)', '界外K': '投手好投逼出對手界外三振 (+1 出局)',
-    DP: '內野俐落雙殺 DP！(+2 出局)', RUNNER_OUT: '我方守備觸殺/刺殺對方跑壘者出局 (+1 出局)', BB: '投手投出四壞保送', HIT: '被擊出安打', E: '我方失誤，打者上壘'};
-  // WO-23 item 14: hits get no automatic spot any more; this only picks the default trajectory chip (unchanged).
-  const HIT_TRAJ_ZONE = {'1H': '2B', '2H': 'LF', '3H': 'RC', HR: 'SF'};
-  // B8-5（PO-55c）：已 2 出局不能記雙殺、高飛犧牲打（按鍵 disabled，旁邊一行說明）；只看出局數，不看壘包（場記不追蹤跑者）。
-  // 改一筆：看「那一筆之前的出局數」（照 recountHalfOuts 的算法），改了會讓這半局 outsAdded 加總超過 3 也不讓改。
-  // outsFor／DEF_OUTS 的算法與資料結構都不變。
-  const TWO_OUT_BLOCK = {DP: '雙殺', SF: '高飛犧牲打'};
-  const twoOutNote = codes => `已 2 出局，不能記${codes.map(c => TWO_OUT_BLOCK[c]).join('、')}`;
-  const blockedAtTwo = (kind, code, outs) => outs >= 2 && (kind === 'pa' ? code in TWO_OUT_BLOCK : code === 'DP');
-  function outsBeforeRecord(list, ref) {
-    let outs = 0;
-    for (const item of list) { if (item === ref) break; outs = Math.min(3, outs + (item.outsAdded || 0)); }
-    return outs;
-  }
-  // 改一筆改成 code 會不會被擋；擋下時回傳說明，否則 ''。
-  function recBlock(kind, ref, list, code) {
-    const name = kind === 'pa' ? RESULT_NAME[code] : DEF_NAME[code];
-    if (blockedAtTwo(kind, code, outsBeforeRecord(list, ref))) return `這一筆之前已 2 出局，不能記${name}`;
-    const next = kind === 'pa' ? outsFor(code) : DEF_OUTS(code);
-    const total = list.reduce((sum, item) => sum + (item === ref ? next : item.outsAdded || 0), 0);
-    if (total > 3 && next > (ref.outsAdded || 0)) return '這樣改會讓這半局超過 3 出局';
-    return '';
-  }
+  // paDesc、DEF_DESC、出局防呆（twoOutNote、blockedAtTwo、recBlock）在 scorebook-input.js。
   function editRecord(kind, ref, code, button) {
     const g = live();
     if (!g) return;
@@ -1007,16 +911,7 @@
     const old = kind === 'pa' ? ref.result : ref.type;
     if (old === code) { closeSheet(); return; }
     if (kind === 'pa') {
-      ref.result = code;
-      if (code === 'K' || code === '界外K' || code === 'BB') { ref.trajectory = 'none'; ref.location = 'C'; ref.x = 0.5; ref.y = 0.93; }
-      else {
-        const rule = TRAJ_RULES[code];
-        if (!ref.trajectory || ref.trajectory === 'none' || (rule && !rule.includes(ref.trajectory))) ref.trajectory = trajDefault(code, ref.location);
-        // WO-23 item 14: a strikeout/walk spot (C) is not a ball-in-play spot; clear it instead of inventing one (未記落點).
-        if (ref.location === 'C' || ref.location === 'Bases') { ref.location = null; ref.x = null; ref.y = null; }
-      }
-      ref.outsAdded = outsFor(code);
-      ref.desc = paDesc(ref);
+      S.applyResult(ref, code); // 型態、落點、outsAdded、desc 一起改（和覆盤同一套，WO-21a）
       at.inn.hits = (at.inn.plateAppearances || []).filter(p => HITS.includes(p.result)).length;
     } else {
       ref.type = code;
@@ -1506,15 +1401,14 @@
 
   // 落點：getScreenCTM().inverse() 換算成 400 座標（放大後也準），存法和舊版場記一樣（0–1，toFixed(3)）。
   function pickSpot(event, svg) {
-    const ctm = svg.getScreenCTM();
-    if (!ctm || !ui.pa) return;
-    const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
-    const px = Math.max(0, Math.min(400, pt.x));
-    const py = Math.max(0, Math.min(400, pt.y));
+    if (!ui.pa) return;
+    const spot = S.pickFromPoint(svg, event.clientX, event.clientY);
+    if (!spot) return;
+    const {px, py} = spot;
     const pa = ui.pa;
-    pa.pos = zoneAt(px, py);
-    pa.x = parseFloat((px / 400).toFixed(3));
-    pa.y = parseFloat((py / 400).toFixed(3));
+    pa.pos = spot.pos;
+    pa.x = spot.x;
+    pa.y = spot.y;
     if (!pa.trajPicked) pa.traj = trajDefault(pa.code, pa.pos);
     // V3：實心大點＋十字線，立刻出現，不用擴散圈。只改這幾個節點，不重畫 sheet。
     const mark = svg.querySelector('.v2f-mark');

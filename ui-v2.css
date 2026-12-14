@@ -789,10 +789,28 @@ body.v2r-sheet-on { overflow: hidden; }
 .v2r-fact span { font-size: var(--fl-fs-3); color: var(--v2-ink-3); }
 .v2r-fact b { font-size: var(--fl-fs-8); font-weight: var(--fl-fw-700); }
 .v2r-desc { font-size: var(--fl-fs-6); color: var(--v2-ink-2); }
+/* WO-21a：覆盤的打席輸入用場記同一套結果鍵盤與球場（.v2l-key／.v2f），這裡只調覆盤層的尺寸與「選中」「不能選」的樣子。 */
+.v2r-layer { --v2-gap: 6px; }
+.v2r-layer .v2r-pad { grid-auto-rows: minmax(54px, auto); }
+.v2r-layer .v2r-pad .v2l-key { min-height: 54px; }
+.v2r-layer .v2r-pad .v2l-key b { font-size: var(--fl-fs-8); }
+.v2r-layer .v2r-pad .v2l-key[aria-pressed="true"] { background: var(--v2-tone, var(--v2-white)); border-color: var(--v2-white); }
+.v2r-layer .v2r-pad .v2l-key[aria-pressed="true"] :is(b, small) { color: var(--v2-dark); }
+.v2r-layer .v2r-pad .v2l-key-off[disabled] { opacity: .6; border: 2px dashed rgba(255, 255, 255, .5); background: transparent; }
+.v2r-layer .v2r-pad .v2l-key-off[disabled]::before { display: none; }
+.v2r-layer .v2r-spot .v2f { min-height: 0; max-height: 36vh; }
+.v2r-layer .v2s-seg button:disabled { opacity: .45; }
+.v2r-sub { font-size: var(--fl-fs-2); color: var(--v2-ink-3); line-height: 1.5; margin: -6px 0 0; }
+.v2r-why { margin: 0; font-size: var(--fl-fs-2); line-height: 1.5; }
+.v2r-layer .v2r-ins { width: 100%; }
+.v2r-layer.hc .v2r-pad .v2l-key { background: var(--fl-c-000); border: 2px solid var(--v2-tone, var(--fl-c-fff)); }
+.v2r-layer.hc .v2r-pad .v2l-key[aria-pressed="true"] { background: var(--v2-tone, var(--fl-c-fff)); }
+.v2r-layer.hc .v2r-pad .v2l-key-off[disabled] { opacity: 1; border: 3px dashed var(--fl-c-fff); }
+.v2r-layer.hc .v2r-why { color: var(--fl-c-ffd23f); }
 
 /* 復原提示（6 秒）：底部置中，不擋分段 */
 .v2r-snackbox {
-  position: fixed; z-index: 93; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; z-index: 92; left: 50%; /* WO-21a：92＝在覆盤 sheet（93）下面；連續補紀錄時不擋 sheet 的「新增」，sheet 關掉後復原鍵還在 */ bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
   padding: 8px 8px 10px 16px; border-radius: var(--fl-rad-20px); overflow: hidden;
   background: var(--fl-c-1b1f27); color: var(--v2-ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 18px 40px -16px rgba(0, 0, 0, .9);

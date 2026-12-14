@@ -82,6 +82,7 @@
     const list = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
     const runs = ours ? list.reduce((t, p) => t + (Number(p.runsScored) || 0), 0) : list.reduce((t, e) => t + (Number(e.runs) || 0), 0); // B154: never concatenate text
     const hits = ours ? list.filter(p => HITS.includes(p.result)).length : list.filter(e => e.type === 'HIT').length;
+    if (window.scoreInput) window.scoreInput.recountOuts(list); // WO-21a：outsAtEnd 跟著 outsAdded 重算（同場記 recountHalfOuts）
     if ((Number(inn.runs) || 0) !== runs || inn.runs === undefined) inn.runs = runs;
     if ((Number(inn.hits) || 0) !== hits || inn.hits === undefined) inn.hits = hits;
   }
@@ -101,55 +102,145 @@
     }, handlers);
   }
 
-  // ---------- 打席 ----------
-  function openPa(id, innIdx, i) {
+  // ---------- 打席（WO-21a：和場記同一套輸入——結果鍵盤、點球場落點、型態規則、出局數、句子、出局防呆） ----------
+  // mode：'edit'＝改 plateAppearances[i]（原位置）；'insert'＝在第 i 筆之前插入；'append'＝加在半局最後（＋新增）。
+  // 新增／插入：打者預設＝前一筆的下一棒，結果預設「未選」，沒選結果「新增」按不下去（RG-05，D1）。
+  // 存檔前在副本上試算整場出局問題，只擋這次新造成的問題；擋下時原因寫在 sheet 裡，資料不動、不上傳（RG-02）。
+  const S = window.scoreInput;
+  const padV = code => (code === 'RO' ? 'OUT' : code); // 覆盤的結果值：跑者出局沿用 'OUT'
+  const padCode = v => (v === 'OUT' || v === 'RUNNER_OUT' ? 'RO' : v);
+  const problemsOf = g => new Set(S.outsProblems(g, (role, half) => R.ourBat({ourRole: role}, {topBottom: half})).map(p => p.key));
+  function newProblems(before, draft) {
+    const old = problemsOf(before);
+    return S.outsProblems(draft, (role, half) => R.ourBat({ourRole: role}, {topBottom: half})).filter(p => !old.has(p.key));
+  }
+  function openPa(id, innIdx, i, mode) {
     if (R.isLive(id)) { R.toast(LIVE_MSG, 'warning'); return; }
     const g = R.findGame(id), inn = g && g.innings && g.innings[innIdx];
     if (!inn) return;
-    const adding = i === null || i === undefined;
-    const pa = adding ? null : (inn.plateAppearances || [])[i];
+    const list0 = inn.plateAppearances || [];
+    mode = mode || (i === null || i === undefined ? 'append' : 'edit');
+    const adding = mode !== 'edit';
+    const at = mode === 'append' ? list0.length : Number(i);
+    const pa = adding ? null : list0[at];
     if (!adding && !pa) return;
-    const batter0 = (g.lineup && g.lineup[0]) || '廖仲毅';
+    if (mode === 'insert' && !(at >= 0 && at <= list0.length)) return;
+    const guess = adding ? S.nextBatter(g, innIdx, at, (role, half) => R.ourBat({ourRole: role}, {topBottom: half})) : null;
+    const fallback = '廖仲毅'; // 舊版新增打席的預設名字（PO-106 保留）
+    const origCode = pa ? S.paCode(pa) : '';
+    const hasSpot = p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.location && p.location !== 'C' && p.location !== 'Bases';
     const state = adding
-      ? {result: '1H', trajectory: 'line', location: 'LF', runsScored: 0, batterName: batter0}
-      : {result: pa.result, trajectory: pa.trajectory, location: pa.location, runsScored: Number(pa.runsScored) || 0, batterName: pa.batterName};
-    const trajs = ['grounder', 'line', 'fly'].concat(state.trajectory === 'popup' ? ['popup'] : [], ['none']);
-    const locs = LOCS.includes(state.location) || !state.location ? LOCS : LOCS.concat([state.location]);
-    const render = () => R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${adding ? '新增打席' : `編輯 ${esc(pa.batterName || '打席')}`}`)
-      + '<div class="v2r-form">'
-      + chips('result', RESULTS.map(v => [v, v === 'OUT' ? '跑者出局' : (RESULT_NAME[v] || v)]), state.result, '結果', v => TONE[v] || 'out')
-      + chips('trajectory', trajs.map(v => [v, TRAJ[v] || v]), state.trajectory, '型態')
-      + (state.trajectory === 'none' ? '' : chips('location', locs.map(v => [v, PLACE[v] || v]), state.location, '落點'))
-      + stepper('runsScored', state.runsScored, 4, '得分')
-      + `<label class="v2s-group v2r-field-row"><span class="v2s-label">打者</span><select class="v2r-select" data-f="batterName">${options(names(g, state.batterName), state.batterName)}</select></label>`
-      + '</div>' + foot(adding, !adding);
+      ? {code: '', batterName: (guess && guess.name) || (g.lineup && g.lineup[0]) || fallback, slot: (guess && guess.slot) || 1, traj: '', trajPicked: false, spot: null, runsScored: 0, why: ''}
+      : {code: origCode, batterName: pa.batterName, slot: pa.slot, traj: pa.trajectory, trajPicked: !!pa.trajectory && pa.trajectory !== 'none', spot: hasSpot(pa) ? {pos: pa.location, x: pa.x, y: pa.y} : null, spotTouched: false, runsScored: Number(pa.runsScored) || 0, why: ''};
+    const needsSpot = code => !!code && !S.QUICK.has(code);
+    const blocked = () => {
+      const out = {};
+      for (const [code] of S.OFF_PAD) {
+        if (!adding && code === origCode) continue;
+        const why = S.blockAt('pa', list0, at, code, adding ? 'insert' : 'replace');
+        if (why) out[code] = why;
+      }
+      return out;
+    };
+    const fixTraj = () => {
+      if (!needsSpot(state.code)) return;
+      const rule = S.TRAJ_RULES[state.code];
+      if (!state.trajPicked || !state.traj || state.traj === 'none' || (rule && !rule.includes(state.traj))) {
+        state.traj = S.trajDefault(state.code, state.spot ? state.spot.pos : (S.HITS.includes(state.code) ? S.HIT_TRAJ_ZONE[state.code] : '2B'));
+        state.trajPicked = false;
+      }
+    };
+    const title = mode === 'edit' ? `編輯 ${esc(pa.batterName || '打席')}` : mode === 'insert' ? `在第 ${at + 1} 筆之前插入` : '新增打席';
+    const render = () => {
+      const off = blocked();
+      const reasons = [...new Set(Object.values(off))];
+      const trajs = ['grounder', 'line', 'fly'].concat(state.traj === 'popup' ? ['popup'] : []);
+      const rule = S.TRAJ_RULES[state.code];
+      const spotDot = state.spot ? [{x: state.spot.x, y: state.spot.y, tone: S.RESULT_TONE[state.code] || 'on'}] : [];
+      return R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${title}`)
+        + '<div class="v2r-form v2r-pa-form">'
+        + `<label class="v2s-group v2r-field-row"><span class="v2s-label">打者</span><select class="v2r-select" data-f="batterName">${options(names(g, state.batterName), state.batterName)}</select></label>`
+        + (adding ? '<p class="v2r-sub">預設是前一筆的下一棒</p>' : '')
+        + `<div class="v2s-group"><span class="v2s-label">${state.code ? '結果' : '結果（未選）'}</span>`
+        + `<div class="v2l-pad v2l-pad5 v2r-pad" role="group" aria-label="打擊結果">${S.offKeys({blocked: off, attr: code => `data-r="set" data-k="result" data-v="${esc(padV(code))}"`, pressed: state.code, fb: false})}</div>`
+        + (reasons.length ? `<p class="v2s-why v2r-why">${reasons.map(esc).join('；')}</p>` : '') + '</div>'
+        + (needsSpot(state.code)
+          ? '<div class="v2s-group"><span class="v2s-label">落點</span>'
+            + `<div class="v2s-field v2r-spot">${S.fieldSvg(spotDot, true, ' data-r="spot"')}</div>`
+            + `<p class="v2r-sub" data-v2r-loc>${state.spot ? `落點：${esc(state.spot.pos)} ${esc(S.POS_NAME[state.spot.pos] || '')}` : '點球場標落點（可略過）'}</p></div>`
+            + `<div class="v2s-group"><span class="v2s-label">型態</span><div class="v2s-seg" role="radiogroup" aria-label="型態">${trajs.map(t => {
+              const dis = rule && !rule.includes(t);
+              return `<button type="button" role="radio" aria-checked="${state.traj === t}" data-r="set" data-k="traj" data-v="${t}"${dis ? ' disabled' : ''}>${esc(S.TRAJ_LABEL[t] || TRAJ[t] || t)}</button>`;
+            }).join('')}</div></div>`
+          : '')
+        + stepper('runsScored', state.runsScored, 4, '得分')
+        + (state.why ? `<p class="v2s-why v2r-why" role="alert">${esc(state.why)}</p>` : '')
+        + '</div>'
+        + `<div class="v2r-sheet-foot v2r-save-bar">${adding ? '' : '<button type="button" class="v2s-danger" data-r="del">刪除</button>'}<button type="button" class="v2s-primary" data-r="save"${state.code ? '' : ' disabled'}>${adding ? '新增' : '儲存'}</button></div>`;
+    };
+    // 套用這次的輸入，回傳要存的紀錄（不碰原資料）。
+    function build() {
+      const lineup = g.lineup || [];
+      const rec = adding
+        ? {playId: (state.code === 'RO' ? 'play_runner_' : 'play_') + Date.now(), batterName: state.batterName, slot: state.slot, result: '', trajectory: '', location: null, x: null, y: null, runsScored: 0, outsAdded: 0, outsAtEnd: 0, desc: ''}
+        : JSON.parse(JSON.stringify(pa));
+      if (adding && guess && state.batterName !== guess.name && lineup.includes(state.batterName)) rec.slot = lineup.indexOf(state.batterName) + 1;
+      rec.batterName = state.batterName;
+      rec.runsScored = Number(state.runsScored) || 0;
+      const changed = adding || state.code !== origCode;
+      if (changed) S.applyResult(rec, state.code);
+      else if (state.code === 'RO') { rec.result = 'OUT'; rec.isRunnerOut = true; rec.location = 'Bases'; rec.trajectory = 'none'; if (!Number.isFinite(rec.x)) { rec.x = 0.5; rec.y = 0.7; } rec.outsAdded = 1; }
+      else rec.outsAdded = S.outsFor(state.code); // RG-01：舊紀錄的 outsAdded 跟結果對齊
+      if (needsSpot(state.code)) {
+        if (state.traj && rec.trajectory !== state.traj) rec.trajectory = state.traj;
+        if (state.spot && (changed || state.spotTouched)) { rec.location = state.spot.pos; rec.x = state.spot.x; rec.y = state.spot.y; }
+        if (changed || state.spotTouched) rec.desc = S.paDesc(rec);
+      }
+      if (!changed && state.code === 'HR' && (Number(pa.runsScored) || 0) !== rec.runsScored) rec.desc = S.paDesc(rec); // 全壘打的句子含得分
+      return rec;
+    }
+    const place = (half, rec) => {
+      if (!half.plateAppearances) half.plateAppearances = [];
+      if (mode === 'edit') half.plateAppearances[at] = rec;
+      else half.plateAppearances.splice(Math.min(at, half.plateAppearances.length), 0, rec);
+    };
     const h = form(state, render, {
+      set: t => {
+        h.read();
+        const k = t.dataset.k, v = t.dataset.v;
+        if (k === 'result') { state.code = padCode(v); state.why = ''; fixTraj(); }
+        else if (k === 'traj') { state.traj = v; state.trajPicked = true; }
+        R.sheet.set(render());
+      },
+      spot: (t, event) => {
+        if (!event || !Number.isFinite(event.clientX)) return;
+        h.read();
+        const p = S.pickFromPoint(t.closest('svg') || t, event.clientX, event.clientY);
+        if (!p) return;
+        state.spot = {pos: p.pos, x: p.x, y: p.y};
+        state.spotTouched = true;
+        fixTraj();
+        R.sheet.set(render());
+      },
       save: () => {
         h.read();
+        if (!state.code) return;
+        const rec = build();
+        // RG-02：先在副本上試算，只擋這次新造成的出局問題。
+        const draft = JSON.parse(JSON.stringify(g));
+        place(draft.innings[innIdx], rec);
+        S.recountOuts(draft.innings[innIdx].plateAppearances);
+        const added = newProblems(g, draft);
+        if (added.length) { state.why = `不能存：${[...new Set(added.map(p => p.text))].join('；')}`; R.sheet.set(render()); return; }
         commit(id, game => {
           const half = game.innings[innIdx];
           if (!half) return false;
-          if (adding) {
-            // 與舊版「＋新增打席」相同的預設物件（G-30），再套上這次選的值。
-            const def = {playId: 'play_' + Date.now(), batterName: batter0, slot: 1, result: '1H', trajectory: 'line', location: 'LF', runsScored: 0, outsAdded: 0, outsAtEnd: 0, desc: `${batter0} 擊出一壘安打`};
-            def.batterName = state.batterName; def.result = state.result; def.trajectory = state.trajectory;
-            if (state.trajectory !== 'none') def.location = state.location;
-            def.runsScored = Number(state.runsScored) || 0;
-            if (!half.plateAppearances) half.plateAppearances = [];
-            half.plateAppearances.push(def);
-          } else {
-            const p = half.plateAppearances[i];
-            setIf(p, 'batterName', state.batterName);
-            setIf(p, 'result', state.result);
-            setIf(p, 'trajectory', state.trajectory);
-            if (state.location && state.trajectory !== 'none') setIf(p, 'location', state.location);
-            if ((Number(p.runsScored) || 0) !== (Number(state.runsScored) || 0)) p.runsScored = Number(state.runsScored) || 0;
-          }
+          place(half, JSON.parse(JSON.stringify(rec)));
           recount(game, half);
           return true;
-        }, adding ? '已新增打席' : '已儲存');
+        }, mode === 'edit' ? '已儲存' : mode === 'insert' ? '已插入打席' : '已新增打席');
       },
-      del: () => commit(id, game => { const half = game.innings[innIdx]; half.plateAppearances.splice(i, 1); recount(game, half); return true; }, '已刪除打席')
+      del: () => commit(id, game => { const half = game.innings[innIdx]; half.plateAppearances.splice(at, 1); recount(game, half); return true; }, '已刪除打席')
     });
     R.sheet.open('edit-pa', render(), h);
   }
@@ -173,14 +264,15 @@
       + stepper('runs', state.runs, 4, '失分')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">投手</span><select class="v2r-select" data-f="pitcher"><option value=""${state.pitcher ? '' : ' selected'}>—</option>${options(names(g, state.pitcher), state.pitcher)}</select></label>`
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">說明</span><input class="v2r-input" data-f="desc" maxlength="60" value="${esc(state.desc)}"></label>`
+      + (state.why ? `<p class="v2s-why v2r-why" role="alert">${esc(state.why)}</p>` : '')
       + '</div>' + foot(adding, !adding);
     const h = form(state, render, {
-      onSet: k => { if (k === 'type') state.outsAdded = defaultOuts(state.type); }, // 換類型時出局數回到預設（同舊版）
+      onSet: k => { state.why = ''; if (k === 'type') state.outsAdded = defaultOuts(state.type); }, // 換類型時出局數回到預設（同舊版）
       save: () => {
         h.read();
         const desc = String(state.desc || '').trim();
         if (typeof rejectUnsafeText === 'function' && rejectUnsafeText(desc)) return;
-        commit(id, game => {
+        const apply = game => {
           const half = game.innings[innIdx];
           if (!half) return false;
           if (adding) {
@@ -199,7 +291,13 @@
           }
           recount(game, half);
           return true;
-        }, adding ? '已新增防守事件' : '已儲存');
+        };
+        // WO-21a（RG-02）：防守事件也先在副本上試算，只擋這次新造成的出局問題（例如第 4 個出局、2 出局後雙殺）。
+        const draft = JSON.parse(JSON.stringify(g));
+        apply(draft);
+        const added = newProblems(g, draft);
+        if (added.length) { state.why = `不能存：${[...new Set(added.map(p => p.text))].join('；')}`; R.sheet.set(render()); return; }
+        commit(id, apply, adding ? '已新增防守事件' : '已儲存');
       },
       del: () => commit(id, game => { const half = game.innings[innIdx]; half.defensiveEvents.splice(i, 1); recount(game, half); return true; }, '已刪除防守事件')
     });
@@ -221,27 +319,34 @@
       + input('opponent', '對手', 'text', ' maxlength="30"') + input('date', '日期', 'date', '') + input('tag', '標籤', 'text', ' maxlength="40"')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">先發投手</span><select class="v2r-select" data-f="pitcherName"><option value=""${state.pitcherName ? '' : ' selected'}>—</option>${options(names(g, state.pitcherName), state.pitcherName)}</select></label>`
       + `<div class="v2s-group v2r-score-row"><span class="v2s-label">比分</span><input class="v2r-input" data-f="us" type="number" inputmode="numeric" min="0" max="99" aria-label="${R.US}得分" placeholder="未記錄" value="${esc(state.us)}"><span>:</span><input class="v2r-input" data-f="opp" type="number" inputmode="numeric" min="0" max="99" aria-label="對手得分" placeholder="未記錄" value="${esc(state.opp)}"></div>`
+      + (state.why ? `<p class="v2s-why v2r-why" role="alert">${esc(state.why)}</p>` : '')
       + '</div>' + foot(false, false);
     const h = form(state, render, {
       save: () => {
         h.read();
         const opponent = String(state.opponent).trim(), tag = String(state.tag).trim();
         if (typeof rejectUnsafeText === 'function' && rejectUnsafeText(opponent, tag)) return;
+        const us = parseInt(state.us, 10), opp = parseInt(state.opp, 10);
+        const bothSet = Number.isFinite(us) && Number.isFinite(opp), bothEmpty = String(state.us).trim() === '' && String(state.opp).trim() === '';
+        // 只填一格：不存（空格當 0 會變成假比分），提示在 sheet 裡。
+        if (!bothSet && !bothEmpty) { state.why = '比分要兩隊都填，或兩格都清空（未記錄）'; R.sheet.set(render()); return; }
         commit(id, game => {
           setIf(game, 'opponent', opponent);
           if (state.date) setIf(game, 'date', state.date);
           setIf(game, 'tag', tag);
           if ((game.pitcherName || '') !== state.pitcherName) game.pitcherName = state.pitcherName;
-          const us = parseInt(state.us, 10), opp = parseInt(state.opp, 10);
           // R63: both scores typed in for a game whose score was not recorded -> a real score (0:0 included).
-          if (!recorded && Number.isFinite(us) && Number.isFinite(opp)) { game.finalScore = {us, opp}; game.scoreTracked = true; return true; }
-          if (game.finalScore) {
-            const nu = Number.isFinite(us) ? us : 0, no = Number.isFinite(opp) ? opp : 0;
-            if ((Number(game.finalScore.us) || 0) !== nu || game.finalScore.us === undefined) game.finalScore.us = nu;
-            if ((Number(game.finalScore.opp) || 0) !== no || game.finalScore.opp === undefined) game.finalScore.opp = no;
-          } else if (Number.isFinite(us) || Number.isFinite(opp)) {
-            game.finalScore = {us: Number.isFinite(us) ? us : 0, opp: Number.isFinite(opp) ? opp : 0};
+          if (!recorded && bothSet) { game.finalScore = {us, opp}; game.scoreTracked = true; return true; }
+          // WO-21a（RG-22）：兩格都清空＝比分未記錄（不是 0:0）。只標 scoreTracked=false（scoreCheck → flagged-untracked），
+          // finalScore 物件留著：舊畫面用「有沒有 finalScore」判斷比賽是否結束，刪掉會被當成進行中。
+          if (bothEmpty) {
+            if (recorded) game.scoreTracked = false;
+            return true;
           }
+          if (game.finalScore) {
+            if ((Number(game.finalScore.us) || 0) !== us || game.finalScore.us === undefined) game.finalScore.us = us;
+            if ((Number(game.finalScore.opp) || 0) !== opp || game.finalScore.opp === undefined) game.finalScore.opp = opp;
+          } else game.finalScore = {us, opp};
           return true;
         }, '已儲存比賽資訊');
       }

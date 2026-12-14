@@ -35,11 +35,14 @@
     R.sheet.open('pa', R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${esc(pa.batterName || '跑者')}`, TONE[code] || 'out')
       + `<div class="v2r-detail">${field(pa)}<div class="v2r-facts">${facts}</div>${pa.desc ? `<p class="v2r-desc">${esc(pa.desc)}</p>` : ''}</div>`
       + (live ? '<p class="v2s-hint">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>' : '')
+      // WO-21a（RG-04）：漏記的打席可以插在這一筆之前，和「編輯」開同一套輸入。
+      + `<button type="button" class="v2s-secondary v2r-ins" data-r="ins-pa"${live ? ' disabled' : ''}>在這筆之前插入</button>`
       + '<div class="v2r-sheet-foot">'
       + (can3d ? '<button type="button" class="v2s-secondary" data-r="ball3d">3D 看這一球</button>' : '')
       + `<button type="button" class="v2s-primary" data-r="edit"${live ? ' disabled' : ''} data-autofocus>編輯</button></div>`, {
       ball3d: () => ball3d(id, innIdx, i),
-      edit: () => window.reviewV2Edit.openPa(id, innIdx, i)
+      edit: () => window.reviewV2Edit.openPa(id, innIdx, i, 'edit'),
+      'ins-pa': () => window.reviewV2Edit.openPa(id, innIdx, i, 'insert')
     });
   }
 

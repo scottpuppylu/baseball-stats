@@ -27,7 +27,7 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 const hashes = () => Object.fromEntries(fs.readdirSync(path.join(root, 'data')).map(f => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'data', f))).digest('hex')]));
-const V2_FILES = ['scorebook-v2.js', 'scorebook-v2-haptics.js', 'review-v2/review-v2.js', 'ui-v2.css'];
+const V2_FILES = ['scorebook-v2.js', 'scorebook-input.js', 'scorebook-v2-haptics.js', 'review-v2/review-v2.js', 'ui-v2.css'];
 
 // ---------- 情境 ----------
 // at：球場 400×400 座標（和舊版 handleFieldClick 同一套）；選在守位區塊中間，不壓在分界線上。

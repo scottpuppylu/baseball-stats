@@ -231,7 +231,7 @@ test('PA 0: renderCustomChart reads every plotted value through customChartValue
 });
 
 // ---------- WO-28 G3 code round 2 (A / B / C D-01~D-14 / D names / E perf). Display only. ----------
-const SITE_FILES = () => fs.readdirSync(root).filter(f => /\.(js|html)$/.test(f) && !['changelog.js', 'app-scorebook.js', 'scorebook-v2.js', 'scorebook-lineup.js'].includes(f))
+const SITE_FILES = () => fs.readdirSync(root).filter(f => /\.(js|html)$/.test(f) && !['changelog.js', 'app-scorebook.js', 'scorebook-v2.js', 'scorebook-input.js', 'scorebook-lineup.js'].includes(f))
   .concat(fs.readdirSync(path.join(root, 'review-v2')).filter(f => /\.js$/.test(f)).map(f => `review-v2/${f}`));
 
 test('A1: 「連續上壘」 is renamed 「連續有上壘的場數」; the old word stays only in the glossary before/after block or as 「連續上壘（場）」', () => {

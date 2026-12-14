@@ -551,7 +551,8 @@
       case 'info': { const m = await needEdit(); m.edit.openInfo(id); break; }
       case 'pa': { const m = await needEdit(); m.detail.openPa(id, Number(t.dataset.inn), Number(t.dataset.i)); break; }
       case 'def': { const m = await needEdit(); m.detail.openDef(id, Number(t.dataset.inn), Number(t.dataset.i)); break; }
-      case 'add-pa': { const m = await needEdit(); m.edit.openPa(id, Number(t.dataset.inn), null); break; }
+      case 'add-pa': { const m = await needEdit(); m.edit.openPa(id, Number(t.dataset.inn), null, 'append'); break; }
+      case 'ins-pa': { const m = await needEdit(); m.edit.openPa(id, Number(t.dataset.inn), Number(t.dataset.i), 'insert'); break; }
       case 'add-def': { const m = await needEdit(); m.edit.openDef(id, Number(t.dataset.inn), null); break; }
       default: break;
     }
