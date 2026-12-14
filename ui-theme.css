@@ -2465,8 +2465,10 @@ html.ui-flight .lb-metric-more > summary {
   color: var(--fl-accent); font-size: var(--fl-fs-13); font-weight: var(--fl-fw-600);
 }
 html.ui-flight .lb-metric-more > summary::-webkit-details-marker { display: none; }
-html.ui-flight .lb-metric-more > summary::after { content: '▾'; font-size: var(--fl-fs-3); transition: transform var(--fl-dur-200) var(--fl-ease); }
-html.ui-flight .lb-metric-more[open] > summary::after { transform: rotate(180deg); }
+/* Drawn chevron, as .fl-fold-toggle: the 「▾」 glyph is not in the page font, and the font fallback it set off cost the
+   排行榜 open about 70 ms of main thread (DD-32, CPU 6x; WO-19 batch 2 perf check). */
+html.ui-flight .lb-metric-more > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 0 0 3px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; border-radius: var(--fl-rad-1px); transform: rotate(45deg); transition: transform var(--fl-dur-200) var(--fl-ease); }
+html.ui-flight .lb-metric-more[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 html.ui-flight .lb-metric-more > :not(summary) { margin-top: 6px; }
 html.ui-flight .lb-metric-more > span { display: inline-block; }
 /* D-03 球員檔案: once the head scrolls away the player bar takes the title's place inside the top bar (ui-delight.js),
