@@ -199,6 +199,7 @@
         if (changed || state.spotTouched) rec.desc = S.paDesc(rec);
       }
       if (!changed && state.code === 'HR' && (Number(pa.runsScored) || 0) !== rec.runsScored) rec.desc = S.paDesc(rec); // 全壘打的句子含得分
+      if (!changed && batterChanged) rec.desc = S.descOf(rec); // 換打者：說明句換成新名字（和改結果同一個函式）
       return rec;
     }
     const place = (half, rec) => {

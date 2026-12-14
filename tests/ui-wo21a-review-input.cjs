@@ -166,8 +166,11 @@ const gameOf = page => page.evaluate(id => JSON.parse(JSON.stringify(allGames.fi
         g = await gameOf(page);
         r = g.innings[2].plateAppearances[0];
         assert.deepEqual([r.playId, r.batterName, r.slot, r.result, r.outsAdded], ['p5', name, slot, 'BB', 0], `edit: batter → ${name} moves the slot to ${slot}`);
+        // 總監裁示：說明句跟著換成新打者的名字，舊名字不能留著。
+        const old = name === LINEUP[8] ? LINEUP[4] : LINEUP[8];
+        assert.ok(r.desc.includes(name) && !r.desc.includes(old), `edit: the sentence names the new batter (${r.desc})`);
       }
-      passed.push('修改換打者：棒次跟著改（換成第 9 棒→9，換回→5），結果和出局數不動');
+      passed.push('修改換打者：棒次和說明句都跟著改（換成第 9 棒→9，換回→5），結果和出局數不動');
 
       // ---------- RG-05：在 1 上第 3 筆（三振）之前插入 ----------
       await openDetail(page, 0, 2);

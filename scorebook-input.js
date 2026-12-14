@@ -169,13 +169,16 @@
     return out;
   }
 
+  // 一筆打席的說明句：跑者出局用 runnerDesc，其餘用 paDesc。改結果、改打者都用這一個（WO-21a）。
+  const descOf = ref => (isRunnerOutRecord(ref) ? runnerDesc(ref.batterName) : paDesc(ref));
+
   // ---------- 改一筆的連動（WO-21a：場記「全部紀錄改一筆」與覆盤共用） ----------
   // 改結果時跟著改：型態（TRAJ_RULES）、K／BB 與跑者出局的固定落點、捕手／壘上落點清除、outsAdded、desc。
   function applyResult(ref, code) {
     if (code === 'RO') {
       ref.result = 'OUT'; ref.isRunnerOut = true; ref.trajectory = 'none'; ref.location = 'Bases'; ref.x = 0.5; ref.y = 0.7;
       ref.outsAdded = 1;
-      ref.desc = runnerDesc(ref.batterName);
+      ref.desc = descOf(ref);
       return ref;
     }
     if (isRunnerOutRecord(ref)) { // 跑者出局改成打擊結果：拿掉跑者出局的標記（舊版 play_runner_ 的 id 也要換，否則仍被當成跑者出局）
@@ -192,7 +195,7 @@
       if (ref.location === 'C' || ref.location === 'Bases') { ref.location = null; ref.x = null; ref.y = null; }
     }
     ref.outsAdded = outsFor(code);
-    ref.desc = paDesc(ref);
+    ref.desc = descOf(ref);
     return ref;
   }
 
@@ -238,7 +241,7 @@
 
   window.scoreInput = Object.freeze({
     esc, RESULT_TONE, RESULT_NAME, DEF_NAME, OFF_PAD, QUICK, HITS, TRAJ_RULES, TRAJ_LABEL, INFIELD, POS_NAME, HIT_TRAJ_ZONE, TWO_OUT_BLOCK, DEF_DESC, LABELS,
-    outsFor, DEF_OUTS, zoneAt, fieldSvg, pickFromPoint, trajDefault, paDesc, runnerDesc,
+    outsFor, DEF_OUTS, zoneAt, fieldSvg, pickFromPoint, trajDefault, paDesc, runnerDesc, descOf,
     twoOutNote, blockedAtTwo, outsBeforeRecord, recBlock, blockAt, isRunnerOutRecord, paCode,
     applyResult, recountOuts, outsProblems, nextBatter, offKeys
   });
