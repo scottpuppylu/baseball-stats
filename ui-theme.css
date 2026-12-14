@@ -775,7 +775,10 @@ html.ui-flight .ui-mobile-nav button[aria-current="page"], html.ui-flight .ui-mo
 
 /* ---------- Phone (<768px): floating capsule tab bar ---------- */
 @media (max-width: 767px) {
-  html.ui-flight body { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+  /* #3 / #17 (WO-19): one token for the tab bar zone (8 px gap + 62 px capsule + safe area); the page ends 26 px above
+     it, clear of the fade below (E1). */
+  html.ui-flight { --fl-bar-zone: calc(70px + env(safe-area-inset-bottom)); }
+  html.ui-flight body { padding-bottom: calc(var(--fl-bar-zone) + 26px) !important; }
   html.ui-flight .ui-mobile-nav {
     left: 10px !important; right: 10px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
     padding: 6px !important; border-radius: var(--fl-rad-26px) !important;
@@ -937,8 +940,12 @@ html.ui-flight #flTopbar .fl-top-icon, html.ui-flight #flTopbar .fl-status-light
   width: 40px; height: 40px; min-height: 40px !important; padding: 0 !important; border-radius: var(--fl-rad-50pct) !important; display: inline-flex; align-items: center; justify-content: center;
 }
 html.ui-flight #flTopbar .fl-top-icon svg { width: 20px; height: 20px; }
-html.ui-flight #flTopbar .fl-status-light { width: 34px; height: 34px; min-height: 34px !important; display: inline-flex !important; --fl-tint: 111, 219, 166; }
-html.ui-flight #flTopbar .fl-status-light > span { width: 9px; height: 9px; box-shadow: 0 0 0 3px rgba(111, 219, 166, .18), 0 0 10px rgba(111, 219, 166, .55); }
+html.ui-flight #flTopbar .fl-status-light { width: 34px; height: 34px; min-height: 34px !important; display: inline-flex; --fl-tint: 111, 219, 166; }
+html.ui-flight #flTopbar .fl-status-light > span { width: 9px; height: 9px; box-shadow: 0 0 0 3px rgba(var(--fl-tint), .18), 0 0 10px rgba(var(--fl-tint), .55); }
+/* N17 (WO-19 D-07): the cloud light shows only when syncing needs attention (ui-app.js sets data-sync from the badge). */
+html.ui-flight #flTopbar .fl-status-light[data-sync="ok"] { display: none; }
+html.ui-flight #flTopbar .fl-status-light[data-sync="warning"] { --fl-tint: 252, 211, 77; }
+html.ui-flight #flTopbar .fl-status-light[data-sync="error"] { --fl-tint: 251, 113, 133; }
 html.ui-flight #flTopbar #uiDateToggle { min-height: 40px; padding: 0 16px; border-radius: var(--fl-rad-999px); font-size: var(--fl-fs-2); white-space: nowrap; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
 html.ui-flight #flTopbar #uiDrawerToggle { min-height: 40px; padding: 0 14px; border-radius: var(--fl-rad-999px); font-size: var(--fl-fs-13_5); }
 /* Home: the bar floats clear over the hero, then turns to glass. */
@@ -1392,21 +1399,21 @@ html.ui-flight :is(summary, select).ui-pressed { transform: scale(.985); }
 }
 
 html.ui-flight :is(.ui-section-bar button, .fl-subnav, #appHeader button):not(#fl-x)::before { content: none !important; }
-html.ui-flight .fl-subnav:not(#fl-x) { --fl-lens-tone: saturate(140%) brightness(.94); --fl-lens-defocus: 2; }
+html.ui-flight .fl-subnav:not(#fl-x) { --fl-lens-tone: saturate(140%) brightness(.66); --fl-lens-defocus: 2; } /* WO-19 batch 3: dims a bright planet behind the labels (was .94) */
 html.ui-flight .ui-section-bar:not(#fl-x) { background: transparent !important; border-bottom-color: transparent !important; --fl-lens-tone: saturate(140%) brightness(.94); }
 
 /* ---------- Liquid glass controls v2: the segmented control, section chips and top-bar buttons ----------
    High transparency rather than shine: a near-clear fill that lets the scene through, a fine hairline rim, and the
    selection shown as slightly denser glass. No specular blobs or glow. Gradients and shadows only (compositor-cheap). */
 html.ui-flight .fl-subnav:not(#fl-x) {
-  background: rgba(255, 255, 255, .045) !important;
+  background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, .045)), rgba(10, 11, 14, .3) !important; /* WO-19 batch 3: a dark floor for labels over planets */
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14), 0 12px 32px -22px rgba(0, 0, 0, .9) !important;
 }
 html.ui-flight :is(.fl-subnav-thumb, .fl-tab-thumb) {
   background: rgba(255, 255, 255, .12) !important;
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 18px -12px rgba(0, 0, 0, .8) !important;
 }
-html.ui-flight .fl-subnav:not(#fl-x) button { color: rgba(226, 232, 240, .72); }
+html.ui-flight .fl-subnav:not(#fl-x) button { color: rgba(226, 232, 240, .86); }
 html.ui-flight .fl-subnav:not(#fl-x) button[aria-current="page"] { color: var(--fl-c-fff); }
 html.ui-flight .ui-section-bar:not(#fl-x) button {
   color: rgba(232, 236, 242, .82) !important; font-weight: var(--fl-fw-600);
@@ -2178,8 +2185,8 @@ html.ui-flight .ui-section-bar button { min-height: 36px; }
    what it holds under its name. CSS text, so the group's element text stays just its name. Not in the desktop sidebar. */
 @media (max-width: 1279.98px) {
   html.ui-flight #mainNavigation > .ui-nav-group[data-desc]::after {
-    content: attr(data-desc); display: block; margin-top: 4px; color: var(--fl-ink-2); font-size: var(--fl-fs-12_5); font-weight: var(--fl-fw-400);
-    letter-spacing: .02em; line-height: 1.55;
+    content: attr(data-desc); display: block; margin-top: 4px; color: var(--fl-ink-2); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-400);
+    letter-spacing: .02em; line-height: 1.55; text-wrap: pretty; /* A8 (WO-19): 12 px, one line each */
   }
 }
 
@@ -2530,4 +2537,32 @@ html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono,
 html.ui-flight main > [id^="panel"]:not(#panelScorebook) span.font-mono.font-black.text-lg.block:is(.text-emerald-300, .text-emerald-400, .text-sky-400, .text-amber-400, .text-rose-400, .text-purple-300),
 html.ui-flight [data-record-hero] .font-mono.font-black,
 html.ui-flight [id^="panel"] :is(h2, h3).text-amber-200 { color: var(--fl-ink-max); }
+/* ---------- WO-19 G2 batch 3: navigation and glass ---------- */
+/* B2: navigation icons share one ink (ui-comfort.js drops the sidebar icons' colour classes); the current page takes the accent. */
+html.ui-flight #mainNavigation > button > svg, html.ui-flight .ui-mobile-nav button svg { color: var(--fl-ink-2); }
+html.ui-flight .ui-mobile-nav button[aria-current="page"] svg { color: var(--fl-accent); }
+html.ui-flight .ui-mobile-nav button[aria-expanded="true"] svg { color: var(--fl-ink); } /* open 更多: brighter, not a second accent */
+/* C5: tab bar labels reach the 12 px floor. */
+html.ui-flight .ui-mobile-nav button { font-size: var(--fl-fs-3); }
+@media (max-width: 767.98px) {
+  /* E1: a fixed fade under the floating tab bar, so what scrolls behind the glass reads as one dark field instead of
+     coloured fragments. Kept light (.5) so the moon still shows through the bar's frost (K14-2 kept). */
+  html.ui-flight:not(.fl-booting) body::after {
+    content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 73; height: calc(var(--fl-bar-zone) + 24px); pointer-events: none;
+    background: linear-gradient(180deg, rgba(10, 11, 14, 0), rgba(10, 11, 14, .5) 42%, rgba(10, 11, 14, .56));
+  }
+  /* K14-3 (D-09): the tab bar steps aside while the on-screen keyboard is open (ui-comfort.js sets ui-kb-open). */
+  html.ui-flight body.ui-kb-open .ui-mobile-nav, html.ui-flight body.ui-kb-open::after { display: none; }
+}
+/* D-06: "reduce motion" keeps the glass refraction but drops the star field (motion and drift are already off). */
+@media (prefers-reduced-motion: reduce) { html.ui-flight .fl-hero > .fl-stars { display: none; } }
+/* #44: desktop names the page in the top bar at all times; the large h1 stays for screen readers only (same as phones). */
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+  html.ui-flight body:not([data-page="Home"]) .fl-top-title { opacity: 1; transform: none; padding-left: 10px; }
+  html.ui-flight body:not([data-page="Home"]) .ui-page-heading::before { content: none; }
+  html.ui-flight body:not([data-page="Home"]) #appWorkspace > .ui-page-heading { margin-top: 0; } /* nothing shows in it here: no empty band */
+  html.ui-flight body:not([data-page="Home"]) #appWorkspace > .ui-page-heading ~ main { margin-top: 8px; } /* the heading holds at most an action button now */
+  html.ui-flight #appWorkspace > main > [id^="panel"] { margin-top: 0; } /* one panel shows at a time; its 24 px sibling gap collapsed through main into an empty band */
+  html.ui-flight body:not([data-page="Home"]) .ui-page-heading > div:first-child { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 } /* @layer fl */

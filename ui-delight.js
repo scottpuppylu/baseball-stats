@@ -981,15 +981,50 @@
   // Waits while it is being looked at; every touch keeps it around a little longer. Faces and glances change meanwhile.
   async function linger(t, ms, {glance = true, wave = false} = {}) {
     C.until = performance.now() + ms;
+    // Scrolling moves the page under it: it ducks back rather than end up on top of what scrolled in.
+    const onScroll = () => { if (C) C.until = 0; };
+    window.addEventListener('scroll', onScroll, {passive: true, once: true});
     while (mine(t) && C.mood === 'peek' && performance.now() < C.until) {
       if (glance && !fine.matches) look(any([-1, 0, 1, 0]));
       if (!C.busyFace && Math.random() < .22) setFace(any(IDLE));
       if (wave && Math.random() < .18) { C.el.classList.add('is-waving'); await wait(900); if (C) C.el.classList.remove('is-waving'); }
       await wait(rand(480, 880));
     }
+    window.removeEventListener('scroll', onScroll);
     if (C) look(0);
     return mine(t) && C.mood === 'peek';
   }
+
+  // ---------- Where it may stop (E2 / N15 / K12, WO-19) ----------
+  // It still roams freely, but wherever it stops it never sits on text, numbers or controls: before a scene places it,
+  // candidate spots are checked by sampling what is under them (one batch of reads, before anything is written). Points
+  // hidden under a glass bar above its own layer don't count. Tablets get only spots where the whole creature shows (PO-84).
+  const tabletLike = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px), (min-width: 768px) and (pointer: coarse)');
+  const OBSTACLE = 'h1, h2, h3, h4, h5, h6, button, a, input, select, textarea, label, summary, th, td, canvas, img, svg, [role="tab"], [role="button"], .fl-subnav, .ui-section-bar';
+  const BARS = '#appHeader, .ui-mobile-nav, #mainNavigation';
+  function roomAt(x, y, w, h, z) {
+    const pad = 6, boxes = new Map();
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
+      const px = x - pad + (i + .5) * (w + 2 * pad) / 5, py = y - pad + (j + .5) * (h + 2 * pad) / 4;
+      if (px < 0 || py < 0 || px >= window.innerWidth || py >= window.innerHeight) continue;
+      const el = document.elementFromPoint(px, py);
+      if (!el || el === document.body || el === document.documentElement) continue;
+      const bar = el.closest(BARS);
+      if (bar && z < (parseInt(getComputedStyle(bar).zIndex, 10) || 0)) continue; // behind that glass: hidden there
+      if (el.closest(OBSTACLE)) return false;
+      if (!boxes.has(el)) {
+        const list = [];
+        el.childNodes.forEach(n => { if (n.nodeType === 3 && n.nodeValue.trim()) { const r = document.createRange(); r.selectNodeContents(n); list.push(...r.getClientRects()); } });
+        boxes.set(el, list);
+      }
+      if (boxes.get(el).some(b => px >= b.left - pad && px <= b.right + pad && py >= b.top - pad && py <= b.bottom + pad)) return false;
+    }
+    return true;
+  }
+  const spread = (a, b, n = 8) => Array.from({length: n}, (_, i) => a + (b - a) * i / (n - 1));
+  // The first free spot among the candidates ([left, top] of the box it shows in), tried in random order; null if none.
+  const spotFrom = (cands, w, h, z) => cands.map(c => [Math.random(), c]).sort((p, q) => p[0] - q[0]).map(p => p[1]).find(([x, y]) => roomAt(x, y, w, h, z)) || null;
+  const RESTING = ['bar-peek', 'header-hang', 'side-peek', 'edge-peek', 'drop', 'sleep'];
 
   // ---------- Scenes ----------
   // Where Clawd can appear on this screen right now: behind which glass, and how (weights).
@@ -999,7 +1034,8 @@
     const header = visibleRect(document.getElementById('appHeader'));
     const side = visibleRect(document.getElementById('mainNavigation'));
     if (bar && bar.top > window.innerHeight / 2 && bar.height >= 44) list.push(['bar-peek', 5], ['bar-sneak', 2]);
-    if (header && header.bottom > 20 && header.bottom < window.innerHeight / 3) list.push(['header-hang', 2], ['drop', 2]);
+    // Hanging upside down from the bar shows only half of it, so tablets (PO-84: always the whole creature) skip it.
+    if (header && header.bottom > 20 && header.bottom < window.innerHeight / 3) { if (!tabletLike.matches) list.push(['header-hang', 2]); list.push(['drop', 2]); }
     if (side && side.left < 40 && side.height > 300 && side.width < 400) list.push(['side-peek', 4]);
     list.push(['edge-peek', 2], ['hop', 2], ['dash', 2], ['flyby', 1], ['rocket', .6], ['sleep', .8]);
     return list;
@@ -1019,8 +1055,10 @@
     async 'bar-peek'(t, opts) {
       const bar = visibleRect(document.querySelector('.ui-mobile-nav'));
       if (!bar) return false;
+      const top = bar.top + (bar.height - H) / 2 + 4, spot = spotFrom(spread(bar.left + 12, bar.right - W - 12).map(x => [x, top - 40]), W, H, 74);
+      if (!spot) return false;
       spawn(74, opts); // just below the tab bar (z 75): the bar's glass covers it
-      Object.assign(C.el.style, {left: `${rand(bar.left + 12, bar.right - W - 12)}px`, top: `${bar.top + (bar.height - H) / 2 + 4}px`});
+      Object.assign(C.el.style, {left: `${spot[0]}px`, top: `${top}px`});
       await peek(t, '0 -40px', '0 0', rand(2200, 3800), {wave: true});
     },
     async 'bar-sneak'(t, opts) {
@@ -1038,34 +1076,45 @@
     async 'header-hang'(t, opts) {
       const header = visibleRect(document.getElementById('appHeader'));
       if (!header) return false;
+      const spot = spotFrom(spread(Math.max(header.left + 80, 12), Math.max(header.left + 90, header.right - W - 120)).map(x => [x, header.bottom - H + 44]), W, H, 69);
+      if (!spot) return false;
       spawn(69, {...opts, outfit: opts.outfit || any(['bare', 'shades', 'goggles'])}); // under the top bar (z 70); upside down a hat would fall off
       C.el.classList.add('is-upside');
-      Object.assign(C.el.style, {left: `${rand(Math.max(header.left + 80, 12), Math.max(header.left + 90, header.right - W - 120))}px`, top: `${header.bottom - H}px`});
+      Object.assign(C.el.style, {left: `${spot[0]}px`, top: `${header.bottom - H}px`});
       await peek(t, '0 44px', '0 0', rand(1800, 3000));
     },
     async 'side-peek'(t, opts) {
       const side = visibleRect(document.getElementById('mainNavigation'));
       if (!side) return false;
+      const spot = spotFrom(spread(side.top + side.height * .3, side.bottom - H - 60).map(y => [side.right - W + 46, y]), W, H, 59);
+      if (!spot) return false;
       spawn(59, opts); // under the sidebar (z 60)
       C.el.classList.add('is-sideways');
-      Object.assign(C.el.style, {left: `${side.right - W - 6}px`, top: `${rand(side.top + side.height * .3, side.bottom - H - 60)}px`});
+      Object.assign(C.el.style, {left: `${side.right - W - 6}px`, top: `${spot[1]}px`});
       await peek(t, '52px 0', '0 0', rand(2000, 3400));
     },
     async 'edge-peek'(t, opts) {
-      // The screen's own edge is the cover: it leans in sideways, looks, and slips back.
+      // The screen's own edge is the cover: it leans in sideways, looks, and slips back. On tablets it comes all the way out.
+      const out = tabletLike.matches ? W - 6 : 42, vw = window.innerWidth, vh = window.innerHeight;
+      const cands = [];
+      spread(vh * .2, vh * .78 - H).forEach(y => { cands.push([-W + 6 + out, y, true], [vw - 6 - out, y, false]); });
+      const spot = spotFrom(cands, W, H, 90);
+      if (!spot) return false;
+      const left = spot[2];
       spawn(90, opts);
-      const left = Math.random() < .5;
       C.el.classList.add(left ? 'is-sideways' : 'is-sideways-r');
-      Object.assign(C.el.style, {left: `${left ? -W + 6 : window.innerWidth - 6}px`, top: `${rand(window.innerHeight * .3, window.innerHeight * .62)}px`});
-      await peek(t, `${left ? 42 : -42}px 0`, '0 0', rand(1800, 3000));
+      Object.assign(C.el.style, {left: `${left ? -W + 6 : vw - 6}px`, top: `${spot[1]}px`});
+      await peek(t, `${left ? out : -out}px 0`, '0 0', rand(1800, 3000));
     },
     async drop(t, opts) {
       // Floats down from under the top bar on a team-blue balloon, looks around, and drifts back up.
       const header = visibleRect(document.getElementById('appHeader'));
       if (!header) return false;
+      const spot = spotFrom(spread(16, window.innerWidth - W - 16).map(x => [x, header.bottom - H + 80]), W, H + 30, 69); // the balloon rises 30 px above it
+      if (!spot) return false;
       spawn(69, opts);
       setProp('balloon');
-      Object.assign(C.el.style, {left: `${rand(16, window.innerWidth - W - 16)}px`, top: `${header.bottom - H - 40}px`});
+      Object.assign(C.el.style, {left: `${spot[0]}px`, top: `${header.bottom - H - 40}px`});
       C.mood = 'peek';
       C.hide = () => anim([{translate: '0 150px'}, {translate: '0 0'}], {duration: 700, easing: 'cubic-bezier(.5, 0, .7, .4)'});
       const sway = rigAnim([{transform: 'rotate(-5deg)'}, {transform: 'rotate(5deg)'}], {duration: 1400, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out'});
@@ -1111,15 +1160,20 @@
     async sleep(t, opts) {
       // Dozes on the tab bar's glass (phones) or at the bottom edge of the screen; a touch wakes it with a start.
       const bar = visibleRect(document.querySelector('.ui-mobile-nav'));
+      // On tablets it lies wholly on screen (PO-84); elsewhere at the bottom edge, half tucked under it.
+      const y = bar ? bar.top - H + 6 : tabletLike.matches ? window.innerHeight - H - 12 : window.innerHeight - H * .62;
+      const spot = spotFrom(spread(14, window.innerWidth - W - 14).map(x => [x, y]), W, bar ? H - 6 : Math.min(H, window.innerHeight - y), bar ? 76 : 90);
+      if (!spot) return false;
       spawn(bar ? 76 : 90, {...opts, outfit: 'nightcap', face: 'closed'});
       C.el.classList.add('is-sleeping');
-      const x = rand(window.innerWidth * .55, window.innerWidth - W - 14);
-      const y = bar ? bar.top - H + 6 : window.innerHeight - H * .62;
-      Object.assign(C.el.style, {left: `${x}px`, top: `${y}px`});
+      Object.assign(C.el.style, {left: `${spot[0]}px`, top: `${y}px`});
       C.mood = 'sleep';
       await anim([{opacity: 0, translate: '0 16px'}, {opacity: 1, translate: '0 0'}], {duration: 600, easing: EASE});
-      const end = performance.now() + rand(6500, 9500);
+      let end = performance.now() + rand(6500, 9500);
+      const onScroll = () => { end = 0; }; // the page moving under it wakes it
+      window.addEventListener('scroll', onScroll, {passive: true, once: true});
       while (mine(t) && C.mood === 'sleep' && performance.now() < end) { fx('z', C.el, 1); await wait(1100); }
+      window.removeEventListener('scroll', onScroll);
       if (!mine(t) || C.mood !== 'sleep') return;
       C.el.classList.remove('is-sleeping');
       setFace('open');
@@ -1151,7 +1205,11 @@
     busy = true;
     const t = own();
     let result = true;
-    try { result = (await SCENES[kind](t, opts)) !== false; }
+    try {
+      result = (await SCENES[kind](t, opts)) !== false;
+      // No free spot to stop at: it just passes through instead (moving, never resting on anything).
+      if (!result && !C && owner === t && RESTING.includes(kind)) result = (await SCENES[any(['hop', 'dash'])](t, opts)) !== false;
+    }
     catch (error) { result = false; }
     finally { if (mine(t) || (owner === t && !C)) vanish(); }
     return result;

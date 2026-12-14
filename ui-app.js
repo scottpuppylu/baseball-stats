@@ -179,7 +179,24 @@
     const toolsButton = bar.querySelector('#flToolsButton');
     if (drawerToggle) bar.prepend(drawerToggle);
     toolsButton.before(dateToggle);
-    if (statusLight) { statusLight.classList.add('fl-status-light'); toolsButton.before(statusLight); }
+    if (statusLight) {
+      statusLight.classList.add('fl-status-light');
+      statusLight.classList.remove('flex', 'sm:hidden');
+      toolsButton.before(statusLight);
+      // N17 (WO-19 D-07): the cloud light says what it is, and shows only when syncing needs attention (warning / error);
+      // the tools panel always lists the state. It follows the badge's colour class, which window.setStatusBadge sets.
+      const dot = statusLight.querySelector('span');
+      const syncLight = () => {
+        const c = statusBadge.className, state = /text-rose/.test(c) ? 'error' : /text-amber-300/.test(c) ? 'warning' : 'ok';
+        if (statusLight.dataset.sync !== state) {
+          statusLight.dataset.sync = state;
+          if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${state === 'error' ? 'bg-rose-400' : state === 'warning' ? 'bg-amber-400' : 'bg-emerald-400'}`;
+        }
+        statusLight.setAttribute('aria-label', `雲端同步狀態：${statusBadge.textContent.trim()}`);
+      };
+      new MutationObserver(syncLight).observe(statusBadge, {attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true});
+      syncLight();
+    }
     logoButton.addEventListener('click', goHome);
     const tools = document.createElement('div');
     tools.id = 'flTools';

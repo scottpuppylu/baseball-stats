@@ -122,8 +122,9 @@
   const GROUP_NAMES = {'球隊數據': '球隊'};
   const groupName = label => GROUP_NAMES[label] || label;
   // What each group holds (was the home page's 所有功能 tiles; now shown under each group in 更多 and the drawer).
-  const GROUP_DESC = {'球隊數據': '全隊成績、象限分析、投手指標與生涯紀錄。', '球員': '個人能力檔案、排行榜、雙人比較與名冊。',
-    '比賽': '賽中場記、賽後覆盤、賽前打線。', '參考': '每項指標的定義與公式，以及版本更新紀錄。'};
+  // A8 (WO-19): one line each in the tablet drawer (250 px) and the phone 更多 sheet.
+  const GROUP_DESC = {'球隊數據': '全隊成績、分析、投手與紀錄。', '球員': '個人檔案、排行、比較與名冊。',
+    '比賽': '場記、覆盤與賽前打線。', '參考': '指標定義、公式與更新紀錄。'};
   const SUB_LABELS = {Overview: '總覽', Analytics: '分析', Pitching: '投手', Records: '紀錄', Profile: '檔案', Leaderboard: '排行', Compare: '比較',
     Health: '名冊', Lineup: '打線', Scorebook: '場記', Games: '覆盤', Glossary: '指標說明', Changelog: '版本紀錄'};
   // Old names stay findable in search (WO-03 B2): people who learned 數據／健康／賽事分析 still get there.
@@ -242,6 +243,8 @@
     toolbar.querySelector('.ui-current-page').textContent = title;
     document.getElementById('uiPageTitle').textContent = title;
     document.getElementById('uiPageDescription').textContent = description;
+    // B2 (WO-19): sidebar and drawer icons share one ink (the page's own colour class is dropped once; CSS sets ink / accent).
+    navigation.querySelectorAll(':scope > button > svg[class*="text-"]').forEach(svg => svg.classList.remove(...[...svg.classList].filter(c => c.startsWith('text-'))));
     navigation.querySelectorAll('button').forEach(button => {
       if (button === active) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -700,6 +703,18 @@
   sectionBar.setAttribute('aria-label', '本頁段落');
   subnavHome().after(sectionBar); // page switcher first, then this page's section chips
   subnavPhone.addEventListener('change', () => { placeSubnav(); placeSectionBar(); refitThumbs(); });
+  // K14-3 (WO-19 D-09): while a phone's on-screen keyboard is open (the visual viewport is >150px shorter than the window and a
+  // field has focus), the tab bar steps aside so it never sits on the keyboard. Tablets have no tab bar.
+  if (window.visualViewport) {
+    const editing = () => { const a = document.activeElement; return Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); };
+    const keyboard = () => {
+      const vv = window.visualViewport;
+      const open = phone() && editing() && window.innerHeight - vv.height * vv.scale > 150;
+      if (document.body.classList.contains('ui-kb-open') !== open) document.body.classList.toggle('ui-kb-open', open);
+    };
+    window.visualViewport.addEventListener('resize', keyboard, {passive: true});
+    document.addEventListener('focusout', () => setTimeout(keyboard, 0));
+  }
   let sectionTargets = [];
   let sectionJump = 0; // the latest chip jump; touching or scrolling by hand cancels its final correction
   ['touchstart', 'wheel'].forEach(type => window.addEventListener(type, () => { sectionJump++; }, {passive: true}));

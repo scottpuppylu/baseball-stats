@@ -27,7 +27,10 @@ fs.mkdirSync(output,{recursive:true});
           const statusSelector='#flTopbar .fl-status-light';
           // The app opens on Home, where the date chip is hidden (Home is not filtered by page); data pages show it.
           await page.evaluate(()=>switchMainTab('tabOverview'));
-          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#uiDateToggle',statusSelector,'#flToolsButton'];
+          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#uiDateToggle','#flToolsButton'];
+          // WO-19 N17 (D-07): the cloud light shows only when syncing needs attention; it is labelled for screen readers.
+          assert.equal(await page.locator(statusSelector).isVisible(),false,'cloud light hidden while sync is fine');
+          assert.match(await page.locator(statusSelector).getAttribute('aria-label'),/^雲端同步狀態：/);
           for(const selector of barItems) assert.ok(await page.locator(selector).isVisible(),selector);
           const boxes=await Promise.all(barItems.map(selector=>page.locator(selector).boundingBox()));
           const centers=boxes.map(box=>box.y+box.height/2);
@@ -60,6 +63,8 @@ fs.mkdirSync(output,{recursive:true});
           for(const text of ['系統建構：盧宣嘉',/^v\d{6}\.\d{4}$/]) assert.ok(await page.locator('#flTools').getByText(text,{exact:true}).isVisible(),String(text));
           await page.keyboard.press('Escape');
           assert.equal(await page.locator('#flTools').isVisible(),false,'Escape closes the tools panel');
+          await page.evaluate(()=>window.setStatusBadge('雲端資料庫：測試警告','warning'));
+          assert.ok(await page.locator(statusSelector).isVisible(),'cloud light shows on a warning');
           await page.locator(statusSelector).click();
           assert.ok(await page.locator('#globalToastContainer').isVisible());
           await page.screenshot({path:path.join(output,`${width}-TabletCompact.png`)});
