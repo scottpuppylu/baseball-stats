@@ -3953,8 +3953,8 @@
             "x": 0.518,
             "y": 0.466,
             "runsScored": 0,
-            "outsAdded": 1,
-            "outsAtEnd": 1,
+            "outsAdded": 0,
+            "outsAtEnd": 0,
             "desc": "陳威騏 野手選擇上壘，壘上跑者出局 (+1 出局)"
           },
           {
@@ -3968,7 +3968,7 @@
             "y": 0.529,
             "runsScored": 0,
             "outsAdded": 1,
-            "outsAtEnd": 2,
+            "outsAtEnd": 1,
             "desc": "陳柏翰 擊出 SS 方向 FO"
           },
           {
@@ -3982,7 +3982,7 @@
             "y": 0.52,
             "runsScored": 0,
             "outsAdded": 1,
-            "outsAtEnd": 3,
+            "outsAtEnd": 2,
             "desc": "吳侑宸 擊出 SS 方向 GO"
           },
           {
@@ -3994,7 +3994,7 @@
             "location": "LF",
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 2,
             "desc": "陳泓銘 擊出一壘安打"
           }
         ],
