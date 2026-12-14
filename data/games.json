@@ -9507,8 +9507,8 @@
             "y": 0.567,
             "rbi": 0,
             "runsScored": 0,
-            "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAdded": 1,
+            "outsAtEnd": 1,
             "desc": "謝承祐 擊出 SS 方向 FC"
           },
           {
@@ -9523,7 +9523,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 1,
             "desc": "簡承均 擊出深遠三壘安打"
           },
           {
@@ -9538,7 +9538,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 1,
             "desc": "盧宣嘉 擊出 SF 方向一壘安打"
           },
           {
@@ -9553,7 +9553,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 1,
             "desc": "陳泓銘 擊出 2B 方向 FC"
           },
           {
@@ -9568,7 +9568,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 1,
             "desc": "洪銘駿 擊出 SS 方向一壘安打"
           },
           {
@@ -9583,7 +9583,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 0,
-            "outsAtEnd": 0,
+            "outsAtEnd": 1,
             "desc": "劉憬翰 擊出 3B 方向一壘安打"
           },
           {
@@ -9598,7 +9598,7 @@
             "rbi": 0,
             "runsScored": 0,
             "outsAdded": 1,
-            "outsAtEnd": 1,
+            "outsAtEnd": 2,
             "desc": "廖仲毅 揮棒落空遭三振 (+1 出局)"
           }
         ],
