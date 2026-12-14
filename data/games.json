@@ -3990,12 +3990,15 @@
             "batterName": "陳威騏",
             "slot": 1,
             "result": "OUT",
-            "trajectory": "line",
-            "location": "LF",
+            "trajectory": "none",
+            "location": "Bases",
             "runsScored": 0,
-            "outsAdded": 0,
-            "outsAtEnd": 2,
-            "desc": "陳泓銘 擊出一壘安打"
+            "outsAdded": 1,
+            "outsAtEnd": 3,
+            "desc": "陳泓銘 擊出一壘安打",
+            "isRunnerOut": true,
+            "x": 0.5,
+            "y": 0.7
           }
         ],
         "defensiveEvents": []
