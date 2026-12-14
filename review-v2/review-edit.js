@@ -184,7 +184,9 @@
       const rec = adding
         ? {playId: (state.code === 'RO' ? 'play_runner_' : 'play_') + Date.now(), batterName: state.batterName, slot: state.slot, result: '', trajectory: '', location: null, x: null, y: null, runsScored: 0, outsAdded: 0, outsAtEnd: 0, desc: ''}
         : JSON.parse(JSON.stringify(pa));
-      if (adding && guess && state.batterName !== guess.name && lineup.includes(state.batterName)) rec.slot = lineup.indexOf(state.batterName) + 1;
+      // 換打者時棒次跟著改（新增／插入和修改既有紀錄一致；換成名單外的人就保留原棒次）。
+      const batterChanged = adding ? !!guess && state.batterName !== guess.name : state.batterName !== pa.batterName;
+      if (batterChanged && lineup.includes(state.batterName)) rec.slot = lineup.indexOf(state.batterName) + 1;
       rec.batterName = state.batterName;
       rec.runsScored = Number(state.runsScored) || 0;
       const changed = adding || state.code !== origCode;

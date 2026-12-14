@@ -155,6 +155,20 @@ const gameOf = page => page.evaluate(id => JSON.parse(JSON.stringify(allGames.fi
       assert.deepEqual([r.result, r.outsAdded, r.outsAtEnd, r.desc], ['GO', 1, 1, '孫煜哲 GO'], 'RG-01: outsAdded follows the result, the sentence is untouched');
       passed.push('RG-01 打開直接儲存：outsAdded 和結果對齊、outsAtEnd 重算、說明句不動');
 
+      // ---------- 總監 G2 裁示 E1(b)：修改既有紀錄時換打者，棒次跟著改（和新增、插入一致），換回來也回原棒次 ----------
+      for (const [name, slot] of [[LINEUP[8], 9], [LINEUP[4], 5]]) {
+        await openDetail(page, 2, 0);
+        await tap(page, '.v2r-sheet [data-r="edit"]');
+        await sheetOpen(page);
+        await page.selectOption('.v2r-sheet [data-f="batterName"]', name);
+        await tap(page, '.v2r-sheet [data-r="save"]');
+        await done(page);
+        g = await gameOf(page);
+        r = g.innings[2].plateAppearances[0];
+        assert.deepEqual([r.playId, r.batterName, r.slot, r.result, r.outsAdded], ['p5', name, slot, 'BB', 0], `edit: batter → ${name} moves the slot to ${slot}`);
+      }
+      passed.push('修改換打者：棒次跟著改（換成第 9 棒→9，換回→5），結果和出局數不動');
+
       // ---------- RG-05：在 1 上第 3 筆（三振）之前插入 ----------
       await openDetail(page, 0, 2);
       assert.equal(await page.locator('.v2r-sheet [data-r="ins-pa"]').isDisabled(), false, 'insert is offered on a finished game');
