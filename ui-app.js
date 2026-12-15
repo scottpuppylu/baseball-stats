@@ -298,22 +298,7 @@
   window.siteHooks.after('renderAll', 'ui-app-ahead', drawAhead);
   if (window.teamRecords || (typeof allLogs !== 'undefined' && allLogs.length)) drawAhead();
 
-  // ---------- Back button / swipe back moves between pages, like an app ----------
-  let restoring = false;
-  try { history.replaceState({...(history.state || {}), flTab: 'tabHome'}, ''); } catch (error) { /* sandboxed */ }
-  window.siteHooks.after('switchMainTab', 'ui-app', tabId => {
-    if (restoring || !tabId) return;
-    // Recorded after the new page has painted: pushState talks to the browser process and would delay the switch.
-    requestAnimationFrame(() => setTimeout(() => {
-      try { if ((history.state || {}).flTab !== tabId) history.pushState({flTab: tabId}, ''); } catch (error) { /* sandboxed */ }
-    }, 0));
-  });
-  window.addEventListener('popstate', event => {
-    const tab = event.state && event.state.flTab;
-    if (!tab) return;
-    restoring = true;
-    try { switchMainTab(tab); } finally { restoring = false; }
-  });
+  // Back button / swipe back and the page addresses: see 「WO-20 G2 網址與返回鍵」 at the end of this file.
 
   // ---------- Chart points on touch screens: the first tap shows the point, a second action opens the player ----------
   // With a mouse, hovering shows the tooltip and a click opens the player (unchanged). On touch there is no hover, so a
@@ -580,8 +565,9 @@
     };
     new MutationObserver(paint).observe(pill, {childList: true, characterData: true, subtree: true});
     document.getElementById('uiDateControls')?.addEventListener('change', () => queueMicrotask(paint));
-    paint();
+    // WO-20 G2 (route): read the address's range before the first paint, which writes the current (empty) range over it.
     const wanted = new URL(location.href).searchParams.get('range');
+    paint();
     if (wanted && /^\d{3}$/.test(wanted)) window.setDateRange(wanted);
     else if (wanted && /^(\d{4}-\d{2}-\d{2})?~(\d{4}-\d{2}-\d{2})?$/.test(wanted)) {
       const [s, e] = wanted.split('~');
@@ -1042,4 +1028,258 @@
   paintDateChip();
 
   window.wo20 = Object.assign(window.wo20 || {}, {me, setMe, openMe, openPlayer: openProfileOf, openPitcher, openLeaderboard, setLeaderboard, compareWith});
+})();
+
+// ---------- WO-20 G2 網址與返回鍵 (總監裁定 1–4; UX_FLOW_AUDIT NAV-4/NAV-5; docs/DESIGN.md §4.7 L-07～L-10) ----------
+// Every page has an address in the hash, with what it shows: #/player/<名字>?view=pitch, #/game/<比賽 id>,
+// #/glossary/<條目>, #/compare/<A>/<B>, #/leaderboard?what=pitch&span=career&m=<指標>&k=kRate, #/overview … (主頁: no hash).
+// A reload, a shared link or a bookmark opens the same screen. The date range stays in ?range= (the range chip writes it).
+// History: one user action is one entry. Work the site does on the way (主頁「近期比賽」 opens 場記 and then 覆盤 in one tap)
+// is settled once, after the new page has painted (pushState talks to the browser process and would delay the switch), so
+// the pages passed through leave nothing behind. Another player, game or entry on the same page replaces the entry.
+// An open layer (更多 sheet / tablet drawer, 工具, 搜尋, 覆盤 ⋯ sheets, a tap-open explanation) gets its own entry: Back
+// closes it and leaves the page and its scroll where they were; closing it any other way takes that entry back out.
+// Leaving a page keeps its scroll position in its entry; Back returns to it.
+(() => {
+  if (!window.siteHooks || typeof window.switchMainTab !== 'function' || !window.history || typeof history.pushState !== 'function') return;
+  const OWNER = 'wo20-route';
+  const SLUG = {tabOverview: 'overview', tabProfile: 'player', tabLeaderboard: 'leaderboard', tabAnalytics: 'analytics', tabCompare: 'compare',
+    tabLineup: 'lineup', tabScorebook: 'scorebook', tabGames: 'game', tabPitching: 'pitching', tabRecords: 'records', tabGlossary: 'glossary',
+    tabHealth: 'health', tabChangelog: 'changelog'};
+  const TAB = Object.fromEntries(Object.entries(SLUG).map(([tab, slug]) => [slug, tab]));
+  const $ = id => document.getElementById(id);
+  const enc = encodeURIComponent;
+  const dec = s => { try { return decodeURIComponent(s); } catch (error) { return s; } };
+  const norm = route => dec(String(route || '').replace(/^#/, ''));
+  // The site's own selections are top-level `let`s in app-shell.js; read through a guard so a missing one never throws.
+  const site = (read, fallback) => { try { return read(); } catch (error) { return fallback; } };
+  const tabNow = () => site(() => currentTabId, 'tabHome'); // eslint-disable-line no-undef
+  const pressed = (root, name) => (root && root.querySelector(`[data-seg="${name}"][aria-pressed="true"]`)?.dataset.v) || '';
+  const tapSeg = (root, name, value) => { const b = root && root.querySelector(`[data-seg="${name}"][data-v="${value}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); };
+  const metricSelect = $('leaderboardMetricSelect');
+  const defaultMetric = metricSelect ? metricSelect.value : '';
+  let glossKey = '';
+
+  // ---------- Where the site is now, as an address ----------
+  function routeNow() {
+    const tab = tabNow(), slug = SLUG[tab];
+    if (!slug) return '';
+    let path = `/${slug}`;
+    const q = [];
+    if (tab === 'tabProfile') {
+      const name = site(() => selectedPlayerName, ''); // eslint-disable-line no-undef
+      if (name) path += `/${enc(name)}`;
+      if ($('panelProfile')?.dataset.mode === 'pitch') q.push('view=pitch');
+    } else if (tab === 'tabGames') {
+      const id = window.gameAnalysis && typeof gameAnalysis.current === 'function' ? gameAnalysis.current() : '';
+      if (id) path += `/${enc(id)}`;
+    } else if (tab === 'tabGlossary') {
+      if (glossKey) path += `/${enc(glossKey)}`;
+    } else if (tab === 'tabCompare') {
+      const a = site(() => comparePlayerAName, ''), b = site(() => comparePlayerBName, ''); // eslint-disable-line no-undef
+      if (a && b) path += `/${enc(a)}/${enc(b)}`;
+      if (pressed($('flCompareHead'), '比較內容') === 'pitch') q.push('view=pitch');
+    } else if (tab === 'tabLeaderboard') {
+      const bar = $('flLbBar');
+      const what = pressed(bar, '排行對象') || 'bat';
+      const chip = bar && bar.querySelector('[data-lb-span]');
+      if (what === 'pitch') {
+        q.push('what=pitch');
+        const k = pressed($('leaderboardPitching'), '投球指標');
+        if (k && k !== 'bbRate') q.push(`k=${enc(k)}`);
+      } else if (chip && !chip.hidden && chip.textContent.trim() === '生涯') q.push('span=career');
+      else if (metricSelect && metricSelect.value && metricSelect.value !== defaultMetric) q.push(`m=${enc(metricSelect.value)}`);
+    }
+    return path + (q.length ? `?${q.join('&')}` : '');
+  }
+  function parse(route) {
+    const [path, query = ''] = String(route || '').replace(/^#/, '').split('?');
+    const parts = path.split('/').filter(Boolean).map(dec);
+    return {tab: parts.length ? TAB[parts[0]] || 'tabHome' : 'tabHome', a: parts[1] || '', b: parts[2] || '', q: new URLSearchParams(query)};
+  }
+  // ---------- Open an address (Back / Forward, a reload, a shared link) ----------
+  function applyRoute(route) {
+    const r = parse(route), view = r.q.get('view') || 'bat';
+    if (r.tab === 'tabProfile') {
+      if (r.a) selectedPlayerName = r.a; // eslint-disable-line no-undef
+      switchMainTab('tabProfile');
+      tapSeg($('panelProfile'), '檔案內容', view);
+    } else if (r.tab === 'tabGames') {
+      if (window.gameAnalysis && typeof gameAnalysis.open === 'function') gameAnalysis.open(r.a || null); else switchMainTab('tabGames');
+    } else if (r.tab === 'tabGlossary') {
+      if (r.a && typeof window.openGlossaryCard === 'function') window.openGlossaryCard(r.a); else { glossKey = ''; switchMainTab('tabGlossary'); }
+    } else if (r.tab === 'tabCompare') {
+      if (r.a && r.b) { comparePlayerAName = r.a; comparePlayerBName = r.b; } // eslint-disable-line no-undef
+      switchMainTab('tabCompare');
+      tapSeg($('flCompareHead'), '比較內容', view);
+    } else if (r.tab === 'tabLeaderboard') {
+      switchMainTab('tabLeaderboard');
+      const what = r.q.get('what') === 'pitch' ? 'pitch' : 'bat';
+      if (window.wo20 && typeof wo20.setLeaderboard === 'function') wo20.setLeaderboard(what, r.q.get('span') === 'career' ? 'career' : 'season');
+      if (what === 'pitch') tapSeg($('leaderboardPitching'), '投球指標', r.q.get('k') || 'bbRate');
+      const m = r.q.get('m') || defaultMetric;
+      if (metricSelect && metricSelect.value !== m && [...metricSelect.options].some(o => o.value === m)) {
+        metricSelect.value = m;
+        metricSelect.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+    } else switchMainTab(r.tab);
+  }
+  // 「完整說明 ›」, the leaderboard's ⓘ and the search all open an entry through openGlossaryCard: remember which one.
+  const openCard = window.openGlossaryCard;
+  if (typeof openCard === 'function') {
+    window.openGlossaryCard = function (key) {
+      const shown = openCard.apply(this, arguments);
+      glossKey = shown === false ? '' : String(key || '');
+      schedule();
+      return shown;
+    };
+  }
+
+  // ---------- Layers Back closes first (總監裁定 3) ----------
+  const overlayNow = () => {
+    const c = document.body.classList;
+    if (document.querySelector('body > .ui-touch-detail')) return 'detail';
+    if ($('flSearch')) return 'search';
+    if (c.contains('v2r-sheet-on')) return 'sheet';
+    if (c.contains('fl-tools-open')) return 'tools';
+    if (c.contains('ui-nav-open')) return 'nav';
+    return '';
+  };
+  function closeOverlays() {
+    if (window.uiTouchDetail && typeof uiTouchDetail.close === 'function') uiTouchDetail.close();
+    document.querySelector('#flSearch .fl-search-close')?.click();
+    if (document.body.classList.contains('v2r-sheet-on')) window.reviewV2?.sheet?.close?.();
+    if (document.body.classList.contains('fl-tools-open')) document.querySelector('#flTools .fl-tools-done')?.click();
+    if (document.body.classList.contains('ui-nav-open')) document.querySelector('.ui-nav-backdrop')?.click();
+  }
+
+  // ---------- Writing history ----------
+  // The date range the site shows, as the range chip writes it (ui-app.js, 「區間」 chip): kept in every entry's address.
+  const rangeKey = () => {
+    const s = $('filterStartDate')?.value || '', e = $('filterEndDate')?.value || '';
+    if (!s && !e) return '';
+    const m = /^(\d{4})-09-16$/.exec(s);
+    if (m && e === `${Number(m[1]) + 1}-09-15`) return String(Number(m[1]) - 1911);
+    return `${s}~${e}`;
+  };
+  const searchNow = () => {
+    const params = new URLSearchParams(location.search), key = rangeKey();
+    if ((params.get('range') || '') === key) return location.search;
+    if (key) params.set('range', key); else params.delete('range');
+    const text = params.toString();
+    return text ? `?${text}` : '';
+  };
+  const urlFor = route => location.pathname + searchNow() + (route ? `#${route}` : '');
+  const write = (kind, state) => {
+    try { history[`${kind}State`]({fl: 1, route: state.route, tab: state.tab, overlay: state.overlay || '', y: Math.round(state.y || 0)}, '', urlFor(state.route)); } catch (error) { /* sandboxed */ }
+  };
+  const yByTab = {};
+  window.addEventListener('scroll', () => { yByTab[tabNow()] = window.scrollY; }, {passive: true});
+  let expectPop = 0, popTimer = 0, quiet = false, queued = false, pendingStart = '';
+  const back = () => {
+    expectPop++;
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => { expectPop = 0; schedule(); }, 1000); // a Back that never arrived must not stop the router
+    history.back();
+  };
+  // Compare what is on screen with the current entry and make them agree: one entry per action, never more.
+  function settle() {
+    if (expectPop > 0) return; // our own Back is on its way; its popstate settles again
+    const calm = quiet;
+    quiet = false;
+    const st = history.state && history.state.fl ? history.state : null;
+    const route = routeNow(), tab = tabNow(), overlay = overlayNow();
+    if (!st) {
+      write('replace', {route, tab, y: window.scrollY});
+      if (overlay) write('push', {route, tab, overlay, y: window.scrollY});
+      return;
+    }
+    const same = norm(route) === norm(st.route);
+    if (st.overlay) {
+      if (overlay) { if (!same || overlay !== st.overlay) write('replace', {route, tab, overlay, y: st.y}); return; }
+      // The layer led somewhere (a search result, a drawer page): its entry becomes that page.
+      if (!same) { write('replace', {route, tab, y: 0}); return; }
+      back(); // closed in place (×, 完成, the backdrop, Esc): take its entry back out
+      return;
+    }
+    if (!same) {
+      if (tab !== st.tab && !calm) {
+        write('replace', {...st, y: yByTab[st.tab] ?? st.y});
+        write('push', {route, tab, y: 0});
+        pendingStart = '';
+      } else write('replace', {...st, route, tab});
+    } else if (location.search !== searchNow()) write('replace', st);
+    if (overlay) write('push', {route, tab, overlay, y: window.scrollY});
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => setTimeout(() => { queued = false; settle(); }, 0));
+  }
+  // What can change the address: a tap, a key, a pick in a list, a page switch, a layer opening or closing.
+  // Only real input counts as the user's action: the router's own clicks (closing a layer, a segment) are not trusted events.
+  ['click', 'change', 'keydown', 'touchend'].forEach(type => window.addEventListener(type, event => {
+    if (!event.isTrusted) return;
+    quiet = false;
+    schedule();
+  }, {capture: true, passive: true}));
+  window.siteHooks.after('switchMainTab', OWNER, tabId => {
+    if (tabId !== 'tabGlossary') glossKey = '';
+    schedule();
+  });
+  // New data (the first load, a sync) can settle a selection the address asked for before the data was there.
+  window.siteHooks.after('renderAll', OWNER, () => {
+    if (pendingStart && site(() => allLogs.length, 0)) { // eslint-disable-line no-undef
+      const want = pendingStart;
+      pendingStart = '';
+      if (parse(want).tab === tabNow() && norm(want) !== norm(routeNow())) { quiet = true; applyRoute(want); }
+    }
+    if (!queued) quiet = true;
+    schedule();
+  });
+  let lastOverlay = overlayNow();
+  new MutationObserver(() => {
+    const now = overlayNow();
+    if (now === lastOverlay) return;
+    lastOverlay = now;
+    // A layer closing is settled at once, so its entry is gone before the next Back can reach it.
+    if (now) schedule(); else settle();
+  }).observe(document.body, {attributes: true, attributeFilter: ['class'], childList: true});
+
+  window.addEventListener('popstate', event => {
+    const st = event.state;
+    if (expectPop > 0 && st && st.fl) { expectPop--; clearTimeout(popTimer); schedule(); return; }
+    quiet = true;
+    closeOverlays();
+    lastOverlay = overlayNow();
+    // An entry from before this version kept only the tab; an address typed by hand has no state at all.
+    const target = st && st.fl ? st.route : st && st.flTab ? (SLUG[st.flTab] ? `/${SLUG[st.flTab]}` : '') : location.hash.replace(/^#/, '');
+    if (norm(target) !== norm(routeNow())) {
+      applyRoute(target);
+      const y = st && st.fl ? st.y : 0;
+      if (y > 0) {
+        // After the page's own scroll to the top (ui-comfort.js) and its first frame; once more if charts were still growing.
+        const there = routeNow();
+        requestAnimationFrame(() => {
+          if (norm(routeNow()) !== norm(there)) return;
+          window.scrollTo({top: y, left: 0, behavior: 'instant'});
+          setTimeout(() => { if (norm(routeNow()) === norm(there) && Math.abs(window.scrollY - y) > 2 && Math.abs(window.scrollY) < 2) window.scrollTo({top: y, left: 0, behavior: 'instant'}); }, 300);
+        });
+      }
+    }
+    // Forward onto a layer's entry: the layer is not reopened, so the entry becomes the page's.
+    if (!st || !st.fl || st.overlay) write('replace', {route: routeNow(), tab: tabNow(), y: st && st.y});
+    schedule();
+  });
+
+  // ---------- Opening the site at an address ----------
+  try { history.scrollRestoration = 'manual'; } catch (error) { /* older browsers: the browser restores the scroll itself */ }
+  const start = location.hash.replace(/^#/, '');
+  if (parse(start).tab !== 'tabHome') {
+    applyRoute(start);
+    pendingStart = start;
+  }
+  // The first entry is this page (Home or the address); an entry left from before a reload never keeps an open layer.
+  write('replace', {route: routeNow(), tab: tabNow(), y: 0});
+  window.flRoute = {now: routeNow, open: applyRoute};
 })();
