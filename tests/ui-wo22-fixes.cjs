@@ -107,7 +107,8 @@ const diskBefore = hashes();
       const p = agg.players.find(x => x.name === selectedPlayerName) || agg.players[0];
       Object.assign(p, {k: 3, k_foul: 2, k_swing: 1});
       renderPlayerProfile(agg);
-      const profile = [...document.querySelectorAll('#playerProfileBio [data-k-split], #playerProfileCard [data-k-split]')].map(e => e.textContent.trim());
+      // WO-20 G2 PF-10 (director-approved): the four totals move from the bio to .fl-pf-totals under the ability card.
+      const profile = [...document.querySelectorAll('#playerProfileBio [data-k-split], #playerProfileCard [data-k-split], .fl-pf-totals [data-k-split]')].map(e => e.textContent.trim());
       renderPlayerProfile(base);
       const id = 'wo22_g113';
       const pa = (r, i) => ({playId: `g113_${i}`, batterName: p.name, slot: 1, result: r, runsScored: 0});
