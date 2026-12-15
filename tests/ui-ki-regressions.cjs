@@ -438,7 +438,9 @@ async function go(page, tab) {
             const nav = [...document.querySelectorAll('.fl-subnav')].find(n => __ki.drawn(n));
             if (!nav) return null;
             const ws = document.getElementById('appWorkspace'), wcs = getComputedStyle(ws), wr = ws.getBoundingClientRect();
-            const content = wr.width - parseFloat(wcs.paddingLeft) - parseFloat(wcs.paddingRight);
+            // WO-20 G2 (G-14): from 1024 the page title and the switcher share one row, so the switcher spans the width right
+            // of the title (content right edge minus the switcher's own left edge), not the whole content width.
+            const content = (wr.right - parseFloat(wcs.paddingRight)) - Math.max(wr.left + parseFloat(wcs.paddingLeft), nav.getBoundingClientRect().left);
             const nr = nav.getBoundingClientRect(), ncs = getComputedStyle(nav);
             const inner = nr.width - parseFloat(ncs.paddingLeft) - parseFloat(ncs.paddingRight);
             const btns = [...nav.querySelectorAll('button')].filter(b => __ki.drawn(b));

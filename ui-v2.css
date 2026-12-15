@@ -1400,4 +1400,7 @@ html.ui-flight .fl-health-head { display: flex; align-items: center; justify-con
 @media (min-width: 768px) and (max-width: 1023.98px) {
   html.ui-flight #leaderboardPodium > div > .flex-1 { flex-basis: 100%; }
 }
+
+/* PO-244 §11: content cards fold to 18, but a sheet is control layer and keeps its radius (22, WO-19 G1 scale). */
+.v2l-sheet, .v2r-sheet { --fl-r-xl: 22px; --fl-rad-24px: 22px; }
 } /* @layer fl */
