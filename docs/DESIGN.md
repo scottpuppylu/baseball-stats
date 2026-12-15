@@ -424,7 +424,7 @@ token 定義在 ui-comfort.css「WO-20 G2 motion」段（都乘 `--fl-motion-sca
 - **分段左右滑**：起點離左右邊緣 24px 以內的滑動不攔截，讓給 iOS 的邊緣返回手勢；上線前在 iPhone 實機驗一次（HIG-G "Avoid conflicting with gestures that access system UI"）。換分段時新內容從 24px 外滑入、340ms（原 60px、420ms；WO-20 G2）。
 - **hover 只給有游標的裝置**：所有 hover 樣式包在 `@media (hover: hover) and (pointer: fine)`（TW4 "touch devices don't truly have the ability to hover"）。
   - Tailwind 產出的 46 條 `hover:` 由 `scripts/build-tailwind.cjs` 設 `future.hoverOnlyWhenSupported: true`，全部包進 `@media (hover: hover)`（WO-20 G2；`tests/wo20-g2-motion.test.cjs` 鎖）。
-  - 自寫 CSS：ui-comfort.css 3 條已包（WO-20 G2）；ui-theme.css 477、518、549、624、1506、1510、2130、2183 行附近的 hover 還沒包（主 worker 改玻璃時一併包）。
+  - 自寫 CSS：ui-comfort.css 3 條已包（WO-20 G2）；ui-theme.css 的 hover 也已包（3c90e26，MOT-12）。
   - hover 不放大超過 1.02。`hover:scale-150` 只有一處：球員檔案擊球分布圖的點（app-stats.js，受雜湊鎖），放大讓游標對準小點並配合點小卡；現在只在有游標時生效，觸控不受影響，所以保留，等 app-stats.js 解鎖時改成 1.02 以內加外框（WO-20 G2）。
 
 ## 7. 減少動態與增加對比
@@ -578,7 +578,7 @@ WO-17 G2 在 `ui-theme.css` `:root` 加入的別名 token（草稿：`out\WO-17\
 | 陰影兩種 | 205 處 | 外陰影 `--fl-shadow-float` 一種＋無；box-shadow 種類 27→19（其餘是玻璃材質與 1px 描邊） | ✅ WO-19 |
 | 色碼只在 `:root` | WO-17 G2 改成別名，相近色未合併 | WO-19 沒有合併相近色（ui-theme.css hex 數量不變） | 未收，承接單待總監指定 |
 | 不新增斷點 | 13 種寬度 | 主斷點 767.98／1279.98＋例外 1024、1439、359、480、640（已註解）；ui-v2.css 仍有 767 寫法 3 處 | ✅ WO-19 |
-| 場景淡入時長 | 一般頁與首頁不同 | 主線未改；demo `?demo=scene` 留作參考 | 照業界標準（PO-246；OD-27 已作廢），數值等動畫查核 |
+| 場景淡入時長 | 一般頁與首頁不同 | 已改：全站 460 ms（`--fl-dur-460`，ui-comfort.css 場景淡入；WO15-F2）；demo `?demo=scene` 留作參考 | 照業界標準（PO-246；OD-27 已作廢） |
 | 內容層實心 | 非首頁面板實心材質、無模糊；ui-app.js 仍有內容面板折射登記（桌機有場景頁才生效） | PO-249 定案實心 | ✅ 定案；折射登記死碼另案 |
 | 卡面一個數字 | 390 寬 143 張數據卡中 101 張超標（G1 §10） | 共用元件 `.fl-small-sample`／`.fl-pr`／`.fl-range`／`.fl-legend` 已建 | ✅ WO-19 元件；逐頁套用 → WO-20 |
 | 雷達表面改 PR 條 | 雷達在卡面 | 未變 | → WO-20 |

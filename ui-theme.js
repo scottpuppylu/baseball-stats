@@ -636,7 +636,8 @@
     Chart.defaults.color = css.getPropertyValue('--fl-ink-2').trim() || '#b4bcc8';
     Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.08)';
     // Touch devices draw charts at once: a page switch then costs one draw instead of a second of redraws.
-    if (window.matchMedia('(pointer: coarse)').matches) Chart.defaults.animation = false;
+    // DVZ-97: 「減少動態」 also draws at once (with a pointer it used to keep Chart.js's 1000 ms).
+    if (window.matchMedia('(pointer: coarse)').matches || reduceMotion.matches) Chart.defaults.animation = false;
     // WO-20 G2 (DESIGN.md §6.4): a chart's first draw with a pointer takes the medium tier (Chart.js default 1000 ms).
     else if (Chart.defaults.animation && !reduceMotion.matches) Chart.defaults.animation.duration = dur(tier('medium'));
     if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {

@@ -783,6 +783,7 @@ html.ui-flight:root body.fl-tools-open #flTools { animation-duration: var(--fl-d
    transition-all), in 200 ms on --fl-ease, out 150 ms on --fl-ease-exit (M3 Fade 150/75 band; Vercel WIG: never
    transition: all). The Tailwind shadow-2xl is already replaced by the glass float shadow (ui-theme.css). */
 html.ui-flight:root #globalToastContainer > * {
+  font-size: var(--fl-fs-2) !important; /* MOT-22: 12 → 13 px */
   font-weight: var(--fl-fw-600) !important;
   transition-property: transform, opacity !important;
   transition-timing-function: var(--fl-ease) !important;

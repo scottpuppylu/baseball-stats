@@ -211,6 +211,20 @@
     tools.querySelector('[data-k="date"]').append(dateControls);
     tools.querySelector('.fl-tools-actions').append(...[...actionRow.children].filter(el => el !== statusBadge));
     tools.querySelector('.fl-tools-status').append(...[statusBadge, version, credit].filter(Boolean));
+    // C15 ④: Safari's 「Apple 安裝方式」 link (pwa.js puts it at the top of the page) sat under the logo on the phone home
+    // and behind the hero on the desktop home. It lives in the tools panel instead, in its own group; pwa.js adds it on
+    // DOMContentLoaded, after this script has run, so it is moved then.
+    const adoptAppleInstall = () => {
+      const link = document.querySelector('#appWorkspace > .ui-apple-install');
+      if (!link) return;
+      const group = document.createElement('div');
+      group.className = 'fl-tools-group';
+      group.dataset.k = 'install';
+      group.innerHTML = '<h3>加到主畫面</h3>';
+      group.append(link);
+      tools.querySelector('[data-k="status"]').before(group);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adoptAppleInstall); else adoptAppleInstall();
     header.prepend(bar);
     // At page level, not inside the bar: a glass element inside another glass element only sees its parent behind it.
     document.body.append(tools);

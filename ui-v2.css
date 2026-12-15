@@ -1118,7 +1118,7 @@ body.v2r-sheet-on { overflow: hidden; }
 /* 開賽設定（選球員）：同一張場景放在網站頁面底下。高對比由 JS 在 body 標 .v2-hc（不靠父層選擇器）。
    G-B6 PO 回饋（WO-05B8）：原本寫在 body 的 background 上，被全站主題 html.ui-flight body 的 !important 蓋掉，場景從沒出現。
    改用全站其他頁同一種做法：固定的全螢幕 ::before 圖層（不用 background-attachment: fixed，捲動不重畫）；
-   PO-58：場記不和封面共用 bg-orbit；開賽設定用「準備出發」（bg-scorebook-setup，逆光冰巨星弧），比賽中用「進行中」（bg-scorebook-live，星光放射）。暗幕不變。淡入照全站 1.75×（.8s → .46s）。 */
+   PO-58：場記不和封面共用 bg-orbit；開賽設定用「準備出發」（bg-scorebook-setup，逆光冰巨星弧），比賽中用「進行中」（bg-scorebook-live，星光放射）。暗幕不變。淡入照業界介面時長 460 ms（PO-246；1.75× 只給 3D 擊球與影片）。 */
 html.ui-flight body[data-page="Scorebook"]:not(.v2-hc)::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   --v2-scene-stars: radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, .5), transparent 60%) 0 0 / 340px 340px, radial-gradient(1px 1px at 68% 42%, rgba(255, 255, 255, .35), transparent 60%) 0 0 / 340px 340px, radial-gradient(1.2px 1.2px at 38% 76%, rgba(200, 220, 255, .4), transparent 60%) 0 0 / 520px 520px;
@@ -1276,9 +1276,8 @@ html.ui-flight [data-hist-pa]::before { content: '✓ '; }
 /* L-20: pages the date range does not change do not show the range chip. */
 html.ui-flight [data-fl-off] { display: none !important; }
 
-/* R1 / Q6: Safari's 「Apple 安裝方式」 link (44 px, above the page) pushed the hero down, so 「查個人成績」 met the tab bar
-   on an iPhone: the hero's top space gives that height back (7vh → 2vh) and both buttons stay clear of the bar. */
-@media (max-width: 767.98px) { html.ui-flight .ui-apple-install ~ main .fl-hero { padding-top: calc(var(--fl-top-h) + 2vh); } }
+/* C15 ④: Safari's 「Apple 安裝方式」 link lives in the tools panel (ui-app.js), so it no longer pushes the hero down. */
+html.ui-flight .fl-tools-group[data-k="install"] .ui-apple-install { width: fit-content; min-height: 44px; padding: 12px 0; }
 /* R1 / HM: the four numbers come before the buttons; 最近一場 is one line under them. */
 html.ui-flight .fl-hero-inner > .fl-telemetry { margin: var(--fl-sp-3) 0 var(--fl-sp-4); }
 html.ui-flight .fl-hero-latest { display: flex; align-items: center; gap: var(--fl-sp-2); width: max-content; max-width: 100%; min-height: 44px; margin: var(--fl-sp-2) auto 0;
