@@ -474,7 +474,7 @@ html.ui-flight #mainNavigation {
   border-color: var(--fl-line) !important;
 }
 html.ui-flight #mainNavigation > button { color: var(--fl-ink-2); border-radius: var(--fl-rad-11px); font-weight: var(--fl-fw-560); }
-html.ui-flight #mainNavigation > button:hover { color: var(--fl-ink); background: rgba(255, 255, 255, .05); }
+@media (hover: hover) and (pointer: fine) { html.ui-flight #mainNavigation > button:hover { color: var(--fl-ink); background: rgba(255, 255, 255, .05); } }
 html.ui-flight #mainNavigation > button.tab-active,
 html.ui-flight .tab-active {
   color: var(--fl-ink) !important;
@@ -515,7 +515,7 @@ html.ui-flight .ui-glass {
   -webkit-backdrop-filter: var(--fl-blur);
   backdrop-filter: var(--fl-blur);
 }
-html.ui-flight button[class*="bg-slate-"]:hover { background: var(--fl-glass-hover) padding-box, var(--fl-glass-base) padding-box, var(--fl-edge) border-box !important; color: var(--fl-ink); }
+@media (hover: hover) and (pointer: fine) { html.ui-flight button[class*="bg-slate-"]:hover { background: var(--fl-glass-hover) padding-box, var(--fl-glass-base) padding-box, var(--fl-edge) border-box !important; color: var(--fl-ink); } }
 /* Coloured actions become tinted glass: the colour stays recognisable, the text stays light and readable. */
 html.ui-flight button[class*="bg-sky-"], html.ui-flight button[class*="bg-blue-"], html.ui-flight button[class*="from-sky-"] { --fl-tint: 124, 192, 255; }
 html.ui-flight button[class*="bg-emerald-"], html.ui-flight button[class*="bg-green-"], html.ui-flight button[class*="from-emerald-"] { --fl-tint: 111, 219, 166; }
@@ -546,7 +546,7 @@ html.ui-flight button:is([class~="bg-sky-500"], [class~="bg-blue-500"], [class~=
     var(--fl-glass-base) padding-box,
     linear-gradient(160deg, rgba(255, 255, 255, .6), rgba(var(--fl-tint, 255, 255, 255), .7) 30%, rgba(var(--fl-tint, 255, 255, 255), .3) 70%, rgba(255, 255, 255, .35)) border-box !important;
 }
-html.ui-flight button[class*="bg-"]:hover:not(:disabled) { filter: brightness(1.08) saturate(1.05); }
+@media (hover: hover) and (pointer: fine) { html.ui-flight button[class*="bg-"]:hover:not(:disabled) { filter: brightness(1.08) saturate(1.05); } }
 /* Press: compress, brighten, and let ui-theme.js add the light-catch ripple. */
 html.ui-flight button:active:not(:disabled),
 html.ui-flight button[class*="bg-"]:active:not(:disabled),
@@ -598,7 +598,7 @@ html.ui-flight textarea {
   color: var(--fl-ink) !important;
   border-radius: var(--fl-rad-12px);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
-  transition: border-color var(--fl-dur-200) var(--fl-ease), box-shadow var(--fl-dur-200) var(--fl-ease);
+  transition: border-color var(--fl-dur-200) var(--fl-ease); /* WO-20 G2: box-shadow is not animated (repaints every frame, §6.1) */
 }
 html.ui-flight input::placeholder, html.ui-flight textarea::placeholder { color: var(--fl-ink-3); opacity: 1; }
 html.ui-flight input:focus, html.ui-flight select:focus, html.ui-flight textarea:focus {
@@ -621,7 +621,7 @@ html.ui-flight .ui-table-scroll th, html.ui-flight table thead th {
   border-bottom: 1px solid var(--fl-line-2);
 }
 html.ui-flight .ui-table-scroll tbody tr:nth-child(even) { background-color: rgba(255, 255, 255, .022); }
-html.ui-flight .ui-table-scroll tbody tr:hover { background-color: rgba(124, 192, 255, .06); }
+@media (hover: hover) and (pointer: fine) { html.ui-flight .ui-table-scroll tbody tr:hover { background-color: rgba(124, 192, 255, .06); } }
 html.ui-flight .ui-table-scroll tr > :first-child { background-color: var(--fl-c-111317) !important; box-shadow: 1px 0 0 var(--fl-line-2) !important; }
 html.ui-flight .ui-table-scroll tbody tr:nth-child(even) > :first-child { background-color: var(--fl-c-141619) !important; }
 html.ui-flight .ui-table-scroll thead tr > :first-child { background-color: var(--fl-c-14171c) !important; }
@@ -823,8 +823,8 @@ html.ui-flight .to-slate-900 { --tw-gradient-to: #121419 var(--tw-gradient-to-po
   html.ui-flight button:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 1px 1px rgba(0, 0, 0, .5), var(--fl-shadow-float); }
   html.ui-flight #mainNavigation > button:hover:not(.tab-active) { background: rgba(255, 255, 255, .06) !important; }
 }
-html.ui-flight #mainNavigation > button, html.ui-flight .ui-mobile-nav button, html.ui-flight .ui-section-bar button { transition: transform var(--fl-dur-300) var(--fl-spring), background-color var(--fl-dur-250) var(--fl-ease), color var(--fl-dur-250) var(--fl-ease), box-shadow var(--fl-dur-300) var(--fl-ease); }
-html.ui-flight select, html.ui-flight input[type="date"] { transition: border-color var(--fl-dur-200) var(--fl-ease), box-shadow var(--fl-dur-250) var(--fl-ease), transform var(--fl-dur-200) var(--fl-spring); }
+html.ui-flight #mainNavigation > button, html.ui-flight .ui-mobile-nav button, html.ui-flight .ui-section-bar button { transition: transform var(--fl-dur-300) var(--fl-spring), background-color var(--fl-dur-250) var(--fl-ease), color var(--fl-dur-250) var(--fl-ease); }
+html.ui-flight select, html.ui-flight input[type="date"] { transition: border-color var(--fl-dur-200) var(--fl-ease), transform var(--fl-dur-200) var(--fl-spring); }
 html.ui-flight select:active, html.ui-flight input[type="date"]:active { transform: scale(.985); }
 html.ui-flight details > summary { transition: color var(--fl-dur-200) var(--fl-ease); }
 html.ui-flight details[open] > summary ~ * { animation: fl-fade var(--fl-dur-320) var(--fl-ease); }
@@ -1503,11 +1503,11 @@ html.ui-flight .transition { transition-property: opacity, transform; } /* WO-03
 
 /* 3D batted-ball viewer (spray3d.js): clear glass chips, a quiet launch button on each spray chart, and the top bar. */
 .s3-chip { font-size: var(--fl-fs-3); font-weight: var(--fl-fw-700); color: var(--fl-c-cbd5e1); padding: 6px 11px; border-radius: var(--fl-rad-999px); border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); white-space: nowrap; transition: background-color var(--fl-dur-150), border-color var(--fl-dur-150), color var(--fl-dur-150); }
-.s3-chip:hover { background: rgba(255,255,255,0.08); }
+@media (hover: hover) and (pointer: fine) { .s3-chip:hover { background: rgba(255,255,255,0.08); } }
 .s3-chip.s3-on { color: var(--fl-c-f8fafc); border-color: rgba(125,211,252,0.6); background: rgba(56,189,248,0.16); }
 .s3-chip.s3-primary { color: var(--fl-c-f8fafc); border-color: rgba(52,211,153,0.55); background: rgba(16,185,129,0.18); }
 .s3-launch { position: absolute; right: 8px; bottom: 8px; z-index: 2; font-size: var(--fl-fs-3); font-weight: var(--fl-fw-700); color: var(--fl-c-ecfdf5); padding: 6px 12px; border-radius: var(--fl-rad-999px); border: 1px solid rgba(52,211,153,0.55); background: rgba(6,20,14,0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.s3-launch:hover { background: rgba(16,185,129,0.3); }
+@media (hover: hover) and (pointer: fine) { .s3-launch:hover { background: rgba(16,185,129,0.3); } }
 .s3-stage { background: var(--fl-c-05070b); }
 .s3-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--fl-rad-999px); background: rgba(6,9,14,0.72); border: 1px solid rgba(255,255,255,0.14); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .s3-dot { display: inline-block; width: 8px; height: 8px; border-radius: var(--fl-rad-50pct); margin-right: 4px; vertical-align: 0; }
@@ -2127,7 +2127,7 @@ html.ui-flight #playerPick .fl-step > button { width: 44px; height: 44px; flex: 
 #playerProfileBio .pf-info > * { margin: 0 !important; }
 #playerProfileBio .pf-basics > span { font-variant-numeric: tabular-nums; }
 #playerProfileBio .pf-fill { min-height: 36px; color: var(--fl-c-7dd3fc); background: rgba(56, 189, 248, .08); border: 1px dashed rgba(125, 211, 252, .5); font-weight: var(--fl-fw-600); }
-#playerProfileBio .pf-fill:hover { background: rgba(56, 189, 248, .16); }
+@media (hover: hover) and (pointer: fine) { #playerProfileBio .pf-fill:hover { background: rgba(56, 189, 248, .16); } }
 html.ui-flight #panelProfile .pf-studio-title { font-size: var(--fl-fs-4) !important; line-height: 1.35; letter-spacing: 0; }
 /* Phones: photo left, basics and tags beside it; the camera sits under the photo's right edge (never on it). */
 @media (max-width: 767.98px) {
@@ -2180,7 +2180,8 @@ html.ui-flight #panelProfile .pf-studio-title { font-size: var(--fl-fs-4) !impor
   box-shadow: 0 14px 40px rgba(0, 0, 0, .45), inset 0 0 0 .5px rgba(255, 255, 255, .18);
 }
 .pf-avatar-menu > button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--fl-rad-11px); background: none; color: var(--fl-c-e5e7eb); font-size: var(--fl-fs-13); text-align: left; white-space: nowrap; }
-.pf-avatar-menu > button:hover, .pf-avatar-menu > button:focus-visible { background: rgba(255, 255, 255, .08); }
+.pf-avatar-menu > button:focus-visible { background: rgba(255, 255, 255, .08); }
+@media (hover: hover) and (pointer: fine) { .pf-avatar-menu > button:hover { background: rgba(255, 255, 255, .08); } }
 .pf-avatar-menu > button:focus-visible { outline: var(--fl-focus); outline-offset: -2px; }
 .pf-avatar-menu > .is-danger { color: var(--fl-c-fda4af); }
 @media (prefers-reduced-motion: reduce) { .pf-compact, body[data-page="Profile"] .pf-compact.is-on { transition: opacity var(--fl-dur-120) linear; transform: none; } }
@@ -2825,7 +2826,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main table 
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main :is(.overflow-x-auto, [class*="bg-gradient-to"], .pf-identity, .ability-card, #leaderboardMetricCard, [class*="h-72"]) { background-image: none !important; box-shadow: var(--fl-material-edge) !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main :is(select, input, .pf-camera, .pf-tags > button, .fl-step > button, .pf-compact-step > button, span.font-mono.text-\[10px\], span[class*="text-[9px]"]) { background-image: none !important; box-shadow: inset 0 0 0 1px var(--fl-line) !important; }
 html.ui-flight body[data-page]:not([data-page="Home"]) #appWorkspace main .ui-num-cell { background-image: none !important; }
-html.ui-flight .pr-fill { background-image: none !important; background-color: var(--fl-accent, #7cc0ff) !important; }
+html.ui-flight .pr-fill { background-image: none !important; background-color: var(--fl-accent) !important; }
 html.ui-flight #appWorkspace img.rounded-full, html.ui-flight .fl-card-avatar { box-shadow: 0 0 0 1px rgba(255, 255, 255, .2) !important; }
 /* Home: cards are solid raised tiles with a hairline; the hero, the main button and the scene stay as they are. */
 html.ui-flight .fl-band .fl-card { background: var(--fl-raise) !important; box-shadow: inset 0 0 0 1px var(--fl-line) !important; border-radius: var(--fl-r-card) !important; }
