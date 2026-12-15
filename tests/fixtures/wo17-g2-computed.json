@@ -2,19 +2,19 @@
  "phone390": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -46,7 +46,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -60,7 +60,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -74,7 +74,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -88,7 +88,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -102,7 +102,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -116,7 +116,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -130,7 +130,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -144,7 +144,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -158,7 +158,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -172,7 +172,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -186,7 +186,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -232,7 +232,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview-portrait.webp\"), none"
   },
@@ -341,19 +341,19 @@
  "tabletP": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -385,7 +385,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -399,7 +399,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -413,7 +413,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -427,7 +427,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -441,7 +441,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -455,7 +455,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -469,7 +469,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -483,7 +483,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -497,7 +497,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -511,7 +511,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -525,7 +525,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -571,7 +571,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview-portrait.webp\"), none"
   },
@@ -680,19 +680,19 @@
  "tabletL": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -724,7 +724,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -738,7 +738,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -752,7 +752,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -766,7 +766,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -780,7 +780,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -794,7 +794,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -808,7 +808,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -822,7 +822,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -836,7 +836,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -850,7 +850,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -864,7 +864,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -910,7 +910,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview.webp\"), none"
   },
@@ -1019,19 +1019,19 @@
  "desktop": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -1063,7 +1063,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1077,7 +1077,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1091,7 +1091,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1105,7 +1105,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1119,7 +1119,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1133,7 +1133,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1147,7 +1147,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1161,7 +1161,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1175,7 +1175,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1189,7 +1189,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1203,7 +1203,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1249,7 +1249,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview.webp\"), none"
   },
@@ -1358,19 +1358,19 @@
  "phone390-motion": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -1402,7 +1402,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1416,7 +1416,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1430,7 +1430,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1444,7 +1444,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1458,7 +1458,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1472,7 +1472,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1486,7 +1486,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1500,7 +1500,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1514,7 +1514,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1528,7 +1528,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1542,7 +1542,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1588,7 +1588,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview-portrait.webp\"), none"
   },
@@ -1697,19 +1697,19 @@
  "desktop-motion": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -1741,7 +1741,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1755,7 +1755,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1769,7 +1769,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1783,7 +1783,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1797,7 +1797,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1811,7 +1811,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1825,7 +1825,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1839,7 +1839,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1853,7 +1853,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1867,7 +1867,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1881,7 +1881,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -1927,7 +1927,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview.webp\"), none"
   },
@@ -2036,19 +2036,19 @@
  "phone390-reduce": {
   "Home title 0": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "\"TK Mincho\"",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Mincho\"",
@@ -2375,19 +2375,19 @@
  "webkit-desktop-motion": {
   "Home title 0": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "TK Mincho",
@@ -2419,7 +2419,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2433,7 +2433,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2447,7 +2447,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2461,7 +2461,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2475,7 +2475,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2489,7 +2489,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2503,7 +2503,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2517,7 +2517,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2531,7 +2531,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2545,7 +2545,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2559,7 +2559,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2605,7 +2605,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview.webp\"), none"
   },
@@ -2714,19 +2714,19 @@
  "webkit-phone390-motion": {
   "Home title 0": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 1": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 2": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Home title 3": {
    "family": "TK Mincho",
-   "weight": "900"
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "TK Mincho",
@@ -2758,7 +2758,7 @@
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2772,7 +2772,7 @@
   },
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2786,7 +2786,7 @@
   },
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2800,7 +2800,7 @@
   },
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2814,7 +2814,7 @@
   },
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2828,7 +2828,7 @@
   },
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2842,7 +2842,7 @@
   },
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2856,7 +2856,7 @@
   },
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2870,7 +2870,7 @@
   },
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2884,7 +2884,7 @@
   },
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2898,7 +2898,7 @@
   },
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
@@ -2944,7 +2944,7 @@
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
-   "animation-duration": "1.1s, auto",
+   "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
    "background-image": "bg-overview-portrait.webp\"), none"
   },

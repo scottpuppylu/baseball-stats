@@ -9,6 +9,8 @@
 //      lengths with ?motion and with reduced motion) equal tests/fixtures/wo17-g2-computed.json, recorded at 79d7f24 (321cbe9 screen; that
 //      commit only adds tests and escaping), before any G2 token/layer change.
 //      Re-record only with WO17_SNAPSHOT_WRITE=1 and a director-approved visible change.
+//      WO-20 G2 (director-approved): titles 900 → 700 (PO-245) and the page scene fade-in 1.1 s → 0.46 s (PO-246 industry
+//      durations) were patched into the fixture; no other value changed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {chromium, webkit} = require('playwright');

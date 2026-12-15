@@ -188,7 +188,8 @@ async function go(page, tab) {
       passed.push(T);
     }
 
-    // ---------- WO15-B2: sidebar / drawer / tab bar icons share one ink (the current page may take the accent) ----------
+    // ---------- WO15-B2 → D-COLOR (WO-20 G2, CLR-01..03): nav icons use the iOS-Settings category palette — one ink per category,
+    // one shared lightness/saturation, at most 5 inks (4 categories + neutral 主頁), never a different colour per icon. ----------
     {
       const T = 'test_ki_wo15_b2_sidebar_icons_single_color';
       const paints = () => {
@@ -214,7 +215,7 @@ async function go(page, tab) {
         await go(s.page, 'tabLeaderboard');
         const r = await s.page.evaluate(paints);
         assert.ok(r.side.icons >= 5, `${T}: desktop sidebar icons found (${r.side.icons})`);
-        assert.equal(r.side.inks.length, 1, `${T}: desktop sidebar icons share one ink (${r.side.inks.join(' | ')})`);
+        assert.ok(r.side.inks.length >= 2 && r.side.inks.length <= 5, `${T}: desktop sidebar icons use the category palette, 2–5 inks (${r.side.inks.join(' | ')})`);
         await closePage(s, T);
       }
       // tablet drawer
@@ -226,7 +227,7 @@ async function go(page, tab) {
         await s.page.waitForTimeout(400);
         const r = await s.page.evaluate(paints);
         assert.ok(r.side.icons >= 5, `${T}: tablet drawer icons found (${r.side.icons})`);
-        assert.equal(r.side.inks.length, 1, `${T}: tablet drawer icons share one ink (${r.side.inks.join(' | ')})`);
+        assert.ok(r.side.inks.length >= 2 && r.side.inks.length <= 5, `${T}: tablet drawer icons use the category palette, 2–5 inks (${r.side.inks.join(' | ')})`);
         await s.page.keyboard.press('Escape');
         await closePage(s, T);
       }
@@ -236,7 +237,7 @@ async function go(page, tab) {
         await go(s.page, 'tabLeaderboard');
         const r = await s.page.evaluate(paints);
         assert.ok(r.bar.icons >= 3, `${T}: phone tab bar icons found (${r.bar.icons})`);
-        assert.equal(r.bar.inks.length, 1, `${T}: phone tab bar icons share one ink (${r.bar.inks.join(' | ')})`);
+        assert.ok(r.bar.inks.length >= 2 && r.bar.inks.length <= 5, `${T}: phone tab bar icons use the category palette, 2–5 inks (${r.bar.inks.join(' | ')})`);
         await closePage(s, T);
       }
       passed.push(T);
@@ -494,11 +495,10 @@ async function go(page, tab) {
         }
         assert.ok(cards >= metrics.length, `${T}: podium cards measured at ${sizeName(size)} (${cards})`);
         // K-13 as reported: portrait = 打席 stuck to the value and the value cut at the card edge; landscape = names cut to 「…」.
-        // Portrait name ellipsis was not part of the row (the WO-19 fix notes t768 leaves the name block 62 px), so it is logged.
-        const portrait = size.height > size.width;
-        const portraitNames = portrait ? bad.filter(b => / name cut /.test(b)) : [];
-        found[sizeName(size)] = bad.filter(b => !portraitNames.includes(b));
-        console.log(`${T}: ${sizeName(size)} ${cards} cards, ${found[sizeName(size)].length} problems${portraitNames.length ? `; NOTE portrait names shown with 「…」 (outside K-13): ${portraitNames.length} cards` : ''}`);
+        // KI-TAB-NAME (D-KI-WO33S2, WO-20 G2): portrait names used to end in 「…」 (62 px name block at t768); now they are
+        // checked like every other size (ui-v2.css「WO-20 G2 KI-TAB-NAME」 gives the name block its own row below 1024 px).
+        found[sizeName(size)] = bad;
+        console.log(`${T}: ${sizeName(size)} ${cards} cards, ${bad.length} problems`);
         await s.page.screenshot({path: path.join(output, `ki-c14-leaderboard-${sizeName(size)}.png`)});
         await closePage(s, T);
       }

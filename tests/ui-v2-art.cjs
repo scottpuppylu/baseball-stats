@@ -204,7 +204,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
         return {radius: getComputedStyle(s).borderTopLeftRadius, h: items.map(i => Math.round(i.getBoundingClientRect().height)), bg: [...new Set(items.map(i => getComputedStyle(i).backgroundColor))],
           on: on && getComputedStyle(on).borderTopColor, onIdx: items.indexOf(on), cur: activeGame.currentBatterIdx};
       });
-      assert.equal(sheet.radius, '18px', `${name}: sheet top radius 18`); // PO-244 §11: one content radius 18
+      assert.equal(sheet.radius, '22px', `${name}: sheet top radius 22`); // a sheet is control layer: DESIGN §11 keeps control-layer radii (PO-244)
       for (const hh of sheet.h) assert.ok(hh >= 52 && hh <= 56, `${name}: roster row 52–56 px (${hh})`);
       assert.deepEqual([sheet.onIdx, sheet.on], [sheet.cur, 'rgb(124, 192, 255)'], `${name}: current batter has a blue border`);
       await tap(page, '.v2l-sheet [data-act="close"]');

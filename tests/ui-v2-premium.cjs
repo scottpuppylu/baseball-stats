@@ -324,7 +324,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         const rows = [...s.querySelectorAll('.v2s-lrow, .v2s-item')];
         return {grab: [a.width, a.height], rows: rows.length, glass: rows.every(r => getComputedStyle(r).backgroundImage.includes('linear-gradient')), radius: getComputedStyle(s).borderTopLeftRadius};
       });
-      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '18px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 18`); // PO-244 §11: content 18
+      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '22px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 22`); // sheet = control layer, DESIGN §11 keeps its radius (PO-244)
       assert.ok(sheet.rows >= 9, `${name}: lineup rows listed (${sheet.rows})`);
       m += await measureAll(page, '.v2-live .v2l-sheet', 'text', 4.5, `${name} 打序 sheet`, log, fails);
       await closeSheet(page);

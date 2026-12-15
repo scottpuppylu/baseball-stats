@@ -1331,7 +1331,10 @@ html.ui-flight .fl-pitch-bar-track > span { display: block; height: 100%; border
 html.ui-flight .fl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fl-sp-2); }
 html.ui-flight .fl-lb-bar > div:last-child { flex: 1 1 10rem; min-width: 0; display: flex; align-items: center; gap: var(--fl-sp-2); }
 html.ui-flight .fl-lb-bar > div:last-child label { white-space: nowrap; }
-html.ui-flight .fl-lb-bar select { min-width: 0; flex: 1 1 auto; max-width: 100%; }
+/* contain: layout — for the first frames after the tab opens WebKit lays the select's text out at its longest option
+   (~200 px) and counts that in the page's scroll width: 29 px of overflow at 390 (ui-apple-webkit). Layout containment
+   keeps the select's inside to itself; it does not clip, so the focus ring still shows. */
+html.ui-flight .fl-lb-bar select { min-width: 0; flex: 1 1 auto; max-width: 100%; contain: layout; }
 html.ui-flight .fl-lb-span { min-height: 36px; padding: 0 var(--fl-sp-3); white-space: nowrap; }
 html.ui-flight .fl-lb-after { display: grid; gap: var(--fl-sp-3); }
 html.ui-flight .fl-g2-lead { display: flex; align-items: baseline; gap: var(--fl-sp-2); flex-wrap: wrap; margin: var(--fl-sp-2) 0; }
@@ -1391,5 +1394,11 @@ html.ui-flight .fl-health-head { display: flex; align-items: center; justify-con
   html.ui-flight .ui-page-heading.fl-g14 > div:first-child { flex: 0 0 auto; }
   html.ui-flight .ui-page-heading.fl-g14 #uiPageDescription { display: none; }
   html.ui-flight .ui-page-heading.fl-g14 > .fl-subnav { flex: 1 1 auto; min-width: 0; margin: 0; }
+}
+/* ===== WO-20 G2 KI-TAB-NAME (D-KI-WO33S2) ===== */
+/* Tablet portrait (three podium cards ~228 px across at 768): beside the place number and photo the name block had 62 px,
+   so 「#8 xxx」 ended in 「…」. Below 1024 px the name block takes its own full-width row under the number and photo. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  html.ui-flight #leaderboardPodium > div > .flex-1 { flex-basis: 100%; }
 }
 } /* @layer fl */
