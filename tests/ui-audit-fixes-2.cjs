@@ -219,7 +219,8 @@ let externalGitHub = 0;
       await page.waitForTimeout(100);
       assert.equal(await page.locator('#panelLeaderboard').isVisible(), true);
       assert.equal(await page.locator('#leaderboardTableBody .ui-row-detail').isVisible(), true);
-      await page.locator('#leaderboardTableBody .ui-row-detail button').click();
+      // WO-20 G2 (UX L-25): the row detail also offers 「和他比 ›」 (.fl-vs-link) now; this checks the profile button.
+      await page.locator('#leaderboardTableBody .ui-row-detail button:not(.fl-vs-link)').click();
       assert.equal(await page.locator('#panelProfile').isVisible(), true);
       await page.evaluate(() => switchMainTab('tabLeaderboard'));
       const nameCol = await page.locator('#leaderboardTableBody').evaluate(b => Number(b.closest('table').dataset.uiNameCol) - 1);

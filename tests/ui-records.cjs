@@ -37,7 +37,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         const names=Object.keys(sum);
         const top=f=>Math.max(...names.map(f));
         // Each card is marked data-record-card; its first row carries the leading value.
-        const shown=title=>{const first=document.querySelector(`#panelRecords [data-record-card="${title}"] [data-record-row]`);return first?first.dataset.value:null;};
+        // WO-20 G2 (R15, G1 RC-01): the career ranking cards moved to 排行 → 生涯 (teamRecords.careerHtml); the records page keeps the rest.
+        const career=document.createElement('div');career.innerHTML=teamRecords.careerHtml();
+        const shown=title=>{const first=career.querySelector(`[data-record-card="${title}"] [data-record-row]`)||document.querySelector(`#panelRecords [data-record-card="${title}"] [data-record-row]`);return first?first.dataset.value:null;};
         const records=teamRecords.teamRecords();
         const threeHit=Math.max(...names.map(n=>Object.values(games[n]||{}).filter(g=>g.h>=3).length));
         return {players:records.length,expectedPlayers:names.length,
@@ -45,8 +47,8 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           singleH:[shown('單場安打'),String(Math.max(...names.flatMap(n=>Object.values(games[n]||{}).map(g=>g.h))))],
           threeHit:[shown('猛打賞'),threeHit?String(threeHit):null],
           rateMin:records.filter(r=>r.career.pa>=teamRecords.MIN_RATE_PA).length,
-          rateShown:document.querySelectorAll('#panelRecords [data-record-card="打擊率"] [data-record-row]').length,
-          rateNames:[...document.querySelectorAll('#panelRecords [data-record-card="打擊率"] [data-record-player]')].map(b=>b.dataset.recordPlayer).every(n=>sum[n].pa>=teamRecords.MIN_RATE_PA),
+          rateShown:career.querySelectorAll('[data-record-card="打擊率"] [data-record-row]').length,
+          rateNames:[...career.querySelectorAll('[data-record-card="打擊率"] [data-record-player]')].map(b=>b.dataset.recordPlayer).every(n=>sum[n].pa>=teamRecords.MIN_RATE_PA),
           hero:[...document.querySelectorAll('#panelRecords [data-record-hero]')].map(h=>h.dataset.recordHero),
           heroHits:document.querySelector('#panelRecords [data-record-hero="生涯安打王"]')?.textContent.includes(String(top(n=>sum[n].h))),
           grouped:[...document.querySelectorAll('#panelRecords [data-record-card="最長連續安打"] [data-record-row]')].map(r=>Number(r.dataset.value)).every((v,i,a)=>i===0||a[i-1]>v),

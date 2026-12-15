@@ -142,7 +142,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.deepEqual(s.legacy, {present: [], visible: false}, `${name}: legacy setup content does not exist (rest of the old panel stays hidden)`);
       assert.equal(s.liveHidden, true, `${name}: full-screen root stays hidden during setup`);
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);
-      assert.equal(s.radius, '22px', `${name}: same 22 px card radius as the site's material cards`);
+      assert.equal(s.radius, '18px', `${name}: same 18 px (PO-244 §11) card radius as the site's material cards`);
       assert.ok(s.shadow && /gradient/.test(s.bg), `${name}: site material (gradient + edge) on the setup card`);
       assert.match(s.titleFont, /Mincho/, `${name}: serif title (PO-22)`);
       assert.deepEqual(s.small, [], `${name}: every setup control ≥44 px tall`);

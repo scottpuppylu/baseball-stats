@@ -236,7 +236,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         };
       });
       assert.match(look.bg, /bg-scorebook-live/, `${name}: R1 background is the scorebook's own in-game scene (PO-58: not the cover's bg-orbit)`);
-      for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '22px'], `${name}: R2 ${s} translucent material, radius 22 — actual ${JSON.stringify([glass, radius, seen])}`);
+      for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '18px'], `${name}: R2 ${s} translucent material, radius 18 (PO-244 §11) — actual ${JSON.stringify([glass, radius, seen])}`);
       assert.deepEqual(look.us, [true, '900'], `${name}: R4 score in TK Mincho 900 (WO-19 D-05, C4 weights 400/600/900)`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);
       assert.deepEqual(look.key, {radius: '12px', layers: 2, inset: true, drop: true, rim: true}, `${name}: R7 keycap (two-layer face, rim mask, top highlight + drop shadow), radius stays 12`);
@@ -324,7 +324,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         const rows = [...s.querySelectorAll('.v2s-lrow, .v2s-item')];
         return {grab: [a.width, a.height], rows: rows.length, glass: rows.every(r => getComputedStyle(r).backgroundImage.includes('linear-gradient')), radius: getComputedStyle(s).borderTopLeftRadius};
       });
-      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '22px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 22`); // WO-19 G1 radius scale
+      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '18px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 18`); // PO-244 §11: content 18
       assert.ok(sheet.rows >= 9, `${name}: lineup rows listed (${sheet.rows})`);
       m += await measureAll(page, '.v2-live .v2l-sheet', 'text', 4.5, `${name} 打序 sheet`, log, fails);
       await closeSheet(page);

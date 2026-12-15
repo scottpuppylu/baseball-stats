@@ -1243,5 +1243,153 @@ html.ui-flight body[data-page="Scorebook"].v2-hc { background: var(--fl-c-000) !
   .v2l-pad { flex: 0 0 auto; grid-auto-rows: minmax(72px, min(128px, 17vh)); }
 }
 /* G113：三振一律同時列出界外K、揮空K。 */
-.v2r-ksplit { display: block; font-size: var(--fl-fs-5); line-height: 1.2; color: var(--v2-ink-3, var(--fl-c-8a8f98)); font-weight: var(--fl-fw-400); white-space: normal; word-break: keep-all; } /* G113: on phones the split wraps after ／ instead of widening the table */
+.v2r-ksplit { display: block; font-size: var(--fl-fs-5); line-height: 1.2; color: var(--v2-ink-3, var(--fl-c-8a8f98)); font-weight: var(--fl-fw-400); white-space: normal; word-break: keep-all; }
+
+/* ---------- WO-20 G2 color (D-COLOR) ---------- */
+/* The G2 flat-content pass (ui-theme.css: [class*="bg-gradient-to"] background-image none) also took the medal and record
+   tints off: 排行榜 1st (gold) / 3rd (bronze) podium cards and the 生涯紀錄 hero tiles (gold; 最新里程碑 green, whose
+   frame G3 said keeps its tint). They come back as flat tints (no gradient, PO-249 solid content); 2nd stays plain. */
+html.ui-flight #leaderboardPodium > div.border-amber-400\/70 { background-color: color-mix(in srgb, var(--fl-amber) 8%, transparent); }
+html.ui-flight #leaderboardPodium > div.border-amber-700\/60 { background-color: rgba(180, 83, 9, .07); }
+html.ui-flight [data-record-hero] { background-color: color-mix(in srgb, var(--fl-amber) 7%, transparent); }
+html.ui-flight [data-record-hero="最新里程碑"] { background-color: color-mix(in srgb, var(--fl-green) 7%, transparent); } /* G113: on phones the split wraps after ／ instead of widening the table */
+
+/* ===== WO-20 G2 flow ===== */
+/* G1 R1–R15 and the UX flow audit (docs/DESIGN.md「動線規則」). Places and sizes only: colours stay the colour line's,
+   glass and motion stay theirs. Tokens only (C-13 ratchet). */
+html.ui-flight .fl-mode-off { display: none !important; }
+/* L-27: the page heading already says 比賽覆盤; the review shell's own 「覆盤」 title repeated it. */
+.v2-shell > .v2-head { display: none; }
+/* R10: 離開 is a word, not a bare ✕; 清除此場 sits in its own group under a line. */
+.v2l-icon.v2l-leave { width: auto; padding: 0 var(--fl-sp-4); font-size: var(--fl-fs-6); font-weight: var(--fl-fw-700); }
+.v2s-group.v2s-group-danger { margin-top: var(--fl-sp-2); padding-top: var(--fl-sp-3); border-top: 1px solid var(--fl-line-2); color: var(--fl-red); }
+/* R11: 「歷史 N 打席」 is a quiet note (grey, ≥12px) with a ✓, not a second button. */
+html.ui-flight [data-hist-pa] { color: var(--fl-ink-3); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-500); }
+html.ui-flight [data-hist-pa]::before { content: '✓ '; }
+/* L-05: the navigation has one name, 更多 (the button, the drawer title and the home band). */
+@media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (pointer: coarse) {
+  html.ui-flight #mainNavigation::before { content: '更多'; }
+}
+@media (max-width: 767.98px) {
+  html.ui-flight #mainNavigation::before { content: '更多'; }
+}
+/* L-20: pages the date range does not change do not show the range chip. */
+html.ui-flight [data-fl-off] { display: none !important; }
+
+/* R1 / Q6: Safari's 「Apple 安裝方式」 link (44 px, above the page) pushed the hero down, so 「查個人成績」 met the tab bar
+   on an iPhone: the hero's top space gives that height back (7vh → 2vh) and both buttons stay clear of the bar. */
+@media (max-width: 767.98px) { html.ui-flight .ui-apple-install ~ main .fl-hero { padding-top: calc(var(--fl-top-h) + 2vh); } }
+/* R1 / HM: the four numbers come before the buttons; 最近一場 is one line under them. */
+html.ui-flight .fl-hero-inner > .fl-telemetry { margin: var(--fl-sp-3) 0 var(--fl-sp-4); }
+html.ui-flight .fl-hero-latest { display: flex; align-items: center; gap: var(--fl-sp-2); width: max-content; max-width: 100%; min-height: 44px; margin: var(--fl-sp-2) auto 0;
+  padding: var(--fl-sp-2) var(--fl-sp-3); border: 1px solid var(--fl-line-2); border-radius: var(--fl-rad-12px); background: transparent;
+  color: var(--fl-ink-2); font-size: var(--fl-fs-6); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* D2: 「繼續記錄」 capsule in the top bar while a game is open (1 tap back to 場記). */
+html.ui-flight .fl-live-capsule { display: inline-flex; align-items: center; gap: var(--fl-sp-2); min-height: 36px; padding: 0 var(--fl-sp-3);
+  border: 1px solid var(--fl-line-3); border-radius: var(--fl-rad-999px); background: transparent; color: var(--fl-ink); font-size: var(--fl-fs-2);
+  font-weight: var(--fl-fw-700); white-space: nowrap; flex: 0 0 auto; }
+html.ui-flight .fl-live-capsule[hidden] { display: none; }
+html.ui-flight .fl-live-dot { width: 8px; height: 8px; border-radius: var(--fl-rad-50pct); background: var(--fl-red); flex: 0 0 auto; }
+@media (max-width: 359.98px) { html.ui-flight .fl-live-pre { display: none; } }
+
+/* UX 新增 2: 「完整說明 ›」 under a tap-open explanation (the close ✕ rule in ui-comfort.css would otherwise catch it). */
+html.ui-flight .ui-touch-detail .ui-detail-more { position: static; display: inline-flex; align-items: center; width: auto; height: auto; min-height: 36px;
+  margin-top: var(--fl-sp-2); padding: 0 var(--fl-sp-1); border: 0; background: transparent; color: var(--fl-accent); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); }
+
+/* R5 / UX 新增 1: profile mode row (☆ 設為我・比較 ›・打擊｜投球) and the one main number. */
+html.ui-flight .fl-profile-modes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fl-sp-2); margin: var(--fl-sp-1) 0 var(--fl-sp-2); }
+html.ui-flight .fl-me-btn { min-height: 36px; padding: 0 var(--fl-sp-3); border: 1px solid var(--fl-line-2); border-radius: var(--fl-rad-999px);
+  background: transparent; color: var(--fl-ink-2); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); white-space: nowrap; }
+html.ui-flight .fl-me-btn[aria-pressed="true"] { color: var(--fl-amber); border-color: currentColor; }
+html.ui-flight .fl-g2-link { min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
+html.ui-flight .fl-g2-seg.fl-seg { display: inline-flex !important; width: auto !important; flex: 0 0 auto; }
+html.ui-flight .fl-g2-seg button { min-height: 36px; padding: 0 var(--fl-sp-3); white-space: nowrap; }
+html.ui-flight .fl-pf-main { display: flex; align-items: baseline; gap: var(--fl-sp-2); flex-wrap: wrap; margin-bottom: var(--fl-sp-1); }
+html.ui-flight .fl-pf-main b { font-size: var(--fl-fs-1); line-height: 1.1; color: var(--fl-ink-max); }
+html.ui-flight .fl-pf-main-label, html.ui-flight .fl-pf-main-base { color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
+/* R14: in 投球 the batting number steps aside; the pitcher card below carries the pitching numbers. */
+html.ui-flight #panelProfile[data-mode="pitch"] .fl-pf-main { display: none; }
+
+/* R14: the team pitching view — four tiles, one line, one bar per pitcher (BB rate, shorter is better). */
+html.ui-flight .fl-pitch-head { display: flex; align-items: center; justify-content: space-between; gap: var(--fl-sp-3); flex-wrap: wrap; }
+html.ui-flight .fl-pitch-head p { flex: 1 1 14rem; color: var(--fl-ink-2); font-size: var(--fl-fs-6); }
+html.ui-flight .fl-g2-tile { padding: var(--fl-sp-3); border: 1px solid var(--fl-line); border-radius: var(--fl-rad-12px); min-width: 0; }
+html.ui-flight .fl-g2-tile-label { color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
+html.ui-flight .fl-g2-tile-num { font-size: var(--fl-fs-7); font-weight: var(--fl-fw-700); color: var(--fl-ink-max); }
+html.ui-flight .fl-pitch-bars { display: grid; gap: var(--fl-sp-1); }
+html.ui-flight .fl-pitch-bars h3 { font-size: var(--fl-fs-6); font-weight: var(--fl-fw-700); color: var(--fl-ink); margin-bottom: var(--fl-sp-1); }
+html.ui-flight .fl-pitch-bars h3 span { color: var(--fl-ink-3); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-500); }
+html.ui-flight .fl-pitch-bar { display: grid; gap: var(--fl-sp-1); width: 100%; min-height: 44px; padding: var(--fl-sp-1) 0; border: 0; background: transparent; color: var(--fl-ink); text-align: left; }
+html.ui-flight .fl-pitch-bar-row { display: flex; justify-content: space-between; gap: var(--fl-sp-2); font-size: var(--fl-fs-6); }
+html.ui-flight .fl-pitch-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.ui-flight .fl-pitch-bar-n { color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
+html.ui-flight .fl-pitch-bar-track { display: block; height: 8px; border-radius: var(--fl-rad-999px); background: var(--fl-line); overflow: hidden; }
+html.ui-flight .fl-pitch-bar-track > span { display: block; height: 100%; border-radius: var(--fl-rad-999px); background: var(--fl-accent); }
+
+/* R6 (D3/D4 B): 排行 — one row 打擊｜投球・本季／生涯・指標, then the podium. */
+html.ui-flight .fl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fl-sp-2); }
+html.ui-flight .fl-lb-bar > div:last-child { flex: 1 1 10rem; min-width: 0; display: flex; align-items: center; gap: var(--fl-sp-2); }
+html.ui-flight .fl-lb-bar > div:last-child label { white-space: nowrap; }
+html.ui-flight .fl-lb-bar select { min-width: 0; flex: 1 1 auto; max-width: 100%; }
+html.ui-flight .fl-lb-span { min-height: 36px; padding: 0 var(--fl-sp-3); white-space: nowrap; }
+html.ui-flight .fl-lb-after { display: grid; gap: var(--fl-sp-3); }
+html.ui-flight .fl-g2-lead { display: flex; align-items: baseline; gap: var(--fl-sp-2); flex-wrap: wrap; margin: var(--fl-sp-2) 0; }
+html.ui-flight .fl-g2-lead b { font-size: var(--fl-fs-1); color: var(--fl-ink-max); }
+html.ui-flight .fl-g2-lead span { color: var(--fl-ink-2); font-size: var(--fl-fs-6); }
+html.ui-flight .fl-lb-pitch-key { margin-top: var(--fl-sp-3); }
+html.ui-flight .fl-lb-pitch-table th { text-align: left; color: var(--fl-ink-3); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); padding: var(--fl-sp-2); }
+html.ui-flight .fl-lb-pitch-table td { padding: var(--fl-sp-2); border-top: 1px solid var(--fl-line); white-space: nowrap; }
+html.ui-flight .fl-lb-pitch-table td button { min-height: 36px; border: 0; background: transparent; color: var(--fl-accent); font-weight: var(--fl-fw-600); text-align: left; padding: 0; }
+html.ui-flight .fl-lb-note { color: var(--fl-ink-3); font-size: var(--fl-fs-3); line-height: 1.6; margin-top: var(--fl-sp-2); }
+html.ui-flight #leaderboardCareer { margin-top: var(--fl-sp-3); }
+html.ui-flight #leaderboardCareer [data-record-player] { min-height: 36px; }
+html.ui-flight .fl-records-career { margin-top: var(--fl-sp-2); }
+
+/* R7 (D3/D4 B): 比較 — 「A ▾ 對 B ▾」 with their first numbers on one row, then 打擊｜投球. */
+html.ui-flight .fl-cmp-head { display: grid; gap: var(--fl-sp-2); margin-bottom: var(--fl-sp-3); }
+/* D3/D4: the pickers, the section chips and the first block read as one unit (as on 球員檔案), not three bands 64 px apart. */
+html.ui-flight #panelCompare > .fl-cmp-head + *, html.ui-flight #panelCompare > .ui-section-bar + * { --fl-panel-gap: var(--fl-sp-4); }
+html.ui-flight .fl-cmp-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--fl-sp-2); }
+html.ui-flight .fl-cmp-tile { display: grid; gap: var(--fl-sp-1); min-width: 0; padding: var(--fl-sp-2); border: 1px solid var(--fl-line-2); border-radius: var(--fl-rad-12px); }
+html.ui-flight .fl-cmp-tile select { width: 100%; min-width: 0; }
+html.ui-flight .fl-cmp-num { font-size: var(--fl-fs-1); line-height: 1.1; color: var(--fl-ink-max); }
+html.ui-flight .fl-cmp-vs { align-self: center; color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
+html.ui-flight .fl-cmp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--fl-sp-2); }
+html.ui-flight .fl-cmp-base { color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
+html.ui-flight .fl-cmp-oldrow { display: none !important; }
+html.ui-flight .fl-cmp-pitch-row { display: flex; justify-content: space-between; gap: var(--fl-sp-2); font-size: var(--fl-fs-6); margin-top: var(--fl-sp-1); }
+
+/* R13: the chart's pickers fold under 「設定」; one summary line stays. */
+html.ui-flight .fl-cc-sum { color: var(--fl-ink-2); font-size: var(--fl-fs-2); margin: 0 0 var(--fl-sp-2); }
+html.ui-flight .fl-cc-toggle { margin-left: auto; }
+
+/* R8: 球員名冊 header with 「＋新增球員」 at the top right. */
+html.ui-flight .fl-health-head { display: flex; align-items: center; justify-content: space-between; gap: var(--fl-sp-3); flex-wrap: wrap; }
+
+/* Phones: tighter section padding on 排行 / 比較 so the first number is in the top quarter (PO-155). */
+@media (max-width: 767.98px) {
+  html.ui-flight #panelLeaderboard > section:first-child { padding-top: var(--fl-sp-2) !important; }
+  html.ui-flight #panelLeaderboard > section:first-child > .fl-dup-title { display: none; }
+  html.ui-flight #panelLeaderboard:not(.hidden) { margin-top: var(--fl-sp-2) !important; }
+  html.ui-flight #leaderboardPodium { margin-top: var(--fl-sp-2) !important; }
+  html.ui-flight #flLbBar { margin-top: 0 !important; }
+  /* LB-01: the podium's number sits on the name row (the big 1/2/3 already says the place). */
+  html.ui-flight #leaderboardPodium > div .flex-1 { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--fl-sp-2); }
+  html.ui-flight #leaderboardPodium > div .flex-1 > div { display: contents; }
+  html.ui-flight #leaderboardPodium > div .flex-1 > div:first-child > span:first-child { grid-area: 1 / 1; }
+  html.ui-flight #leaderboardPodium > div .flex-1 > div:last-child > span:last-child { grid-area: 1 / 2; }
+  html.ui-flight #leaderboardPodium > div .flex-1 > div:last-child > span:first-child { grid-area: 2 / 1; }
+  html.ui-flight #leaderboardPodium [data-leaderboard-place] { display: none; }
+  html.ui-flight #leaderboardPodium > div { padding-top: var(--fl-sp-2) !important; padding-bottom: var(--fl-sp-2) !important; }
+  html.ui-flight #leaderboardPodium > div img { width: 52px; height: 52px; }
+}
+/* G-14: tablet landscape with a short screen — the page name and its sub-tabs share one row (ui-comfort.js puts the
+   sub-tabs inside the heading there, as on phones; the description line waits in the page's ⓘ). */
+@media (min-width: 1024px) and (max-width: 1279.98px) and (max-height: 800px) {
+  html.ui-flight .ui-page-heading.fl-g14 { display: flex; align-items: center; gap: var(--fl-sp-4); flex-wrap: nowrap; }
+  html.ui-flight .ui-page-heading.fl-g14 > div:first-child { flex: 0 0 auto; }
+  html.ui-flight .ui-page-heading.fl-g14 #uiPageDescription { display: none; }
+  html.ui-flight .ui-page-heading.fl-g14 > .fl-subnav { flex: 1 1 auto; min-width: 0; margin: 0; }
+}
 } /* @layer fl */

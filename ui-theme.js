@@ -337,7 +337,7 @@
   const lensEnabled = () => chromium && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)'); // content-panel lenses: mouse devices only
   const channel = k => [0, 1, 2].map(row => [0, 1, 2, 3, 4].map(col => (row === k && col === k ? 1 : 0)).join(' ')).join(' ') + ' 0 0 0 1 0';
-  function lensMap(w, h, r, bezel) {
+  function lensMap(w, h, r, bezel, edge) {
     // The map is smooth, so it is computed at reduced resolution (about 24k samples, the rim still at least ~5 samples wide)
     // and the filter stretches it to the element: a fraction of the work, the same refraction.
     const k = Math.min(1, Math.max(Math.sqrt(24000 / (w * h)), 5 / bezel));
@@ -350,7 +350,7 @@
     const cx = w / 2, cy = h / 2, d = [0, 0];
     for (let my = 0; my < mh; my++) {
       for (let mx = 0; mx < mw; mx++) {
-        lensVec((mx + .5) * w / mw - cx, (my + .5) * h / mh - cy, cx, cy, r, bezel, d);
+        lensVec((mx + .5) * w / mw - cx, (my + .5) * h / mh - cy, cx, cy, r, bezel, d, edge);
         const i = 54 + my * stride + mx * 3; // B, G, R
         bytes[i] = 128;
         bytes[i + 1] = Math.round(128 - d[1] * 127);
@@ -361,8 +361,13 @@
   }
   // How far the lens bends the view at (px, py) from the centre of a w = 2cx by h = 2cy surface, as -1..1 per axis (into d).
   // Shared by the SVG lens (Chromium) and the precomputed slices that stand in for it elsewhere (WO-05B9).
-  function lensVec(px, py, cx, cy, r, bezel, d) {
-    const qx = Math.abs(px) - (cx - r), qy = Math.abs(py) - (cy - r);
+  function lensVec(px, py, cx, cy, r, bezel, d, edge) {
+    // Glass v2 (html.fl-glass-v2, WO-20 G2 G-5/G19): `edge` = {fx} — the normal field gets corners at least a bezel round
+    // (a square corner switched the bend from sideways to vertical along a diagonal: the wedge/triangle at a bar's ends),
+    // a bar spanning the whole viewport width (fx) has no side rims at all (its sides are the screen edge), and the
+    // displacement eases to 0 over the outermost few px so the very edge never tears.
+    if (edge) r = Math.max(r, Math.min(bezel, cx, cy));
+    const qx = edge && edge.fx ? -Infinity : Math.abs(px) - (cx - r), qy = Math.abs(py) - (cy - r);
     let dist, nx = 0, ny = 0;
     if (qx > 0 && qy > 0) { const len = Math.hypot(qx, qy) || 1; dist = r - len; nx = Math.sign(px) * qx / len; ny = Math.sign(py) * qy / len; }
     else if (qx > qy) { dist = cx - Math.abs(px); nx = Math.sign(px); }
@@ -371,13 +376,18 @@
     const m = t * t * (3 - 2 * t); // smooth rim curve
     // The whole surface is curved, not only the rim: a gentle magnifying bulge (sample toward the centre, more so
     // further out), with the rim bending hardest.
-    const u = px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
+    const u = edge && edge.fx ? 0 : px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
     d[0] = Math.max(-1, Math.min(1, u * bulge + nx * m)); d[1] = Math.max(-1, Math.min(1, v * bulge + ny * m));
+    if (edge) {
+      const e = Math.max(0, Math.min(1, dist / Math.max(2, bezel * .25)));
+      const f = e * e * (3 - 2 * e);
+      d[0] *= f; d[1] *= f;
+    }
   }
-  function lensFilter(w, h, r, bezel, defocus, split = 2, bend = 0) {
-    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}`;
+  function lensFilter(w, h, r, bezel, defocus, split = 2, bend = 0, edge = null) {
+    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}${edge ? `e${edge.fx ? 'x' : ''}` : ''}`;
     if (!lensCache.has(key)) {
-      lensCache.set(key, lensMap(w, h, r, bezel).then(blob => {
+      lensCache.set(key, lensMap(w, h, r, bezel, edge).then(blob => {
         if (!blob) return '';
         if (!lensSvg) {
           lensSvg = document.createElementNS(NS, 'svg');
@@ -419,10 +429,13 @@
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
     const bezel = Math.round(Math.max(8, Math.min(18, Math.min(w, h) * .32)));
     const defocus = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-defocus')) || 3;
-    const key = `${w}x${h}r${Math.round(radius)}b${bezel}d${defocus}`;
+    // Glass v2 (?demo=glass, WO-20 G2): clean lens edges (see lensVec); a bar touching both screen sides has no side rims.
+    const edge = root.classList.contains('fl-glass-v2') && !gated ? {fx: rect.left <= 1 && rect.right >= window.innerWidth - 1} : null;
+    const tone0 = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim();
+    const key = `${w}x${h}r${Math.round(radius)}b${bezel}d${defocus}${edge ? `e${edge.fx ? 'x' : ''}|${tone0}` : ''}`;
     if (tracked.get(el) === key) return;
     tracked.set(el, key);
-    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus);
+    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus, 2, 0, edge);
     if (!id || tracked.get(el) !== key) return;
     // Each surface can dim what lies behind it (no blur): --fl-lens-tone in ui-theme.css.
     const tone = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim() || 'saturate(165%) brightness(.94)';
@@ -449,6 +462,12 @@
     root.classList.add('fl-refract');
     ['.ui-mobile-nav', '#mainNavigation', '#appHeader', '.fl-subnav', '.ui-section-bar'].forEach(sel => window.flRefract(document.querySelector(sel)));
     [contrastQuery, reduceMotion, coarsePointer].forEach(q => q.addEventListener('change', () => { tracked.forEach((v, el) => { if (!el.isConnected) { tracked.delete(el); return; } tracked.set(el, 'stale'); applyLens(el); }); }));
+    // Glass v2 (WO-20 G2): the lens is rebuilt when the v2 class is turned on or off, and when the system asks for reduced
+    // transparency (the tone, read from --fl-lens-tone, turns frostier; ui-theme.css glass v2 block).
+    const relens = () => tracked.forEach((v, el) => { if (!el.isConnected) { tracked.delete(el); return; } tracked.set(el, 'stale'); applyLens(el); });
+    let wasV2 = root.classList.contains('fl-glass-v2');
+    new MutationObserver(() => { const v2 = root.classList.contains('fl-glass-v2'); if (v2 !== wasV2) { wasV2 = v2; relens(); } }).observe(root, {attributes: true, attributeFilter: ['class']});
+    window.matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change', () => { if (wasV2) relens(); });
   }
 
   // ---------- Press lens on every glass button (WO-05B9, PO-61) ----------
@@ -624,4 +643,70 @@
       Object.assign(Chart.defaults.plugins.tooltip, {backgroundColor: 'rgba(22, 25, 31, 0.94)', borderColor: 'rgba(255, 255, 255, 0.14)', borderWidth: 1, padding: 10, cornerRadius: 12, titleColor: '#e8ebf0', bodyColor: '#d2d8e0'});
     }
   }
+})();
+
+// ---------- Glass v2: scroll edge and overlay state (WO-20 G2, PO-249; GLASS_PATCH_DRAFT G-4/G-8/G-9/G-15) ----------
+// Acts only under html.fl-glass-v2 (?demo=glass until the director makes it the default). One fixed, click-through
+// strip under the top glass (z below the bars, above the page): content dims before it reaches the glass (soft scroll
+// edge, dimming over a dark site), the 14 px gap above the floating desktop bar is covered, and it shows only while
+// content is scrolled under the bars. html.fl-under (scrolled) also lets the bars' label halo deepen (W219: shadows grow
+// as text scrolls underneath). html.fl-overlay-open (search, tools, the phone 更多 sheet) hides the back-to-top glass so
+// an open overlay keeps at most 5 backdrops. Geometry is read only on resize and class changes, never per scroll frame.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const v2 = () => root.classList.contains('fl-glass-v2');
+  let edge = null, frame = 0, under = false;
+  const measure = () => {
+    frame = 0;
+    if (!v2()) { if (edge) edge.hidden = true; root.classList.remove('fl-under', 'fl-overlay-open'); return; }
+    if (!edge) {
+      edge = document.createElement('div');
+      edge.className = 'fl-scroll-edge';
+      edge.setAttribute('aria-hidden', 'true');
+      document.body.append(edge);
+    }
+    edge.hidden = false;
+    const header = document.getElementById('appHeader');
+    const bar = document.querySelector('.ui-section-bar.is-docked');
+    const hr = header ? header.getBoundingClientRect() : null;
+    const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+    const top = hr ? Math.max(0, Math.round(hr.top)) : 0;
+    const bottom = Math.round(Math.max(hr ? hr.bottom : 0, br && hr && br.top <= hr.bottom + 2 ? br.bottom : 0));
+    edge.style.setProperty('--g-edge-top', top + 'px');
+    edge.style.setProperty('--g-edge-bottom', bottom + 'px');
+    // Floating desktop bar: the strip starts at the sidebar's edge (the gap beside it) and its cap covers the gap above.
+    edge.style.setProperty('--g-edge-left', (hr ? Math.max(0, Math.round(hr.left) - top) : 0) + 'px');
+    edge.style.setProperty('--g-edge-cap', top > 0 ? '.9' : 'var(--g-under-dim)');
+    root.classList.toggle('fl-sb-docked', Boolean(br));
+    const clear = header && header.classList.contains('fl-bar-clear');
+    edge.classList.toggle('is-on', under && !clear && bottom > 0);
+  };
+  const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
+  const onScroll = () => {
+    if (!v2()) return;
+    const now = window.scrollY > 2;
+    if (now !== under) { under = now; root.classList.toggle('fl-under', now); queue(); }
+  };
+  const overlay = () => {
+    if (!v2()) return;
+    const b = document.body;
+    root.classList.toggle('fl-overlay-open', b.classList.contains('fl-tools-open') || Boolean(document.getElementById('flSearch'))
+      || (b.classList.contains('ui-nav-open') && !window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)').matches));
+  };
+  const start = () => {
+    window.addEventListener('scroll', onScroll, {passive: true});
+    window.addEventListener('resize', queue, {passive: true});
+    new MutationObserver(() => { onScroll(); queue(); overlay(); }).observe(root, {attributes: true, attributeFilter: ['class']});
+    new MutationObserver(() => { queue(); overlay(); }).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-page'], childList: true});
+    const watch = () => {
+      const header = document.getElementById('appHeader'), bar = document.querySelector('.ui-section-bar');
+      const mo = new MutationObserver(queue);
+      if (header) mo.observe(header, {attributes: true, attributeFilter: ['class']});
+      if (bar) mo.observe(bar, {attributes: true, attributeFilter: ['class', 'hidden']});
+    };
+    watch();
+    onScroll(); queue(); overlay();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
 })();

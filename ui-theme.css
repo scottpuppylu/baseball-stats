@@ -482,7 +482,7 @@ html.ui-flight .tab-active {
   border: 1px solid transparent !important;
   box-shadow: var(--fl-glass-shadow) !important;
 }
-html.ui-flight #mainNavigation > button.tab-active svg { color: var(--fl-accent) !important; }
+/* D-COLOR (WO-20 G2): the current page's icon keeps its category colour (see the D-COLOR block); the pill marks it. */
 html.ui-flight #mainNavigation::before, html.ui-flight #mainNavigation::after { letter-spacing: 0; }
 /* .ui-mobile-nav glass: see LAYOUT below. */
 html.ui-flight .ui-mobile-nav button { color: var(--fl-ink-2); border-radius: var(--fl-rad-14px); font-weight: var(--fl-fw-560); }
@@ -493,7 +493,6 @@ html.ui-flight .ui-mobile-nav button[aria-expanded="true"] {
   border: 1px solid transparent;
   box-shadow: var(--fl-glass-shadow);
 }
-html.ui-flight .ui-mobile-nav button[aria-current="page"] svg { color: var(--fl-accent); }
 
 /* ---------- Buttons: glass, tinted glass, and press feedback ---------- */
 html.ui-flight button,
@@ -2482,7 +2481,7 @@ html.ui-flight body[data-page]:not([data-page="Home"]) main section span.font-mo
 html.ui-flight #teamSummaryCards [data-summary-val],
 html.ui-flight #leaderboardPodium .font-mono.font-black,
 html.ui-flight #leaderboardTableBody td.text-amber-400,
-html.ui-flight #playerProfileBio b:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400),
+/* D-COLOR CLR-04 (WO-20 G2): the 安打／全壘打／保送／三振 counts in #playerProfileBio keep their result colours (no rule here). */
 html.ui-flight #panelProfile span.font-mono.font-black:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400, .text-purple-300, .text-purple-400, .text-teal-400, .text-amber-300) { color: var(--fl-ink-max); }
 html.ui-flight #playerProfileBio [data-ab-box] { color: var(--fl-ink-2); }
 /* A1 排行榜 controls: the select already names the metric, so its label is for screen readers only; the 打席 rule
@@ -2574,20 +2573,40 @@ html.ui-flight main :is(span, button, label)[class*="rounded-full"], html.ui-fli
 html.ui-flight :is(.fl-actions, .fl-action-grid) > button { min-height: 44px; }
 /* B1 tables: numbers in table cells are one ink (the 總覽 AVG column was green, OPS blue); colour stays for words that
    mean something (status, verdicts) and in 場記. */
-html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono, .tabular-nums):is(.text-emerald-400, .text-sky-400, .text-sky-300, .text-amber-300, .text-amber-400, .text-purple-300) { color: var(--fl-ink); }
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono, .tabular-nums):is(.text-emerald-400, .text-sky-400, .text-sky-300, .text-amber-300, .text-amber-400, .text-purple-300):not(#compareTableBody td):not(:is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) td.text-amber-300) { color: var(--fl-ink); }
+/* D-COLOR (WO-20 G2): CLR-05 the 比較 winner's number keeps its side colour (A blue / B gold) and CLR-07 the game logs'
+   全壘打／長打 column stays gold beside the red 三振 column (both excluded above); CLR-21 the team log's two OPS columns
+   read alike, so 累計 OPS takes the same ink as 單場 OPS. */
+html.ui-flight #insightTeamGameLogSection td.font-mono.text-emerald-300 { color: var(--fl-ink); }
 /* B1 (batch 2 review): the same one ink on the 打線 analysis cards (colours there were decoration, not a verdict) and
    on the 生涯紀錄 hero numbers and titles (the gold card frame still says "record"). */
 html.ui-flight main > [id^="panel"]:not(#panelScorebook) span.font-mono.font-black.text-lg.block:is(.text-emerald-300, .text-emerald-400, .text-sky-400, .text-amber-400, .text-rose-400, .text-purple-300),
-html.ui-flight [data-record-hero] .font-mono.font-black,
+html.ui-flight [data-record-hero="最新里程碑"] .font-mono.font-black,
 html.ui-flight [id^="panel"] :is(h2, h3).text-amber-200 { color: var(--fl-ink-max); }
+/* D-COLOR CLR-10 (WO-20 G2): the five 隊史之最 numbers are gold again (achievement, the same gold as the medals). */
+html.ui-flight [data-record-hero]:not([data-record-hero="最新里程碑"]) .font-mono.font-black.text-amber-200 { color: var(--fl-amber); }
 /* G3 (總監 G2B4 decision 4): gold is the only coloured title on the site; the 最新里程碑 tile title and its milestone line
    were green, so they take the neutral inks (the tile frame keeps its tint). */
 html.ui-flight [data-record-hero="最新里程碑"] > div:first-child { color: var(--fl-ink-2); }
 html.ui-flight [data-record-hero="最新里程碑"] .text-emerald-200 { color: var(--fl-ink-max); }
 /* ---------- WO-19 G2 batch 3: navigation and glass ---------- */
-/* B2: navigation icons share one ink (ui-comfort.js drops the sidebar icons' colour classes); the current page takes the accent. */
+/* WO-20 G2 D-COLOR (CLR-01～03, replaces WO-19 B2 "one ink"): page icons take their group's category colour, iOS
+   Settings style: one hue per group at one lightness and chroma (OKLCH L .80 / C .10), so no group shouts on the dark
+   ground. 首頁 stays plain ink (no group). ui-comfort.js writes data-nav-tone on the sidebar / drawer / 更多 buttons; the
+   bottom bar keeps its data-tone. The current page is told by the glass pill and the brighter, bolder label, not by hue. */
+html.ui-flight {
+  --fl-cat-home: var(--fl-ink);
+  --fl-cat-player: #82d2a8; /* oklch(.80 .10 160) */
+  --fl-cat-game: #dbb970;   /* oklch(.80 .10 85) */
+  --fl-cat-data: #86c5fa;   /* oklch(.80 .10 245) */
+  --fl-cat-ref: #c2b1f8;    /* oklch(.80 .10 295) */
+}
 html.ui-flight #mainNavigation > button > svg, html.ui-flight .ui-mobile-nav button svg { color: var(--fl-ink-2); }
-html.ui-flight .ui-mobile-nav button[aria-current="page"] svg { color: var(--fl-accent); }
+html.ui-flight #mainNavigation > button[data-nav-tone="home"] > svg, html.ui-flight .ui-mobile-nav > button[data-tone="home"] svg { color: var(--fl-cat-home); }
+html.ui-flight #mainNavigation > button[data-nav-tone="player"] > svg, html.ui-flight .ui-mobile-nav > button[data-tone="player"] svg { color: var(--fl-cat-player); }
+html.ui-flight #mainNavigation > button[data-nav-tone="game"] > svg, html.ui-flight .ui-mobile-nav > button[data-tone="game"] svg { color: var(--fl-cat-game); }
+html.ui-flight #mainNavigation > button[data-nav-tone="data"] > svg, html.ui-flight .ui-mobile-nav > button[data-tone="data"] svg { color: var(--fl-cat-data); }
+html.ui-flight #mainNavigation > button[data-nav-tone="ref"] > svg { color: var(--fl-cat-ref); }
 html.ui-flight .ui-mobile-nav button[aria-expanded="true"] svg { color: var(--fl-ink); } /* open 更多: brighter, not a second accent */
 /* C5: tab bar labels reach the 12 px floor. */
 html.ui-flight .ui-mobile-nav button { font-size: var(--fl-fs-3); }
@@ -2679,7 +2698,7 @@ html.ui-flight body:is([data-page="Pitching"], [data-page="Records"], [data-page
    pitching titles teal / amber, 比較 group rows sky): decoration, not meaning. They take the ink steps; colour stays for
    verdicts (good / weak), medal ranks, the two 比較 sides (blue / gold), our team in the 覆盤 line score and the legend
    swatch of the team-average marker (it names a coloured mark in the bar). */
-html.ui-flight :is(#panelProfile, #panelPitching, #panelCompare, #panelAnalytics) [class*="rounded-2xl"] > div:first-child > span.text-xs:is(.text-purple-300, .text-amber-300, .text-amber-400, .text-teal-300, .text-sky-300, .text-emerald-300),
+html.ui-flight :is(#panelProfile, #panelPitching, #panelCompare, #panelAnalytics) [class*="rounded-2xl"]:not(#panelCompare .border-amber-500\/30) > div:first-child > span.text-xs:is(.text-purple-300, .text-amber-300, .text-amber-400, .text-teal-300, .text-sky-300, .text-emerald-300),
 html.ui-flight :is(#panelPitching) #pitchingHeroCards .text-teal-400,
 html.ui-flight #compareTableBody tr.ui-group-row > td { color: var(--fl-ink); }
 html.ui-flight #panelProfile [class*="rounded-2xl"] > div:first-child > span[class*="text-[10px]"].rounded:is(.text-purple-400, .text-amber-400, .text-teal-400, .text-sky-400, .text-emerald-400) {
@@ -2867,6 +2886,97 @@ html.ui-flight .fl-band-head { margin-bottom: 24px; }
 @media (pointer: coarse), (max-width: 1279.98px) {
   html.ui-flight #appWorkspace main :is(button, [role="button"], a[href], summary, select):not(.sr-only):not([hidden]) { min-height: 44px; }
   html.ui-flight #appWorkspace main :is(button, [role="button"]):not(.sr-only):not([hidden]) { min-width: 44px; }
+}
+
+/* ===== WO-20 G2 glass v2 (PO-249; GLASS_PATCH_DRAFT G-1..G-8; docs/DESIGN.md §5 §7) =====
+   Only under html.fl-glass-v2 (?demo=glass on the preview server) until the director makes it the default; then drop
+   `.fl-glass-v2` from these selectors. Additive only: the lens, its colour split and every defocus value stay (PO-60d);
+   the content layer stays solid (PO-249). Increase contrast / forced colours / 場記 high contrast keep their own
+   opaque rules (these rules stay out of those modes). ui-theme.js adds the lens edge taper, .fl-scroll-edge,
+   html.fl-under, html.fl-sb-docked and html.fl-overlay-open under the same class. */
+html.ui-flight.fl-glass-v2 {
+  /* one specular edge for every glass (W219 rim highlight; suno / mercury / resend hairlines) */
+  --g-rim: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .05), inset 0 0 0 .5px rgba(255, 255, 255, .1);
+  /* regular variant: the luminosity step that keeps text legible (HIG-M "blurs and adjusts the luminosity") */
+  --g-fill-regular: linear-gradient(180deg, rgba(22, 25, 32, .34), rgba(12, 14, 18, .26));
+  --g-tone: saturate(160%) brightness(.74) contrast(.94);
+  --g-halo: 0 0 1px rgba(0, 0, 0, .6), 0 0 10px rgba(0, 0, 0, .55);
+  --g-halo-under: 0 0 1px rgba(0, 0, 0, .75), 0 0 2px rgba(0, 0, 0, .45), 0 0 12px rgba(0, 0, 0, .7);
+  --g-edge-rgb: 7, 8, 11;
+  --g-under-dim: .3;
+  /* Floating control glass keeps its lift; --fl-shadow-float is 'none' on content pages, and 'rim, none' would drop the whole shadow list. */
+  --g-float: 0 12px 28px -16px rgba(0, 0, 0, .85);
+  --g-r-flat: 0px; /* phone top bar while the section bar docks under it: one slab, the section bar carries the round end */
+}
+/* G-7 (HIG-M Accessibility, W219 "reduced transparency → frostier"): frost, the lens stays on, halo stays. */
+@media (prefers-reduced-transparency: reduce) {
+  html.ui-flight.fl-glass-v2 {
+    --g-fill-regular: linear-gradient(180deg, rgba(22, 25, 32, .72), rgba(12, 14, 18, .72));
+    --g-tone: saturate(120%) brightness(.74) contrast(.94);
+  }
+}
+.fl-scroll-edge[hidden], html:not(.fl-glass-v2) .fl-scroll-edge { display: none !important; }
+/* The lens tone is read once when the lens is built (ui-theme.js applyLens), so it hangs on the element itself, never on a
+   state class (.fl-bar-clear / .is-docked come and go without a rebuild). */
+html.ui-flight.fl-glass-v2 :is(#appHeader, .ui-section-bar, .ui-mobile-nav):not(#fl-x) { --fl-lens-tone: var(--g-tone) !important; }
+@media not all and (prefers-contrast: more) {
+@media (forced-colors: none) {
+  /* G-1 one regular recipe on every bar that carries text: top bar (all three widths), docked section bar, tab bar. */
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader:not(.fl-bar-clear):not(#fl-x) {
+    background: var(--g-fill-regular) !important; border-color: transparent !important; box-shadow: var(--g-rim) !important; --fl-lens-tone: var(--g-tone);
+  }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-section-bar.is-docked:not(#fl-x) {
+    /* G-4 localized dimming along the label row (W219 "dimming layer, can be localized"), then the regular fill */
+    background: linear-gradient(180deg, rgba(8, 9, 12, 0), rgba(8, 9, 12, .26) 50%, rgba(8, 9, 12, 0)), var(--g-fill-regular) !important;
+    border-bottom-color: transparent !important; box-shadow: var(--g-rim) !important; --fl-lens-tone: var(--g-tone);
+  }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-mobile-nav:not(#fl-x) {
+    background: radial-gradient(120% 90% at 50% 62%, rgba(8, 9, 12, .32), rgba(8, 9, 12, 0) 70%), var(--g-fill-regular) !important;
+    box-shadow: var(--g-rim), var(--g-float) !important; --fl-lens-tone: var(--g-tone);
+  }
+  /* panels keep their thicker fills (draft: sidebar, drawer, tools panel unchanged); they share the one rim */
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) :is(#mainNavigation, #flTools, #flSearch):not(#fl-x) { box-shadow: var(--g-rim), var(--g-float) !important; }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) .fl-subnav:not(#fl-x) { box-shadow: var(--g-rim) !important; }
+  /* G-5 radii: phone top bar + docked section bar read as one slab with the rounded bottom on the bar (full width kept,
+     PO space first); tablet docked bar keeps its width and only rounds its corners; desktop bar and sidebar share one radius */
+  @media (max-width: 767.98px) {
+    html.ui-flight.fl-glass-v2.fl-sb-docked body:not(.v2-hc) #appHeader:not(#fl-x) { border-radius: var(--g-r-flat) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -.5px 0 rgba(255, 255, 255, .1) !important; }
+    html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-section-bar.is-docked:not(#fl-x) { border-radius: 0 0 22px 22px; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .05), inset 0 0 0 .5px rgba(255, 255, 255, .1) !important; }
+  }
+  @media (min-width: 768px) and (max-width: 1279.98px) {
+    html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-section-bar.is-docked:not(#fl-x) { border-radius: var(--fl-r-card); }
+  }
+  @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+    html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader:not(.fl-bar-clear):not(#fl-x) {
+      background: var(--g-fill-regular) padding-box, var(--fl-liquid-edge) border-box !important; border-color: transparent !important;
+      box-shadow: var(--g-rim), var(--g-float) !important;
+    }
+    html.ui-flight.fl-glass-v2 body:not(.v2-hc) :is(#appHeader, #mainNavigation):not(#fl-x) { border-radius: var(--fl-r-card) !important; }
+  }
+  /* G-6 controls sitting on the bar are fills + the rim: no float shadow, no white sheen (W219 "avoid glass on glass") */
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader :is(button, .ui-date-toggle, #uiDrawerToggle):not(.fl-top-logo):not(#fl-x) {
+    background: rgba(var(--fl-tint, 255, 255, 255), .09) !important; box-shadow: var(--g-rim) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader :is(button, .ui-date-toggle, #uiDrawerToggle):not(.fl-top-logo):not(#fl-x)::after { content: none; }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader :is(button, .ui-date-toggle, #uiDrawerToggle):not(.fl-top-logo):not(#fl-x)::before { opacity: .5; }
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-section-bar.is-docked button:not([aria-current="true"]):not(#fl-x) { box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16) !important; }
+  /* G-4 label halo; deeper while content scrolls under the top glass (W219: shadows grow as text scrolls underneath) */
+  html.ui-flight.fl-glass-v2 body:not(.v2-hc) :is(.ui-mobile-nav button, .ui-section-bar.is-docked button, #appHeader .fl-top-title, #appHeader button, .fl-subnav button):not(#fl-x) { text-shadow: var(--g-halo) !important; }
+  html.ui-flight.fl-glass-v2.fl-under body:not(.v2-hc) :is(.ui-section-bar.is-docked button, #appHeader .fl-top-title, #appHeader button):not(#fl-x) { text-shadow: var(--g-halo-under) !important; }
+  /* G-9 soft scroll edge under the top glass (and over the 14 px gap above the floating desktop bar); dark site → dimming */
+  html.ui-flight.fl-glass-v2 .fl-scroll-edge {
+    position: fixed; top: 0; right: 0; left: var(--g-edge-left, 0px); z-index: 44; height: calc(var(--g-edge-bottom, 56px) + 44px); pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgba(var(--g-edge-rgb), var(--g-edge-cap, .3)) 0, rgba(var(--g-edge-rgb), var(--g-edge-cap, .3)) var(--g-edge-top, 0px),
+      rgba(var(--g-edge-rgb), var(--g-under-dim)) calc(var(--g-edge-top, 0px) + 18px), rgba(var(--g-edge-rgb), var(--g-under-dim)) var(--g-edge-bottom, 56px),
+      rgba(var(--g-edge-rgb), .14) calc(var(--g-edge-bottom, 56px) + 16px), rgba(var(--g-edge-rgb), 0) calc(var(--g-edge-bottom, 56px) + 44px));
+    transition: opacity var(--fl-dur-200) var(--fl-ease);
+  }
+  html.ui-flight.fl-glass-v2 .fl-scroll-edge.is-on { opacity: 1; }
+  /* G-8 (draft 改動 8) overlays dim only (the panel itself is the lens glass); back-to-top hides so ≤5 backdrops */
+  html.ui-flight.fl-glass-v2 :is(.fl-tools-backdrop, .fl-search-backdrop, .ui-nav-backdrop):not(#fl-x) { background: rgba(4, 5, 8, .55) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.ui-flight.fl-glass-v2.fl-overlay-open .ui-back-top:not(#fl-x) { display: none !important; }
+}
 }
 
 } /* @layer fl */

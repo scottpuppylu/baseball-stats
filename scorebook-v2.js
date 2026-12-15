@@ -257,7 +257,7 @@
   const hasUpdate = () => !!document.getElementById('uiUpdateBar') || !!(window.__pwaRegistration && window.__pwaRegistration.waiting);
   function renderHead(g) {
     ui.update = hasUpdate();
-    els.head.innerHTML = '<button type="button" class="v2l-icon" data-act="leave" aria-label="離開場記（比賽保留）">‹</button>'
+    els.head.innerHTML = '<button type="button" class="v2l-icon v2l-leave" data-act="leave" aria-label="離開場記（比賽保留）">離開</button>'
       + `<p class="v2l-vs"><span class="v2-nb">淡江航太</span> <span class="v2l-vs-sep">vs</span> <span class="v2-nb">${esc(g.opponent || '對手')}</span></p>`
       + capsule(g)
       + `<button type="button" class="v2l-icon v2l-more" data-act="menu" aria-label="${ui.update ? '更多操作（有新版）' : '更多操作'}" aria-haspopup="dialog">⋯${ui.update ? '<i class="v2l-newdot" data-v2-update aria-hidden="true"></i>' : ''}</button>`;
@@ -1198,7 +1198,8 @@
         + '<p class="v2s-group">比賽</p>' + item('end', '結束比賽', '結束並同步')
         + sw('hc', '戶外高對比', root.classList.contains('hc'), '', false)
         + sw('haptics', '觸覺回饋', !hapOff && haptics.enabled, hapNote, hapOff)
-        + item('clear', '清除此場', '刪掉這場比賽，不能復原', ' v2s-danger');
+        // WO-20 G2 (R10, L-16): the one action that cannot be undone sits apart, in its own group at the bottom.
+        + '<p class="v2s-group v2s-group-danger">刪除</p>' + item('clear', '清除此場', '刪掉這場比賽，不能復原', ' v2s-danger');
     },
     sit(g) {
       const b = g.currentBases || {};

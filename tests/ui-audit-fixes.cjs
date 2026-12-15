@@ -113,7 +113,9 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
         copy.innings.forEach(i=>{if(!isInningOurBat(copy.ourRole,i.topBottom))i.defensiveEvents=[{pitcher:copy.pitcherName,type:j%2?'FO':'GO',outsAdded:1,runs:0}];});return copy;
       });selectedPitcherName=names[0];switchMainTab('tabPitching');renderPitchingStudio();
     });
-    await page.locator('#pitchingPlayerSelect').selectOption('田耕宇');
+    // WO-20 G2 (R14): one pitcher's view lives in the profile's 投球 now, which picks him from the profile, so this select is
+    // kept but hidden; the inline handler it drives is what is checked here.
+    await page.locator('#pitchingPlayerSelect').selectOption('田耕宇',{force:true});
     const pitcher=await page.evaluate(()=>{const p=getAggregatedPitcherStats().find(p=>p.name==='田耕宇');return {selected:selectedPitcherName,value:document.getElementById('pitchingPlayerSelect').value,data:Chart.getChart('pitcherOutProfileChart').data.datasets[0].data,expected:[p.go,p.fo,p.k_foul,p.k_swing,p.dp,p.runner_out]};});
     assert.equal(pitcher.selected,'田耕宇');assert.equal(pitcher.value,'田耕宇');assert.deepEqual(pitcher.data,pitcher.expected);assert.ok(pitcher.data[1]>0&&pitcher.data[0]===0);report.pitcher= {selected:pitcher.selected,chartUpdated:true};
     await page.evaluate(()=>{allGames=window.allGames=window.__qaOriginalGames;delete window.__qaOriginalGames;});

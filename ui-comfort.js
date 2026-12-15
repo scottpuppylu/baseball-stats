@@ -13,7 +13,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   if (!navigation || !workspace) return;
   const toolbar = document.createElement('div');
   toolbar.className = 'ui-compact-toolbar';
-  toolbar.innerHTML = '<button type="button" id="uiDrawerToggle" aria-controls="mainNavigation" aria-expanded="false">☰ 分頁</button><span class="ui-current-page"></span>';
+  toolbar.innerHTML = '<button type="button" id="uiDrawerToggle" aria-controls="mainNavigation" aria-expanded="false">☰ 更多</button><span class="ui-current-page"></span>';
   const headerTools = document.querySelector('#appHeader > div > div:first-child');
   headerTools.firstElementChild.classList.add('ui-header-brand');
   headerTools.prepend(toolbar);
@@ -33,7 +33,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const drawerClose = document.createElement('button');
   drawerClose.type = 'button';
   drawerClose.className = 'ui-drawer-close';
-  drawerClose.textContent = '✕ 收起分頁';
+  drawerClose.textContent = '✕ 收起';
   navigation.prepend(drawerClose);
   const dateControls = document.getElementById('filterStartDate').parentElement;
   dateControls.classList.add('ui-date-controls');
@@ -138,6 +138,8 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     Health: '健康 球員健康資料 名冊', Games: '賽事分析 覆盤 賽後'};
   // Sidebar names set here for buttons another file creates (game-analysis.js makes btnTabGames).
   const groupOf = key => NAV_GROUPS.find(([, keys]) => keys.includes(key)) || NAV_GROUPS[0];
+  // WO-20 G2 D-COLOR: navigation icon category per group (same names as the bottom bar's data-tone, plus 參考).
+  const NAV_TONES = {'': 'home', '球員': 'player', '比賽': 'game', '球隊數據': 'data', '參考': 'ref'};
   const ICON = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   const TABS = [
     {group: '', label: '主頁', tone: 'home', icon: ICON('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>')},
@@ -175,7 +177,17 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     button.dataset.tone = tab.tone;
     button.innerHTML = `${tab.icon}<span>${tab.label}</span>`;
     button.addEventListener('click', () => {
-      const target = tab.group === '比賽' ? home : (lastInGroup[tab.group] || keys[0]);
+      // WO-20 G2 (新人找自己): with a player set as 「我」 on this device, 球員 opens that player's profile.
+      const me = tab.group === '球員' && window.wo20 && window.wo20.me();
+      const target = me ? 'Profile' : tab.group === '比賽' ? home : (lastInGroup[tab.group] || keys[0]);
+      if (me && typeof selectedPlayerName !== 'undefined' && document.body.dataset.page !== 'Profile') selectedPlayerName = me; // eslint-disable-line no-undef
+      // UX L-02: tapping the tab of the page already shown scrolls to the top; at the top it opens the group's first page.
+      if (button.getAttribute('aria-current') === 'page' && keys.includes(document.body.dataset.page)) {
+        if (window.scrollY > 8) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+        const first = tab.group === '比賽' ? home : keys[0];
+        if (document.body.dataset.page !== first) soon(() => openPage(first));
+        return;
+      }
       if (document.body.dataset.page === target) return;
       bottom.querySelectorAll('[data-group], #uiMoreNavigation').forEach(b => { if (b === button) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       placeTabThumb();
@@ -306,6 +318,12 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     document.getElementById('uiPageDescription').textContent = description;
     // B2 (WO-19): sidebar and drawer icons share one ink (the page's own colour class is dropped once; CSS sets ink / accent).
     navigation.querySelectorAll(':scope > button > svg[class*="text-"]').forEach(svg => svg.classList.remove(...[...svg.classList].filter(c => c.startsWith('text-'))));
+    // WO-20 G2 D-COLOR (CLR-01/02): each page icon takes its group's category colour (iOS Settings style); CSS maps
+    // data-nav-tone to one --fl-cat-* step. Written only when it differs, so the observer never sees a needless change.
+    navigation.querySelectorAll(':scope > button[id^="btnTab"]').forEach(button => {
+      const tone = NAV_TONES[groupOf(button.id.slice(6))[0]] || 'home';
+      if (button.dataset.navTone !== tone) button.dataset.navTone = tone;
+    });
     navigation.querySelectorAll('button').forEach(button => {
       if (button === active) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
@@ -327,11 +345,16 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   // on the right; the h1 stays in the DOM for screen readers (CSS hides it). Tablets and desktops keep it under the title.
   const subnavPhone = window.matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)');
   const subnavHome = () => (subnav.parentElement === heading ? heading : subnav);
+  // WO-20 G2 (G1 G-14): a tablet held sideways with a short screen also puts the sub-tabs on the title row.
+  const subnavG14 = window.matchMedia('(min-width: 1024px) and (max-width: 1279.98px) and (max-height: 800px)');
   const placeSubnav = () => {
-    if (subnavPhone.matches) { if (subnav.parentElement !== heading) heading.insertBefore(subnav, datePill); }
+    const inRow = subnavPhone.matches || subnavG14.matches;
+    heading.classList.toggle('fl-g14', subnavG14.matches);
+    if (inRow) { if (subnav.parentElement !== heading) heading.insertBefore(subnav, datePill.parentElement === heading ? datePill : null); }
     else if (heading.nextElementSibling !== subnav) heading.after(subnav);
   };
   placeSubnav();
+  subnavG14.addEventListener('change', () => placeSubnav());
   function renderSubnav(groupLabel, keys, current) {
     const shown = keys.filter(k => document.getElementById(`btnTab${k}`));
     subnav.hidden = !groupLabel || shown.length < 2;
@@ -706,6 +729,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     if (restoreFocus && detailFrom && detailFrom.isConnected) detailFrom.focus({preventScroll: true});
     detailFrom = null;
   }
+  // The glossary entry a tap-open number belongs to, read from the words it starts with (WO-20 G2, L-25).
+  const GLOSS_BY_TEXT = [[/^每 ?3 ?出局估計得分/, 'rc3'], [/^攻擊指數/, 'ops-plus'], [/^(團隊)?整體攻擊|^OPS/, 'ops'], [/^(團隊)?打擊率/, 'avg'],
+    [/^(團隊)?上壘率/, 'obp'], [/^(團隊)?長打率/, 'slg'], [/^(區間)?總?打席/, 'pa'], [/^三振/, 'foul-k'], [/^保送／三振/, 'bb-k-ratio']];
+  const glossKeyFor = text => (GLOSS_BY_TEXT.find(([re]) => re.test(String(text || '').trim())) || [])[1];
   function openDetail(text, label = '關閉詳情', from = null) {
     if (!String(text || '').trim()) return;
     closeDetail(false);
@@ -720,6 +747,17 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     close.setAttribute('aria-label', label);
     close.addEventListener('click', () => closeDetail(true));
     detail.append(content, close);
+    // WO-20 G2 (UX L-25): when the number has a glossary entry, the layer ends with 「完整說明 ›」 to it.
+    const gloss = glossKeyFor(text);
+    if (gloss && document.getElementById(`gloss-${gloss}`)) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'ui-detail-more';
+      more.dataset.glossKey = gloss;
+      more.textContent = '完整說明 ›';
+      more.addEventListener('click', () => { closeDetail(false); window.openGlossaryCard?.(gloss); });
+      detail.append(more);
+    }
     detailFrom = from;
     if (from) from.setAttribute('aria-expanded', 'true');
     document.body.append(detail);
@@ -786,8 +824,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     ['全隊排行', '排行榜'], ['投手分析', '投手總覽'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
-    ['逐場成績與近況對決', '逐場對決'], ['逐場成績與近況', '逐場近況'], ['深度能力檔案', '能力檔案'], ['擊球落點噴流', '擊球落點'],
-    ['擊球型態與方向圖', '擊球方向圖'], ['擊球方向與防守站', '方向與站位'], ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
+    // WO-20 G2 (R5, PF-08): 擊球方向 and 擊球落點 are one section now, 擊球分布.
+    ['逐場成績與近況對決', '逐場對決'], ['逐場成績與近況', '逐場近況'], ['深度能力檔案', '能力檔案'], ['擊球落點噴流', '擊球分布'],
+    ['擊球型態與方向圖', '擊球分布'], ['擊球方向與防守站', '方向與站位'], ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
     ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'], ['指定打擊', '賽制 DH'],
     ['出席陣容', '出席名單'], ['最佳棒次推薦', '推薦打線'], ['自訂棒次', '自訂打線'], ['投手進階分析', '投手總覽'],
     ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['排行榜', '排行榜'],
@@ -909,7 +948,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   };
   // 球員檔案在手機、平板：段落晶片排在身分頭部（頁首）下面；其他頁與桌機照舊排在分頁切換列下面。
   function placeSectionBar() {
-    const identity = pageKey() === 'Profile' && tabQuery.matches ? document.getElementById('profileIdentity') : null;
+    // WO-20 G2 (G1 CP alt): a page may mark the block that must come before its section chips (比較: the two players
+    // and their first numbers, so the number is in the top 25% of a phone).
+    const lead = tabQuery.matches ? document.querySelector(`#panel${pageKey()} > [data-fl-bar-after]`) : null;
+    const identity = pageKey() === 'Profile' && tabQuery.matches ? document.getElementById('profileIdentity') : lead;
     const home = identity && !identity.closest('.hidden') ? identity : subnavHome();
     if (sectionBar.previousElementSibling !== home) home.after(sectionBar);
   }
@@ -1155,7 +1197,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     shortcut.className = 'ui-lineup-defense';
     shortcut.textContent = '🛡️ 守位設定（推薦打線依據）';
     shortcut.addEventListener('click', () => window.openDefenseModal());
-    lineupFirst.querySelector('h3')?.closest('div.flex, div')?.parentElement?.append(shortcut);
+    // WO-20 G2 (R11, G1 LU-02): it sits at the top of 自訂打線, the lineup it sets the positions for.
+    const customHead = document.getElementById('customLineupPickersContainer')?.closest('section')?.firstElementChild;
+    if (customHead) customHead.after(shortcut);
+    else lineupFirst.querySelector('h3')?.closest('div.flex, div')?.parentElement?.append(shortcut);
   }
 
   // ---------- Phone tables: no sideways scrolling ----------
@@ -1290,19 +1335,29 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'mt-2 min-h-[36px] px-3 py-2 rounded-lg bg-sky-950 border border-sky-700 text-sky-300 text-xs';
-      open.textContent = table.closest('#panelPitching') ? '查看投手分析' : '查看球員檔案';
-      open.addEventListener('click', e => row.onclick.call(row, e));
+      const rowName = () => String(row.cells[nameIndex]?.querySelector('span:last-child')?.textContent || row.cells[nameIndex]?.textContent || '').replace(/^\s*#\S+\s*/, '').trim();
+      const pitching = table.closest('#panelPitching');
+      // WO-20 G2 (R14): one pitcher's own view lives in his profile's 投球 now, so this opens it there.
+      open.textContent = pitching ? '看他的投球' : '查看球員檔案';
+      open.addEventListener('click', e => (pitching && window.wo20 ? window.wo20.openPitcher(rowName()) : row.onclick.call(row, e)));
       cell.append(open);
-      if (table.closest('#panelPitching')) {
+      if (pitching) {
         const profile = open.cloneNode(true);
         profile.textContent = '查看球員檔案';
         profile.addEventListener('click', () => {
-          const name = row.cells[nameIndex]?.querySelector('span:last-child')?.textContent || row.cells[nameIndex]?.textContent;
-          selectedPlayerName = String(name || '').replace(/^\s*#\S+\s*/, '').trim();
+          selectedPlayerName = rowName();
           switchMainTab('tabProfile');
           renderPlayerProfile(getAnalysisAgg());
         });
         cell.append(profile);
+      }
+      // WO-20 G2 (UX L-25): a leaderboard row's detail offers 「和他比 ›」: me (or the player last opened) against this one.
+      if (table.closest('#panelLeaderboard') && window.wo20) {
+        const vs = open.cloneNode(true);
+        vs.textContent = '和他比 ›';
+        vs.className += ' ml-2 fl-vs-link';
+        vs.addEventListener('click', () => window.wo20.compareWith(rowName()));
+        cell.append(vs);
       }
     }
     detail.append(cell);

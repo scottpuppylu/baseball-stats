@@ -59,7 +59,9 @@ const pickStart = () => {
       await page.waitForFunction(() => window.teamRecords && !document.documentElement.classList.contains('fl-booting'));
       const state = () => page.evaluate(() => {
         const panel = document.querySelector('[id^="panel"]:not(.hidden)');
-        const sections = [...panel.querySelectorAll(':scope > section, :scope > div > section')].filter(s => !s.parentElement.closest('section'));
+        // WO-20 G2: sections the page itself parks are not part of the count — the direction card merged into 擊球分布 (R5, .fl-merged)
+        // and the 打擊｜投球 half that is not showing (R14: hidden pitching section, .fl-mode-off batting sections).
+        const sections = [...panel.querySelectorAll(':scope > section, :scope > div > section')].filter(s => !s.parentElement.closest('section') && !s.hidden && !s.classList.contains('fl-merged') && !s.classList.contains('fl-mode-off'));
         return {tabbed: document.body.classList.contains('ui-tabbed'), shown: sections.filter(s => s.getClientRects().length).length, total: sections.length,
           chips: [...document.querySelectorAll('.ui-section-bar button')].map(b => b.getAttribute('aria-selected') === 'true')};
       });

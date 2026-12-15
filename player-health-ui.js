@@ -34,7 +34,25 @@
       <div class="fl-health-actions flex flex-wrap gap-2"><button type="submit" class="bg-sky-600 text-white font-bold px-4 py-2 rounded-lg text-sm">儲存並同步</button><button type="button" data-health-reset class="bg-slate-800 text-slate-200 px-4 py-2 rounded-lg text-sm">還原未儲存輸入</button><button type="button" data-health-retry class="bg-amber-700 text-white px-4 py-2 rounded-lg text-sm hidden">重試待同步資料</button></div>
       <p data-health-status role="status" aria-live="polite" class="text-sm text-amber-300"></p>
     </form>
-  </section><section class="fl-health-list bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3"><h3 class="font-bold text-slate-100">球員名冊</h3><p data-health-summary class="text-sm"></p><div data-health-roster class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div></section>`;
+  </section><section class="fl-health-list bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3"><div class="fl-health-head flex items-center justify-between gap-2"><h3 class="font-bold text-slate-100">球員名冊</h3><button type="button" data-health-add class="fl-fold-toggle shrink-0">＋新增球員</button></div><div data-health-add-slot></div><p data-health-summary class="text-sm"></p><div data-health-roster class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div></section>`;
+  // WO-20 G2 (R8, G1 RS-01/02): the roster comes first (desktop already places it left by grid), and 「＋新增球員」 sits
+  // at its top right. It opens the same form as 總覽 → 管理 (#addPlayerForm, moved here while this page is open).
+  panel.prepend(panel.querySelector('.fl-health-list'));
+  const addForm = document.getElementById('addPlayerForm');
+  const addHome = addForm && {parent: addForm.parentElement, next: addForm.nextSibling};
+  const returnAddForm = () => {
+    if (!addForm || !addHome || addForm.parentElement === addHome.parent) return;
+    addForm.classList.add('hidden');
+    addForm.querySelectorAll('input,select,button,textarea').forEach(el => { el.disabled = false; }); // this page's busy lock is not the form's
+    addHome.parent.insertBefore(addForm, addHome.next && addHome.next.parentNode === addHome.parent ? addHome.next : null);
+  };
+  panel.querySelector('[data-health-add]').addEventListener('click', () => {
+    if (!addForm) return;
+    const slot = panel.querySelector('[data-health-add-slot]');
+    if (addForm.parentElement !== slot) { slot.append(addForm); addForm.classList.remove('hidden'); }
+    else addForm.classList.toggle('hidden');
+    if (!addForm.classList.contains('hidden')) { addForm.querySelector('input')?.focus({preventScroll: true}); addForm.scrollIntoView({block: 'nearest'}); }
+  });
   const form = panel.querySelector('form'), picker = panel.querySelector('[data-health-player]');
   const status = panel.querySelector('[data-health-status]');
   function state() {
@@ -173,7 +191,7 @@
     requestAnimationFrame(() => panel.querySelector('[data-health-identity]')?.scrollIntoView({block: 'center'}));
   });
   siteHooks.after('renderPlayerProfile','player-health',renderProfileHealth);
-  siteHooks.after('switchMainTab','player-health',tab => {if(tab==='tabHealth') render();});
+  siteHooks.after('switchMainTab','player-health',tab => {if(tab==='tabHealth') render(); else returnAddForm();});
   siteHooks.after('renderAll','player-health',() => {if(!panel.classList.contains('hidden')) render();});
   window.addEventListener('player-health-status',state);
   render();

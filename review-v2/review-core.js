@@ -273,7 +273,7 @@
       const list = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
       const head = `<div class="v2r-half-h"><span class="v2r-half-n">${halfName(inn.inningNum, inn.topBottom)}</span>`
         + `<span class="v2r-half-k">${ours ? '本隊進攻' : '防守'}${s.scored ? `・${ours ? '得' : '失'} ${Number(inn.runs) || 0} 分` : ''}・${Number(inn.hits) || 0} 安打</span>`
-        + (editable ? `<button type="button" class="v2r-add" data-r="${ours ? 'add-pa' : 'add-def'}" data-inn="${idx}" aria-label="${halfName(inn.inningNum, inn.topBottom)}新增${ours ? '打席' : '防守事件'}">＋新增</button>` : '') + '</div>';
+        + (editable ? `<button type="button" class="v2r-add" data-r="${ours ? 'add-pa' : 'add-def'}" data-inn="${idx}" aria-label="${halfName(inn.inningNum, inn.topBottom)}補${ours ? '打席' : '防守事件'}">${ours ? '＋補打席' : '＋補防守'}</button>` : '') + '</div>';
       const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x) : defRow(g, idx, i, x))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
       return `<section class="v2r-half v2r-card${ours ? ' v2r-half-us' : ''}" data-half="${inn.inningNum}-${inn.topBottom}">${head}<div class="v2r-rows">${rows}</div></section>`;
     }).join('') + (editable ? '' : '<p class="v2r-note">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>');
@@ -471,14 +471,17 @@
     if (!g) return;
     const live = isLive(g.id);
     const logged = typeof isGameAlreadyLogged === 'function' && isGameAlreadyLogged(g.id);
-    const item = (act, label, note, danger) => `<button type="button" class="v2s-item${danger ? ' v2s-danger' : ''}" data-r="${act}"${live && act !== 'download' ? ' disabled' : ''}><span>${label}</span>${note ? `<small>${note}</small>` : ''}</button>`;
+    const item = (act, label, note, danger) => `<button type="button" class="v2s-item${danger ? ' v2s-danger' : ''}" data-r="${act}"${live && act !== 'fix' ? ' disabled' : ''}><span>${label}</span>${note ? `<small>${note}</small>` : ''}</button>`;
     openSheet('menu', sheetHead(`${esc(g.date)} vs ${esc(g.opponent || '對手')}`)
       + (live ? '<p class="v2s-hint">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>' : '')
+      // WO-20 G2 (R9, L-16): the most used first (補紀錄 opens 逐局), then the rest; 下載賽後圖 is gone (the page has
+      // its 賽後圖 button); deleting the game sits apart at the bottom, in its own group.
       + '<div class="v2r-menu">'
+      + item('fix', '補紀錄・改紀錄', '到「逐局」：補打席、改一筆、插入')
       + item('info', '編輯比賽資訊', '對手、日期、標籤、先發投手、比分')
       + (logged ? item('unlog', '自全隊日誌撤銷', '扣除本場成績') : item('log', '登入全隊日誌', '把本場成績算進全隊與個人數據'))
-      + item('download', '下載賽後圖', 'PNG 圖片')
-      + item('delete', '刪除這場比賽', '連同日誌一起刪除，無法復原', true)
+      + '</div><p class="v2s-group v2s-group-danger">刪除</p><div class="v2r-menu">'
+      + item('delete', '刪除這場比賽', '連同日誌一起刪除，無法復原；按了會再確認', true)
       + '</div>');
   }
   // 日誌登入／撤銷、刪除：沿用舊版的函式（確認對話框、上傳與失敗處理都相同）；先把舊版選中的場次指到這一場。
@@ -544,6 +547,7 @@
         }
         break;
       case 'menu': menuSheet(); break;
+      case 'fix': closeSheet(); if (ui.tab !== 'innings') { ui.tab = 'innings'; redraw(); } ui.root?.querySelector('[data-tab="innings"]')?.focus({preventScroll: true}); break;
       case 'replay': case 'image': case 'video': case 'download': media(act); break;
       case 'log': legacy('syncReviewGameToTeamLogs', id); break;
       case 'unlog': legacy('undoGameFromTeamLogs', id); break;

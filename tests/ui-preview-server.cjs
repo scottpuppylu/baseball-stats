@@ -62,7 +62,9 @@ window.fetch = (input, options = {}) => {
 };
 </script>
 <!-- WO-19 C18: design demos (?demo=h700 | scene | components) live only on this test server, never in the site. -->
-<script src="/tests/demo/wo19-demo.js" defer></script>`;
+<script src="/tests/demo/wo19-demo.js" defer></script>
+<!-- WO-20 G2: ?demo=glass (control-layer glass v2); not deferred so html.fl-glass-v2 is set before the site's scripts. -->
+<script src="/tests/demo/wo20-demo.js"></script>`;
 const json = (res, status, body) => res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}).end(JSON.stringify(body));
 let swBump = 0;
 let corruptFile = '';

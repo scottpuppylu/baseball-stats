@@ -405,7 +405,10 @@ function diffPaths(a, b, at = '') {
       await ui.choose(id);
       await spy(N.page);
       for (const act of ['replay', 'image', 'video']) await ui.tap(`.v2r [data-r="${act}"]`);
-      await ui.tap('.v2r [data-r="menu"]'); await ui.sheet(); await ui.tap('.v2r-sheet [data-r="download"]');
+      // WO-20 G2 (R9, G1 GX-04, 總監 ruling): 「下載賽後圖」 left the ⋯ menu (the page has its 賽後圖 button); the
+      // download path itself is unchanged, so the same data-r action is tapped from a stand-in button.
+      await N.page.evaluate(() => document.querySelector('.v2r').insertAdjacentHTML('beforeend', '<button type="button" data-r="download" id="wo20DownloadProbe">下載</button>'));
+      await ui.tap('#wo20DownloadProbe');
       const v2Calls = await calls(N.page);
       await N.context.close();
       assert.deepEqual(v2Calls, legacyCalls, 'review outputs go through the same functions with the same arguments');

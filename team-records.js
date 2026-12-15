@@ -207,6 +207,23 @@
         }).join('')}</ol>` : empty('尚無紀錄')}</div>`;
   }
 
+  // ---------- Career rankings (WO-20 G2 R15: shown on 排行 → 生涯, no longer a section of this page) ----------
+  function careerHtml() {
+    const list = teamRecords();
+    const rateList = list.filter(p => p.career.pa >= MIN_RATE_PA);
+    const careerCards = [
+      ['安打', p => p.career.h], ['全壘打', p => p.career.hr], ['壘打數', p => tb(p.career)], ['二壘安打', p => p.career.h2],
+      ['三壘安打', p => p.career.h3], ['保送', p => p.career.bb], ['打席', p => p.career.pa]
+    ].map(([title, f, note]) => rankCard(title, list, f, v => v, note)).join('') +
+      // Many players share the same number of games, so they are grouped.
+      groupCard('出賽', list, p => p.gamesPlayed, '場', '出賽場數');
+    const rateCards = [['打擊率', p => p.career.avg], ['上壘率', p => p.career.obp], ['長打率', p => p.career.slg], ['OPS', p => p.career.ops]]
+      // WO-28 G3 fix1 (LAYMAN_R1 門檻-5/門檻-8): the threshold is a full sentence and each rate says which way is better (display only).
+      .map(([title, f]) => rankCard(title, rateList, f, rate, `滿 ${MIN_RATE_PA} 打席`)).join('');
+    return `<p class="fl-career-note">全部紀錄，含年度彙總，不受日期範圍影響；比率類需滿 ${MIN_RATE_PA} 打席。長條是和第一名的比例。</p>`
+      + `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${careerCards + rateCards}</div>`;
+  }
+
   // ---------- Records page ----------
   const PAGE_ID = 'panelRecords';
   function renderRecordsPage() {
@@ -243,15 +260,6 @@
           <div class="flex items-center gap-2.5">${renderAvatarElement(latest.name, 'w-9 h-9 text-xs ring-2 ring-emerald-400/60')}<div class="min-w-0"><button type="button" data-record-player="${esc(latest.name)}" class="text-sm font-black text-white">${esc(latest.name)}</button><div class="text-sm font-bold text-emerald-200">🏅 ${esc(latest.text)}</div></div></div>
           <div class="text-[10px] text-slate-500 font-mono">${esc(latest.date)}・${esc(gameLabel(latest.tag))}</div></div>` : '';
 
-    const careerCards = [
-      ['安打', p => p.career.h], ['全壘打', p => p.career.hr], ['壘打數', p => tb(p.career)], ['二壘安打', p => p.career.h2],
-      ['三壘安打', p => p.career.h3], ['保送', p => p.career.bb], ['打席', p => p.career.pa]
-    ].map(([title, f, note]) => rankCard(title, list, f, v => v, note)).join('') +
-      // Many players share the same number of games, so they are grouped.
-      groupCard('出賽', list, p => p.gamesPlayed, '場', '出賽場數');
-    const rateCards = [['打擊率', p => p.career.avg], ['上壘率', p => p.career.obp], ['長打率', p => p.career.slg], ['OPS', p => p.career.ops]]
-      // WO-28 G3 fix1 (LAYMAN_R1 門檻-5/門檻-8): the threshold is a full sentence and each rate says which way is better (display only).
-      .map(([title, f]) => rankCard(title, rateList, f, rate, `滿 ${MIN_RATE_PA} 打席`)).join('');
     const order = dayOrder(list);
     const singleCards = [['單場安打', s => s.h], ['單場全壘打', s => s.hr], ['單場壘打數', tb], ['單場長打', s => s.h2 + s.h3 + s.hr], ['單場保送', s => s.bb]]
       .map(([title, f]) => singleCard(title, list, f, order)).join('');
@@ -290,7 +298,8 @@
         <div class="grid grid-cols-1 ${cols} gap-3">${body}</div></section>`;
     panel.innerHTML =
       section('recordsHero', '隊史之最', '全部紀錄（不受頁首日期篩選影響）的代表性紀錄；並列時列出所有紀錄保持人。點姓名看個人檔案。', heroes.map(heroTile).join('') + latestTile, 'sm:grid-cols-2 lg:grid-cols-3') +
-      section('recordsCareer', '生涯排行榜', `含年度彙總；比率類需滿 ${MIN_RATE_PA} 打席。長條為與第一名的比例。`, careerCards + rateCards, 'sm:grid-cols-2 lg:grid-cols-4') +
+      // WO-20 G2 (R15, G1 RC-01): 生涯排行 moved to 排行 → 生涯; a link stays where it was.
+      `<p class="fl-records-career"><button type="button" class="fl-more-link" data-records-career>生涯排行在排行榜 ›</button></p>` +
       section('recordsSingle', '單場紀錄', '單一比賽的最佳表現；年度彙總不算單場。', singleCards + teamCard) +
       section('recordsStreaks', '連續紀錄', '連續安打：有打數的場次連續擊出安打（只有保送的場次不中斷也不延長）；連續有上壘的場數：連續幾場每場至少一次安打或保送；連續無三振：有打席的場次沒有三振。同場數的球員合併在同一列。', streakCards) +
       section('recordsFun', '趣味紀錄與里程碑', '猛打賞、多轟、安打全中與完全打擊；里程碑為每一支全壘打的序號，與第 10／25／50／75／100… 支安打。', funCards + lockedRow + feedCard);
@@ -371,6 +380,11 @@
 
   // ---------- Page wiring: a nav button and panel added next to the others ----------
   function openPlayer(event) {
+    if (event.target.closest('[data-records-career]')) {
+      if (window.wo20 && typeof window.wo20.openLeaderboard === 'function') window.wo20.openLeaderboard('bat', 'career');
+      else switchMainTab('tabLeaderboard');
+      return;
+    }
     const target = event.target.closest('[data-record-player]');
     if (!target) return;
     selectedPlayerName = target.dataset.recordPlayer;
@@ -412,5 +426,5 @@
   after('renderAll', () => { if (!document.getElementById(PAGE_ID)?.classList.contains('hidden')) renderRecordsPage(); });
   try { renderProfileRecords(selectedPlayerName); } catch (error) { console.error('[team-records] init', error); }
 
-  window.teamRecords = {MIN_RATE_PA, teamRecords, teamGameRecords, halfHits, playerRecord, noKStreak, renderRecordsPage};
+  window.teamRecords = {MIN_RATE_PA, teamRecords, teamGameRecords, halfHits, playerRecord, noKStreak, renderRecordsPage, careerHtml};
 })();

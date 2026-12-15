@@ -47,7 +47,8 @@ fs.mkdirSync(output,{recursive:true});
           for(const name of ['Home','Overview','Analytics','Pitching','Records','Profile','Leaderboard','Compare','Health','Lineup','Scorebook','Games','Glossary','Changelog']) assert.ok(await page.locator(`#btnTab${name}`).isVisible(),name);
           // Drawer title: small badge beside 所有功能, never the desktop sidebar's large centred badge (it was clipped).
           const title=await page.evaluate(()=>{const s=getComputedStyle(document.getElementById('mainNavigation'),'::before');return {content:s.content,bg:s.backgroundImage,size:s.backgroundSize,height:parseFloat(s.height)};});
-          assert.equal(title.content,'"所有功能"');
+          // WO-20 G2 (UX L-05): one name for this navigation everywhere, 「更多」 (phone button, tablet button, drawer title).
+          assert.equal(title.content,'"更多"');
           assert.match(title.bg,/logo-128\.webp/);
           assert.equal(title.size,'40px 40px');
           assert.ok(title.height>=40,`drawer title fits the badge (${title.height})`);
