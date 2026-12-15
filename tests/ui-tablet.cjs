@@ -27,7 +27,9 @@ fs.mkdirSync(output,{recursive:true});
           const statusSelector='#flTopbar .fl-status-light';
           // The app opens on Home, where the date chip is hidden (Home is not filtered by page); data pages show it.
           await page.evaluate(()=>switchMainTab('tabOverview'));
-          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#uiDateToggle','#flToolsButton'];
+          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#flToolsButton'];
+          // WO-20 G2 (G-05): the range chip sits beside the page title (in the top bar on desktop, where the title is).
+          assert.ok(await page.locator('#uiDatePill').isVisible(),'range chip beside the title');
           // WO-19 N17 (D-07): the cloud light shows only when syncing needs attention; it is labelled for screen readers.
           // KNOWN_ISSUES WO16-N17 regression check: test_ki_wo16_n17_header_button_aria_label
           assert.equal(await page.locator(statusSelector).isVisible(),false,'cloud light hidden while sync is fine');
@@ -60,7 +62,9 @@ fs.mkdirSync(output,{recursive:true});
           assert.ok(await page.locator('#panelLeaderboard').isVisible());
           assert.ok(await page.locator('.fl-subnav [data-sub="Leaderboard"][aria-current="page"]').isVisible(),'segmented control shows the group');
           await page.locator('#flToolsButton').click();
-          for(const selector of ['button[onclick="manualRefresh()"]','button[onclick="openDefenseModal()"]','#btnToggleChien','#exportCsvBtn','#filterStartDate','#syncStatusBadge']) assert.ok(await page.locator(selector).isVisible(),selector);
+          // WO-20 G2: ⚙ opens 工具 (the date range has its own chip; 守位設定 is a link to the lineup page).
+          for(const selector of ['button[onclick="manualRefresh()"]','#flToolsDefenseLink','#btnToggleChien','#exportCsvBtn','#syncStatusBadge']) assert.ok(await page.locator(selector).isVisible(),selector);
+          assert.equal(await page.locator('#filterStartDate').isVisible(),false,'the date range is not in 工具');
           for(const text of ['系統建構：盧宣嘉',/^v\d{6}\.\d{4}$/]) assert.ok(await page.locator('#flTools').getByText(text,{exact:true}).isVisible(),String(text));
           await page.keyboard.press('Escape');
           assert.equal(await page.locator('#flTools').isVisible(),false,'Escape closes the tools panel');

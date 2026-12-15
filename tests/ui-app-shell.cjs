@@ -71,7 +71,7 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       // Groups: the segmented control switches pages within a group; the phone tab bar reopens the last page.
       await page.evaluate(() => uiNavigation.openPage('Overview'));
       if (width < 1280) {
-        assert.deepEqual(await page.locator('.fl-subnav button').allTextContents(), ['總覽', '分析', '投手', '紀錄']);
+        assert.deepEqual(await page.locator('.fl-subnav button').allTextContents(), ['總覽', '分析', '投手', '隊史']);
         await page.locator('.fl-subnav [data-sub="Analytics"]').click();
         assert.equal(await page$(page), 'Analytics');
       } else {
@@ -126,7 +126,8 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       }
       // Tools: one panel with the date range, actions, status and version; closes with 完成.
       await page.locator('#flToolsButton').click();
-      for (const selector of ['#filterStartDate', 'button[onclick="manualRefresh()"]', 'button[onclick="openDefenseModal()"]', '#btnToggleChien', '#exportCsvBtn', '#flTools #syncStatusBadge'])
+      // WO-20 G2: ⚙ = 工具 (refresh, 守位 link, norms, CSV, status); the date range opens from its chip.
+      for (const selector of ['button[onclick="manualRefresh()"]', '#flToolsDefenseLink', '#btnToggleChien', '#exportCsvBtn', '#flTools #syncStatusBadge'])
         assert.ok(await page.locator(selector).isVisible(), selector);
       await page.screenshot({path: path.join(output, `${engine}-${width}-tools.png`)});
       if (width < 768) { // V-16: with the browser bars showing (short viewport) the panel ends above the tab bar, and its last item is reachable

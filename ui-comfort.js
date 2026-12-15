@@ -52,9 +52,11 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const label = start || end ? `${start || '不限起日'} ～ ${end || '不限迄日'}` : '全部日期';
     dateToggle.textContent = `日期篩選 · ${label}　${document.body.classList.contains('ui-date-collapsed') ? '⌄' : '⌃'}`;
     const md = v => v ? v.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') : '';
-    const short = start || end ? `${md(start) || '起'}～${md(end) || '今'}` : '全部日期';
+    // WO-20 G2 (G-05): the range chip reads 「全部日期」 (CSS draws the chevron), a school year as 「115 學年」, anything else as M/D～M/D.
+    const year = /^(\d{4})-09-16$/.exec(start);
+    const short = !start && !end ? '全部日期' : year && end === `${Number(year[1]) + 1}-09-15` ? `${Number(year[1]) - 1911} 學年` : `${md(start) || '起'}～${md(end) || '今'}`;
     const pill = document.getElementById('uiDatePill');
-    if (pill && pill.textContent !== short) { pill.textContent = short; pill.setAttribute('aria-label', `日期範圍：${label}（打開工具與篩選）`); }
+    if (pill && pill.textContent !== short) { pill.textContent = short; pill.setAttribute('aria-label', `日期範圍：${label}（點一下改範圍）`); }
   }
   dateToggle.addEventListener('click', () => {
     const collapsed = document.body.classList.toggle('ui-date-collapsed');
@@ -87,7 +89,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     Scorebook: ['比賽場記', '即時記分、換人換投、賽事覆盤與落點分析。'],
     Games: ['比賽覆盤', '一場比賽發生的所有事：關鍵時刻、比分走勢、逐局經過、打者與投手表現。'],
     Pitching: ['投手分析', '查看投球事件、出局結構與隊內投手指標。'],
-    Records: ['生涯紀錄', '生涯排行、單場與連續紀錄、里程碑與趣味紀錄。'],
+    Records: ['隊史紀錄', '隊史之最、單場與連續紀錄、里程碑與趣味紀錄。'],
     Glossary: ['指標說明', '查閱各項數據的定義、公式與判讀方式。'],
     Health: ['球員名冊', '記錄基本資料與左右打，依打擊側校正拉打／推打判定。']
   };
@@ -101,9 +103,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   datePill.type = 'button';
   datePill.className = 'ui-date-pill';
   datePill.id = 'uiDatePill';
-  datePill.setAttribute('aria-label', '日期範圍：全部日期（打開工具與篩選）');
+  datePill.setAttribute('aria-label', '日期範圍：全部日期（點一下改範圍）');
   datePill.textContent = '全部日期';
-  datePill.addEventListener('click', () => document.getElementById('flToolsButton')?.click());
+  datePill.addEventListener('click', () => (window.flOpenRange ? window.flOpenRange() : document.getElementById('flToolsButton')?.click()));
   heading.append(datePill);
   updateDateLabel();
   const bottom = document.createElement('nav');
@@ -117,21 +119,22 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   // GROUP_NAMES is what people read. 2026/11/12 (WO-03 B2, PO-23, 總監 DD-21): 球隊數據 reads 球隊 everywhere.
   const NAV_GROUPS = [
     ['', ['Home']],
-    ['球隊數據', ['Overview', 'Analytics', 'Pitching', 'Records']],
+    // 2026/12/15 (WO-20 G2, R5): the drawer reads in the bottom bar's order — 球員, 比賽, 球隊.
     ['球員', ['Profile', 'Leaderboard', 'Compare', 'Health']],
     ['比賽', ['Scorebook', 'Games', 'Lineup']],
+    ['球隊數據', ['Overview', 'Analytics', 'Pitching', 'Records']],
     ['參考', ['Glossary', 'Changelog']]
   ];
   const GROUP_NAMES = {'球隊數據': '球隊'};
   const groupName = label => GROUP_NAMES[label] || label;
   // What each group holds (was the home page's 所有功能 tiles; now shown under each group in 更多 and the drawer).
   // A8 (WO-19): one line each in the tablet drawer (250 px) and the phone 更多 sheet.
-  const GROUP_DESC = {'球隊數據': '全隊成績、分析、投手與紀錄。', '球員': '個人檔案、排行、比較與名冊。',
+  const GROUP_DESC = {'球隊數據': '全隊成績、分析、投手與隊史。', '球員': '個人檔案、排行、比較與名冊。',
     '比賽': '場記、覆盤與賽前打線。', '參考': '指標定義、公式與更新紀錄。'};
-  const SUB_LABELS = {Overview: '總覽', Analytics: '分析', Pitching: '投手', Records: '紀錄', Profile: '檔案', Leaderboard: '排行', Compare: '比較',
+  const SUB_LABELS = {Overview: '總覽', Analytics: '分析', Pitching: '投手', Records: '隊史', Profile: '檔案', Leaderboard: '排行', Compare: '比較',
     Health: '名冊', Lineup: '打線', Scorebook: '場記', Games: '覆盤', Glossary: '指標說明', Changelog: '版本紀錄'};
   // Old names stay findable in search (WO-03 B2): people who learned 數據／健康／賽事分析 still get there.
-  const ALIASES = {Overview: '數據 球隊數據', Analytics: '數據 球隊數據', Pitching: '數據 球隊數據', Records: '數據 球隊數據',
+  const ALIASES = {Overview: '數據 球隊數據', Analytics: '數據 球隊數據', Pitching: '數據 球隊數據', Records: '數據 球隊數據 生涯紀錄 紀錄', Leaderboard: '生涯排行 投手排行',
     Health: '健康 球員健康資料 名冊', Games: '賽事分析 覆盤 賽後'};
   // Sidebar names set here for buttons another file creates (game-analysis.js makes btnTabGames).
   const groupOf = key => NAV_GROUPS.find(([, keys]) => keys.includes(key)) || NAV_GROUPS[0];
@@ -166,11 +169,13 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.group = tab.group || 'Home';
-    button.dataset.page = keys[0];
+    // WO-20 G2 (R6): 比賽 always opens 覆盤 (the game list); 場記 is one tap away under the title.
+    const home = tab.group === '比賽' ? 'Games' : keys[0];
+    button.dataset.page = home;
     button.dataset.tone = tab.tone;
     button.innerHTML = `${tab.icon}<span>${tab.label}</span>`;
     button.addEventListener('click', () => {
-      const target = lastInGroup[tab.group] || keys[0];
+      const target = tab.group === '比賽' ? home : (lastInGroup[tab.group] || keys[0]);
       if (document.body.dataset.page === target) return;
       bottom.querySelectorAll('[data-group], #uiMoreNavigation').forEach(b => { if (b === button) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       placeTabThumb();

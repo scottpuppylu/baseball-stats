@@ -25,7 +25,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       const tab=await page.evaluate(()=>({shown:[...document.querySelectorAll('main > [id^=panel]')].filter(p=>!p.classList.contains('hidden')).map(p=>p.id),
         active:document.getElementById('btnTabRecords').classList.contains('tab-active'),others:[...document.querySelectorAll('#mainNavigation > button.tab-active')].map(b=>b.id),
         title:document.getElementById('uiPageTitle').textContent}));
-      assert.deepEqual(tab,{shown:['panelRecords'],active:true,others:['btnTabRecords'],title:'生涯紀錄'},'records tab is the only page shown');
+      assert.deepEqual(tab,{shown:['panelRecords'],active:true,others:['btnTabRecords'],title:'隊史紀錄'},'records tab is the only page shown');
       await page.screenshot({path:path.join(output,`${width}-Records.png`),fullPage:true});
       // Independent career totals from the raw logs (guests excluded, season summaries included).
       const check=await page.evaluate(()=>{

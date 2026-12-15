@@ -2695,4 +2695,33 @@ html.ui-flight .text-\[8px\] { font-size: var(--fl-fs-3); }
 html.ui-flight .text-3xl { font-size: var(--fl-fs-20); line-height: 1.2; }
 html.ui-flight .text-4xl { font-size: var(--fl-fs-17); line-height: 1.15; }
 
+
+/* ---------- WO-20 G2: structure and positions (SITEMAP §2). Looks reuse existing tokens and rules; no new styling. ---------- */
+/* R9: the drawer, sidebar and 更多 show each page's short name; the full name stays in the button for search. */
+html.ui-flight #mainNavigation .ui-nav-full { display: none; }
+/* G-05: the date range lives in one chip (the phone pill's look) beside the page title; on desktop, where the title sits in
+   the top bar, the chip sits there too, where 日期篩選 was (ui-app.js moves it). Not in the tools panel. The chevron is drawn (the 「▾」 glyph is not in the page font, see .lb-metric-more). */
+html.ui-flight #flTopbar #uiDateToggle, html.ui-flight body[data-page] #flTopbar #uiDateToggle { display: none !important; }
+html.ui-flight :is(.ui-page-heading, #flTopbar) .ui-date-pill {
+  position: relative; display: inline-flex; align-items: center; flex: none; align-self: center; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: var(--fl-rad-999px); color: rgba(232, 236, 242, .86); font-size: var(--fl-fs-12_5); font-weight: var(--fl-fw-600); white-space: nowrap;
+  background: none; box-shadow: var(--fl-sh-1); isolation: isolate;
+}
+html.ui-flight .ui-page-heading #uiDatePill { margin-left: auto; }
+html.ui-flight :is(.ui-page-heading, #flTopbar) .ui-date-pill::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 6px; bottom: 6px; z-index: -1; border-radius: var(--fl-rad-999px);
+  background: rgba(255, 255, 255, .06); box-shadow: var(--fl-sh-10);
+}
+html.ui-flight :is(.ui-page-heading, #flTopbar) #uiDatePill::after { content: ''; flex: none; width: 6px; height: 6px; margin: -3px 0 0 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; border-radius: var(--fl-rad-1px); transform: rotate(45deg); }
+html.ui-flight :is(.ui-page-heading, #flTopbar) .ui-date-clear { min-width: 44px; justify-content: center; padding: 0; margin-left: 4px; }
+html.ui-flight :is(.ui-page-heading, #flTopbar) .ui-date-clear[hidden], html.ui-flight body[data-page="Home"] #flTopbar .ui-date-pill { display: none; }
+/* The tools panel opens as 工具 (⚙) or 日期範圍 (the chip); each mode shows only its own groups. */
+html.ui-flight #flTools[data-mode="tools"] > .fl-tools-group[data-k="date"] { display: none !important; }
+html.ui-flight #flTools[data-mode="date"] > .fl-tools-group:not([data-k="date"]) { display: none !important; }
+html.ui-flight #flTools [hidden] { display: none !important; }
+html.ui-flight #flTools[data-mode="date"] > .fl-tools-group[data-k="date"] > h3 { display: none; }
+/* R7: 比賽 opens 覆盤; a game being recorded shows one line on top with the way back to 場記. */
+html.ui-flight .fl-live-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 16px; padding: 4px 4px 4px 16px; border-radius: var(--fl-rad-16px); background: rgba(255, 255, 255, .06); box-shadow: var(--fl-sh-10); color: rgba(232, 236, 242, .86); font-size: var(--fl-fs-8); }
+html.ui-flight .fl-live-bar[hidden] { display: none; }
+
 } /* @layer fl */

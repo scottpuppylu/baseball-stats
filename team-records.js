@@ -388,7 +388,7 @@
     const ACTIVE = 'tab-active text-xs px-3 py-1.5 rounded-lg border font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0';
     const INACTIVE = 'text-slate-400 hover:text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-transparent font-medium transition flex items-center gap-1.5 whitespace-nowrap shrink-0';
     button.className = INACTIVE;
-    button.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zm10 2h3a2 2 0 01-2 4h-1M7 6H4a2 2 0 002 4h1"/></svg><span>生涯紀錄</span>';
+    button.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zm10 2h3a2 2 0 01-2 4h-1M7 6H4a2 2 0 002 4h1"/></svg><span>隊史紀錄</span>';
     glossaryButton.before(button);
     const panel = document.createElement('div');
     panel.id = PAGE_ID;

@@ -466,3 +466,144 @@
     if (document.getAnimations) document.getAnimations().forEach(a => { if (a.transitionProperty === 'visibility') a.finish(); });
   });
 })();
+
+// ---------- WO-20 G2 batch 1: navigation and menus (structure and positions only; looks reuse the existing tokens) ----------
+// SITEMAP §2 (G1, 總監 rulings Q1–Q5 = A). Every new control is plain DOM placed by this file; index.html and app-*.js unchanged.
+(() => {
+  const nav = document.getElementById('mainNavigation');
+  const labels = (window.uiNavigation && window.uiNavigation.labels) || {};
+  // R9: the drawer, the sidebar and 「更多」 list each page by its short name; the group title above gives the context.
+  // The full name stays the button's last span (search reads it there, ui-delight.js), only hidden from view.
+  const HEALTH_ICON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  const shortNames = () => {
+    if (!nav) return;
+    nav.querySelectorAll(':scope > button[id^="btnTab"]').forEach(button => {
+      const key = button.id.slice(6), short = labels[key];
+      const full = button.querySelector(':scope > span:last-child');
+      if (!short || !full || button.querySelector(':scope > .ui-nav-short')) return;
+      const heart = button.querySelector(':scope > span[aria-hidden="true"]'); // 名冊's ♡ (HL-03): the same kind of line icon as every other page
+      if (heart && heart.textContent.trim() === '♡') heart.outerHTML = HEALTH_ICON;
+      full.classList.add('ui-nav-full');
+      const span = document.createElement('span');
+      span.className = 'ui-nav-short';
+      span.textContent = short;
+      full.before(span);
+    });
+  };
+  shortNames();
+  if (nav) new MutationObserver(shortNames).observe(nav, {childList: true}); // 覆盤 and 隊史 add their buttons later
+})();
+
+// ---------- WO-20 G2 batch 1: tools (⚙) and the range chip ----------
+(() => {
+  const tools = document.getElementById('flTools');
+  const toolsButton = document.getElementById('flToolsButton');
+  const dateToggle = document.getElementById('uiDateToggle');
+  if (!tools || !toolsButton || !dateToggle) return;
+  // The panel opens in one of two modes: 工具 (the ⚙ button) or 日期範圍 (the range chip). Same panel, same open/close
+  // state (body.ui-date-collapsed), so 完成, Escape and the backdrop work as before; CSS hides the other mode's groups.
+  const head = tools.querySelector('.fl-tools-head h2');
+  const setMode = mode => {
+    tools.dataset.mode = mode;
+    const name = mode === 'date' ? '日期範圍' : '工具';
+    if (head) head.textContent = name;
+    tools.setAttribute('aria-label', name);
+  };
+  toolsButton.setAttribute('aria-label', '工具');
+  toolsButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  toolsButton.addEventListener('click', () => setMode('tools'), {capture: true});
+  setMode('tools');
+  const isOpen = () => !document.body.classList.contains('ui-date-collapsed');
+  window.flOpenRange = () => { setMode('date'); if (!isOpen()) dateToggle.click(); };
+  // 守位設定 has one home now: the top of 自訂打線 (R12). The tools panel keeps a link there.
+  const defense = tools.querySelector('button[onclick="openDefenseModal()"]');
+  if (defense) {
+    defense.hidden = true;
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = defense.className;
+    link.id = 'flToolsDefenseLink';
+    link.textContent = '守位設定在打線頁 ›';
+    link.addEventListener('click', () => {
+      if (isOpen()) dateToggle.click();
+      switchMainTab('tabLineup');
+      requestAnimationFrame(() => document.getElementById('uiLineupDefense')?.scrollIntoView({block: 'center'}));
+    });
+    defense.after(link);
+  }
+  // The range chip (G-05): 「全部日期 ▾」 by default; with a range it reads 「115 學年」 or 「9/1～9/30」 and gains a ×
+  // that goes back to all dates. The range is kept in the address (?range=) so going back or sharing keeps it.
+  const pill = document.getElementById('uiDatePill');
+  const start = document.getElementById('filterStartDate'), end = document.getElementById('filterEndDate');
+  if (pill && start && end) {
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.id = 'uiDateClear';
+    clear.className = 'ui-date-pill ui-date-clear';
+    clear.setAttribute('aria-label', '清除日期範圍，回到全部日期');
+    clear.textContent = '×';
+    clear.hidden = true;
+    pill.after(clear);
+    clear.addEventListener('click', () => window.setDateRange('all'));
+    // Desktop shows the page title in the top bar (the heading row is hidden there), so the chip moves up beside it.
+    const heading = pill.parentElement;
+    const wide = window.matchMedia('(min-width: 1280px)');
+    const placeChip = () => {
+      const host = wide.matches ? toolsButton.parentElement : heading;
+      if (pill.parentElement === host) return;
+      if (wide.matches) toolsButton.before(pill, clear); else heading.append(pill, clear);
+    };
+    placeChip();
+    wide.addEventListener('change', placeChip);
+    const rangeKey = () => {
+      const s = start.value, e = end.value;
+      if (!s && !e) return '';
+      const m = /^(\d{4})-09-16$/.exec(s);
+      if (m && e === `${Number(m[1]) + 1}-09-15`) return String(Number(m[1]) - 1911);
+      return `${s}~${e}`;
+    };
+    const syncUrl = key => {
+      const url = new URL(location.href);
+      if ((url.searchParams.get('range') || '') === key) return;
+      if (key) url.searchParams.set('range', key); else url.searchParams.delete('range');
+      history.replaceState(history.state, '', url.toString());
+    };
+    // updateDateLabel (ui-comfort.js) writes the chip's text; this adds the × and keeps the address in step.
+    const paint = () => {
+      const key = rangeKey();
+      if (clear.hidden !== !key) clear.hidden = !key;
+      pill.classList.toggle('is-set', Boolean(key));
+      syncUrl(key);
+    };
+    new MutationObserver(paint).observe(pill, {childList: true, characterData: true, subtree: true});
+    document.getElementById('uiDateControls')?.addEventListener('change', () => queueMicrotask(paint));
+    paint();
+    const wanted = new URL(location.href).searchParams.get('range');
+    if (wanted && /^\d{3}$/.test(wanted)) window.setDateRange(wanted);
+    else if (wanted && /^(\d{4}-\d{2}-\d{2})?~(\d{4}-\d{2}-\d{2})?$/.test(wanted)) {
+      const [s, e] = wanted.split('~');
+      start.value = s || ''; end.value = e || '';
+      start.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  }
+})();
+
+// ---------- WO-20 G2 batch 1: 比賽 lands on 覆盤; a game being recorded gets a 「繼續記錄 ›」 bar there (R7, Q2) ----------
+(() => {
+  const bar = document.createElement('div');
+  bar.id = 'flLiveGameBar';
+  bar.className = 'fl-live-bar';
+  bar.setAttribute('role', 'status');
+  bar.hidden = true;
+  bar.innerHTML = '<span>有一場比賽正在記錄</span><button type="button" class="fl-more-link fl-live-go">繼續記錄 ›</button>';
+  bar.querySelector('button').addEventListener('click', () => switchMainTab('tabScorebook'));
+  const place = () => {
+    const panel = document.getElementById('panelGames');
+    if (!panel) return;
+    if (bar.parentElement !== panel) panel.prepend(bar);
+    const g = window.activeGame;
+    bar.hidden = !(g && g.status === 'in_progress');
+  };
+  window.siteHooks.after('switchMainTab', 'wo20-live-bar', tabId => { if (tabId === 'tabGames') place(); });
+  place();
+})();

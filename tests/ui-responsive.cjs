@@ -62,7 +62,7 @@ const contexts = [];
     // R72 (WO-24 G2): the SDI column was taken off the summary table (item 7, ruling 7) (22 -> 21).
     assert.equal(await page.locator('#viewSummary thead th:visible').count(), 21);
     if (width < 768) {
-      await page.locator('#flToolsButton').click(); // the date range lives in the tools panel on phones
+      await page.locator('#uiDatePill').click(); // WO-20 G2 (G-05): the range chip opens the panel in 日期範圍 mode
       assert.ok(await page.locator('#filterStartDate').isVisible());
       await page.locator('#filterStartDate').fill('2026-09-01');
       await page.locator('#filterEndDate').fill('2026-09-30');
@@ -77,8 +77,9 @@ const contexts = [];
       assert.equal(await page.locator('#uiMoreNavigation').getAttribute('aria-expanded'), 'false');
     }
     // Coach settings must fit and close without altering saved data.
-    await page.locator('#flToolsButton').click(); // coach settings live in the tools panel
-    await page.locator('button[onclick="openDefenseModal()"]').click();
+    // WO-20 G2 (R12): 守位設定 lives on the lineup page (the tools panel only links there).
+    await page.evaluate(() => switchMainTab('tabLineup'));
+    await page.locator('#uiLineupDefense').click();
     const bounds = await page.locator('#defenseModal > div').boundingBox();
     await page.screenshot({path: path.join(output, `${width}-${height}-Defense.png`)});
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1 && bounds.y >= 0 && bounds.y + bounds.height <= height + 1, `${width}x${height} modal bounds ${JSON.stringify(bounds)}`);

@@ -71,7 +71,8 @@ async function sit(page,...selectors){
       return {nav,lb:groupsOf('leaderboardMetricSelect'),x:groupsOf('customXVar'),y:groupsOf('customYVar'),compareGroups,compareRows,profile,glossary,cards};
     });
     // 2026/11/12 (WO-03 B2, PO-23, 總監 DD-21): the sidebar group head reads 「球隊」; data-group stays 球隊數據.
-    assert.deepEqual(order.nav,['Home','[球隊]','Overview','Analytics','Pitching','Records','[球員]','Profile','Leaderboard','Compare','Health','[比賽]','Scorebook','Games','Lineup','[參考]','Glossary','Changelog'],'navigation groups and order');
+    // WO-20 G2 (R5): the drawer follows the bottom bar — 球員, 比賽, 球隊.
+    assert.deepEqual(order.nav,['Home','[球員]','Profile','Leaderboard','Compare','Health','[比賽]','Scorebook','Games','Lineup','[球隊]','Overview','Analytics','Pitching','Records','[參考]','Glossary','Changelog'],'navigation groups and order');
     const TAX=['綜合產值','打擊三圍與長打','紀律與接觸','擊球品質與方向（場記擊球型態）','基礎累積'];
     assert.deepEqual(order.lb,TAX,'leaderboard menu uses the shared groups');
     for(const g of [order.x,order.y]) assert.deepEqual(g,TAX.filter(t=>g.includes(t)),'custom chart menus use the shared groups in the same order');
@@ -90,10 +91,13 @@ async function sit(page,...selectors){
     assert.equal(order.cards,45,'41 live glossary entries + 4 retired-metric cards');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
-    // Every sidebar label is the same plain name as the page title it opens.
+    // Every sidebar entry keeps the page title it opens as its full name (search reads it); WO-20 G2 (R9): what shows is
+    // the short name, the same word as the segmented control under the title.
     const names=[];
     for (const key of ['Overview','Profile','Leaderboard','Analytics','Compare','Lineup','Scorebook','Pitching','Records','Glossary']) {
-      const label=(await page.locator(`#btnTab${key} span`).textContent()).trim();
+      const label=(await page.locator(`#btnTab${key} > span.ui-nav-full`).textContent()).trim();
+      const short=(await page.locator(`#btnTab${key} > span.ui-nav-short`).textContent()).trim();
+      assert.equal(short,await page.evaluate(k=>window.uiNavigation.labels[k],key),`${key}: short name`);
       await page.evaluate(k=>switchMainTab(`tab${k}`),key);
       // The heading follows the tab asynchronously; wait briefly, then compare whatever it shows.
       await page.waitForFunction(l=>document.getElementById('uiPageTitle').textContent.trim()===l,label,{timeout:2000}).catch(()=>{});
