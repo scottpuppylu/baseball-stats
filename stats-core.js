@@ -628,6 +628,36 @@
     return {k, total, runs, rows: rcList.map(r => ({...r, rcScaled: (Number(r.rc) || 0) * k}))};
   }
 
+  // WO-33 COV-CA3 (G72, R1-12/13/14): the team-level run comparison is BaseRuns, never the sum of individual RC.
+  // BaseRuns (David Smyth; the form in WO-24 WEIGHTS_REPORT §2a): A = H + BB - HR + E, B = (1.4 TB - 0.6 H - 3 HR + 0.1 BB)
+  // x mult, C = AB - H - E, D = HR; runs = A x B / (B + C) + D. mult 1.02 is the uncalibrated published multiplier;
+  // baseRunsMultiplier() solves the multiplier that makes the team estimate equal the actual runs (G72: "B 係數先調到全隊
+  // 估計＝實際得分", because the formula overstates runs when OBA > .500). Team totals only; no individual BaseRuns.
+  // WO-33 G87: one version string for the site's metric definitions (the weights keep their own version in
+  // stats-weights.js). Bump it whenever a definition function below changes; tests/ki-regressions-wo33s2.test.cjs pins
+  // a fingerprint of those functions to this string, so a changed definition without a new version fails the test.
+  const METRIC_VERSION = '2026-12-15.wo33';
+  const METRIC_DEFINITIONS = Object.freeze(['hitParts', 'singles', 'kParts', 'batterOuts', 'rcPer3', 'pitcherRate', 'goShare',
+    'wilson', 'scaledRunsCreated', 'baseRuns', 'rPer3Shrunk']);
+  function metricVersionText(weightsVersion) {
+    return `指標定義 ${METRIC_VERSION}${weightsVersion ? `／權重 ${weightsVersion}` : ''}`;
+  }
+  const BASERUNS_MULT = 1.02;
+  function baseRunsParts(t) {
+    const n = k => Math.max(0, Number(t && t[k]) || 0);
+    const h = n('h'), bb = n('bb'), hr = n('hr'), e = n('e'), ab = n('ab'), tb = n('tb');
+    return {A: h + bb - hr + e, B0: 1.4 * tb - 0.6 * h - 3 * hr + 0.1 * bb, C: Math.max(0, ab - h - e), D: hr};
+  }
+  function baseRuns(t, mult = BASERUNS_MULT) {
+    const {A, B0, C, D} = baseRunsParts(t), B = B0 * mult;
+    return B + C > 0 ? A * B / (B + C) + D : D;
+  }
+  function baseRunsMultiplier(t, runs) {
+    const {A, B0, C, D} = baseRunsParts(t), r = Number(runs) - D;
+    if (!(B0 > 0) || !(r > 0) || !(A > r)) return null; // no positive multiplier reproduces these runs
+    return (C * r / (A - r)) / B0;
+  }
+
   // Item 54 (A29): double-play risk = DP / DP chances. The scorebook keeps no base state, so a chance is approximated
   // by a ground ball (GO, DP, FC) with fewer than 2 outs before the play (outsAtEnd − outsAdded); runners on base are
   // unknown, so the rate understates the true risk. Labelled 近似.
@@ -686,6 +716,31 @@
     }
     return null;
   }
+  // WO-33 ALGO-C16 (G112 §1 放行 C16; WO-22 RADAR_CORR §6.3/§6.5: R/3 reliability .56, Poisson approximation, includes
+  // the fielders): R/3 is shrunk toward the team average the same way the research measured it. Each pitcher's
+  // y = 3 R / outs has Poisson sampling variance v = 9 λ / outs (λ = all pitchers' runs per out); the spread between
+  // pitchers τ² is the DerSimonian-Laird estimate (DerSimonian & Laird 1986, the method of out/WO-22/tools/
+  // ability_study.py dl_tau2); the estimate is the normal posterior (y / v + m / τ²) / (1 / v + 1 / τ²) with m = the
+  // team average beside the pitcher (others, R-M14) and a 95 % range ±1.96 sd. Lower is better (反向). Fewer than 3
+  // pitchers with outs, λ = 0 or τ² = 0: no estimate (between-pitcher spread cannot be told apart). Data only: no
+  // score and no rank (G114 #1); the page keeps the raw R/3 and its Poisson range.
+  function rPer3Spread(list) {
+    const ps = (list || []).filter(c => c.rOuts > 0);
+    const outs = ps.reduce((a, c) => a + c.rOuts, 0), runs = ps.reduce((a, c) => a + c.rRuns, 0);
+    if (ps.length < 3 || !(runs > 0)) return {tau2: 0, lambda: outs ? runs / outs : null, pitchers: ps.length};
+    const lambda = runs / outs;
+    const y = ps.map(c => 3 * c.rRuns / c.rOuts), w = ps.map(c => c.rOuts / (9 * lambda));
+    const sw = w.reduce((a, b) => a + b, 0), ybar = y.reduce((a, v, i) => a + w[i] * v, 0) / sw;
+    const q = y.reduce((a, v, i) => a + w[i] * (v - ybar) ** 2, 0), c = sw - w.reduce((a, b) => a + b * b, 0) / sw;
+    return {tau2: c > 0 ? Math.max(0, (q - (ps.length - 1)) / c) : 0, lambda, pitchers: ps.length};
+  }
+  function rPer3Shrunk(c, prior, spread) {
+    if (!spread || !(spread.tau2 > 0) || !(spread.lambda > 0) || !(c.rOuts > 0) || !Number.isFinite(prior)) return null;
+    const y = 3 * c.rRuns / c.rOuts, v = 9 * spread.lambda / c.rOuts, prec = 1 / v + 1 / spread.tau2;
+    const value = (y / v + prior / spread.tau2) / prec, sd = Math.sqrt(1 / prec);
+    return {value, range: [Math.max(0, value - 1.959964 * sd), value + 1.959964 * sd], weight: (1 / v) / prec,
+      tau2: spread.tau2, reliability: spread.tau2 / (spread.tau2 + v), lowerIsBetter: true, ranked: false};
+  }
   const countsOf = r => ({bf: Number(r.tbf ?? r.bf) || 0, bb: Number(r.bb) || 0, k: Number(r.k_total ?? r.k) || 0,
     h: Number(r.hits ?? r.h) || 0, outs: Number(r.outs) || 0, runs: Number(r.runs) || 0,
     rOuts: Number(r.rateOuts ?? r.outs) || 0, rRuns: Number(r.rateRuns ?? r.runs) || 0});
@@ -700,6 +755,7 @@
     // him, which pulled the line toward his own value; with 2 main pitchers the gap shrank about 41 %, R3 BL N-6).
     const others = c => Object.fromEntries(Object.keys(ZERO).map(k => [k, team[k] - c[k]]));
     const main = list.filter(r => countsOf(r).bf >= P.rankTbf);
+    const r3Spread = rPer3Spread(list.map(countsOf)); // WO-33 ALGO-C16
     // WO-31 R-M03: one Bonferroni rank set per ranked metric over the main pitchers (same rule as pitcherRankIntervals).
     const mainRanks = {};
     for (const [key, sc] of Object.entries(FIXED_SCALE)) {
@@ -733,6 +789,7 @@
         else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${outsOf(c)}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';
         // Rank range among the main pitchers (rankTbf): WO-31 R-M03 Bonferroni sets (mainRanks above).
         if (sc.ranked && main.includes(r) && mainRanks[key]) rec.rank = {...mainRanks[key][main.indexOf(r)]};
+        if (key === 'rPer3') rec.shrunk = rPer3Shrunk(c, rec.teamAvg, r3Spread); // WO-33 ALGO-C16: data only, raw stays
         const e = fixedMetric(key, early), l = fixedMetric(key, late);
         const halfOk = (h) => (sc.kind === 'per3' ? outsOf(h) >= P.rateOuts : h.bf >= P.drawTbf);
         if (lines.length >= 2 && e && l && halfOk(early) && halfOk(late)) {
@@ -848,7 +905,7 @@
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
     wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
-    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, dpRisk, walkFreeShare, pitcherFixedScale, FIXED_SCALE, kappa,
+    inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, baseRuns, baseRunsMultiplier, BASERUNS_MULT, METRIC_VERSION, METRIC_DEFINITIONS, metricVersionText, dpRisk, walkFreeShare, pitcherFixedScale, rPer3Spread, rPer3Shrunk, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;

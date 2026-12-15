@@ -10,6 +10,12 @@
 //   C06  ICC(1) of batter OBP across seasons (paper season rows + scorebook rows; a trial while only one scorebook season exists)
 //   A27  leave-one-game / leave-one-opponent: Spearman of each batter's OBP with and without the left-out part, and the
 //        widest rank move; leave-one-season is the data-gate row A27-Y.
+//   A06  (WO-33 COV-CA3) complete-score games: team BaseRuns (uncalibrated and the multiplier that reproduces the actual
+//        runs, G72) against the actual runs; the old basic RC summed over players only as the A06 scaling input
+//        (StatsCore.scaledRunsCreated, kept off screen, director G2a ruling 4). The team comparison is BaseRuns.
+//   K-17 (WO-33, G65) weights checked against actual runs: per complete-score game, runs predicted from the weights
+//        (FanGraphs wRC form with this team as the league, leave-one-game-out constants) vs a runs-per-PA baseline;
+//        MAE of both and a game bootstrap of the MAE difference. docs/KNOWN_ISSUES.md K-17: redo the G1 check at 15 games.
 // Intervals: 95% percentile bootstrap over whole games (seeded, so reruns on the same data give the same numbers).
 // Usage: node scripts/research-rerun.cjs [--games games.json --logs logs.json | --snapshot] [--json out.json]
 // Data loading is data-gate.cjs loadData: live origin/data by default, scorebook log rows rebuilt from games (R-M07).
@@ -155,12 +161,101 @@ function a27(games) {
     leaveOneOpponent: leave([...byOpp.entries()]), leaveOneSeason: 'data gate A27-Y（只有一個學年的電子場記）'};
 }
 
-function run(data) {
-  const games = (data.games || []).filter(g => !excluded(g) && (g.innings || []).length);
-  return {A12: a12(games), C05: c05(games), C11: c11(games), C06: c06(data.logs), A27: a27(games)};
+// Team event totals of our PAs in a list of games (runner-out records left out).
+function teamTotals(games) {
+  const t = {pa: 0, ab: 0, h: 0, tb: 0, hr: 0, bb: 0, sf: 0, e: 0};
+  for (const g of games) for (const p of ourPas(g)) {
+    if (!p.result) continue;
+    t.pa++;
+    if (p.result !== 'BB' && p.result !== 'SF') t.ab++;
+    if (HITS[p.result]) { t.h++; t.tb += HITS[p.result]; }
+    if (p.result === 'HR') t.hr++;
+    if (p.result === 'BB') t.bb++; if (p.result === 'SF') t.sf++; if (p.result === 'E') t.e++;
+  }
+  return t;
+}
+const completeGames = games => games.filter(g => S.inningTrust(g, isOurBat).finalScoreComplete);
+
+function a06(games) {
+  const done = completeGames(games);
+  const runs = done.reduce((a, g) => a + (Number(g.finalScore && g.finalScore.us) || 0), 0);
+  const t = teamTotals(done);
+  const br = S.baseRuns(t);
+  // Old basic RC per batter (app-stats.js: (H + BB) x TB / (AB + BB)), summed only to get the A06 scaling factor.
+  const rc = [...batterLines(done).entries()].map(([name, b]) => ({name, rc: b.ab + b.bb > 0 ? (b.h + b.bb) * b.tb / (b.ab + b.bb) : 0}));
+  const sc = S.scaledRunsCreated(rc, runs);
+  return {games: done.length, pa: t.pa, runs,
+    teamBaseRuns: round(br), teamBaseRunsRatio: runs ? round(br / runs) : null, baseRunsMult: round(S.BASERUNS_MULT),
+    calibratedMult: round(S.baseRunsMultiplier(t, runs)),
+    rcSum: sc ? round(sc.total) : null, rcScale: sc ? round(sc.k) : null,
+    within15: sc ? Math.abs(sc.total / runs - 1) <= 0.15 : null,
+    note: '全隊對照用 BaseRuns；個人 RC 加總只當 A06 縮放的輸入，不當全隊得分'};
 }
 
-module.exports = {run, a12, c05, c11, c06, a27};
+function k17(games) {
+  const W0 = W.VERSIONS[W.VERSIONS.length - 1], v = W0.values;
+  const done = completeGames(games).slice().sort(S.compareGameOrder);
+  const rows = done.map(g => {
+    const t = teamTotals([g]);
+    const h1 = t.h - [...ourPas(g)].filter(p => ['2H', '3H', 'HR'].includes(p.result)).length;
+    const h2 = ourPas(g).filter(p => p.result === '2H').length, h3 = ourPas(g).filter(p => p.result === '3H').length;
+    return {game: g.id, pa: t.pa, runs: Number(g.finalScore.us) || 0, w: v.bb * t.bb + v.h1 * h1 + v.h2 * h2 + v.h3 * h3 + v.hr * t.hr};
+  });
+  // Leave-one-game-out: the league wOBA and runs per PA come from the other complete games.
+  const errs = rows.map((r, i) => {
+    const o = rows.filter((_, j) => j !== i);
+    const pa = o.reduce((a, x) => a + x.pa, 0), w = o.reduce((a, x) => a + x.w, 0), runs = o.reduce((a, x) => a + x.runs, 0);
+    if (!pa || !r.pa) return null;
+    const rpa = runs / pa, pred = ((r.w / r.pa - w / pa) / (W0.scale || 1.2) + rpa) * r.pa, naive = rpa * r.pa;
+    return {game: r.game, runs: r.runs, pred: round(pred), naive: round(naive), errW: Math.abs(pred - r.runs), errN: Math.abs(naive - r.runs)};
+  }).filter(Boolean);
+  const mae = (list, k) => (list.length ? list.reduce((a, x) => a + x[k], 0) / list.length : NaN);
+  return {games: errs.length, weights: W0.version, maeWeights: round(mae(errs, 'errW')), maeRunsPerPa: round(mae(errs, 'errN')),
+    diffCi95: (errs.length >= 2 ? (boot(errs, l => mae(l, 'errW') - mae(l, 'errN')) || [null, null]) : [null, null]).map(round),
+    rows: errs.map(e => ({game: e.game, runs: e.runs, pred: e.pred, naive: e.naive})),
+    rule: '滿 15 場完整比分：權重 MAE 的差值區間整段 < 0 才算權重比「每打席平均得分」準（重做 G1）'};
+}
+
+// WO-33 COV-CA20 / G77: our balls in play with a batted-ball type tag vs without one, compared by game, by game result
+// and by play result. Tagged = trajectory line/grounder/fly/popup in a game whose types are not the old editor's default
+// (sprayChartArchive.excluded, WO-31 R-M08). A large gap in hit rate or game mix means the type shares describe a
+// non-random part of the balls in play. Description only (no test of significance beyond the two Wilson ranges).
+const TYPED = new Set(['line', 'grounder', 'fly', 'popup']);
+function c20(games) {
+  const cls = r => (HITS[r] ? '安打' : r === 'E' ? '失誤上壘' : r === 'FC' ? '野選' : r === 'SF' ? '高飛犧牲' : r === 'DP' ? '雙殺' : '出局');
+  const side = () => ({bip: 0, hits: 0, byResult: {}, byGame: {}, byOutcome: {}});
+  const out = {tagged: side(), untagged: side()};
+  for (const g of games) {
+    const archived = !!(g.sprayChartArchive && g.sprayChartArchive.excluded === true);
+    const fs = g.finalScore || {}, done = S.inningTrust(g, isOurBat).finalScoreComplete;
+    const outcome = !done ? '比分不完整' : (+fs.us > +fs.opp ? '勝' : +fs.us < +fs.opp ? '敗' : '和');
+    for (const p of ourPas(g)) {
+      const r = p.result;
+      if (!r || r === 'K' || r === 'BB' || r === 'HR' || r === 'HBP') continue;
+      const s = !archived && TYPED.has(p.trajectory) ? out.tagged : out.untagged;
+      s.bip++; if (HITS[r]) s.hits++;
+      const c = cls(r); s.byResult[c] = (s.byResult[c] || 0) + 1;
+      s.byGame[g.id] = (s.byGame[g.id] || 0) + 1; s.byOutcome[outcome] = (s.byOutcome[outcome] || 0) + 1;
+    }
+  }
+  for (const k of ['tagged', 'untagged']) {
+    const s = out[k];
+    s.hitRate = s.bip ? round(s.hits / s.bip) : null;
+    s.hitRange = s.bip ? S.wilson(s.hits, s.bip, 0.95).map(round) : null;
+    s.games = Object.keys(s.byGame).length;
+  }
+  out.share = out.tagged.bip + out.untagged.bip ? round(out.tagged.bip / (out.tagged.bip + out.untagged.bip)) : null;
+  out.rangesOverlap = !!(out.tagged.hitRange && out.untagged.hitRange
+    && out.tagged.hitRange[0] <= out.untagged.hitRange[1] && out.untagged.hitRange[0] <= out.tagged.hitRange[1]);
+  return out;
+}
+
+function run(data) {
+  const games = (data.games || []).filter(g => !excluded(g) && (g.innings || []).length);
+  return {A12: a12(games), C05: c05(games), C11: c11(games), C06: c06(data.logs), A27: a27(games), A06: a06(games), 'K-17': k17(games), C20: c20(games)};
+}
+
+module.exports = {run, a12, c05, c11, c06, a27, a06, k17, c20, teamTotals};
 
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };

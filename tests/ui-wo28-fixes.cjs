@@ -52,7 +52,8 @@ const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-q
         if (state.stuck !== 0 || !(state.head > 0.5)) blank.push({n, target, ...state});
       }
       await page.screenshot({path: path.join(output, 'wo28-b41-records-390.png')});
-      assert.deepEqual(blank, [], 'B41: every 生涯紀錄 section tab is painted after a switch (slow observer reports)');
+      // KNOWN_ISSUES SWEEP-B41 regression check: test_ki_sweep_b41_career_subtab_switch_not_blank
+      assert.deepEqual(blank, [], 'test_ki_sweep_b41_career_subtab_switch_not_blank: B41: every 生涯紀錄 section tab is painted after a switch (slow observer reports)');
       assert.deepEqual(errors, []);
       await context.close();
     }
@@ -98,7 +99,8 @@ const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-q
       await page.waitForTimeout(300);
       const cr = await check('compareRadarChart');
       if (!cr.inside || cr.overlap || cr.spill) bad.push({width, compare: true, ...cr, note: ''});
-      assert.deepEqual(bad, [], `B42 at ${width}: note inside the radar card, no overlap or spill; empty radar not drawn, four values one tap away`);
+      // KNOWN_ISSUES SWEEP-B42 regression check: test_ki_sweep_b42_radar_note_inside_card
+      assert.deepEqual(bad, [], `test_ki_sweep_b42_radar_note_inside_card: B42 at ${width}: note inside the radar card, no overlap or spill; empty radar not drawn, four values one tap away`);
       assert.deepEqual(errors, []);
       await context.close();
     }

@@ -1,0 +1,529 @@
+// Isolated preview only: regression checks for fixed KNOWN_ISSUES rows (WO-33 S2). One block per row; every assertion
+// message starts with the row's test_ki_ name. The checks assert invariants (one ink, no pill, no overlap, one line, no
+// clipping) instead of exact colours or pixels, so a later retune of colours and spacing passes while the original defect
+// fails. Read-only: nothing here saves, starts a game or writes data (each context ends by checking __previewWrites is empty).
+// Rows covered here: WO15-A2, WO15-A3, WO15-A8, WO15-B2, WO15-B3, WO15-C5, WO15-C7, WO15-D4, WO15-E2, SWEEP-A19,
+// SWEEP-C14, SWEEP-C17. WO16-N17 lives in ui-tablet.cjs; SWEEP-B41 and SWEEP-B42 live in ui-wo28-fixes.cjs.
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const {chromium} = require('playwright');
+const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
+const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
+
+const PHONE = {width: 390, height: 844, hasTouch: true, isMobile: true};
+const TABLET_P = {width: 768, height: 1024, hasTouch: true};
+const TABLET_L = {width: 1024, height: 768, hasTouch: true};
+const DESKTOP = {width: 1440, height: 900};
+const sizeName = s => `${s.width}x${s.height}`;
+
+// Page helpers installed in every page: drawn-or-not (screen-reader-only boxes count as not drawn), CJK runs split
+// across lines, first font family.
+const PAGE_HELPERS = () => {
+  window.__ki = {
+    // opts.anyOpacity: a section that has not faded in yet (scroll reveal starts at opacity 0) still counts as drawn.
+    drawn(el, opts = {}) {
+      if (!el || !el.getClientRects().length) return null;
+      let r = el.getBoundingClientRect();
+      let box = {left: r.left, top: r.top, right: r.right, bottom: r.bottom};
+      for (let x = el; x && x !== document.documentElement; x = x.parentElement) {
+        const s = getComputedStyle(x);
+        if (s.display === 'none' || s.visibility === 'hidden' || (+s.opacity === 0 && !opts.anyOpacity)) return null;
+        if (/^inset\(50%/.test(s.clipPath)) return null;
+        if (x !== el && (s.overflowX !== 'visible' || s.overflowY !== 'visible')) {
+          const a = x.getBoundingClientRect();
+          box = {left: Math.max(box.left, a.left), top: Math.max(box.top, a.top), right: Math.min(box.right, a.right), bottom: Math.min(box.bottom, a.bottom)};
+        }
+        if (box.right - box.left < 2 || box.bottom - box.top < 2) return null;
+      }
+      return {...box, width: box.right - box.left, height: box.bottom - box.top};
+    },
+    // Han runs (two or more characters in a row) whose characters land on more than one line.
+    splitRuns(el) {
+      const out = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        for (const m of n.nodeValue.matchAll(/\p{Script=Han}{2,}/gu)) {
+          const tops = new Set();
+          for (let i = 0; i < m[0].length; i++) {
+            const rg = document.createRange(); rg.setStart(n, m.index + i); rg.setEnd(n, m.index + i + 1);
+            const rr = rg.getClientRects()[0]; if (rr && rr.width) tops.add(Math.round(rr.top / 4));
+          }
+          if (tops.size > 1) out.push(m[0]);
+        }
+      }
+      return out;
+    },
+    family: el => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+    overlap: (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5
+  };
+};
+
+async function openPage(browser, size, query = '') {
+  const context = await browser.newContext({viewport: {width: size.width, height: size.height}, hasTouch: !!size.hasTouch, isMobile: !!size.isMobile});
+  await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.dismiss());
+  await page.addInitScript(PAGE_HELPERS);
+  await page.goto(`${url}/${query}`);
+  await page.waitForFunction(() => window.teamRecords && !document.documentElement.classList.contains('fl-booting'), null, {timeout: 60000});
+  return {context, page, errors};
+}
+async function closePage(s, name) {
+  assert.deepEqual(s.errors, [], `${name}: no page errors`);
+  assert.deepEqual(await s.page.evaluate(() => window.__previewWrites || []), [], `${name}: nothing written`);
+  await s.context.close();
+}
+async function go(page, tab) {
+  await page.evaluate(t => switchMainTab(t), tab);
+  await page.waitForTimeout(450);
+}
+
+(async () => {
+  fs.mkdirSync(output, {recursive: true});
+  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  const passed = [];
+  try {
+    // ---------- WO15-A2: a section title that repeats the page title is not drawn ----------
+    {
+      const T = 'test_ki_wo15_a2_no_duplicate_section_title';
+      for (const size of [PHONE, TABLET_P, DESKTOP]) {
+        const s = await openPage(browser, size);
+        for (const [tab, panel, dup] of [['tabLeaderboard', 'panelLeaderboard', '全隊排行'], ['tabProfile', 'panelProfile', '球員個人深度能力檔案']]) {
+          await go(s.page, tab);
+          const r = await s.page.evaluate(([panel, dup]) => {
+            const p = document.getElementById(panel);
+            const heads = [...p.querySelectorAll('h2, h3')];
+            const h1 = document.querySelector('.ui-page-heading h1, h1');
+            const title = (h1 && h1.textContent.trim()) || '';
+            const drawnDup = heads.filter(h => h.textContent.trim() === dup && __ki.drawn(h)).length;
+            const drawnSame = heads.filter(h => title && h.textContent.trim() === title && __ki.drawn(h)).map(h => h.textContent.trim());
+            return {title, drawnDup, drawnSame, panelShown: !!__ki.drawn(p)};
+          }, [panel, dup]);
+          assert.ok(r.panelShown, `${T}: ${panel} is shown at ${sizeName(size)}`);
+          assert.equal(r.drawnDup, 0, `${T}: 「${dup}」 (same as the page title) is not drawn at ${sizeName(size)}`);
+          assert.deepEqual(r.drawnSame, [], `${T}: no drawn heading in ${panel} repeats the page title 「${r.title}」 at ${sizeName(size)}`);
+        }
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    // ---------- WO15-A3: PO-89 (OD-25 = B) keeps the edit buttons on the public page; what is left of A3 is that they and
+    // the pills read whole: no word broken across lines, 44 px targets. (Hiding them was dropped, so it is not asserted.) ----------
+    {
+      const T = 'test_ki_wo15_a3_edit_buttons_unbroken_44px';
+      for (const size of [PHONE, TABLET_P, DESKTOP]) {
+        const s = await openPage(browser, size);
+        await go(s.page, 'tabOverview');
+        // Phones and tablets fold the three buttons under 「管理」 (WO-03 B11); opening the fold only shows them.
+        const fold = s.page.locator('.fl-admin-toggle');
+        const folded = await fold.isVisible();
+        if (folded) { await fold.click(); await s.page.waitForTimeout(300); }
+        const r = await s.page.evaluate(() => {
+          const ids = ['toggleAddLogBtn', 'toggleAddPlayerBtn', 'downloadBackupBtn'];
+          return ids.map(id => { const b = document.getElementById(id), d = __ki.drawn(b); return {id, drawn: !!d, h: d ? Math.round(d.height * 10) / 10 : 0, split: d ? __ki.splitRuns(b) : []}; });
+        });
+        for (const b of r) {
+          assert.ok(b.drawn, `${T}: #${b.id} stays on the overview at ${sizeName(size)} (PO-89 OD-25 = B)`);
+          assert.ok(b.h >= 43.5, `${T}: #${b.id} is a 44 px target at ${sizeName(size)} (${b.h})`);
+          assert.deepEqual(b.split, [], `${T}: #${b.id} breaks no word across lines at ${sizeName(size)}`);
+        }
+        if (folded) { await fold.click(); await s.page.waitForTimeout(200); }
+        const broken = [];
+        for (const tab of ['tabOverview', 'tabLineup', 'tabHealth', 'tabLeaderboard']) {
+          await go(s.page, tab);
+          broken.push(...await s.page.evaluate(tab => [...document.querySelectorAll('main :is(span, button, label)[class*="rounded-full"]')]
+            .filter(e => __ki.drawn(e)).flatMap(e => __ki.splitRuns(e).map(w => `${tab}: ${w}`)), tab));
+        }
+        assert.deepEqual(broken, [], `${T}: pills and chips break no word across lines at ${sizeName(size)}`);
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    // ---------- WO15-A8: tablet drawer group descriptions have no orphan line ----------
+    {
+      const T = 'test_ki_wo15_a8_tablet_drawer_no_orphan_char';
+      let seen = 0;
+      for (const size of [TABLET_P, TABLET_L]) {
+        const s = await openPage(browser, size);
+        await go(s.page, 'tabOverview');
+        await s.page.locator('#uiDrawerToggle').click();
+        await s.page.waitForFunction(() => __ki.drawn(document.getElementById('mainNavigation')));
+        await s.page.waitForTimeout(400);
+        const descs = await s.page.evaluate(() => {
+          // The description is CSS text (::after content: attr(data-desc)). It is laid out again in a hidden copy that
+          // takes the pseudo-element's font, spacing, wrapping and width, and each character's line is read.
+          return [...document.querySelectorAll('#mainNavigation .ui-nav-group[data-desc]')].filter(g => __ki.drawn(g)).map(g => {
+            const ps = getComputedStyle(g, '::after');
+            if (!ps.content || ps.content === 'none' || ps.display === 'none') return {text: g.dataset.desc, lines: 0, last: 0};
+            const gs = getComputedStyle(g);
+            const width = g.clientWidth - parseFloat(gs.paddingLeft) - parseFloat(gs.paddingRight);
+            const probe = document.createElement('span');
+            for (const p of ['font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'word-spacing', 'line-height', 'text-transform', 'white-space', 'word-break', 'line-break', 'overflow-wrap', 'text-wrap-mode', 'text-wrap-style', 'font-feature-settings', 'font-kerning']) probe.style.setProperty(p, ps.getPropertyValue(p));
+            Object.assign(probe.style, {display: 'block', position: 'absolute', left: '0', top: '0', visibility: 'hidden', width: `${width}px`, padding: '0', margin: '0', border: '0'});
+            probe.textContent = g.dataset.desc;
+            g.appendChild(probe);
+            const node = probe.firstChild, lines = new Map();
+            for (let i = 0; i < node.length; i++) {
+              if (!node.nodeValue[i].trim()) continue;
+              const rg = document.createRange(); rg.setStart(node, i); rg.setEnd(node, i + 1);
+              const rr = rg.getClientRects()[0]; if (!rr) continue;
+              const k = Math.round(rr.top / 4); lines.set(k, (lines.get(k) || 0) + 1);
+            }
+            probe.remove();
+            const keys = [...lines.keys()].sort((a, b) => a - b);
+            return {text: g.dataset.desc, lines: keys.length, last: lines.get(keys.at(-1)) || 0};
+          });
+        });
+        seen += descs.length;
+        const orphans = descs.filter(d => d.lines > 1 && d.last < 4);
+        assert.deepEqual(orphans, [], `${T}: no drawer description ends in an orphan line (under 4 characters) at ${sizeName(size)}`);
+        await s.page.screenshot({path: path.join(output, `ki-a8-drawer-${sizeName(size)}.png`)});
+        await s.page.keyboard.press('Escape');
+        await closePage(s, T);
+      }
+      console.log(`${T}: ${seen} drawer descriptions measured`);
+      passed.push(T);
+    }
+
+    // ---------- WO15-B2: sidebar / drawer / tab bar icons share one ink (the current page may take the accent) ----------
+    {
+      const T = 'test_ki_wo15_b2_sidebar_icons_single_color';
+      const paints = () => {
+        const page = document.body.dataset.page;
+        const collect = buttons => {
+          const set = new Set(); let icons = 0;
+          for (const b of buttons) {
+            if (b.getAttribute('aria-current') === 'page' || b.getAttribute('aria-expanded') === 'true' || b.id === `btnTab${page}`) continue;
+            const svg = b.querySelector('svg'); if (!svg || !__ki.drawn(svg)) continue;
+            icons++;
+            for (const sh of svg.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse')) {
+              const cs = getComputedStyle(sh);
+              for (const v of [cs.stroke, cs.fill]) if (v && v !== 'none' && !/rgba\([^)]*,\s*0\)$/.test(v) && !/^url\(/.test(v)) set.add(v);
+            }
+          }
+          return {icons, inks: [...set]};
+        };
+        return {side: collect(document.querySelectorAll('#mainNavigation > button')), bar: collect(document.querySelectorAll('.ui-mobile-nav button'))};
+      };
+      // desktop sidebar
+      {
+        const s = await openPage(browser, DESKTOP);
+        await go(s.page, 'tabLeaderboard');
+        const r = await s.page.evaluate(paints);
+        assert.ok(r.side.icons >= 5, `${T}: desktop sidebar icons found (${r.side.icons})`);
+        assert.equal(r.side.inks.length, 1, `${T}: desktop sidebar icons share one ink (${r.side.inks.join(' | ')})`);
+        await closePage(s, T);
+      }
+      // tablet drawer
+      {
+        const s = await openPage(browser, TABLET_P);
+        await go(s.page, 'tabLeaderboard');
+        await s.page.locator('#uiDrawerToggle').click();
+        await s.page.waitForFunction(() => __ki.drawn(document.getElementById('mainNavigation')));
+        await s.page.waitForTimeout(400);
+        const r = await s.page.evaluate(paints);
+        assert.ok(r.side.icons >= 5, `${T}: tablet drawer icons found (${r.side.icons})`);
+        assert.equal(r.side.inks.length, 1, `${T}: tablet drawer icons share one ink (${r.side.inks.join(' | ')})`);
+        await s.page.keyboard.press('Escape');
+        await closePage(s, T);
+      }
+      // phone tab bar
+      {
+        const s = await openPage(browser, PHONE);
+        await go(s.page, 'tabLeaderboard');
+        const r = await s.page.evaluate(paints);
+        assert.ok(r.bar.icons >= 3, `${T}: phone tab bar icons found (${r.bar.icons})`);
+        assert.equal(r.bar.inks.length, 1, `${T}: phone tab bar icons share one ink (${r.bar.inks.join(' | ')})`);
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    // ---------- WO15-B3 + WO15-D4: English eyebrows ----------
+    const EYEBROWS = () => {
+      const cls = 'span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"]';
+      // Every eyebrow in the site (index.html, team-insights.js) is this markup; ui-comfort.js styles exactly this selector.
+      const byCls = new Set(document.querySelectorAll(cls));
+      const list = [...byCls];
+      return list.map(e => {
+        const d = __ki.drawn(e, {anyOpacity: true}), src = byCls.has(e) ? 'cls' : `${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 3).join('.')}`;
+        if (!d) return {text: e.textContent.trim(), drawn: false, src};
+        const cs = getComputedStyle(e);
+        const bgAlpha = (() => { const m = cs.backgroundColor.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const p = m[1].split(',').map(Number); return p.length > 3 ? p[3] : 1; })();
+        const borders = ['Top', 'Right', 'Bottom', 'Left'].filter(k => parseFloat(cs[`border${k}Width`]) > 0 && !/rgba\([^)]*,\s*0\)$|transparent/.test(cs[`border${k}Color`]));
+        const head = [...e.parentElement.children].find(c => c !== e && /^H[1-6]$/.test(c.tagName) && __ki.drawn(c, {anyOpacity: true}));
+        const h = head && __ki.drawn(head, {anyOpacity: true});
+        return {text: e.textContent.trim(), drawn: true, src, color: cs.color, bgAlpha, bgImage: cs.backgroundImage, borders,
+          head: head ? head.textContent.trim().slice(0, 20) : '', gap: h ? Math.round((h.top - d.bottom) * 10) / 10 : null, sameLine: h ? (d.top < h.bottom - 1 && d.bottom > h.top + 1) : false};
+      });
+    };
+    const PAGES = ['tabOverview', 'tabAnalytics', 'tabPitching', 'tabRecords', 'tabProfile', 'tabLeaderboard', 'tabCompare', 'tabHealth', 'tabLineup', 'tabGames', 'tabGlossary'];
+    const eyebrowSweep = async size => {
+      const s = await openPage(browser, size);
+      const all = [];
+      for (const tab of PAGES) {
+        await go(s.page, tab);
+        all.push(...(await s.page.evaluate(EYEBROWS)).map(e => ({tab, ...e})));
+      }
+      return {s, all};
+    };
+    const b3 = {T: 'test_ki_wo15_b3_eyebrow_not_colored_pill'}, d4 = {T: 'test_ki_wo15_d4_leaderboard_eyebrow_spacing'};
+    for (const size of [PHONE, TABLET_P, DESKTOP]) {
+      const {s, all} = await eyebrowSweep(size);
+      const drawn = all.filter(e => e.drawn);
+      // B3: no pill (no fill, no frame), one quiet ink for all of them, and never on the title's line.
+      // Phones hide the eyebrows (the page title is enough there); whatever is drawn at any size must pass the same rules.
+      assert.ok(drawn.length >= (size === DESKTOP ? 2 : 0), `${b3.T}: eyebrows found at ${sizeName(size)} (${drawn.length} drawn of ${all.length})`);
+      const pills = drawn.filter(e => e.bgAlpha > 0.02 || e.bgImage !== 'none' || e.borders.length);
+      assert.deepEqual(pills.map(e => `${e.tab} ${e.text}`), [], `${b3.T}: no eyebrow is a filled or framed pill at ${sizeName(size)}`);
+      const inks = [...new Set(drawn.map(e => e.color))];
+      assert.ok(inks.length <= 1, `${b3.T}: every eyebrow uses one ink, not a colour per section, at ${sizeName(size)} (${inks.map(c => `${c}: ${drawn.filter(e => e.color === c).map(e => `${e.tab}/${e.text}/${e.src}`).join(', ')}`).join(' | ')})`);
+      assert.deepEqual(drawn.filter(e => e.sameLine).map(e => `${e.tab} ${e.text}`), [], `${b3.T}: no eyebrow shares a line with its title at ${sizeName(size)}`);
+      // D4: the eyebrow never touches its title: LEADERBOARD in particular, and every eyebrow that sits over a title.
+      const lb = all.filter(e => e.tab === 'tabLeaderboard' && e.text === 'LEADERBOARD');
+      for (const e of lb) if (e.drawn && e.head) assert.ok(e.gap >= 4, `${d4.T}: LEADERBOARD sits above 「${e.head}」 with a gap at ${sizeName(size)} (${e.gap})`);
+      const touching = drawn.filter(e => e.head && !(e.gap >= 4));
+      assert.deepEqual(touching.map(e => `${e.tab} ${e.text} gap ${e.gap}`), [], `${d4.T}: every eyebrow keeps a gap (>= 4 px) above its title at ${sizeName(size)}`);
+      if (size === DESKTOP) { await go(s.page, 'tabLeaderboard'); await s.page.screenshot({path: path.join(output, 'ki-d4-leaderboard-1440.png')}); }
+      console.log(`eyebrows at ${sizeName(size)}: ${drawn.length} drawn (${[...new Set(drawn.map(e => e.text))].join(', ')}); LEADERBOARD drawn: ${lb.some(e => e.drawn)}`);
+      await closePage(s, b3.T);
+    }
+    passed.push(b3.T, d4.T);
+
+    // ---------- WO15-C5: tab bar and sidebar (footer included) keep the 12 px floor ----------
+    {
+      const T = 'test_ki_wo15_c5_bottom_bar_font_matches_sidebar';
+      const read = sel => {
+        const out = {small: [], fams: new Set(), n: 0};
+        for (const root of document.querySelectorAll(sel)) {
+          const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+            const el = t.parentElement; if (!t.nodeValue.trim() || !__ki.drawn(el)) continue;
+            const cs = getComputedStyle(el); out.n++;
+            if (parseFloat(cs.fontSize) < 11.95) out.small.push(`${t.nodeValue.trim().slice(0, 12)} ${cs.fontSize}`);
+          }
+        }
+        return out;
+      };
+      const s1 = await openPage(browser, PHONE);
+      await go(s1.page, 'tabOverview');
+      const bar = await s1.page.evaluate(read, '.ui-mobile-nav');
+      const barFam = await s1.page.evaluate(() => { const b = [...document.querySelectorAll('.ui-mobile-nav button')].find(x => __ki.drawn(x) && x.textContent.trim()); return b && __ki.family(b); });
+      assert.ok(bar.n >= 3, `${T}: phone tab bar labels found (${bar.n})`);
+      assert.deepEqual(bar.small, [], `${T}: phone tab bar labels are at least 12 px`);
+      await closePage(s1, T);
+      const s2 = await openPage(browser, DESKTOP);
+      await go(s2.page, 'tabOverview');
+      const side = await s2.page.evaluate(read, '#mainNavigation');
+      const sideFam = await s2.page.evaluate(() => { const b = [...document.querySelectorAll('#mainNavigation > button')].find(x => __ki.drawn(x) && x.textContent.trim()); return b && __ki.family(b); });
+      assert.ok(side.n >= 5, `${T}: desktop sidebar text found (${side.n})`);
+      assert.deepEqual(side.small, [], `${T}: desktop sidebar text (footer included) is at least 12 px`);
+      // The row's defect (WO-15 GAP.md C5) was size: tab bar and sidebar footer under the 12 px floor. The families are a
+      // design choice (sidebar labels may take the serif title face), so they are logged, not asserted.
+      console.log(`${T}: tab bar font ${barFam}, sidebar font ${sideFam}`);
+      await closePage(s2, T);
+      passed.push(T);
+    }
+
+    // ---------- WO15-C7: scorebook digits are one serif-numeral style (the big score may stay in the title font) ----------
+    {
+      const T = 'test_ki_wo15_c7_scorebook_numbers_serif_font';
+      for (const size of [PHONE, DESKTOP]) {
+        const s = await openPage(browser, size);
+        // ui-v2.css loads with the scorebook page; opening it shows the setup screen only (nothing is started or saved).
+        await go(s.page, 'tabScorebook');
+        await s.page.waitForFunction(() => [...document.styleSheets].some(x => /ui-v2\.css/.test(x.href || '')), null, {timeout: 20000});
+        const r = await s.page.evaluate(() => {
+          // A detached probe of the live scorebook's number elements (normal mode, not high contrast); removed right after.
+          const probe = document.createElement('div');
+          probe.className = 'v2-live';
+          probe.setAttribute('aria-hidden', 'true');
+          probe.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;';
+          probe.innerHTML = '<div class="v2l-board"><div class="v2l-inn"><b data-k="inning">3</b><span>局</span><small>上</small></div><div class="v2l-score"><b data-k="score">5</b></div></div>'
+            + '<div class="v2l-card"><span class="v2l-card-no" data-k="jersey">17</span></div>'
+            + '<div class="v2l-pad v2l-pad5"><button class="v2l-key"><b data-k="key">1H</b><small>一安</small></button></div>'
+            + '<div class="v2l-sheet"><span class="v2s-lno" data-k="order">1</span><div class="v2s-runs"><b data-k="runs">2</b></div><div class="v2s-outs"><b data-k="outs">1</b></div></div>';
+          document.body.appendChild(probe);
+          const read = k => { const e = probe.querySelector(`[data-k="${k}"]`), cs = getComputedStyle(e); return {k, fam: __ki.family(e), w: cs.fontWeight}; };
+          const digits = ['inning', 'jersey', 'key', 'order', 'runs', 'outs'].map(read), score = read('score');
+          probe.remove();
+          const flFont = getComputedStyle(document.documentElement).getPropertyValue('--fl-font').split(',')[0].replace(/["']/g, '').trim();
+          return {digits, score, flFont};
+        });
+        const fams = [...new Set(r.digits.map(d => d.fam))], weights = [...new Set(r.digits.map(d => d.w))];
+        assert.equal(fams.length, 1, `${T}: scorebook digits use one font at ${sizeName(size)} (${JSON.stringify(r.digits)})`);
+        assert.equal(weights.length, 1, `${T}: scorebook digits use one weight at ${sizeName(size)} (${JSON.stringify(r.digits)})`);
+        assert.equal(fams[0], r.flFont, `${T}: that font is the site's serif numerals (--fl-font ${r.flFont}) at ${sizeName(size)}`);
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    // ---------- WO15-E2: Clawd never stops over the page title or the segmented control; on tablets it shows whole ----------
+    {
+      const T = 'test_ki_wo15_e2_clawd_not_over_segment_or_title';
+      const RESTING = ['bar-peek', 'header-hang', 'side-peek', 'edge-peek', 'drop', 'sleep'];
+      let rests = 0, passes = 0;
+      for (const [size, tab, tablet] of [[PHONE, 'tabOverview', false], [PHONE, 'tabLeaderboard', false], [TABLET_P, 'tabOverview', true], [TABLET_L, 'tabOverview', true]]) {
+        const s = await openPage(browser, size, '?clawd');
+        await s.page.waitForFunction(() => window.flClawd);
+        await s.page.evaluate(() => flClawd.quiet());
+        await go(s.page, tab);
+        await s.page.waitForTimeout(300);
+        const scenes = (await s.page.evaluate(() => flClawd.scenes())).filter(k => RESTING.includes(k));
+        assert.ok(scenes.length >= 2, `${T}: resting scenes available at ${sizeName(size)} ${tab} (${scenes})`);
+        const bad = [];
+        for (let round = 0; round < 3; round++) for (const scene of scenes) {
+          await s.page.evaluate(k => { window.__kiClawd = flClawd.appear(k, {}); }, scene);
+          await s.page.waitForTimeout(scene === 'drop' ? 2000 : 1300);
+          const r = await s.page.evaluate(async tablet => {
+            const c = document.getElementById('flClawd');
+            if (!c) return null;
+            // Only a rest is judged: with no free spot the scene passes through instead (hop / dash; allowed over
+            // anything, it never stops there). A rest stands still and is not walking or passing.
+            const a = c.getBoundingClientRect();
+            await new Promise(r => setTimeout(r, 300));
+            if (!c.isConnected) return null;
+            const box = c.getBoundingClientRect(), z = parseInt(c.style.zIndex, 10) || 0;
+            if (c.matches('.is-walking, .is-passing') || Math.abs(box.left - a.left) > 2 || Math.abs(box.top - a.top) > 2) return {moving: true};
+            const covers = [...document.querySelectorAll('#appHeader, .ui-mobile-nav, #mainNavigation')]
+              .filter(b => __ki.drawn(b) && (parseInt(getComputedStyle(b).zIndex, 10) || 0) > z).map(b => b.getBoundingClientRect());
+            const hidden = (x, y) => covers.some(b => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+            const hits = [];
+            for (const el of document.querySelectorAll('h1, .fl-subnav, .ui-section-bar')) {
+              const d = __ki.drawn(el); if (!d) continue;
+              const L = Math.max(d.left, box.left), R = Math.min(d.right, box.right), T2 = Math.max(d.top, box.top), B = Math.min(d.bottom, box.bottom);
+              if (R - L < 1 || B - T2 < 1) continue;
+              let shown = false;
+              for (let i = 0; i < 5 && !shown; i++) for (let j = 0; j < 5 && !shown; j++) if (!hidden(L + (i + .5) * (R - L) / 5, T2 + (j + .5) * (B - T2) / 5)) shown = true;
+              if (shown) hits.push(el.matches('h1') ? 'h1' : el.className.split(' ')[0]);
+            }
+            let part = false;
+            if (tablet) {
+              for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+                const x = box.left + (i + .5) * box.width / 6, y = box.top + (j + .5) * box.height / 6;
+                if (x < 0 || y < 0 || x > innerWidth || y > innerHeight || hidden(x, y)) part = true;
+              }
+            }
+            return {box: [box.left, box.top, box.width, box.height].map(Math.round), z, hits, part};
+          }, tablet);
+          if (r && r.moving) passes++;
+          else if (r) {
+            rests++;
+            if (r.hits.length || r.part) bad.push({scene, round, ...r});
+          }
+          await s.page.evaluate(() => flClawd.quiet());
+          await s.page.waitForFunction(() => !document.getElementById('flClawd'), null, {timeout: 6000}).catch(() => {});
+        }
+        assert.deepEqual(bad, [], `${T}: at rest Clawd covers no page title / segmented control${tablet ? ' and shows whole' : ''} at ${sizeName(size)} ${tab}`);
+        await closePage(s, T);
+      }
+      console.log(`${T}: ${rests} rests checked, ${passes} pass-throughs skipped`);
+      assert.ok(rests >= 10, `${T}: enough rests were sampled (${rests})`);
+      passed.push(T);
+    }
+
+    // ---------- SWEEP-A19: on tablets the page switcher spans the content width ----------
+    {
+      const T = 'test_ki_sweep_a19_tablet_segment_full_width';
+      for (const size of [TABLET_P, TABLET_L]) {
+        const s = await openPage(browser, size);
+        for (const tab of ['tabOverview', 'tabLeaderboard']) {
+          await go(s.page, tab);
+          const r = await s.page.evaluate(() => {
+            const nav = [...document.querySelectorAll('.fl-subnav')].find(n => __ki.drawn(n));
+            if (!nav) return null;
+            const ws = document.getElementById('appWorkspace'), wcs = getComputedStyle(ws), wr = ws.getBoundingClientRect();
+            const content = wr.width - parseFloat(wcs.paddingLeft) - parseFloat(wcs.paddingRight);
+            const nr = nav.getBoundingClientRect(), ncs = getComputedStyle(nav);
+            const inner = nr.width - parseFloat(ncs.paddingLeft) - parseFloat(ncs.paddingRight);
+            const btns = [...nav.querySelectorAll('button')].filter(b => __ki.drawn(b));
+            const used = btns.reduce((a, b) => a + b.getBoundingClientRect().width, 0);
+            const right = Math.max(...btns.map(b => b.getBoundingClientRect().right));
+            return {nav: Math.round(nr.width), content: Math.round(content), fill: inner ? used / inner : 0, emptyRight: Math.round(nr.right - parseFloat(ncs.paddingRight) - right), n: btns.length};
+          });
+          assert.ok(r, `${T}: a page switcher is shown on ${tab} at ${sizeName(size)}`);
+          assert.ok(r.nav >= r.content * 0.85, `${T}: switcher spans the content width on ${tab} at ${sizeName(size)} (${r.nav} of ${r.content})`);
+          assert.ok(r.emptyRight <= 24, `${T}: no empty space right of the last segment on ${tab} at ${sizeName(size)} (${r.emptyRight} px, ${r.n} buttons, fill ${r.fill.toFixed(2)})`);
+        }
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    // ---------- SWEEP-C14 (K-13): leaderboard podium on tablets: value not clipped, gap from 打席; landscape names whole ----------
+    {
+      const T = 'test_ki_sweep_c14_leaderboard_tablet_no_squeeze';
+      const found = {};
+      for (const size of [TABLET_P, TABLET_L, {width: 820, height: 1180, hasTouch: true}, {width: 1180, height: 820, hasTouch: true}]) {
+        const s = await openPage(browser, size);
+        await go(s.page, 'tabLeaderboard');
+        const metrics = await s.page.$$eval('#leaderboardMetricSelect option', os => os.map(o => o.value).filter(Boolean));
+        assert.ok(metrics.length >= 3, `${T}: leaderboard metrics found (${metrics.length})`);
+        const bad = [];
+        let cards = 0;
+        for (const m of metrics) {
+          await s.page.evaluate(m => { const el = document.getElementById('leaderboardMetricSelect'); el.value = m; el.dispatchEvent(new Event('change', {bubbles: true})); }, m);
+          await s.page.waitForTimeout(80);
+          const r = await s.page.evaluate(() => [...document.querySelectorAll('#leaderboardPodium > div')].filter(c => __ki.drawn(c) && c.querySelector('.flex-1')).map(card => {
+            const c = card.getBoundingClientRect(), body = card.querySelector('.flex-1');
+            const name = body.querySelector('span.truncate, span'), place = body.querySelector('[data-leaderboard-place]');
+            const row = body.querySelector('.items-baseline'), pa = row && row.children[0], val = row && row.querySelector('.font-mono');
+            const out = [];
+            // Cut = the ellipsis really shows (a one-line box that hides overflow and is too narrow) or the text runs past the card.
+            const textRight = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect().right; };
+            const clips = el => { const cs = getComputedStyle(el); return cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1; };
+            if (name && (clips(name) || textRight(name) > c.right - 0.5)) out.push(`name cut ${name.textContent.trim()}`);
+            if (name && place && __ki.overlap(name.getBoundingClientRect(), place.getBoundingClientRect())) out.push('name under place badge');
+            if (val) {
+              const v = val.getBoundingClientRect();
+              if (clips(val) || textRight(val) > c.right - 0.5 || v.left < c.left) out.push(`value clipped ${val.textContent.trim()}`);
+              if (pa) {
+                const p = pa.getBoundingClientRect();
+                const sameLine = v.top < p.bottom - 1 && v.bottom > p.top + 1;
+                if (sameLine && v.left - p.right < 4) out.push(`打席 touches value (${Math.round(v.left - p.right)} px)`);
+              }
+            }
+            return out;
+          }));
+          cards += r.length;
+          r.forEach((out, i) => out.forEach(o => bad.push(`${m} #${i + 1}: ${o}`)));
+        }
+        assert.ok(cards >= metrics.length, `${T}: podium cards measured at ${sizeName(size)} (${cards})`);
+        // K-13 as reported: portrait = 打席 stuck to the value and the value cut at the card edge; landscape = names cut to 「…」.
+        // Portrait name ellipsis was not part of the row (the WO-19 fix notes t768 leaves the name block 62 px), so it is logged.
+        const portrait = size.height > size.width;
+        const portraitNames = portrait ? bad.filter(b => / name cut /.test(b)) : [];
+        found[sizeName(size)] = bad.filter(b => !portraitNames.includes(b));
+        console.log(`${T}: ${sizeName(size)} ${cards} cards, ${found[sizeName(size)].length} problems${portraitNames.length ? `; NOTE portrait names shown with 「…」 (outside K-13): ${portraitNames.length} cards` : ''}`);
+        await s.page.screenshot({path: path.join(output, `ki-c14-leaderboard-${sizeName(size)}.png`)});
+        await closePage(s, T);
+      }
+      for (const [k, bad] of Object.entries(found)) assert.deepEqual(bad, [], `${T}: podium cards are not squeezed at ${k}`);
+      passed.push(T);
+    }
+
+    // ---------- SWEEP-C17: desktop overview buttons are one height, 44 px targets ----------
+    {
+      const T = 'test_ki_sweep_c17_desktop_buttons_equal_height_44px';
+      for (const size of [DESKTOP, {width: 1280, height: 800}]) {
+        const s = await openPage(browser, size);
+        await go(s.page, 'tabOverview');
+        const r = await s.page.evaluate(() => ['toggleAddLogBtn', 'toggleAddPlayerBtn', 'downloadBackupBtn'].map(id => { const d = __ki.drawn(document.getElementById(id)); return d ? {id, h: d.height, top: d.top} : {id, h: 0, top: NaN}; }));
+        const hs = r.map(b => b.h);
+        assert.ok(hs.every(h => h > 0), `${T}: the three overview buttons are shown at ${sizeName(size)} (${JSON.stringify(r)})`);
+        assert.ok(Math.max(...hs) - Math.min(...hs) <= 1, `${T}: the three buttons are one height at ${sizeName(size)} (${hs.map(Math.round)})`);
+        assert.ok(Math.min(...hs) >= 43.5, `${T}: each button is at least 44 px tall at ${sizeName(size)} (${hs.map(Math.round)})`);
+        await s.page.screenshot({path: path.join(output, `ki-c17-overview-${sizeName(size)}.png`)});
+        await closePage(s, T);
+      }
+      passed.push(T);
+    }
+
+    console.log(passed.join('\n'));
+    console.log(`ui-ki-regressions: ${passed.length} checks OK`);
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

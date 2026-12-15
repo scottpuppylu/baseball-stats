@@ -867,9 +867,11 @@
   // WO-31 R-S04: one tie rule for the shared award and the shared rank (G15: equal at 2 decimals), so the MVP card never
   // reads 「並列第 1」 while the award goes to one player (or the reverse).
   const scoreKey = score => Math.round(score * 100);
+  // WO-33 R71: singles = H - 2B - 3B - HR clamped at 0 (the StatsCore.singles rule): an old row whose extra-base parts
+  // exceed H no longer subtracts runs through a negative single count.
   const eventRuns = (l, v) => {
     const h = +l.h || 0, h2 = +l.h2 || 0, h3 = +l.h3 || 0, hr = +l.hr || 0;
-    return v.bb * (+l.bb || 0) + v.h1 * (h - h2 - h3 - hr) + v.h2 * h2 + v.h3 * h3 + v.hr * hr;
+    return v.bb * (+l.bb || 0) + v.h1 * Math.max(0, h - h2 - h3 - hr) + v.h2 * h2 + v.h3 * h3 + v.hr * hr;
   };
   // G48 / item 11: the baseline for one game uses only what was known before it: logs dated before the game, never the
   // game's own rows, never other games on the same date (a doubleheader's order is not recorded). Undated logs are

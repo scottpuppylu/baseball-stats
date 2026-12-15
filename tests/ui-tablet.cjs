@@ -29,8 +29,9 @@ fs.mkdirSync(output,{recursive:true});
           await page.evaluate(()=>switchMainTab('tabOverview'));
           const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#uiDateToggle','#flToolsButton'];
           // WO-19 N17 (D-07): the cloud light shows only when syncing needs attention; it is labelled for screen readers.
+          // KNOWN_ISSUES WO16-N17 regression check: test_ki_wo16_n17_header_button_aria_label
           assert.equal(await page.locator(statusSelector).isVisible(),false,'cloud light hidden while sync is fine');
-          assert.match(await page.locator(statusSelector).getAttribute('aria-label'),/^雲端同步狀態：/);
+          assert.match(await page.locator(statusSelector).getAttribute('aria-label'),/^雲端同步狀態：/,'test_ki_wo16_n17_header_button_aria_label: N17: the header cloud light has an aria-label');
           for(const selector of barItems) assert.ok(await page.locator(selector).isVisible(),selector);
           const boxes=await Promise.all(barItems.map(selector=>page.locator(selector).boundingBox()));
           const centers=boxes.map(box=>box.y+box.height/2);

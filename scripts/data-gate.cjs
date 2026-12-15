@@ -166,7 +166,10 @@ function rows(c) {
     r('C03', '落點廣度 SSI＋團隊失分殘差', G.completeGames, c.complete, '工單根因表；G39', {unit: '完整比分場次'}),
     r('C11', 'OPS 與得分關係重驗', G.completeGames, c.complete, '工單根因表', {unit: '完整比分場次'}),
     r('A06', '創造分不變量（全隊加權＝實際得分率 ±15%）重驗；滿門檻前縮放值不上畫面', G.completeGames, c.complete, '第 51 項；總監 G2a 裁定 4', {unit: '完整比分場次'}),
-    r('K-17', '打線預期得分絕對值、校準係數', G.completeGames, c.complete, 'KNOWN_ISSUES K-17；G114 §5', {unit: '完整比分場次'}),
+    // WO-33: K-17 is the weights check against actual runs (docs/KNOWN_ISSUES.md K-17, G65); the lineup model's absolute
+    // expected runs and calibration factor (G114 §5) were wrongly under this id and are their own row LINEUP-CAL now.
+    r('K-17', '權重實得分驗證：每場預估得分對實際得分的 MAE（重做 WO-24 G1 權重驗證）', G.completeGames, c.complete, 'docs/KNOWN_ISSUES.md K-17；G65；WO-24 WEIGHTS_REPORT', {unit: '完整比分場次'}),
+    r('LINEUP-CAL', '打線預期得分絕對值、校準係數', G.completeGames, c.complete, 'G114 §5', {unit: '完整比分場次'}),
     r('PRIOR', '先驗格點（留一場 log-loss）重跑', G.completeGames, c.complete, 'LINEUP_MODEL_REPORT §1b', {unit: '完整比分場次'}),
     r('C06', '門檻跨季 ICC', G.seasons, c.seasons, 'G54（跨季）', {unit: '電子場記季數'}),
     r('A27-Y', '留一年度驗證', G.seasons, c.seasons, '第 53 項', {unit: '電子場記季數'}),
@@ -217,7 +220,7 @@ function markdown(rowsList, when) {
 }
 
 // Gate rows whose READY means "re-run the research check" (scripts/research-rerun.cjs keys).
-const RERUN = ['A12', 'C05', 'C11', 'C06', 'A27-Y'];
+const RERUN = ['A12', 'C05', 'C11', 'C06', 'A27-Y', 'A06', 'K-17'];
 
 module.exports = {list, status, counts, loadData, pageLogs, markdown, RERUN};
 

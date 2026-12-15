@@ -171,6 +171,61 @@
     return {method: 'game-bootstrap', range: [out[Math.floor(0.025 * BOOTSTRAP_RUNS)], out[Math.ceil(0.975 * BOOTSTRAP_RUNS) - 1]]};
   }
 
+  // WO-33 G79 / COV-CA11 / ALGO-C4: the same whole-game bootstrap for statistics built from several counts.
+  // unit(row) -> counts object; stat(sum) -> value or null. Game rows are resampled as units (within-game correlation,
+  // G114 A6); paper rows are added unchanged to every draw and do not count toward the 5 games (R-M02). Fewer than 5
+  // game rows -> fallback(sum) (null when not given). Data only: no ITEMS row, nothing new on the page (PO-255:
+  // the ability rows move to actual value vs team average in WO-20 G3, which decides what is shown).
+  function gameBootstrap(rows, unit, stat, {seed = 20261206, fallback = null} = {}) {
+    const all = (rows || []).filter(Boolean);
+    const add = (a, b) => { const o = {...a}; for (const k of Object.keys(b)) o[k] = (o[k] || 0) + b[k]; return o; };
+    const games = all.filter(r => !isPaperRow(r)).map(unit).filter(Boolean);
+    const fixed = all.filter(isPaperRow).map(unit).filter(Boolean).reduce(add, {});
+    const total = games.reduce(add, fixed);
+    const value = stat(total);
+    if (value == null || !Number.isFinite(value)) return null;
+    if (games.length < MIN_BOOTSTRAP_GAMES) {
+      const r = fallback ? fallback(total) : null;
+      return r ? {method: 'fallback', value, range: r, games: games.length} : {method: 'too-few-games', value, range: null, games: games.length};
+    }
+    const rnd = mulberry32(seed + games.length * 7919);
+    const out = [];
+    for (let b = 0; b < BOOTSTRAP_RUNS; b++) {
+      let acc = {...fixed};
+      for (let i = 0; i < games.length; i++) acc = add(acc, games[Math.floor(rnd() * games.length)]);
+      const v = stat(acc);
+      if (v != null && Number.isFinite(v)) out.push(v);
+    }
+    if (out.length < BOOTSTRAP_RUNS * 0.9) return {method: 'too-few-games', value, range: null, games: games.length};
+    out.sort((x, y) => x - y);
+    const q = f => out[Math.min(out.length - 1, Math.max(0, Math.round(f * (out.length - 1))))];
+    return {method: 'game-bootstrap', value, range: [q(0.025), q(0.975)], games: games.length};
+  }
+  const rowNum = v => Math.max(0, Number(v) || 0);
+  // OPS = OBP + SLG. ROOT_CAUSE_ROUND2 A6: OBP has between-game correlation (deff 1.28, p=.020), so the OBP part needs
+  // the game as the unit; SLG alone shows none (deff 0.94) and keeps its event-distribution range (PO-99). OPS is
+  // resampled by game as a whole. The OPS row needs known hit types (TB); hits kept only as an H total give null.
+  function opsRange(rows, S, seed = 20261206) {
+    const unit = r => { const p = S.hitParts(r); if (!p.known) return {bad: 1};
+      return {h: p.h, bb: rowNum(r.bb), sf: rowNum(r.sf), ab: rowNum(r.ab), tb: p.h1 + 2 * p.h2 + 3 * p.h3 + 4 * p.hr, hr: p.hr, bad: 0}; };
+    const stat = t => (t.bad || !(t.ab > 0) ? null : (t.h + t.bb) / (t.ab + t.bb + t.sf) + t.tb / t.ab);
+    const r = gameBootstrap(rows, unit, stat, {seed});
+    if (!r) return null;
+    const hr = (rows || []).filter(Boolean).reduce((a, x) => a + S.hitParts(x).hr, 0);
+    // G79: 「HR ≤2 支主導時不給區間、只描述」. The rule has no numeric definition of 主導 in the research, so the
+    // range is kept and the HR count is returned for the page to decide (reported to the director, WO-33 s2).
+    return {...r, hr, fewHr: hr > 0 && hr <= 2};
+  }
+  // ALGO-C4 (G112 §2: keep BABIP, add a range, note that luck and skill cannot be told apart; G45 BABIP 一律附區間).
+  // BABIP = (H - HR) / (AB - K - HR + SF). Whole-game bootstrap from 5 game rows; fewer -> Wilson on the totals.
+  function babipRange(rows, S, seed = 20261206) {
+    const unit = r => { const p = S.hitParts(r);
+      return {num: Math.max(0, p.h - p.hr), den: rowNum(r.ab) - S.kParts(r.k, r.k_foul, r.k_swing).total - p.hr + rowNum(r.sf)}; };
+    const stat = t => (t.den > 0 ? t.num / t.den : null);
+    const r = gameBootstrap(rows, unit, stat, {seed, fallback: t => wilson(Math.min(t.num, t.den), t.den)});
+    return r ? {...r, note: '分不出運氣與實力'} : null;
+  }
+
   // ---------------------------------------------------------------------------------------------- spread (tau)
   // Beta-Binomial marginal likelihood with Chung et al. (2013)'s weak gamma(2, ->0) prior on tau (adds log tau):
   // the mode never sits at tau = 0, so a small team does not "prove" that everybody is the same.
@@ -480,7 +535,7 @@
   }
 
   const api = {WOBA_WEIGHTS, emptyCounts, addRow, SCORED, MIN_RELIABILITY, NEW_PLAYER_SHIFT, OBP_DESIGN_EFFECT, MIN_PITCHER_POOL, ITEMS, PITCHER_ITEMS,
-    lnGamma, betaCdf, betaQuantile, normInv, wilson, betaPosterior, normalPosterior, obpRange,
+    lnGamma, betaCdf, betaQuantile, normInv, wilson, betaPosterior, normalPosterior, obpRange, gameBootstrap, opsRange, babipRange,
     fitBinomialTau, fitNormalTau, reliability, unitVariance, item, rankIntervals, rankText, selfCompare,
     pitcherScoresAllowed, seasonOf, fmt, rangeText, median,
     PLAIN_LABELS, PR_ORDER, PR_SUMMARY, prValue, prSummary, prRowHtml, cheng};
