@@ -2483,7 +2483,8 @@ html.ui-flight #leaderboardPodium .font-mono.font-black,
 html.ui-flight #leaderboardTableBody td.text-amber-400,
 /* D-COLOR CLR-04 (WO-20 G2): the 安打／全壘打／保送／三振 counts in #playerProfileBio keep their result colours (no rule here). */
 html.ui-flight #panelProfile span.font-mono.font-black:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400, .text-purple-300, .text-purple-400, .text-teal-400, .text-amber-300) { color: var(--fl-ink-max); }
-html.ui-flight #playerProfileBio [data-ab-box] { color: var(--fl-ink-2); }
+/* CLR-13: PF-10 (b3) moves the totals box out of #playerProfileBio into .fl-pf-totals, so the neutral label follows it. */
+html.ui-flight #playerProfileBio [data-ab-box], html.ui-flight .fl-pf-totals [data-ab-box] { color: var(--fl-ink-2); }
 /* A1 排行榜 controls: the select already names the metric, so its label is for screen readers only; the 打席 rule
    reads on one line (label, box, unit). */
 html.ui-flight #panelLeaderboard label[for="leaderboardMetricSelect"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
