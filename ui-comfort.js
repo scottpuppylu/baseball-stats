@@ -1408,7 +1408,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   window.siteHooks?.after?.('switchMainTab', 'ui-comfort', () => queueMicrotask(() => {
     comfortPass();
     workspaceWatch.takeRecords(); // its own changes need no second pass
-    passDone = true;
+    // WO-20 G2 CI fix (run 49516226616, 360 Overview jump bar empty): under load the new page's sections may not be
+    // laid out yet in this task, so the pass finds fewer than 2 sections and hides the bar. Then keep the old
+    // after-paint pass as the fallback instead of marking the work done.
+    if (sectionBar.hidden) queueComfort(); else passDone = true;
   }));
   onResize(placeDateToggle);
   placeDateToggle();
