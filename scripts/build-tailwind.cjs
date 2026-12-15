@@ -26,7 +26,10 @@ async function main() {
   const play = fs.readFileSync(path.join(root, 'vendor/tailwindcss-play-3.4.17.js'), 'utf8');
   const browser = await chromium.launch({channel: process.env.PW_CHANNEL || 'chrome'});
   const page = await browser.newPage();
-  await page.setContent(`<!doctype html><html><head><script>${play.replace(/<\/script/gi, '<\\/script')}</script></head><body></body></html>`);
+  // WO-20 G2 (docs/DESIGN.md §5 hover; Tailwind v4 default, "touch devices don't truly have the ability to hover"): every
+  // hover: utility is emitted inside @media (hover: hover), so a tap never leaves a stuck hover look on a phone or tablet.
+  const config = 'tailwind.config = {future: {hoverOnlyWhenSupported: true}};';
+  await page.setContent(`<!doctype html><html><head><script>${play.replace(/<\/script/gi, '<\\/script')}</script><script>${config}</script></head><body></body></html>`);
   await page.evaluate(classes => {
     const holder = document.createElement('div');
     holder.className = classes.join(' ');

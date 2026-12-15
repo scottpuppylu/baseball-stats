@@ -85,7 +85,7 @@
     panel.innerHTML = `<div class="fl-home">
       <div class="fl-hero">
         <div class="fl-hero-inner">
-          <p class="fl-eyebrow">TKU AEROSPACE · SOFTBALL</p>
+          <p class="fl-eyebrow">TKU Aerospace · Softball</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
           <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 ${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')}` : ''}。` : '從第一場比賽開始記錄。'}</p>
           <div class="fl-hero-cta">

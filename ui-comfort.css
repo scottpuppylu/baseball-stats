@@ -31,16 +31,16 @@ main section { scroll-margin-top: 150px; }
 #appHeader > div > div:first-child { min-height: 64px; gap: 12px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
 #appHeader > div > div:first-child > div:last-child { max-width: 100%; flex-wrap: wrap; }
 #appHeader button { min-height: 36px; }
-#appHeader > div > div:nth-child(2) { flex-direction: column; align-items: stretch; gap: 10px; }
+#appHeader > div > div:nth-child(2) { flex-direction: column; align-items: stretch; gap: 8px; }
 #mainNavigation { width: 100%; gap: 4px; padding: 5px; }
 #mainNavigation > button { margin-left: 0; padding: 10px 12px; }
 #mainNavigation > button.tab-active { background: var(--fl-c-183149); border-color: var(--fl-c-325775); color: var(--fl-c-bae6fd); box-shadow: var(--fl-sh-1); }
-#appHeader > div > div:nth-child(2) > div { flex-wrap: wrap; gap: 6px; overflow: visible; }
+#appHeader > div > div:nth-child(2) > div { flex-wrap: wrap; gap: 8px; overflow: visible; }
 #appHeader > div > div:nth-child(2) > div > * { margin-left: 0; }
 #appWorkspace { max-width: 1680px; padding-top: 24px; }
 .ui-page-heading { margin-bottom: 22px; display: flex; align-items: flex-start; gap: 12px; }
 .ui-page-heading::before { content: ''; width: 4px; height: 38px; border-radius: var(--fl-rad-4px); background: var(--fl-c-38bdf8); flex-shrink: 0; margin-top: 5px; }
-.ui-page-heading h1 { font-size: var(--fl-fs-1); line-height: 1.3; font-weight: var(--fl-fw-750); letter-spacing: -.03em; color: var(--fl-c-f1f5f9); }
+.ui-page-heading h1 { font-size: var(--fl-fs-1); line-height: 1.3; font-weight: var(--fl-fw-750); letter-spacing: -.02em; color: var(--fl-c-f1f5f9); }
 .ui-page-heading p { font-size: var(--fl-fs-2); color: var(--ui-muted); margin-top: 5px; }
 main > div > section { border-color: var(--ui-line) !important; box-shadow: 0 8px 28px rgba(0,0,0,.12) !important; }
 #teamSummaryCards > div { border-color: var(--ui-line); }
@@ -55,24 +55,25 @@ main > div > section { border-color: var(--ui-line) !important; box-shadow: 0 8p
 .ui-table-scroll th { background: var(--fl-c-17243a); color: var(--fl-c-bac9dc); font-size: var(--fl-fs-3); padding-top: 13px; padding-bottom: 13px; white-space: nowrap; }
 .ui-table-scroll td { padding-top: 13px; padding-bottom: 13px; }
 .ui-table-scroll tbody tr:nth-child(even) { background-color: rgba(34, 49, 72, .25); }
-.ui-table-scroll tbody tr:hover { background-color: var(--fl-c-1d3046); }
+/* WO-20 G2 (§6 hover): hover only where a pointer can hover (a tap must not leave a stuck highlight). */
+@media (hover: hover) and (pointer: fine) { .ui-table-scroll tbody tr:hover { background-color: var(--fl-c-1d3046); } }
 .ui-table-scroll tr > :first-child {
   position: sticky; left: 0; z-index: 1; background-color: var(--fl-c-142035);
   box-shadow: 1px 0 0 var(--fl-c-314157);
 }
 .ui-table-scroll thead tr > :first-child { z-index: 2; background: var(--fl-c-17243a); }
-.ui-table-hint { color: var(--ui-muted); font-size: var(--fl-fs-3); margin: 8px 0; display: none; align-items: center; gap: 6px; }
+.ui-table-hint { color: var(--ui-muted); font-size: var(--fl-fs-3); margin: 8px 0; display: none; align-items: center; gap: 8px; }
 .ui-table-hint.is-overflowing { display: flex; }
 .ui-table-hint::before { content: '↔'; color: var(--ui-accent); font-size: var(--fl-fs-4); }
-.ui-column-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--fl-fs-2); color: var(--fl-c-b9c8da); margin: 14px 0 8px; }
+.ui-column-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--fl-fs-2); color: var(--fl-c-b9c8da); margin: 14px 0 8px; }
 .ui-column-toolbar select { background: var(--fl-c-152138); border: 1px solid var(--fl-c-3a506c); padding: 6px 12px; color: var(--fl-c-e2e8f0); }
 .ui-column-toolbar[hidden] { display: none; }
 .ui-column-hidden { display: none !important; }
 .ui-section-bar, .ui-back-top { display: none; }
 /* Navigation group labels (數據／比賽／參考) and the lineup page shortcut to the defensive rankings. */
-.ui-nav-group { font-size: var(--fl-fs-5); font-weight: var(--fl-fw-700); letter-spacing: .12em; color: var(--fl-c-7e94af); padding: 12px 12px 2px; }
+.ui-nav-group { font-size: var(--fl-fs-5); font-weight: var(--fl-fw-700); letter-spacing: 0; color: var(--fl-c-7e94af); padding: 12px 12px 2px; }
 .ui-lineup-defense { margin-top: 8px; min-height: 36px; padding: 6px 12px; border-radius: var(--fl-rad-10px); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); color: var(--fl-c-fcd34d); background: var(--fl-c-451a0380); border: 1px solid var(--fl-c-b4530980); }
-.ui-lineup-defense:hover { background: var(--fl-c-78350f99); }
+@media (hover: hover) and (pointer: fine) { .ui-lineup-defense:hover { background: var(--fl-c-78350f99); } }
 /* Phone table folding (classes are only ever set on phones). */
 .ui-col-folded { display: none !important; }
 .ui-phone-only { display: none; }
@@ -100,11 +101,11 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
     position: fixed; left: 0; top: 0; bottom: 0; width: 232px; max-width: 232px;
     height: 100dvh; border-radius: 0; border: 0; border-right: 1px solid var(--ui-line);
     padding: 32px 12px; flex-direction: column; align-items: stretch;
-    background: var(--fl-c-0e1728); overflow-y: auto; gap: 7px;
+    background: var(--fl-c-0e1728); overflow-y: auto; gap: 8px;
   }
   #mainNavigation::before { content: '淡江航太系壘'; color: var(--fl-c-e2e8f0); font-size: var(--fl-fs-9); font-weight: var(--fl-fw-750); padding: 124px 12px 24px; text-align: center; background: url('assets/logo-256.webp') no-repeat center 0 / 112px 112px; }
   #mainNavigation::after { content: '球隊數據中心'; margin-top: auto; padding: 24px 12px 0; color: var(--fl-c-7e94af); font-size: var(--fl-fs-3); }
-  #mainNavigation > button { min-height: 46px; justify-content: flex-start; font-size: var(--fl-fs-2); gap: 10px; padding: 12px; white-space: normal; text-align: left; }
+  #mainNavigation > button { min-height: 46px; justify-content: flex-start; font-size: var(--fl-fs-2); gap: 8px; padding: 12px; white-space: normal; text-align: left; }
   #mainNavigation > button svg { width: 18px; height: 18px; }
   #appHeader > div > div:nth-child(2) { padding-top: 10px; padding-bottom: 12px; }
 }
@@ -117,14 +118,14 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   body { padding-left: 0; }
   html { scroll-padding-top: 130px; }
   #appHeader > div > div:first-child { display: flex; flex-wrap: nowrap; min-height: 52px; padding: 6px 0; gap: 8px; }
-  #appHeader .ui-header-brand { display: flex; min-width: 0; gap: 6px; flex: 1; }
+  #appHeader .ui-header-brand { display: flex; min-width: 0; gap: 8px; flex: 1; }
   #appHeader .ui-header-brand > * { margin-left: 0; }
   #appHeader .ui-header-brand > span:first-child { display: none; }
   #appHeader .ui-header-brand > .ui-team-logo + span { font-size: var(--fl-fs-6); }
   #appHeader .ui-header-brand > .ui-team-logo + span + span { display: none; }
   #appHeader .ui-header-brand > .ui-team-logo + span + span + span { display: inline; font-size: var(--fl-fs-10); white-space: nowrap; }
   #appHeader .ui-header-brand > span:last-child { font-size: var(--fl-fs-11); padding: 2px 4px; }
-  #appHeader > div > div:first-child > div:last-child { flex-wrap: nowrap; gap: 5px; overflow: visible; }
+  #appHeader > div > div:first-child > div:last-child { flex-wrap: nowrap; gap: 4px; overflow: visible; }
   #appHeader > div > div:first-child > div:last-child > * { margin-left: 0; }
   #appHeader > div > div:first-child > div:last-child > button { padding: 7px 8px; font-size: var(--fl-fs-3); }
   #syncStatusBadge { max-width: 110px; cursor: pointer; }
@@ -138,12 +139,12 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
     width: min(280px, 80vw); max-width: 280px; height: 100dvh; max-height: 100dvh;
     border-radius: 0 18px 18px 0; border: 0; border-right: 1px solid var(--fl-c-3a506c);
     background: var(--fl-c-0e1728); padding: 16px 12px; overflow-y: auto; z-index: 71;
-    flex-direction: column; align-items: stretch; gap: 7px;
+    flex-direction: column; align-items: stretch; gap: 8px;
   }
   body.ui-nav-open #mainNavigation { display: flex; }
   #mainNavigation::before { content: '所有功能'; padding: 8px 12px 8px 60px; color: var(--fl-c-e2e8f0); font-size: var(--fl-fs-9); font-weight: var(--fl-fw-700); text-align: left; display: flex; align-items: center; min-height: 56px; background: url('assets/logo-128.webp') no-repeat 12px center / 40px 40px; }
   #mainNavigation::after { content: none; }
-  #mainNavigation > button { min-height: 46px; margin: 0; padding: 12px; font-size: var(--fl-fs-6); gap: 10px; white-space: normal; text-align: left; justify-content: flex-start; }
+  #mainNavigation > button { min-height: 46px; margin: 0; padding: 12px; font-size: var(--fl-fs-6); gap: 8px; white-space: normal; text-align: left; justify-content: flex-start; }
   #mainNavigation > button svg { width: 18px; height: 18px; }
   #mainNavigation > .ui-drawer-close { display: flex; color: var(--fl-c-a9c3da); border-color: var(--fl-c-31455f); }
   .ui-nav-backdrop { position: fixed; inset: 0; z-index: 49; background: var(--fl-c-02061799); }
@@ -186,16 +187,16 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #appHeader > div { padding-left: 14px; padding-right: 14px; }
   #appHeader > div > div:first-child { flex-wrap: wrap; min-height: 0; padding: 12px 0 10px; gap: 8px; }
   #appHeader > div > div:first-child > div:first-child { flex: 1 1 100%; }
-  #appHeader > div > div:first-child > div:last-child { width: 100%; display: flex; gap: 6px; overflow: visible; flex-wrap: wrap; }
+  #appHeader > div > div:first-child > div:last-child { width: 100%; display: flex; gap: 8px; overflow: visible; flex-wrap: wrap; }
   #appHeader > div > div:first-child > div:last-child > * { margin-left: 0; }
   #appHeader button { min-height: 36px; padding-left: 10px; padding-right: 10px; }
   #syncStatusBadge { display: inline; flex: 1 1 0; min-width: 0; order: 5; max-width: none; font-family: inherit; font-size: var(--fl-fs-5); }
   #appHeader > div > div:nth-child(2) { padding: 8px 0 10px; }
   .ui-date-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; color: var(--fl-c-cbd5e1); font-size: var(--fl-fs-2); padding: 6px 10px; border-radius: var(--fl-rad-9px); background: var(--fl-c-152138); border: 1px solid var(--fl-c-30435e); }
   body.ui-date-collapsed #appHeader .ui-date-controls { display: none; }
-  #appHeader > div > div:nth-child(2) > div { gap: 5px; }
+  #appHeader > div > div:nth-child(2) > div { gap: 4px; }
   #filterStartDate, #filterEndDate { flex: 1 1 0; max-width: none; width: 120px; font-size: var(--fl-fs-8); min-height: 40px; }
-  #appHeader > div > div:nth-child(2) > div > div { flex: 1 1 100%; margin-left: 0; display: flex; gap: 5px; }
+  #appHeader > div > div:nth-child(2) > div > div { flex: 1 1 100%; margin-left: 0; display: flex; gap: 4px; }
   #appHeader > div > div:nth-child(2) > div > div > button { flex: 1; margin-left: 0; min-height: 32px; }
   #mainNavigation {
     display: none; position: fixed; left: 12px; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom));
@@ -222,9 +223,9 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   .ui-page-heading { margin-bottom: 18px; }
   .ui-page-heading h1 { font-size: var(--fl-fs-12); }
   main > div > section { padding: 16px !important; border-radius: var(--fl-rad-16px); }
-  #teamSummaryCards { padding: 0 0 8px !important; gap: 10px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(155px, 44%); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  #teamSummaryCards { padding: 0 0 8px !important; gap: 8px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(155px, 44%); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
   #teamSummaryCards > div { min-height: 105px; padding: 13px; scroll-snap-align: start; }
-  #panelProfile > section:first-child { display: flex; flex-direction: column; gap: 18px; }
+  #panelProfile > section:first-child { display: flex; flex-direction: column; gap: 16px; }
   #panelProfile > section:first-child > * { margin-top: 0 !important; }
   #panelProfile > section:first-child > .grid { display: contents; }
   #playerProfileBio { order: 1; padding: 14px; }
@@ -254,7 +255,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   [id$="Modal"] { padding: 10px !important; }
   [id$="Modal"] > div { max-height: calc(100dvh - 20px); border-radius: var(--fl-rad-18px); }
   [id$="Modal"] button { min-height: 44px; }
-  #defenseModal > div > div:first-child > div { flex-wrap: wrap; gap: 5px; }
+  #defenseModal > div > div:first-child > div { flex-wrap: wrap; gap: 4px; }
   #defenseModal h3 { font-size: var(--fl-fs-6); }
   .ui-touch-detail { bottom: calc(86px + env(safe-area-inset-bottom)); }
   #globalToastContainer { bottom: calc(86px + env(safe-area-inset-bottom)) !important; left: 12px; right: 12px; max-width: none; }
@@ -269,7 +270,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   :is(main, [id$="Modal"]) :is(.text-\[8px\], .text-\[9px\]) { font-size: var(--fl-fs-5) !important; line-height: 1.35; }
   [id$="Modal"] :is(.text-\[10px\], .text-\[11px\]) { font-size: var(--fl-fs-3); }
   /* Section jump bar: sticks to the top while scrolling a long page. */
-  .ui-section-bar { display: flex; gap: 6px; overflow-x: auto; position: sticky; top: 0; z-index: 45; margin: 0 -12px 14px !important; padding: 8px 12px; background: var(--fl-c-0b1120f0); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--fl-c-22324a); scrollbar-width: none; overscroll-behavior-x: contain; }
+  .ui-section-bar { display: flex; gap: 8px; overflow-x: auto; position: sticky; top: 0; z-index: 45; margin: 0 -12px 14px !important; padding: 8px 12px; background: var(--fl-c-0b1120f0); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--fl-c-22324a); scrollbar-width: none; overscroll-behavior-x: contain; }
   .ui-section-bar[hidden] { display: none; }
   .ui-section-bar::-webkit-scrollbar { display: none; }
   .ui-section-bar button { flex: 0 0 auto; min-height: 38px; padding: 0 13px; border-radius: var(--fl-rad-999px); border: 1px solid var(--fl-c-30435e); background: var(--fl-c-152138); color: var(--fl-c-cbd5e1); font-size: var(--fl-fs-2); white-space: nowrap; }
@@ -294,9 +295,9 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* ---- Phone density pass: more on each screen (2026/10/10) ---- */
   /* Header: brand row + one tool row (the date toggle joins the tools). */
   #appHeader > div { padding-left: 10px; padding-right: 10px; }
-  #appHeader > div > div:first-child { padding: 8px 0 6px; gap: 6px; }
+  #appHeader > div > div:first-child { padding: 8px 0 6px; gap: 8px; }
   #appHeader .ui-team-logo { width: 30px; height: 30px; }
-  #appHeader > div > div:first-child > div:last-child { flex-wrap: nowrap; gap: 5px; }
+  #appHeader > div > div:first-child > div:last-child { flex-wrap: nowrap; gap: 4px; }
   #appHeader > div > div:first-child > div:last-child > button { flex: 0 0 auto; min-height: 36px; }
   #appHeader > div > div:first-child > div:last-child > .ui-date-toggle { flex: 0 1 auto; width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; min-height: 36px; padding: 4px 8px; font-size: var(--fl-fs-3); white-space: nowrap; order: 4; }
   #syncStatusBadge { display: none; }
@@ -315,7 +316,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   main :is(.space-y-4, .space-y-3\.5, .space-y-3) > :not([hidden]) ~ :not([hidden]) { margin-top: 7px !important; }
   main section :is(.p-4, .p-5, .p-6, .sm\:p-5, .sm\:p-6, .p-3\.5, .sm\:p-4) { padding: 9px !important; }
   main section :is(.gap-6, .gap-5, .gap-4) { gap: 8px !important; }
-  main section .gap-3 { gap: 6px !important; }
+  main section .gap-3 { gap: 8px !important; }
   main section :is(.pb-3, .pb-4) { padding-bottom: 7px !important; }
   main section :is(.mt-3, .mt-4) { margin-top: 6px; }
   main section :is(.mb-3, .mb-4) { margin-bottom: 6px; }
@@ -333,7 +334,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* Profile bio: photo on the left, name and tags beside it (was a tall centred column). The photo stays large enough
      to recognise (120px, see 手機頭像後續調整) and the camera stays outside it. */
   #playerProfileBio { padding: 10px; }
-  #playerProfileBio > div > div:first-child { flex-direction: row; align-items: flex-start; text-align: left; gap: 14px; }
+  #playerProfileBio > div > div:first-child { flex-direction: row; align-items: flex-start; text-align: left; gap: 16px; }
   #playerProfileBio div[onclick="triggerAvatarUpload()"] { margin-bottom: 42px; }
   #playerProfileBio div[onclick="triggerAvatarUpload()"] > :first-child { width: 120px; height: 120px; font-size: var(--fl-fs-42); }
   #playerProfileBio div[onclick="triggerAvatarUpload()"] > :last-child { left: calc(50% - 18px); right: auto; top: calc(100% + 4px); bottom: auto; width: 36px; height: 36px; padding: 8px; }
@@ -358,10 +359,10 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   html.ui-flight #panelGlossary .grid > .ui-fold:not([data-retired]):not(.ui-open) > div:first-child { flex-direction: row; align-items: baseline !important; } /* the theme stacks title rows on phones (ui-theme.css 1681); the folded index keeps term and cue on one line */
   #panelGlossary .grid > .ui-fold:not([data-retired]):not(.ui-open) > div:first-child::after { content: '看公式 ›'; flex: none; white-space: nowrap; color: var(--fl-c-7dd3fc); font-size: var(--fl-fs-5); line-height: 20px; }
   /* Custom lineup: two pickers per row. */
-  #customLineupPickersContainer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #customLineupPickersContainer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #customLineupPickersContainer > * { margin: 0 !important; }
   /* Two-player spray charts side by side, as a comparison should be. */
-  .grid.ui-has-spray-pair { grid-template-columns: 1fr 1fr !important; gap: 6px !important; } /* marked by ui-comfort.js */
+  .grid.ui-has-spray-pair { grid-template-columns: 1fr 1fr !important; gap: 8px !important; } /* marked by ui-comfort.js */
   .grid.ui-has-spray-pair > div { padding: 6px !important; }
   :is(#compareSprayStatsA, #compareSprayStatsB) { grid-template-columns: 1fr 1fr; }
   :is(#compareSprayTitleA, #compareSprayTitleB) { font-size: var(--fl-fs-5); }
@@ -373,7 +374,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* Folded long lists (model notes): three lines and a fade, a tap opens them. */
   ul.ui-fold:not(.ui-open) { max-height: 4.8em; overflow: hidden; -webkit-mask-image: linear-gradient(var(--fl-c-000) 55%, transparent); mask-image: linear-gradient(var(--fl-c-000) 55%, transparent); }
   /* Attendance cards a little tighter. */
-  #attendanceGrid { gap: 6px !important; }
+  #attendanceGrid { gap: 8px !important; }
   #attendanceGrid > * { padding: 7px !important; }
   /* Wide tables without sideways scrolling: key columns stay, a tap opens the rest under the row. */
   table.ui-fold-table, table.ui-card-table, table.ui-wrap-table { min-width: 0 !important; width: 100% !important; }
@@ -391,7 +392,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   .ui-fold-table tbody tr.ui-row-open > td { background-color: var(--fl-c-13233b); }
   .ui-fold-table thead tr > :first-child { padding-left: 18px !important; }
   .ui-row-detail > td { background: var(--fl-c-0b1527); padding: 8px 10px 10px !important; white-space: normal !important; text-align: left !important; }
-  .ui-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 10px; }
+  .ui-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 8px; }
   .ui-detail-grid > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .ui-detail-grid span { color: var(--fl-c-8ea2bb); font-size: var(--fl-fs-5); line-height: 1.25; }
   .ui-detail-grid b { font-weight: var(--fl-fw-600); font-size: var(--fl-fs-2); color: var(--fl-c-e2e8f0); white-space: normal; overflow-wrap: anywhere; }
@@ -400,7 +401,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* One- or two-row tables become labelled cards. */
   .ui-card-table thead { display: none; }
   .ui-card-table tbody, .ui-card-table tbody tr { display: block; width: 100%; }
-  .ui-card-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 10px; }
+  .ui-card-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 8px; padding: 10px; }
   .ui-card-table tbody tr + tr { border-top: 1px solid var(--fl-c-22324a); }
   .ui-card-table tbody td { display: flex; flex-direction: column; gap: 1px; padding: 0 !important; text-align: left !important; white-space: normal !important; min-width: 0; }
   .ui-card-table tbody td::before { content: attr(data-label); color: var(--fl-c-8ea2bb); font-size: var(--fl-fs-5); font-weight: var(--fl-fw-400); line-height: 1.25; }
@@ -409,11 +410,11 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   .ui-phone-only { display: block; }
   .ui-wide-only { display: none !important; }
   /* Card strips that used to scroll sideways become grids. */
-  #teamSummaryCards { grid-auto-flow: row !important; grid-template-columns: 1fr 1fr !important; grid-auto-columns: auto !important; overflow: visible !important; padding: 0 !important; gap: 7px !important; }
+  #teamSummaryCards { grid-auto-flow: row !important; grid-template-columns: 1fr 1fr !important; grid-auto-columns: auto !important; overflow: visible !important; padding: 0 !important; gap: 8px !important; }
   #teamSummaryCards > div { min-height: 0 !important; padding: 9px 10px !important; }
-  #playerProfileCard > .grid { grid-auto-flow: row !important; grid-template-columns: 1fr !important; grid-auto-columns: auto !important; overflow: visible !important; padding-bottom: 0 !important; gap: 7px !important; }
+  #playerProfileCard > .grid { grid-auto-flow: row !important; grid-template-columns: 1fr !important; grid-auto-columns: auto !important; overflow: visible !important; padding-bottom: 0 !important; gap: 8px !important; }
   /* Records page: two cards per row, compact rows (names stay tappable). */
-  #panelRecords section > .grid { grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
+  #panelRecords section > .grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
   #panelRecords section > .grid > div { padding: 8px !important; min-width: 0; }
   /* Grouped rows (streaks, fun records) list many names: one card per row on a phone. */
   #panelRecords section > .grid > .ui-record-group { grid-column: 1 / -1; }
@@ -434,7 +435,7 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   #panelRecords section > .grid > [class*="col-span"] { grid-column: 1 / -1; }
   #panelRecords [data-record-row] { gap: 4px; }
   #panelRecords [data-record-row] > span:first-child { gap: 4px; min-width: 0; }
-  #panelRecords [data-record-player] { min-height: 36px; gap: 5px; }
+  #panelRecords [data-record-player] { min-height: 36px; gap: 4px; }
   #panelRecords [data-record-player] :is(img, div.rounded-full) { width: 26px !important; height: 26px !important; }
   #panelRecords [data-record-row] .font-mono.text-slate-500, #panelRecords [data-record-row] span.text-\[10px\] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
   /* Bottom bar a little slimmer. */
@@ -484,11 +485,11 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 
 /* One batting slot per row, with explicit numbers and thumb-sized controls. */
 .lineup-row { display: grid; grid-template-columns: 48px 44px minmax(0, 1fr) minmax(125px, 180px); gap: 12px; align-items: center; border: 1px solid var(--fl-c-334155); border-radius: var(--fl-rad-14px); background: var(--fl-c-0f172a); padding: 12px; min-width: 0; }
-.lineup-row .lineup-order { display: flex; align-items: baseline; justify-content: center; gap: 3px; color: var(--fl-c-fcd34d); font-variant-numeric: tabular-nums; }
+.lineup-row .lineup-order { display: flex; align-items: baseline; justify-content: center; gap: 4px; color: var(--fl-c-fcd34d); font-variant-numeric: tabular-nums; }
 .lineup-order strong { font-size: var(--fl-fs-20); font-weight: var(--fl-fw-900); line-height: 1; }
 .lineup-order span { font-size: var(--fl-fs-5); }
 .lineup-avatar { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: var(--fl-fs-21); }
-.lineup-player { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: var(--fl-c-f8fafc); overflow-wrap: anywhere; }
+.lineup-player { min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--fl-c-f8fafc); overflow-wrap: anywhere; }
 .lineup-player strong { font-size: var(--fl-fs-8); }
 .lineup-player small, .lineup-player > span { font-size: var(--fl-fs-3); color: var(--fl-c-cbd5e1); }
 .lineup-row select { width: 100%; min-width: 0; min-height: 44px; border-radius: var(--fl-rad-8px); padding: 8px; border: 1px solid var(--fl-c-64748b); background: var(--fl-c-020617); color: var(--fl-c-f1f5f9); font-size: var(--fl-fs-8); }
@@ -526,12 +527,13 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
     }
   }
 }
-/* WO-23 G3 能力卡摺疊：預設只露給分 5 項；展開用 grid-rows 0fr→1fr，420 ms ÷ 1.75 = 240 ms（全站 1.75×）。不用 has 選擇器。 */
-.ability-card .ab-details { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--fl-dur-240) cubic-bezier(.16, 1, .3, 1); }
+/* WO-23 G3 能力卡摺疊：預設只露給分 5 項；展開用 grid-rows 0fr→1fr，240 ms（medium 級範圍內；WO-20 G2 更正：介面不套 1.75×，PO-246）。
+   grid-template-rows 是 DESIGN.md §6.1 唯一允許的版面屬性過渡（高度未知的展開）。不用 has 選擇器。 */
+.ability-card .ab-details { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--fl-dur-240) var(--fl-ease); }
 .ability-card .ab-details-inner { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear var(--fl-dur-240); }
 .ability-card.is-open .ab-details { grid-template-rows: 1fr; }
 .ability-card.is-open .ab-details-inner { visibility: visible; transition-delay: 0s; }
-.ability-card .ab-chev { transition: transform var(--fl-dur-240) cubic-bezier(.16, 1, .3, 1); }
+.ability-card .ab-chev { transition: transform var(--fl-dur-240) var(--fl-ease); }
 .ability-card.is-open .ab-chev { transform: rotate(180deg); }
 /* G3 實看：寬螢幕摘要列不拉到整張卡（標籤和數值好對行）；展開的說明避免單字落行。 */
 .ability-card [data-ability-summary], .ability-card [data-ability-self] { max-width: 36rem; }
@@ -552,7 +554,7 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 main .radar-card-noted { height: auto !important; min-height: 220px; } /* beats the phone rule main :is(.h-72, .h-64) (same weight, later) */
 @media (min-width: 768px) { main .radar-card-noted { min-height: 20rem; } }
 .radar-card-noted > .radar-sample-note { flex: none; }
-main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 10px; } /* no radar drawn: no tall blank box */
+main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 8px; } /* no radar drawn: no tall blank box */
 .radar-sample-note .radar-raw summary { list-style: none; }
 .radar-sample-note .radar-raw summary::-webkit-details-marker { display: none; }
 
@@ -565,7 +567,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
   text-align: left; font-size: var(--fl-fs-5); line-height: 1.45; color: var(--fl-c-94a3b8);
   white-space: normal; overflow-wrap: anywhere; word-break: break-word; border-radius: var(--fl-rad-6px);
 }
-.ui-record-game:hover { color: var(--fl-c-cbd5e1); }
+@media (hover: hover) and (pointer: fine) { .ui-record-game:hover { color: var(--fl-c-cbd5e1); } }
 .ui-record-game:focus-visible, [data-touch-detail]:focus-visible { outline: 2px solid var(--fl-c-7dd3fc); outline-offset: 2px; }
 .ui-record-game-no { margin-left: 4px; color: var(--fl-c-fcd34d); font-weight: var(--fl-fw-700); white-space: nowrap; }
 .ui-record-game-more { margin-left: 6px; color: var(--fl-c-7dd3fc); white-space: nowrap; }
@@ -580,14 +582,14 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .wo28p-cardhead h3 { font-size: var(--fl-fs-13); font-weight: var(--fl-fw-700); color: var(--fl-ink, var(--fl-c-e8ebf0)); margin: 0; overflow-wrap: anywhere; }
 .wo28p-cardhead p { margin: 2px 0 0; font-size: var(--fl-fs-2); color: var(--fl-ink-2, var(--fl-c-b4bcc8)); }
 .wo28p-cardhead p span { display: block; font-size: var(--fl-fs-3); color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
-.wo28p-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); margin: 0; }
+.wo28p-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); margin: 0; }
 .wo28p-lg-dot, .wo28p-lg-band, .wo28p-lg-avg { display: inline-block; vertical-align: middle; margin-right: 3px; }
 .wo28p-lg-dot { width: 9px; height: 9px; border-radius: var(--fl-rad-50pct); background: var(--fl-ink, var(--fl-c-e8ebf0)); }
 .wo28p-lg-band { width: 18px; height: 7px; border-radius: var(--fl-rad-4px); background: rgba(124, 192, 255, .45); }
 .wo28p-lg-avg { width: 0; height: 12px; border-left: 2px dashed var(--fl-amber, var(--fl-c-f3c766)); }
 .wo28p-row { display: grid; gap: 4px; min-width: 0; }
 .wo28p-row + .wo28p-row { border-top: 1px solid var(--fl-line, rgba(255,255,255,.085)); padding-top: 10px; }
-.wo28p-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.wo28p-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .wo28p-title { font-size: var(--fl-fs-2); font-weight: var(--fl-fw-600); color: var(--fl-ink-soft, var(--fl-c-d2d8e0)); min-width: 0; overflow-wrap: anywhere; }
 .wo28p-title small { display: block; font-size: var(--fl-fs-5); font-weight: var(--fl-fw-400); color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
 .wo28p-val { flex: none; font-size: var(--fl-fs-4); font-weight: var(--fl-fw-700); color: var(--fl-ink, var(--fl-c-e8ebf0)); font-variant-numeric: tabular-nums; }
@@ -604,13 +606,13 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .wo28p-range, .wo28p-meta, .wo28p-note, .wo28p-sub { margin: 0; font-size: var(--fl-fs-3); line-height: 1.5; color: var(--fl-ink-2, var(--fl-c-b4bcc8)); overflow-wrap: anywhere; text-wrap: pretty; }
 .wo28p-meta { color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
 .wo28p-sub { color: var(--fl-ink-soft, var(--fl-c-d2d8e0)); font-weight: var(--fl-fw-600); }
-.wo28p-list { margin: 0; padding-left: 1.1em; list-style: disc; display: grid; gap: 3px; font-size: var(--fl-fs-3); line-height: 1.5; color: var(--fl-ink-2, var(--fl-c-b4bcc8)); overflow-wrap: anywhere; }
+.wo28p-list { margin: 0; padding-left: 1.1em; list-style: disc; display: grid; gap: 4px; font-size: var(--fl-fs-3); line-height: 1.5; color: var(--fl-ink-2, var(--fl-c-b4bcc8)); overflow-wrap: anywhere; }
 .wo28p-more-box { border-top: 1px solid var(--fl-line, rgba(255,255,255,.085)); padding-top: 4px; }
 .wo28p-more-box > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; font-size: var(--fl-fs-2); font-weight: var(--fl-fw-600); color: var(--fl-accent, var(--fl-c-7cc0ff)); }
 .wo28p-more-box > summary::-webkit-details-marker { display: none; }
 .wo28p-more-box > summary > span { transition: transform var(--fl-dur-240) cubic-bezier(.16, 1, .3, 1); }
 .wo28p-more-box[open] > summary > span { transform: rotate(90deg); }
-.wo28p-more-box[open] { display: grid; gap: 10px; padding-bottom: 4px; }
+.wo28p-more-box[open] { display: grid; gap: 8px; padding-bottom: 4px; }
 .ui-touch-detail.wo28p-detail { max-height: min(70dvh, 520px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; }
 .ui-touch-detail.wo28p-detail .wo28p-list, .ui-touch-detail.wo28p-detail .wo28p-note, .ui-touch-detail.wo28p-detail .wo28p-sub { font-size: var(--fl-fs-2); color: var(--fl-c-e2e8f0); }
 .wo28p-no-radar > .wo28p-radar-off { display: none !important; }
@@ -625,7 +627,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 
 /* WO-28 G2 batter：能力卡 PR 長條（item 1、D2 範圍帶、D4 隊平均虛線）、未排名空心圈、圖例；相關係數徽章可換行。
    不加動畫（沿用卡片既有 1.75× 節奏）；不用 :has()。 */
-.pr-row { display: grid; gap: 3px; padding: 4px 0; min-width: 0; }
+.pr-row { display: grid; gap: 4px; padding: 4px 0; min-width: 0; }
 .pr-row + .pr-row { border-top: 1px solid rgba(148, 163, 184, 0.08); }
 .pr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .pr-name { color: var(--fl-c-cbd5e1); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); min-width: 0; }
@@ -637,11 +639,11 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .pr-fill { position: absolute; left: 0; top: 2px; bottom: 2px; background: linear-gradient(90deg, rgba(14, 116, 144, 0.7), var(--fl-c-0ea5e9)); border-radius: var(--fl-rad-999px); }
 .pr-team { position: absolute; top: -1px; bottom: -1px; width: 0; z-index: 2; border-left: 2px dashed rgba(251, 191, 36, 0.9); transform: translateX(-1px); }
 .pr-track-empty { background: transparent; border: 1px dashed rgba(148, 163, 184, 0.28); }
-.pr-unranked { display: inline-flex; align-items: center; gap: 6px; color: var(--fl-c-94a3b8); }
+.pr-unranked { display: inline-flex; align-items: center; gap: 8px; color: var(--fl-c-94a3b8); }
 .pr-ring { width: 10px; height: 10px; border-radius: var(--fl-rad-50pct); border: 1.5px solid var(--fl-c-94a3b8); flex: none; }
 .pr-plain { color: var(--fl-c-64748b); font-size: var(--fl-fs-5); white-space: nowrap; }
-.pr-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; /* WO-19 B4: 10 keeps the three keys on one line at 390 with the 12 px floor */ color: var(--fl-c-64748b); font-size: var(--fl-fs-5); margin-top: 4px; }
-.pr-legend > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.pr-legend { display: flex; flex-wrap: wrap; gap: 2px 8px; /* WO-19 B4: 10 keeps the three keys on one line at 390 with the 12 px floor */ color: var(--fl-c-64748b); font-size: var(--fl-fs-5); margin-top: 4px; }
+.pr-legend > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .pr-legend-band, .pr-legend-team { display: inline-block; flex: none; } /* spans, not <i>: ui-round3 counts any main i as injected markup */
 .pr-legend-band { width: 18px; height: 6px; border-radius: var(--fl-rad-999px); background: rgba(224, 242, 254, 0.28); box-shadow: var(--fl-sh-3); }
 .pr-legend-team { width: 0; height: 10px; border-left: 2px dashed rgba(251, 191, 36, 0.9); }
@@ -737,4 +739,81 @@ html.ui-flight .ui-pair > span[data-team-season-head] { white-space: normal !imp
 html.ui-flight .ui-pair > span[data-team-season-head] > .ui-note { white-space: nowrap !important; }
 /* WO-28 G3 fix2 (§4-2): the comparison table's explanation line wraps (the theme text-wrap rule would keep it on one line) */
 [data-compare-note] { white-space: normal !important; }
+
+/* =====================================================================================================
+   WO-20 G2 motion (docs/DESIGN.md §6.1, §6.4–§6.7). Interface motion follows industry ranges, not 1.75× (PO-246; 1.75×
+   stays only on the 3D hit (spray3d.js PACE) and the videos (game-video.js PLAY_SPEED), PO-10).
+   Duration tiers (NN/g 100 / 200–300 / 400 cap; M3 Fade 150/75, Container 300/250; HIG Motion "brevity and precision").
+   ui-theme.js reads these same tokens (window.flMotion.tier / curve) so CSS and JS share one scale.
+   ===================================================================================================== */
+:root {
+  --fl-dur-press: calc(.1s * var(--fl-motion-scale));        /* press, release, hover, colour/state */
+  --fl-dur-press-exit: calc(.08s * var(--fl-motion-scale));
+  --fl-dur-small: calc(.2s * var(--fl-motion-scale));        /* toast, tooltip, chip, small pop-up */
+  --fl-dur-small-exit: calc(.15s * var(--fl-motion-scale));
+  --fl-dur-medium: calc(.3s * var(--fl-motion-scale));       /* dialog, search panel, tools panel, page switch, expand */
+  --fl-dur-medium-exit: calc(.2s * var(--fl-motion-scale));
+  --fl-dur-large: calc(.34s * var(--fl-motion-scale));       /* drawer / 更多 sheet, scroll-in pieces */
+  --fl-dur-large-exit: calc(.24s * var(--fl-motion-scale));
+  --fl-dur-hero: calc(1s * var(--fl-motion-scale));          /* the home hero only: each element ≤ 1 s, the whole ≤ 1.5 s */
+  --fl-dur-stagger: calc(.04s * var(--fl-motion-scale));     /* between pieces of one group, at most 6 pieces */
+  --fl-ease-exit: cubic-bezier(.3, 0, .8, .15);             /* leaving, closing (M3 emphasized-accelerate) */
+  --fl-ease-move: cubic-bezier(.2, 0, 0, 1);                /* moving within the screen: thumbs, indicators (M3 standard) */
+}
+/* One spring for CSS and JS, about 2 % overshoot (was 1.4 here and 1.56 in JS: 5.3 % / 9.8 %): small selected-state
+   feedback only. Wins over ui-theme.css (html.ui-flight) by specificity; same layer. */
+html.ui-flight:root { --fl-spring: cubic-bezier(.34, 1.25, .64, 1); }
+
+/* Page header: the Tailwind transition-all also animated its margin-bottom (-56 px on 首頁, 0 elsewhere), which moved the
+   whole page 56 px over 300 ms on every switch to or from 首頁 (measured CLS 0.05–0.22; DESIGN.md §6.1). Only paint-only
+   properties may transition here. */
+html.ui-flight:root #appHeader { transition-property: background-color, border-color, opacity, transform; transition-duration: var(--fl-dur-medium); transition-timing-function: var(--fl-ease); }
+
+/* The top-bar page title changes with the page: within the page-switch time, no overshoot (was 450 ms on the spring). */
+html.ui-flight:root .fl-top-title { transition: opacity var(--fl-dur-small) var(--fl-ease), transform var(--fl-dur-medium) var(--fl-ease); }
+
+/* The glass thumb under the selected tab / segment carries the "selected" motion (HIG: frequent interactions get little
+   motion): it slides on the move curve, no overshoot (was 500 ms on the spring). */
+html.ui-flight:root :is(.fl-tab-thumb, .fl-subnav-thumb) { transition: transform var(--fl-dur-250) var(--fl-ease-move), opacity var(--fl-dur-small) var(--fl-ease); }
+
+/* Tools panel: a large surface, medium tier, no overshoot (was 420 ms on the spring); it closes over 200 ms (ui-theme.js). */
+html.ui-flight:root body.fl-tools-open #flTools { animation-duration: var(--fl-dur-medium); animation-timing-function: var(--fl-ease); }
+
+/* Toast (app-shell.js is hash-locked, so the spec is applied here): weight 600, transform + opacity only (no
+   transition-all), in 200 ms on --fl-ease, out 150 ms on --fl-ease-exit (M3 Fade 150/75 band; Vercel WIG: never
+   transition: all). The Tailwind shadow-2xl is already replaced by the glass float shadow (ui-theme.css). */
+html.ui-flight:root #globalToastContainer > * {
+  font-weight: var(--fl-fw-600) !important;
+  transition-property: transform, opacity !important;
+  transition-timing-function: var(--fl-ease) !important;
+}
+/* Durations only with motion allowed: the reduced-motion rule (ui-theme.css, every transition ≈ 0) must keep winning. */
+@media (prefers-reduced-motion: no-preference) {
+  html.ui-flight:root #globalToastContainer > * { transition-duration: var(--fl-dur-small) !important; }
+  html.ui-flight:root #globalToastContainer > .opacity-0 { transition-duration: var(--fl-dur-small-exit) !important; transition-timing-function: var(--fl-ease-exit) !important; }
+}
+
+/* Bottom-bar tab icon lift: small tier on the move curve, no overshoot (was 450 ms on the spring; HIG: frequent
+   interactions get little motion). */
+html.ui-flight:root .ui-mobile-nav button svg { transition: transform var(--fl-dur-small) var(--fl-ease-move); }
+
+/* Page scene (PO-60d keeps it): the entry fade on a page switch is a long-tier background move, 460 ms (M3 long ≤ 600;
+   was 1.1 s with scroll timelines and 800 ms without; PO-246, OD-27 void). The scroll drift is unchanged. */
+:root { --fl-dur-scene: calc(.46s * var(--fl-motion-scale)); }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html.ui-flight:root:not(.fl-full-layout) body[data-page]:not([data-page="Home"]):not([data-page="Scorebook"])::before {
+      animation: fl-scene-in var(--fl-dur-scene) var(--fl-ease) both, fl-scene-drift linear both;
+      animation-timeline: auto, scroll(root block);
+    }
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  html.ui-flight:root body[data-page]::before { animation-duration: var(--fl-dur-scene); }
+}
+
+/* The tablet drawer does not scroll the page behind it either (the phone sheet already had this; Vercel WIG). */
+@media (max-width: 1279.98px) {
+  #mainNavigation { overscroll-behavior: contain; }
+}
 } /* @layer fl */

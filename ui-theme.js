@@ -10,7 +10,27 @@
   let motionScale;
   const dur = ms => typeof ms === 'number' ? ms * (motionScale ??= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fl-motion-scale')) || 1) : ms;
   const scaled = options => options && typeof options === 'object' ? {...options, duration: dur(options.duration), ...(options.delay != null ? {delay: dur(options.delay)} : {})} : dur(options);
-  const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+  // WO-20 G2 (docs/DESIGN.md §6.4, §6.1 curves): the duration tiers and curves live once, as tokens in ui-comfort.css
+  // (--fl-dur-press … --fl-dur-hero, an -exit length for the leaving half, --fl-ease / -exit / -move, --fl-spring). JS reads
+  // the same tokens once, on first use, so CSS and JS cannot drift; the table below mirrors them for a page without the
+  // stylesheet (tests/wo20-g2-motion.test.cjs keeps the two equal). Values are plain milliseconds (industry ranges:
+  // NN/g 100 / 200–300 / 400 cap, M3 Fade 150/75 and Container 300/250); --fl-motion-scale is applied by dur().
+  const TIERS = {press: 100, 'press-exit': 80, small: 200, 'small-exit': 150, medium: 300, 'medium-exit': 200, large: 340, 'large-exit': 240, hero: 1000, stagger: 40};
+  const CURVES = {ease: 'cubic-bezier(.2, .8, .2, 1)', 'ease-exit': 'cubic-bezier(.3, 0, .8, .15)', 'ease-move': 'cubic-bezier(.2, 0, 0, 1)', spring: 'cubic-bezier(.34, 1.25, .64, 1)'};
+  let tokens;
+  function readTokens() {
+    const cs = getComputedStyle(root);
+    tokens = {ms: {}, curve: {}};
+    for (const name in TIERS) {
+      const m = /(\d*\.?\d+)\s*(ms|s)\b/.exec(cs.getPropertyValue(`--fl-dur-${name}`));
+      tokens.ms[name] = m ? parseFloat(m[1]) * (m[2] === 's' ? 1000 : 1) : TIERS[name];
+    }
+    for (const name in CURVES) tokens.curve[name] = cs.getPropertyValue(`--fl-${name}`).trim() || CURVES[name];
+    return tokens;
+  }
+  const tier = name => (tokens || readTokens()).ms[name] ?? TIERS[name] ?? 0; // unscaled ms (play()/scaled() apply the scale)
+  const curve = name => (tokens || readTokens()).curve[name] || CURVES[name] || CURVES.ease;
+  const EASE = CURVES.ease;
   // Everything a finger can press: buttons, links styled as buttons, clickable cards and rows, chips, summaries, selects.
   const PRESSABLE = 'button, [role="button"], a.inline-flex, label.cursor-pointer, [onclick], .cursor-pointer, summary, select, [data-player], [data-game], [data-health-name], tr[onclick]';
 
@@ -32,8 +52,9 @@
     Object.assign(glow.style, {left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px`});
     try {
       overlay.getAnimations({subtree: true}).forEach(a => a.cancel());
-      overlay.animate([{opacity: 1}, {opacity: 1, offset: .3}, {opacity: 0}], {duration: dur(560), easing: EASE});
-      glow.animate([{transform: 'scale(.04)'}, {transform: 'scale(1)'}], {duration: dur(560), easing: EASE});
+      // WO-20 G2: 560 -> the medium tier (300): the press light is gone before the next tap (DESIGN.md §6.4: ripple ≤ 300 ms).
+      overlay.animate([{opacity: 1}, {opacity: 1, offset: .3}, {opacity: 0}], {duration: dur(tier('medium')), easing: curve('ease')});
+      glow.animate([{transform: 'scale(.04)'}, {transform: 'scale(1)'}], {duration: dur(tier('medium')), easing: curve('ease')});
     } catch (e) { /* older engines: the press compression still gives feedback */ }
   }
 
@@ -91,7 +112,8 @@
   // ---------- Motion: pages, panels, dialogs, drawers and selected states ----------
   // Web Animations only: nothing is left in the DOM or in inline styles afterwards. Page content fades in from a soft
   // blur (opacity/filter do not move layout, so taps and measurements land where the user sees them).
-  const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
+  // WO-20 G2: one spring for CSS and JS (was 1.56 here and 1.4 in CSS: 9.8 % / 5.3 % overshoot); now about 2 % (CURVES.spring,
+  // --fl-spring), only for small selected-state feedback. Large surfaces (pages, dialogs, drawer, panels) never use it.
   const motionOk = () => !reduceMotion.matches && document.visibilityState === 'visible';
   const play = (el, frames, options) => { try { return el.animate(frames, {fill: 'none', ...scaled(options)}); } catch (e) { return null; /* not supported */ } };
   // While a glass surface slides in, a plain blur stands in for its refraction (recomputing the lens on every moving
@@ -104,16 +126,18 @@
   }
   // ---------- One entrance for the whole site (WO-03 R-3) ----------
   // Pages, blocks, home bands, numbers and scrolled-in sections all arrive the same way, in one of three directions:
-  // rise (cards, blocks, pages), title (headings) and zoom (charts). Each caller keeps its own duration (the 1.75x
-  // numbers); `lift` sets how far it travels (0 = a plain fade). ui-delight.js uses the same table through window.flMotion.
-  const SMOOTH = 'cubic-bezier(.16, 1, .3, 1)';
-  const ENTER = {rise: ['translate3d(0, 64px, 0) scale(.92)', 1000], title: ['translate3d(0, 34px, 0)', 900], zoom: ['scale(.78)', 1100]};
+  // rise (cards, blocks, pages), title (headings) and zoom (charts). `lift` sets how far it travels (0 = a plain fade).
+  // ui-delight.js uses the same table through window.flMotion. WO-20 G2 (DESIGN.md §6.4/§6.5): every entrance is the large
+  // tier (≤ 400 ms, was 900–1100), travels 16–20 px (was 34–64) and scales from .98 (was .92 / .78); the curve is the
+  // site's one entrance curve --fl-ease (the old (.16, 1, .3, 1) is retired; SMOOTH stays as its name for callers).
+  const SMOOTH = EASE;
+  const ENTER = {rise: ['translate3d(0, 20px, 0) scale(.98)', TIERS.large], title: ['translate3d(0, 16px, 0)', TIERS.large], zoom: ['scale(.98)', TIERS.large]};
   const enterFrom = (kind, lift) => (lift != null && kind !== 'zoom' ? (lift ? `translate3d(0, ${lift}px, 0)` : 'none') : (ENTER[kind] || ENTER.rise)[0]);
   function enter(el, kind = 'rise', {delay = 0, duration, easing = SMOOTH, lift, fill = 'backwards'} = {}) {
     const from = enterFrom(kind, lift); // a plain fade animates opacity only: a transform track would lift every block onto its own layer
-    return play(el, from === 'none' ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: from}, {opacity: 1, transform: 'none'}], {duration: duration || (ENTER[kind] || ENTER.rise)[1], delay, easing, fill});
+    return play(el, from === 'none' ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: from}, {opacity: 1, transform: 'none'}], {duration: duration || tier('large'), delay, easing, fill});
   }
-  window.flMotion = {ENTER, SMOOTH, enterFrom, enter, dur, scaled};
+  window.flMotion = {ENTER, SMOOTH, enterFrom, enter, dur, scaled, tier, curve, TIERS, CURVES, calmGlassWhile};
   // A18 (WO-17 G2): the page breakpoints in one place (values = today's; table in docs/DESIGN.md §4.2).
   window.flBreakpoints = Object.freeze({phoneMax: 767, tablet: 768, sm: 640, lg: 1024, desktop: 1280, desktopMaxQuery: 1279.98, wide: 1440});
   // WO-05B9 (PO-61 E7): the new page is on screen from its first frame. It used to rise from opacity 0 with its sections
@@ -121,27 +145,32 @@
   // only the starfield and the title bar showed. Now the page itself settles by movement only and its sections brighten
   // from 45 % one after another: the same cascade, never an empty frame.
   const SETTLE_FROM = .45;
+  // WO-20 G2 (DESIGN.md §6.4/§6.5): a page switch ends within 400 ms (NN/g cap): the page settles over the medium tier
+  // (300) and its first 3 sections (what is on screen) brighten 30 ms apart (2 × 30 + 300 = 360; was 8 × 45 + 420 = 735),
+  // so with the tab and the page title at most 6 things move at once (DESIGN.md §6.5).
   function revealPage(panel) {
-    play(panel, [{transform: 'translateY(10px)'}, {transform: 'none'}], {duration: 380, easing: EASE});
+    play(panel, [{transform: 'translateY(10px)'}, {transform: 'none'}], {duration: tier('medium'), easing: curve('ease')});
     // The page's own sections follow one after another, like an Apple app settling in.
-    [...panel.children].filter(el => !el.hidden && !el.classList.contains('hidden')).slice(0, 8).forEach((child, i) => { // no layout read: it would force one mid-switch
-      play(child, [{opacity: SETTLE_FROM}, {opacity: 1}], {duration: 420, delay: i * 45, easing: EASE, fill: 'backwards'});
+    [...panel.children].filter(el => !el.hidden && !el.classList.contains('hidden') && !el.classList.contains('ui-tab-hidden')).slice(0, 3).forEach((child, i) => { // no layout read: it would force one mid-switch
+      play(child, [{opacity: SETTLE_FROM}, {opacity: 1}], {duration: tier('medium'), delay: i * 30, easing: curve('ease'), fill: 'backwards'});
     });
   }
-  function revealBlock(el) { enter(el, 'rise', {duration: 300, easing: EASE, lift: 6, fill: 'none'}); }
+  function revealBlock(el) { enter(el, 'rise', {duration: tier('medium'), easing: curve('ease'), lift: 6, fill: 'none'}); }
+  // A dialog is a large surface: no overshoot (M3: effects never overshoot; DESIGN.md §6.1), medium tier in, shorter out.
   function revealDialog(dialog) {
     const card = dialog.firstElementChild || dialog;
-    play(dialog, [{opacity: 0}, {opacity: 1}], {duration: 220, easing: EASE});
-    play(card, [{opacity: 0, transform: 'scale(.94) translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 460, easing: SPRING});
+    play(dialog, [{opacity: 0}, {opacity: 1}], {duration: tier('small'), easing: curve('ease')});
+    play(card, [{opacity: 0, transform: 'scale(.96) translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: tier('medium'), easing: curve('ease')});
   }
-  // ---------- Leaving mirrors arriving (WO-03 R-4) ----------
-  // A dialog, the drawer / 更多 sheet and the tools panel play their entrance backwards over the same time when they close
-  // (dialog card 460 ms, drawer 460 ms, tools 420 ms) instead of vanishing. The page state changes at once: the element
+  // ---------- Leaving mirrors arriving (WO-03 R-4), shorter (WO-20 G2) ----------
+  // A dialog, the drawer / 更多 sheet and the tools panel play their entrance backwards when they close instead of
+  // vanishing, over the shorter -exit tier on the accelerating exit curve (dialog 200, drawer 240, tools 200: M3 300/250,
+  // NN/g 300/200–250; DESIGN.md §6.4). The page state changes at once: the element
   // already carries `hidden` or the body class is already gone, so every handler sees it closed. Only the picture stays a
   // moment: the element is held on screen (inline display, inert, no pointer events) until its exit ends, and opening it
   // again cuts the exit short. Display comes from what each one uses when open (no style read). Off for reduced motion, a
   // hidden tab, and in the isolated test preview unless ?motion.
-  const EXIT = 'cubic-bezier(.4, 0, .9, .6)';
+  const EXIT = CURVES['ease-exit']; // read per call through curve('ease-exit') in leave(); this is the fallback
   const appConfig = window.BASEBALL_APP_CONFIG || {};
   const exitOk = () => appConfig.motion !== false && motionOk();
   const leaving = new Map(); // element -> {runs, saved inline styles, inert}
@@ -159,7 +188,7 @@
     const held = {saved: Object.keys(hold).map(name => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]), inert: el.inert, runs: []};
     Object.entries(hold).forEach(([name, value]) => el.style.setProperty(name, value, 'important'));
     el.inert = true;
-    held.runs = parts.map(([target, frames, options]) => play(target, frames, {easing: EXIT, fill: 'forwards', ...options}));
+    held.runs = parts.map(([target, frames, options]) => play(target, frames, {easing: curve('ease-exit') || EXIT, fill: 'forwards', ...options}));
     leaving.set(el, held);
     const end = () => { if (leaving.get(el) === held) stopLeaving(el); };
     Promise.all(held.runs.map(a => a && a.finished)).then(end, end);
@@ -173,12 +202,15 @@
     const card = dialog.firstElementChild || dialog;
     const display = hasClass(dialog.className, 'grid') ? 'grid' : hasClass(dialog.className, 'flex') ? 'flex' : 'block';
     leave(dialog, {display}, [
-      [card, [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.94) translateY(12px)'}], {duration: 460}],
-      [dialog, [{opacity: 1}, {opacity: 0}], {duration: 220, delay: 240}] // the dim lifts last, as it came first
+      [card, [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.96) translateY(12px)'}], {duration: tier('medium-exit')}],
+      [dialog, [{opacity: 1}, {opacity: 0}], {duration: tier('medium-exit')}] // together: the whole exit ends in 200 ms
     ]);
   }
-  function pop(el) { play(el, [{transform: 'scale(.9)'}, {transform: 'scale(1.03)', offset: .55}, {transform: 'scale(1)'}], {duration: 420, easing: SPRING}); }
+  // A selected tab / chip answers in the small tier with no overshoot (HIG Motion: avoid adding motion to frequent
+  // interactions; was scale .9 -> 1.03 -> 1 over 420 ms on a 1.56 spring). The sliding thumb carries the movement.
+  function pop(el) { play(el, [{transform: 'scale(.96)'}, {transform: 'none'}], {duration: tier('small-exit'), easing: curve('ease-move')}); }
   const hasClass = (value, name) => new RegExp(`(^|\\s)${name}(\\s|$)`).test(value || '');
+  const compactNav = matchMedia('(max-width: 1279.98px)'); // phones and tablets: the side nav lives in the drawer
   // Reduced motion: no movement at all, only a short fade so a page or dialog does not pop in from nothing (WO-03 R-7).
   const fadeIn = el => play(el, [{opacity: 0}, {opacity: 1}], {duration: 120, easing: 'linear'});
   // Blocks worth a reveal; a cheap selector test instead of a layout read (offsetHeight forced a layout on every class change).
@@ -193,9 +225,12 @@
         if (r.attributeName === 'class' && hasClass(r.oldValue, 'hidden') && !hasClass(el.className, 'hidden') && (/^panel/.test(el.id) || /Modal$/.test(el.id) || el.matches('.fixed.inset-0'))) fadeIn(el);
         continue;
       }
-      if (r.attributeName === 'aria-current') { if (el.getAttribute('aria-current') && el.closest('.ui-section-bar')) pop(el); continue; } // the tab bar's own press already deforms and settles without overshoot (WO-05B9 B3)
+      // WO-20 G2 (DESIGN.md §6.5): a chip pops only where the section bar is a tab bar someone just used (body.ui-tabbed);
+      // on wide screens aria-current follows the scroll (scroll-spy), a frequent change that gets no motion (HIG Motion).
+      if (r.attributeName === 'aria-current') { if (el.getAttribute('aria-current') && document.body.classList.contains('ui-tabbed') && el.closest('.ui-section-bar')) pop(el); continue; } // the tab bar's own press already deforms and settles without overshoot (WO-05B9 B3)
       const now = typeof el.className === 'string' ? el.className : '';
-      if (hasClass(now, 'tab-active') && !hasClass(r.oldValue, 'tab-active')) { pop(el); continue; }
+      // A side-nav button in a closed drawer is not on screen: no pop (WO-20 G2; the bottom bar's thumb shows the move).
+      if (hasClass(now, 'tab-active') && !hasClass(r.oldValue, 'tab-active')) { if (!(compactNav.matches && el.closest('#mainNavigation') && !document.body.classList.contains('ui-nav-open'))) pop(el); continue; }
       if (r.attributeName === 'class' && !hasClass(r.oldValue, 'hidden') && hasClass(now, 'hidden')) {
         if (/Modal$/.test(el.id) || el.matches('.fixed.inset-0')) closeDialog(el);
         continue;
@@ -230,7 +265,10 @@
   }) : null;
   window.flPauseOffscreen = el => { if (offscreen && el instanceof Element) offscreen.observe(el); };
   document.querySelectorAll('.animate-ping').forEach(el => window.flPauseOffscreen(el));
-  // Drawer / "更多" sheet slide in with a spring; the desktop sidebar never animates.
+  // Drawer / "更多" sheet slide in (WO-20 G2: large tier 340 on --fl-ease, no spring: a large surface never overshoots;
+  // out over the 240 ms exit tier). Its buttons ride in with it: one moving surface instead of 23 staggered fades (§6.5:
+  // at most 6 things move at once). The desktop sidebar never animates. A drag-to-close (ui-comfort.js) leaves the
+  // sheet where the finger let go: the exit starts from there (data-fl-drag-from), not from the resting place.
   if (nav) {
     let wasOpen = false;
     new MutationObserver(() => {
@@ -242,13 +280,16 @@
       const phone = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches;
       if (!open) { // slides back the way it came; the phone 更多 sheet is a two-column grid, the tablet drawer a column (ui-comfort.css)
         if (!exitOk()) return;
-        const back = leave(nav, phone ? {display: 'grid', 'grid-template-columns': '1fr 1fr', gap: '8px'} : {display: 'flex'}, [[nav, glassOut(phone ? 'translateY(40px)' : 'translateX(-28px)'), {duration: 460}]]);
+        const from = nav.dataset.flDragFrom;
+        delete nav.dataset.flDragFrom;
+        const to = phone ? 'translateY(40px)' : 'translateX(-28px)';
+        const frames = from ? [{opacity: 1, transform: from}, {opacity: 0, transform: phone ? 'translateY(100%)' : 'translateX(-100%)'}] : glassOut(to);
+        const back = leave(nav, phone ? {display: 'grid', 'grid-template-columns': '1fr 1fr', gap: '8px'} : {display: 'flex'}, [[nav, frames, {duration: tier('large-exit')}]]);
         calmGlassWhile(nav, back[0] && back[0].finished);
         return;
       }
-      const slide = play(nav, [{opacity: 0, transform: phone ? 'translateY(40px)' : 'translateX(-28px)'}, {opacity: 1, transform: 'none'}], {duration: 460, easing: SPRING});
+      const slide = play(nav, [{opacity: 0, transform: phone ? 'translateY(40px)' : 'translateX(-28px)'}, {opacity: 1, transform: 'none'}], {duration: tier('large'), easing: curve('ease')});
       calmGlassWhile(nav, slide && slide.finished);
-      [...nav.querySelectorAll(':scope > button')].forEach((b, i) => play(b, [{opacity: 0}, {opacity: 1}], {duration: 300, delay: 60 + i * 22, easing: EASE, fill: 'backwards'}));
     }).observe(document.body, {attributes: true, attributeFilter: ['class']});
   }
   // The tools panel drops in with a CSS animation (ui-theme.css, fl-drop): same treatment until it ends.
@@ -264,8 +305,8 @@
     if (dim) stopLeaving(dim);
     if (!open) { // fl-drop backwards, and the dim behind it lifts with it
       if (!exitOk()) return;
-      const back = leave(tools, {display: 'block'}, [[tools, glassOut('translateY(-10px) scale(.97)'), {duration: 420}]]);
-      if (dim) leave(dim, {display: 'block'}, [[dim, [{opacity: 1}, {opacity: 0}], {duration: 420}]]);
+      const back = leave(tools, {display: 'block'}, [[tools, glassOut('translateY(-10px) scale(.97)'), {duration: tier('medium-exit')}]]);
+      if (dim) leave(dim, {display: 'block'}, [[dim, [{opacity: 1}, {opacity: 0}], {duration: tier('medium-exit')}]]);
       calmGlassWhile(tools, back[0] && back[0].finished);
       return;
     }
@@ -577,6 +618,8 @@
     Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.08)';
     // Touch devices draw charts at once: a page switch then costs one draw instead of a second of redraws.
     if (window.matchMedia('(pointer: coarse)').matches) Chart.defaults.animation = false;
+    // WO-20 G2 (DESIGN.md §6.4): a chart's first draw with a pointer takes the medium tier (Chart.js default 1000 ms).
+    else if (Chart.defaults.animation && !reduceMotion.matches) Chart.defaults.animation.duration = dur(tier('medium'));
     if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
       Object.assign(Chart.defaults.plugins.tooltip, {backgroundColor: 'rgba(22, 25, 31, 0.94)', borderColor: 'rgba(255, 255, 255, 0.14)', borderWidth: 1, padding: 10, cornerRadius: 12, titleColor: '#e8ebf0', bodyColor: '#d2d8e0'});
     }

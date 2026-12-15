@@ -219,6 +219,59 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   });
+  // WO-20 G2 (docs/DESIGN.md §6.7; HIG Motion "feedback motion that follows people's gestures", HIG Gestures): the open
+  // drawer follows the finger back the way it came, down for the phone 更多 sheet and left for the tablet drawer, moving
+  // only transform. On release it closes when pulled past a third of its size or flicked (≥ 0.5 px/ms) and slides back
+  // otherwise; with reduced motion the drag still works but nothing plays after the release (it closes or is simply back
+  // in place). A sheet whose list is scrolled keeps its own scrolling, and a move the other way is not a drag. The tablet
+  // keeps the side drawer only (no bottom tab bar). ui-theme.js starts the exit from where the finger let go.
+  let navDrag = null;
+  const motionTier = name => (window.flMotion?.tier ? window.flMotion.tier(name) : {'large-exit': 240}[name]);
+  navigation.addEventListener('touchstart', event => {
+    navDrag = null;
+    if (!document.body.classList.contains('ui-nav-open') || event.touches.length !== 1 || !tabQuery.matches) return;
+    const t = event.touches[0];
+    navDrag = {x: t.clientX, y: t.clientY, phone: phone(), on: false, d: 0, v: 0, at: event.timeStamp};
+  }, {passive: true});
+  navigation.addEventListener('touchmove', event => {
+    const g = navDrag;
+    if (!g || event.touches.length !== 1) return;
+    const t = event.touches[0];
+    const dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.on) {
+      const along = g.phone ? dy : -dx, across = Math.abs(g.phone ? dx : dy);
+      if (Math.max(Math.abs(along), across) < 8) return;
+      if (along <= across || (g.phone && navigation.scrollTop > 0)) { navDrag = null; return; }
+      g.on = true;
+      g.size = (g.phone ? navigation.offsetHeight : navigation.offsetWidth) || 1;
+      window.flMotion?.calmGlassWhile?.(navigation, new Promise(resolve => { g.done = resolve; }));
+    }
+    if (event.cancelable) event.preventDefault();
+    const d = Math.max(0, g.phone ? dy : -dx);
+    const dt = event.timeStamp - g.at;
+    if (dt > 0) g.v = g.v * .4 + ((d - g.d) / dt) * .6; // px per ms toward closing, lightly smoothed
+    g.d = d; g.at = event.timeStamp;
+    navigation.style.transform = g.phone ? `translate3d(0, ${d}px, 0)` : `translate3d(${-d}px, 0, 0)`;
+  }, {passive: false});
+  const endNavDrag = cancelled => {
+    const g = navDrag;
+    navDrag = null;
+    if (!g || !g.on) return;
+    const from = navigation.style.transform;
+    navigation.style.transform = '';
+    const finish = () => g.done?.();
+    if (!cancelled && (g.d > g.size / 3 || g.v > .5)) {
+      navigation.dataset.flDragFrom = from;
+      closeNavigation();
+      requestAnimationFrame(() => { delete navigation.dataset.flDragFrom; finish(); }); // reduced motion: nobody read it
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !g.d) { finish(); return; }
+    const back = navigation.animate([{transform: from}, {transform: 'none'}], {duration: motionTier('large-exit'), easing: window.flMotion?.curve?.('ease-move') || 'cubic-bezier(.2, 0, 0, 1)'});
+    back.finished.then(finish, finish);
+  };
+  navigation.addEventListener('touchend', () => endNavDrag(false), {passive: true});
+  navigation.addEventListener('touchcancel', () => endNavDrag(true), {passive: true});
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && document.body.classList.contains('ui-nav-open')) closeNavigation(true);
     if (event.key === 'Tab' && document.body.classList.contains('ui-nav-open')) {
@@ -310,8 +363,8 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     thumbAt.set(container, target);
     if (!target || !(box ? box.w : target.offsetWidth)) { thumb.style.opacity = '0'; thumbAt.delete(container); return; }
     thumb.style.opacity = '1';
-    // WO-03 B4 R-1: the size changes at once and is played as a scale (FLIP), so nothing is laid out per frame. Same
-    // 0.5 s spring as the old width transition; the move itself stays the CSS transform transition.
+    // WO-03 B4 R-1: the size changes at once and is played as a scale (FLIP), so nothing is laid out per frame. WO-20 G2:
+    // the same 250 ms move curve as the CSS transform transition (ui-comfort.css motion section; was a 0.5 s spring).
     const {w, h, x, y} = box || {w: target.offsetWidth, h: target.offsetHeight, x: target.offsetLeft, y: target.offsetTop};
     const was = thumbBox.get(thumb);
     thumbBox.set(thumb, {w, h, x, y});
@@ -321,7 +374,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     if (!force && was && (was.w !== w || was.h !== h) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       try {
         thumb.animate([{transform: `translate(${was.x}px, ${was.y}px) scale(${was.w / w}, ${was.h / h})`}, {transform: `translate(${x}px, ${y}px)`}],
-          {duration: (window.flMotion?.dur || (x => x))(500), easing: 'cubic-bezier(.34, 1.4, .64, 1)'});
+          {duration: (window.flMotion?.dur || (x => x))(250), easing: window.flMotion?.curve ? window.flMotion.curve('ease-move') : 'cubic-bezier(.2, 0, 0, 1)'});
       } catch (e) { /* no Web Animations: the thumb just takes its new size */ }
     }
   }
@@ -794,7 +847,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     // backward case always was: no scroll animation, so reduced motion needs nothing more (WO-03 B1, 總監 DD-18).
     if (window.scrollY > top || target.getBoundingClientRect().top > innerHeight * .6) window.scrollTo({top, behavior: 'instant'});
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && how === 'swipe') {
-      target.animate([{opacity: 0, transform: `translate3d(${dir * 60}px, 0, 0)`}, {opacity: 1, transform: 'none'}], {duration: (window.flMotion?.dur || (x => x))(420), easing: 'cubic-bezier(.16, 1, .3, 1)'});
+      // WO-20 G2: the large tier on the site's entrance curve, 24 px of travel (was 420 ms, 60 px; DESIGN.md §6.4/§6.5).
+      const m = window.flMotion;
+      target.animate([{opacity: 0, transform: `translate3d(${dir * 24}px, 0, 0)`}, {opacity: 1, transform: 'none'}], {duration: m?.dur ? m.dur(m.tier('large')) : 340, easing: m?.curve ? m.curve('ease') : 'cubic-bezier(.2, .8, .2, 1)'});
     }
   }
   function applyTabs() {
@@ -825,6 +880,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   workspace.addEventListener('touchstart', event => {
     swipe = null;
     if (!tabMode || event.touches.length !== 1) return;
+    // WO-20 G2 (DESIGN.md §6.7; HIG-G "Avoid conflicting with gestures that access system UI"): a swipe that starts within
+    // 24 px of either edge belongs to the system back / forward gesture, not to the section tabs.
+    const edgeX = event.touches[0].clientX;
+    if (edgeX < 24 || edgeX > window.innerWidth - 24) return;
     if (event.target.closest('.ui-table-scroll, .overflow-x-auto, canvas, input, select, textarea, #panelProfile > section:first-of-type, #profileIdentity, .ga-picker, .fl-subnav, .ui-section-bar')) return;
     const chart = event.target.closest('svg'); // a chart drawn in SVG (spray charts) has its own gestures; an icon does not
     if (chart && chart.getBoundingClientRect().width > 120) return;
@@ -1267,21 +1326,39 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   }
 
   let comfortQueued = false;
+  function comfortPass() {
+    enhanceTables(false); densify(); foldTables();
+    const sticky = readStickyColumns(), hints = readTableHints(); // one layout for both
+    sticky(); hints();
+    buildSections();
+  }
+  let passDone = false; // a page switch already ran the pass and nothing has changed since
   const queueComfort = () => {
+    passDone = false;
     if (comfortQueued) return;
     comfortQueued = true;
     // After the frame has painted: layout is then clean, so these reads cost nothing extra (the page is still fading in).
     requestAnimationFrame(() => setTimeout(() => {
       comfortQueued = false;
-      enhanceTables(false); densify(); foldTables();
-      const sticky = readStickyColumns(), hints = readTableHints(); // one layout for both
-      sticky(); hints();
-      buildSections();
+      if (!passDone) comfortPass();
     }, 0));
   };
+  // WO-20 G2 (docs/DESIGN.md §6.1 CLS; measured, D:\baseball-analytics-out\WO-20\g2\motion): on a page switch this pass
+  // ran after the new page's first paint, so the section chip bar appeared or went away (53–57 px) and the sections
+  // behind a phone/tablet tab were hidden while the page was already on screen and moving in: layout shifts of
+  // 0.03–0.13 per switch, and a second long task in the middle of the entrance (CPU 4x). A page switch now runs the pass in
+  // the switch's own task, before the first frame of the new page and of its entrance (heavy work before the first frame,
+  // HIG Motion / web.dev "avoid layout shifts"). It waits for a microtask so the later modules' switch hooks have drawn
+  // their parts too; the after-paint pass then has nothing left to do and is skipped. Re-renders inside a page keep it.
+  window.siteHooks?.after?.('switchMainTab', 'ui-comfort', () => queueMicrotask(() => {
+    comfortPass();
+    workspaceWatch.takeRecords(); // its own changes need no second pass
+    passDone = true;
+  }));
   onResize(placeDateToggle);
   placeDateToggle();
-  new MutationObserver(records => { if (meaningful(records)) queueComfort(); }).observe(workspace, {childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class']});
+  const workspaceWatch = new MutationObserver(records => { if (meaningful(records)) queueComfort(); });
+  workspaceWatch.observe(workspace, {childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class']});
   window.addEventListener('resize', queueComfort);
 
   // WO-24 G3 補修 (D7): the weights line belongs at the very end of the page. Pages built later by script (the scorebook

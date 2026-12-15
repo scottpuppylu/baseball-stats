@@ -2,7 +2,7 @@
 
 - **地位**：本檔是網站唯一的設計規則（D-210a D5；WO-17 G1 C19／C-1）。`docs/DESIGN_SYSTEM.md` 降為歷史紀錄，兩份衝突時以本檔為準。
 - **優先順序**：PO 指示與 OD 裁定 ＞ 本檔 ＞ WO-15 研究草案（`out\WO-15\DESIGN-DRAFT.md`，下稱「草案」）＞ 外部參考（awesome-design-md 的 apple／spacex）。
-- **版本**：2026-12-13，WO-17 G2 建立。WO-17 只動 token、文件、量測，畫面零變化；本檔寫「規格」，現況還沒達到的地方在各節標「現況差異」，並寫收斂的工單（多半是 WO-19 全站外觀、WO-20 各頁版型、WO-21 新手好懂）。**2026-12-14 WO-19 G3 更新**：WO-19 已做完的「現況差異」改寫成現況並註「WO-19 完成」，轉出的改寫成「→ WO-xx」（依據 `out\WO-19\SCOPE_STATUS.md` 與 G2 各批報告）；§13 表同步更新。
+- **版本**：2026-12-13，WO-17 G2 建立。WO-17 只動 token、文件、量測，畫面零變化；本檔寫「規格」，現況還沒達到的地方在各節標「現況差異」，並寫收斂的工單（多半是 WO-19 全站外觀、WO-20 各頁版型、WO-21 新手好懂）。**2026-12-14 WO-19 G3 更新**：WO-19 已做完的「現況差異」改寫成現況並註「WO-19 完成」，轉出的改寫成「→ WO-xx」（依據 `out\WO-19\SCOPE_STATUS.md` 與 G2 各批報告）；§13 表同步更新。**2026-12-15 WO-20 G2 更新（PO-244）**：照 `out\DESIGN-AUDIT\DESIGN_PATCH_DRAFT.md` 的 11 處改動改寫 §2.2、§2.5、§3.2、§3.4、§3.5、§5、§11、§12、§14，新增 §3.6 字距、§3.7 行高、§4.5 間距節奏、§4.6 版面位置；總監裁定：宋體標題改業界共識字重（大標 700、次級 600，真字型檔不用假粗體）、眉標不用全大寫、內容層實心只做 demo（`?demo=solid`）。
 - **來源標記**：每條規則後面括號寫來源。PO-xx／OD-xx／D-xx 見 `DECISION_REGISTER.md`；「草案 §x」指草案章節；「G1 §x」指 WO-17 G1_PLAN；C-x、B-x 指 WO-17 舊研究對照（`notes-prior-research.md`）。
 - 改本檔要同時看：PO-157（舊研究不能忘）、PO-174（修好的問題不能回來）；改動演算法顯示時名詞頁要跟著改（PO-108）。
 
@@ -51,13 +51,16 @@
 | 大區塊底 | `--fl-bg-2` | #0f1115 |
 | 卡片 | `--fl-card` | #121419 |
 | 卡內次層 | `--fl-card-2` | #171a20 |
-| 浮起元素 | `--fl-raise` | #1d2128 |
+| 浮起元素（表面第 3 階） | `--fl-raise` | #1a1d23（WO-20 G2 前 #1d2128） |
 | 凹槽、輸入框 | `--fl-well` | #08090c |
 | 主文字／次文字／說明 | `--fl-ink`／`--fl-ink-2`／`--fl-ink-3` | #e8ebf0／#b4bcc8／#8e98a6 |
 | 數字主角 | `--fl-ink-max` | #f3f5f8（WO-19 建，接 `--fl-c-f3f5f8`） |
-| 分隔線三階 | `--fl-line`／`--fl-line-2`／`--fl-line-3` | 白 .085／.13／.20 |
+| 分隔線三階 | `--fl-line`／`--fl-line-2`／`--fl-line-3` | 白 .08（WO-20 G2 前 .085）／.13／.20 |
 
 - 層次靠一階一階往上加 1px 分隔線，不靠陰影（草案 §2.1）。
+- **表面 3 階＋hairline（WO-20 G2，PO-244）**：內容層的表面色階 3 階 `--fl-bg` #0a0b0e → `--fl-card` #121419 → `--fl-raise` #1a1d23；分隔用 `--fl-line` 1px（rgba(255,255,255,.08)）（CONSENSUS C#12 15/20、C#16 14/20；Apple 暗 tile 3 色）。`--fl-bg-2`、`--fl-card-2` 保留給舊規則引用，新規則不用。
+- **內容層實心、玻璃只在控制層（PO-249，OD-40＝B）**：PO 原話「維持實心：照 Apple 的做法，字最好讀，但是玻璃的漂亮程度也要比照蘋果」。內容卡片維持實心（非首頁面板沿用既有材質 token，WO-20 G2 只照 PO-244 去掉外陰影與漸層），`?demo=solid` 不做；控制層玻璃的漂亮程度比照 Apple Liquid Glass（§5）。
+- 卡片不巢狀：卡片裡面的分區用 hairline，不再包一層有框的卡（Apple tile 是平的）。
 - 所有文字色對所在底色至少 5.8:1（DESIGN_SYSTEM「陽光下清晰」段；C-9 只量不改）。
 - 「數字主角」用的最亮文字色是 `--fl-ink-max`（#f3f5f8，接現有別名 `--fl-c-f3f5f8`）：大數字一律用這個顏色，不再按類別上色（WO-19 完成，B1、E-19；C-2）。
 
@@ -81,6 +84,7 @@
 ### 2.5 漸層
 
 - 只准兩處：場景暗幕、手機底部列後方的淡出遮罩（草案 §2.5）。
+- **內容層 `background-image: *gradient*`＝0**（卡片、表格列、PR 條填色、面板）（CONSENSUS C#9 17/20；Apple、SpaceX 都不用）。白名單：玻璃填色、首頁場景、CTA 光暈、場景暗幕、底部列淡出遮罩（PO-60d，屬美術）。驗收：非玻璃元件的漸層數＝0（量測照 `out\DESIGN-AUDIT\scripts\probe.cjs`）。
 - **禁止漸層字**（標題、數字都不行）（草案 §2.5；B-6；DESIGN_SYSTEM:246）。DESIGN_SYSTEM:130 的「區塊標題漸層」已作廢。
 - 玻璃本身的 `--fl-glass` 填色漸層屬材質，不算漸層字或漸層裝飾。
 
@@ -96,18 +100,24 @@
 
 | 用途 | token | 字族 |
 |---|---|---|
-| 標題 | `--fl-mincho` | TK Mincho（思源宋體 Black 子集，自家托管）→ Noto Serif TC → Songti TC → serif |
+| 標題 | `--fl-mincho` | TK Mincho（思源宋體 600／700／900 三個子集，自家托管）→ Noto Serif TC → Songti TC → serif |
 | 內容（含數字） | `--fl-font`（`--fl-display` 同值） | Serif Flight（Source Serif 4，只含拉丁與數字）→ 中文走 PingFang TC／TK Gothic（思源黑體子集）→ 系統字 |
 
 - 標題與數字一律襯線，不改回 Apple 系無襯線（PO-22，OD-09）。
-- 小標題字重維持 900（OD-23，PO-88）。
+- 宋體標題：大標（頁名、hero、首頁區段 h2、側欄品牌）**700**，次級（卡片 h3、h4、對話框標題）**600**（PO-245；WO-20 G2 實作，取代 OD-23 的 900；20 家 DESIGN.md 的 display 字重都在 300–700）。
+- 600／700 用 Noto Serif TC 可變字型實例化出的真字型檔（`tk-serif-600.woff2`、`tk-serif-700.woff2`，字集同 900 檔），不靠瀏覽器假粗體；`scripts/build-fonts.py` 會重建三個檔。
 - 字型子集外的字會落到系統字；新增畫面文字前先比對 `vendor/fonts/tk-charset.txt`（DESIGN_SYSTEM 10/29 段）。
 - 全部 `@font-face` 都要能載到（WO-17 C8 測試）。
 - **現況差異**：ui-theme.css 有三組字型變數宣告，最後一組生效，前兩組是死宣告，裡面還有沒有 `@font-face` 的 "Inter Flight"；WO-17 G2 收成一處（G1 §2 C1、C6）。DESIGN_SYSTEM:71「全站一套無襯線」已作廢（G1 §2 C2）。
 
 ### 3.2 字重
 
-- 只用 **400／600／900** 三種：400 內文、600 數字與強調、900 標題（草案 §3.2；C-7；OD-23）。
+- 內容只用 **400／600** 兩種，宋體標題用 **700／600**，900 只剩場記比分（草案 §3.2；C-7）：
+  - **400**：內文與**大數字（≥22px）**（WO-20 G2 改；CONSENSUS §4 襯線 display 5 家都是 300–400；Stripe 數字 400）。
+  - **600**：小數字（表格內、<22px）與強調。
+  - **700**：宋體大標；**600**：宋體次級標題（WO-20 G2）。
+  - **900**：只給場記比分大字與高對比模式（D-05）；一般畫面不再出現。
+- WO-20 G2 前：全隊總覽、排行榜、球員檔案的數字是 900、宋體標題是 900，已改成數字 400／600、標題 700／600。對照：`D:\baseball-analytics-out\WO-20\g2\demo\`（`?demo=w900` 還原 900）。
 - **現況（WO-19 完成）**：字重 token 是 `--fl-w-regular`（400）、`--fl-w-semi`（600）、`--fl-w-heavy`（900）；WO-17 的 10 個 `--fl-fw-*` 別名全部指到這三個（500→400、560／640／650→600、700／750／800→900）。全站量測實際只剩 3 種字重（`census-b4-final.json`）。場記數字一般模式改 `--fl-font` 600、比分大字留宋體，高對比模式保留粗宋體（C7，D-05）。
 
 ### 3.3 數字
@@ -118,13 +128,43 @@
 ### 3.4 字級與換行
 
 - 字級只用字級表裡的值；不出現 12.5、13.5 這類半級；最小 12px（草案 §3.2，floor 12px）。
+- **字級階（WO-20 G2）**：12／13／14／16／18／22／28／36／48／64／88 px（寫成 rem）。相鄰比：小字段 1.08～1.25，display 段 1.27～1.38（CONSENSUS §2；Apple 56/40/34/28/21/17；SpaceX 80/60/48）。
+- 流體字級（clamp）只在相鄰兩階之間插值，算出來的值要是整數 px；不准出現 14.5、20.28、36.864、47.104、86.016 這類值（WO-20 G2 前實測有）。
+- 標題對內文的倍數（CONSENSUS C#17 14/20 為 3–6 倍）：
+
+  | 用途 | 手機 | 平板 | 桌機 |
+  |---|---|---|---|
+  | 首頁 hero h1 | 40 | 64 | 88 |
+  | 子頁頁面標題 h1 | 28 | 36 | 48 |
+  | 區段標題 h2 | 28 | 28 | 36 |
+  | 卡內標題 h3 | 18 | 18 | 22 |
+  | 內文 | 16 | 16 | 16 |
+
+- 子頁頁面標題放在**工具列下方的頁首**（不塞進工具列；桌機 48px）；工具列只放導覽與工具（WO-20 G2，總監 PO-244）。
 - 標題 `text-wrap: balance`，段落 `text-wrap: pretty`；最後一行不只剩 1～2 字（草案 §3.3；C-7）。
 - 短按鈕與標籤 `word-break: keep-all`，不在剛好沒空間的地方切斷（DESIGN_SYSTEM 11/03 斷行段）。
 - **現況（WO-19 完成）**：33 個 `--fl-fs-*` 全部對到字級階（rem；12／13／14／16／17／18／22px 與以上大字級），另加三個流體 token `--fl-fs-display-1`、`--fl-fs-num-lg`、`--fl-fs-num-hero`（clamp）；`.ui-num-cell` 用 container query 換字級。實測各版型 12～14 種字級（WO-19 前 49 種），小於 12px 的文字 0（C3、C5；`census-b4-final.json`）。字級改用 rem 後，200% 文字放大時字會跟著放大：真正被切 9→0、頁面橫向溢出 2→0；原始計數 90→125，多出的都是可左右捲動容器內的表格或只給讀屏的字（WO-19 G3，GD3）。
 
 ### 3.5 英文眉標
 
-- 英文眉標放在中文標題上一行，不用全大寫、不加彩色膠囊（草案 §3.3；B-9）。WO-19 完成：全站眉標放到標題上方一行、灰色；打線頁 4 個英文眉標與 QUADRANT MATRIX 拿掉；和中文標題擠同一行 0 處（B3、N14、K11，第 2 批）。
+- 英文眉標放在中文標題上一行，**不用全大寫**、不加彩色膠囊（草案 §3.3；B-9；總監 PO-244 裁定維持不用全大寫，草稿改 9「可以全大寫」不採）。眉標只用 12–13px、400、字距 `--fl-ls-caps`（+0.08em）。英文縮寫（AVG、OBP、OPS、PA）本來就是大寫字母，不算違反。WO-20 G2：首頁 hero 眉標改成首字大寫的一般寫法、字距 .44em → .08em。WO-19 完成：全站眉標放到標題上方一行、灰色；打線頁 4 個英文眉標與 QUADRANT MATRIX 拿掉；和中文標題擠同一行 0 處（B3、N14、K11，第 2 批）。
+
+### 3.6 字距（WO-20 G2；照多家共識換算成中文）
+
+- 原則：字越大越緊；正字距只給小字（CONSENSUS C#21、C#22 各 12/20；Apple「≥17px 一律負字距、≤12px 不加」）。
+- 中文標題（TK Mincho，含 h1～h4、hero）：`letter-spacing: 0`，保留 `font-feature-settings: "palt"`。中文全形字不用負字距（會黏字），這是拉丁 -0.025em 的中文對應值。`.fl-hero-title` 的 `.1em` 和 `text-indent` 已拿掉。
+- 拉丁與數字大字（Serif Flight ≥28px）：-0.02em；22–27px：-0.01em；<22px：0（CONSENSUS §4 襯線 display -0.01～-0.03em）。
+- 內文（中文、拉丁）：0。WO-20 G2 前的 +0.03～+0.05em 已改成 0。
+- 小字眉標、按鈕英文縮寫、日期：+0.08em，上限 +0.1em（SpaceX micro 12px＝0.08em）。WO-20 G2 前的 0.12～0.44em 已收回。
+- token：`--fl-ls-display`（0）、`--fl-ls-num-lg`（-0.02em）、`--fl-ls-num-md`（-0.01em）、`--fl-ls-body`（0）、`--fl-ls-caps`（0.08em）。新規則只准用這 5 個；玻璃控制件的既有字距屬材質，照現值。
+
+### 3.7 行高（WO-20 G2）
+
+- 標題：中文 ≥28px 用 1.2，22–27px 用 1.25，<22px 用 1.35（CONSENSUS C#4 18/20 ≤1.1；中文比拉丁放寬 0.1～0.15）。首頁 h2 WO-20 G2 前是 1.70（內文值誤用），已改 1.2。
+- 大數字（≥22px）：1.05（Apple hero 1.07；SpaceX 0.95）。
+- 中文段落：1.7 保留（中文內文需要；共識 1.4–1.6 是拉丁值）。
+- 單行標籤、按鈕、表頭、數字格名稱：1.35。
+- token：`--fl-lh-title`（1.2）、`--fl-lh-num`（1.05）、`--fl-lh-label`（1.35）、`--fl-lh-body`（1.7）。
 
 ## 4. 版面、斷點與觸控
 
@@ -169,48 +209,156 @@
 
 - 觸控目標下限 44×44px（草案 §11；apple 觸控段；B-14）。
 - 動作方塊維持現行 54px 高（比下限大，B-14；DESIGN_SYSTEM 11/03 段）。
-- 量測：觸控目標 <44px 的元素數只量不改（C-9）。
+- 量測：手機與平板觸控目標 <44px＝0（WO-20 G2 收斂；WO-19 前只量不改，C-9）。
+
+### 4.5 間距節奏與留白（WO-20 G2）
+
+- 間距只用 4/8 核心階：4、8、12、16、24、32、48、64、96（CONSENSUS C#1 20/20）。20 只准用在手機頁面左右邊距；1、2px 只准用在 hairline 和 icon 微調。3、5、6、7、10、14、18、22、26、58 這類值不准用。
+- token 補兩階：`--fl-sp-16`（64）、`--fl-sp-24`（96）。
+- 區段（section）上下間距：**手機 48、平板 64、桌機 96**（CONSENSUS C#7 17/20，中位 96；手機取下限 48，兼顧空間優先）。token `--fl-section-gap` 依裝置取值。
+- 區段標題：上方用區段間距；標題到說明句 12；說明句到內容 24。
+- 卡片內距：手機 16–20、平板和桌機 24（CONSENSUS C#13 15/20，眾數 24）。卡片之間：12（手機）／16（平板、桌機）。
+- §11 原本的「頁面區塊間距統一 `--fl-sp-8`（32px）」由本節取代。
+
+### 4.6 版面位置規則（WO-20 G2，PO-243；依據 `out\WO-20\SITEMAP.md`、`PO_REVIEW.html` 15 項、5 題全採 A）
+
+- **導覽順序**：手機底部列、手機「更多」、平板抽屜、桌機側欄一律同一順序：主頁 → 球員 → 比賽 → 球隊數據 → 參考；選單與底部列用同一套短名（例：「隊史」，頁標題寫全名「隊史紀錄」）。平板只用側邊抽屜，不加底部列、不加 rail（PO-08、Q7）。
+- **底部「比賽」**：一律到覆盤／比賽列表；有比賽正在記錄時，比賽頁最上面多一條「有一場比賽正在記錄 · 繼續記錄 ›」（決定 2 A）。
+- **右上角工具鈕（齒輪）**：只放工具（重新整理、匯出這類）；守位設定在打線頁，工具面板只留一條「守位設定在打線頁 ›」連結。
+- **日期範圍**：每頁標題旁（桌機在頂列）一顆範圍鈕，平常寫「全部日期」，選了寫「115 學年」或「M/D～M/D」，旁邊 × 回到全部；網址帶 `?range=`。
+- **⋯ 選單**：第一項是最常用的動作（覆盤：「補紀錄・改紀錄」）；刪除、清除這類不可逆動作放在最下面另一區，紅字並再確認一次（決定 1 A；場記「清除此場」同規則）。不放頁面上已經有按鈕的重複項（例：「下載賽後圖」）。
+- **主按鈕位置**：每個區段最多 1 顆實心主按鈕，放在區段標題列右側或內容下方；新增類動作寫成「＋動詞名詞」（例「＋新增球員」「＋補打席」）。離開鈕要有字（「‹ 離開」）。按鈕字一律用強調色或中性色，不用語意色。
+- **首屏順序**：
+  - 主頁：hero 標題 → 四個全隊數字 → 兩顆主按鈕（第二顆「安排今日打線」）→ 近期比賽 → 其他。
+  - 球員檔案：照片與名字 → 攻擊指數一行（「100＝隊平均」）→ 分頁列（5 個，方向圖與落點合成「擊球分布」）→ 內容；「打擊｜投球」分段在頁首，「比較 ›」直接可按。
+  - 排行：兩排切換（打擊｜投球、本季｜生涯）在數字上面（決定 3 A）；比較：兩位球員同一列，切換列在數字上面（決定 4 A）。
+  - 球隊數據 → 投手：只放全隊，個人投手到球員檔案切「投球」；上方「投手排行 ›」。
+- **改名**：「生涯紀錄」→「隊史紀錄」，生涯排行搬到排行頁；總覽「⬇ 完整備份」→「下載備份」。
 
 ## 5. 材質與層次（玻璃只放控制層）
 
 | 層 | 材質 | 用在 |
 |---|---|---|
 | 0 場景 | 每頁天體背景＋暗幕 | 頁面背景 |
-| 1 內容 | **實心材質**，1px 分隔線，不做模糊 | 卡片、表格、圖表 |
+| 1 內容 | **實心材質**（PO-249），1px 分隔線，不做模糊 | 卡片、表格、圖表 |
 | 2 控制 | 液態玻璃（Chromium SVG 折射；Safari／Firefox 透明模糊） | 底部分頁列、抽屜、側欄、頂部工具列、分段控制、區段列、工具面板、搜尋、圖表點小卡 |
 | 3 按壓 | 按壓透鏡 | 玻璃鍵按下 |
 
 （草案 §5；E5；Apple HIG「Don't use Liquid Glass in the content layer」，DESIGN_SYSTEM 11/03 下午段）
 
-- **玻璃只放控制層，內容層實心**（E5；B-2）。DESIGN_SYSTEM:45、:165–167 的「內容區塊是高透明液態玻璃／模糊 12px」已作廢。
+- **內容層實心、玻璃只在控制層（PO-249）**。控制層（頂列、區段列、分頁列、側欄、選單、搜尋與工具面板）的玻璃漂亮程度比照 Apple Liquid Glass（PO-249）。DESIGN_SYSTEM:45、:165–167 的「內容區塊是高透明液態玻璃／模糊 12px」已作廢。
 - 玻璃裡不包玻璃（瀏覽器只讓內層看到外層）（DESIGN_SYSTEM:36；草案 §5）。
 - 內容卡不加大陰影（草案 §5、§10）。
+- **內容層（非玻璃）外陰影＝0**（WO-20 G2；CONSENSUS C#6 17/20；Apple 只有產品圖 1 個、SpaceX 無陰影）：頭像、卡片、表格列、面板都不加外陰影。`--fl-shadow-float` 只給浮在內容上方的彈出層（選單、圖表點小卡、對話框）。驗收：非玻璃元件外陰影數＝0（`probe.cjs`）。
 - 玻璃失焦值沿用現值（手機分頁列 2.2px、工具列與分段控制 3.5px、側欄 6px、工具面板 9px；Safari 模糊 4px／14px），用 `--fl-lens-defocus` 等既有 token（B-15）。
 - **現況差異**：內容面板的 blur 規則已被後面的規則蓋掉（實際實心），但 ui-app.js 仍登記內容面板折射；死碼要先證明關掉時沒有效果才刪，否則留 WO-19（G1 §2 E5）。結構 token 的現況：陰影已收成 `--fl-shadow-float` 一種＋無，玻璃的 inset 高光屬折射材質保留（`--fl-glass-shadow`、`--fl-liquid-shadow`、`--fl-material-edge` 都接 `--fl-shadow-float`），box-shadow 種類 27→19，其餘是玻璃材質與 1px 描邊（WO-19 完成，G3）；focus ring 建成 `--fl-focus`（WO-19 完成，GD3）；手機底部列後方加淡出（強度 .5，總監第 3 批裁定；WO-19 完成，E1）；按下縮放目標值只在 demo（`?demo=scene`，E-04），主線未改；z 層級 token 尚未建（C-11）。
 
 ## 6. 動態
 
+出處縮寫（原文與逐列查核見 `out\DESIGN-AUDIT\motion\MOTION_AUDIT.md`）：HIG-M／F／B／L／G＝Apple HIG Motion／Feedback／Buttons／Loading／Gestures；M3＝Material 3 motion（duration、easing token）；NNG＝Nielsen Norman Group 動畫時長；VWG＝Vercel Web Interface Guidelines；STR＝Stripe 動畫文章；LIN＝Linear；TW4＝Tailwind v4；CWV＝Core Web Vitals。
+
 ### 6.1 速度
 
-- 動畫與影片一律 **1.75×**（比原始設計快 1.75 倍）；賽後影片 60 秒上限（IG 限動），個人影片不限長度（PO-10）。
-- 任何時長改動先做 demo 給 PO 看（PO-10）。場景淡入統一 1.75× 也要先 demo（OD-27，PO-89）：WO-19 已做關起來的 demo（測試伺服器 `?demo=scene`，三個候選：現況 Chrome 1.1s／Safari .8s、統一 0.8 秒、統一 460ms），主線不改值，等總監看過放 PO_PENDING 由 PO 決定（F2，C18）。
-- 只動 transform 與 opacity，不動 blur、letter-spacing、box-shadow（DESIGN_SYSTEM 11/03 下午「捨棄的做法」、10/28 段）。
-- 曲線：進場、切頁 `--fl-ease`；按下回彈、滑塊 `--fl-spring`（草案 §7）。現值 `--fl-ease` 是 cubic-bezier(.2,.8,.2,1)，和草案的 (.16,1,.3,1) 不同；WO-19 把草案曲線放進同一個 demo（`?demo=scene`，E-03），主線沒改，改不改等 PO 看 demo。
+- **1.75× 只用在兩個地方**（PO-10，PO 看過擊球動畫 demo 後定的）：
+  - 3D 擊球軌跡：`spray3d.js` 的 `PACE = 1.75`，檢視器的「1×」按鈕就是這個速度。
+  - 賽後影片和個人影片：`game-video.js` 的 `PLAY_SPEED = 1.75`。賽後影片 60 秒上限（IG 限動），超過時先壓縮結尾停留再加快；個人影片不限長度（PO-10）。
+- **介面動畫不套 1.75×**：按鈕回饋、元件進出場、換頁、抽屜和選單、數字與圖表、場景淡入，一律照 §6.4 的時長分級（業界範圍，PO-246）。舊文件的「全站 1.75×」是誤寫，已作廢（總監 2026-12-15 更正；WO-20 G2）。
+- 3D 動畫與影片的速度改動先做 demo 給 PO 看（PO-10）；介面時長由總監照業界標準驗收，不做 demo 開關（PO-246；總監 WO-20 G2 裁定）。WO-19 的 `?demo=scene` 候選只留作參考（OD-27 已作廢）。
+- **只動 transform 與 opacity**；color、background-color、border-color 只重繪不重排，可以過渡（STR；VWG；DESIGN_SYSTEM 11/03 下午「捨棄的做法」）。
+  - 禁止對 box-shadow、filter、margin、padding、width、height、top、left 做 transition；新程式不用 Tailwind 的 `transition`、`transition-all`、`duration-*`（VWG "never transition: all"；STR）。
+  - 唯一例外：能力卡展開用 `grid-template-rows` 0fr→1fr（高度未知的展開，240ms；WO-23 G3，WO-20 G2 寫明理由）。
+  - 頁首 `#appHeader` 的 Tailwind `transition-all` 會過渡 margin-bottom（首頁 −56px），每次進出首頁整頁位移 56px：WO-20 G2 用 ui-comfort.css 限定只過渡背景、邊線、opacity、transform（CLS 根因 A，見本節驗收）。
+  - 現存要收的 box-shadow 過渡：ui-theme.css 的 601、826、827 行附近（陰影放 `::after` 用 opacity 淡入淡出；排在主 worker 的玻璃改動裡，WO-20 G2 報告）。
+- **曲線分級**（M3 easing；NNG 進場 ease-out、出場 ease-in）：
+
+| token | 值 | 用在哪裡 | 出處 |
+|---|---|---|---|
+| `--fl-ease`（進場） | cubic-bezier(.2,.8,.2,1)（保留現值） | 元件進場、換頁、對話框、抽屜開 | 減速曲線，和 M3 emphasized-decelerate 同類；NNG |
+| `--fl-ease-exit` | cubic-bezier(.3,0,.8,.15) | 出場、關閉 | M3 emphasized-accelerate；NNG |
+| `--fl-ease-move` | cubic-bezier(.2,0,0,1) | 在畫面內移動：底欄滑塊、分段指示、抽屜拖曳後彈回 | M3 standard |
+| `--fl-spring` | cubic-bezier(.34,1.25,.64,1)，回彈約 2% | 只給小元件的「選中」回饋 | M3 spring 阻尼 0.9–1；原本 CSS 1.4、JS 1.56（回彈 5.3%／9.8%），WO-20 G2 統一 |
+| linear | — | 連續旋轉、減少動態的 120ms 淡入 | NNG、STR |
+
+- **大面積不回彈**：抽屜、對話框、搜尋面板、工具面板、整頁一律用 `--fl-ease`／`--fl-ease-exit`（M3：大面積 spring 阻尼 0.9、effects 類不 overshoot）。顏色和透明度永遠不 overshoot（M3）。
+- 不在新程式裡用 ease、ease-in-out、Tailwind 預設曲線，或散落的 (.45,0,.25,1)、(.16,1,.3,1) 這類值（STR "almost never use a built-in timing-function"；VWG）。Clawd 的角色動作保留自己的彈性曲線（角色表演不是介面回饋；PO-60d）。
+- **驗收**（WO-20 G2 起每次動到動態都要量；腳本 `out\DESIGN-AUDIT\motion\scripts\`）：
+  - 換頁、開抽屜：從觸發到所有元件停下 ≤ 400ms，同時在動 ≤ 6 個；出場比進場短（NNG；HIG-M）。
+  - 換頁 CLS（CWV 計法，排除輸入後 500ms 內的位移）< 0.1，390／1024／1440 三寬都量（CWV）。修之前先找根因，不先改再說（PO-99 精神；WO-20 G2 量到的根因：頁首 margin 過渡、分頁區段列在畫完之後才補）。
+  - 手機 CPU 4× 降速：重的渲染排在動畫第一格之前或之後，不和動畫擠在同一段（HIG-M 30–60fps；PO-60d 的快取、延後、分批）。
+  - WO-20 G2 的做法與實測：換頁時表格摺疊、區段列這一輪（ui-comfort.js `comfortPass`）改在換頁同一段工作裡、新頁第一格之前做完，動畫從它之後才開始，不會被切成兩半。手機 4× 總覽從「兩段長任務 450＋475ms」變「一段約 620ms」（同一份程式只拿掉這個掛鉤對照量，CPU profile）。剩下這一段幾乎都是新頁本身的版面計算（大表格），要再縮短得減少版面工作量，歸 WO-18 效能（PO-212：效能排最後）。
 
 ### 6.2 時長 token 的意思（C-6）
 
-- `--fl-motion-scale` 是**時長乘數**，現在等於 **1**，意思是「保留現值」：
-  - `--fl-dur-<N>` ＝ `calc(<N>ms * var(--fl-motion-scale))`，N 是現在程式裡的時長數字（這些數字已經是 1.75× 之後的值，G1 §2 F1）。
-  - 所以 scale＝1 時畫面和 WO-17 之前完全一樣。
-  - scale 變大＝變慢，變小＝變快。全站要再快 k 倍時設 `1/k`。
-- **和草案的差別**：草案的 `scale: 1.75` 是「速度倍率」，時長＝基準 ÷ 1.75（例：基準 800ms → 460ms）。本站 token 的 scale 是乘在現值上的時長乘數。**不要把 `--fl-motion-scale` 設成 1.75**——那會讓全站慢 1.75 倍，方向相反。
-- 草案的 `dur-instant／fast／base／slow／enter`（70／140／240／460／570ms）不是現行 token；OD-27 要把場景淡入統一時，直接改對應的 `--fl-dur-*` 引用（例如場景淡入改用 460ms），不動 scale；WO-19 只做 demo、主線未改，PO 看過 demo 定案後才改。
-- JS 的時長也要讀同一組值（G2 計畫：`flMotion.dur(ms)` 回傳 ms × scale；scale＝1 時回原值）。Tailwind `duration-*` class 由 ui-theme.css 用同值覆寫，納入倍率（G1 §2 F3）。新程式不寫死時長、不用 Tailwind `duration-*`（草案 §7）。
+- `--fl-motion-scale` 是**全站時長乘數**，固定為 **1**。它是除錯和 demo 用的旋鈕（同 Android 開發者選項的「動畫時長比例」），**不拿它達成任何產品規則**：各級時長本身就要落在 §6.4 的範圍內（M3 用分級 token，不用全域倍率）。
+  - `--fl-dur-<N>` ＝ `calc(<N>ms * var(--fl-motion-scale))` 是舊的數字 token，舊規則還在用；新程式改用 §6.4 的分級 token（`--fl-dur-press`、`-small`、`-medium`、`-large`、`-hero`，以及各自的 `-exit`）。1.75× 只在 spray3d.js `PACE` 與 game-video.js `PLAY_SPEED`（PO-10）。
+  - scale 變大＝變慢，變小＝變快；scale＝1 時就是 §6.4 的值。
+- **不要把 `--fl-motion-scale` 設成 1.75**——那會讓全站慢 1.75 倍；也不要用它代替減少動態（§7 有自己的做法）。草案的 `scale: 1.75` 是「速度倍率」（時長＝基準 ÷ 1.75），和本站的時長乘數方向相反；介面時長不再以「÷1.75」為準（PO-246）。
+- 草案的 `dur-instant／fast／base／slow／enter`（70／140／240／460／570ms）不是現行 token，由 §6.4 的分級取代（WO-20 G2）。
+- **JS 和 CSS 用同一組值**：`ui-theme.js` 的 `window.flMotion.tier(name)` 讀 CSS 的 `--fl-dur-<name>`，`flMotion.curve(name)` 讀 `--fl-<name>`；`flMotion.dur(ms)` 再乘上 scale。程式裡的 `TIERS`／`CURVES` 表只是讀不到 token 時的後備值，`tests/wo20-g2-motion.test.cjs` 鎖它們和 CSS 一致（WO-20 G2）。
+- Tailwind `duration-*` class 由 ui-theme.css 用同值覆寫，納入倍率（G1 §2 F3）。新程式不寫死時長、不用 Tailwind `duration-*`（草案 §7；C-13）。
 
 ### 6.3 不做的動態
 
 - 資料頁不用數字從 0 跳動、亂碼解出（中文用起來怪，數字要穩定可讀）；首頁主視覺的遙測數字保留（DESIGN_SYSTEM:105；B-12）。DESIGN_SYSTEM:142、:144 的 Count Up、Decrypted Text 已作廢。
 - 不用 WebGL 全螢幕背景（會讓玻璃每格重算）（DESIGN_SYSTEM 11/03 下午）。
+
+
+### 6.4 時長分級（WO-20 G2；直接用毫秒，不換算）
+
+token 定義在 ui-comfort.css「WO-20 G2 motion」段（都乘 `--fl-motion-scale`），JS 經 `flMotion.tier()` 讀同一組值（§6.2）。
+
+| 等級 | 用在哪裡 | 進場 | 出場 | 出處 |
+|---|---|---|---|---|
+| `--fl-dur-press` | 按下、放開、hover、顏色或狀態切換 | 100ms | 80ms | HIG-M "brevity and precision"；NNG ≈100；M3 short |
+| `--fl-dur-small` | toast、tooltip、chip、小型彈出層、分頁切換的 pop | 200ms | 150ms | M3 Fade 150／75；NNG |
+| `--fl-dur-medium` | 對話框、搜尋面板、工具面板、換頁、按下的光暈（ripple）、桌機圖表初繪 | 300ms | 200ms | NNG 200–300；M3 Container 300／250 |
+| `--fl-dur-large` | 抽屜／「更多」面板、捲動進場的每一塊 | 340ms | 240ms | NNG 400 是上限；M3 Fade through 300；STR 500 以內 |
+| `--fl-dur-hero` | **只有首頁 hero** 的品牌時刻 | 每個元素 ≤ 1000ms，整段 ≤ 1.5s | — | M3 extra-long 700–1000 |
+| `--fl-dur-stagger` | 同一組元件之間的間隔 | 40ms | — | VWG；HIG-M |
+| `--fl-dur-scene` | 換頁時的背景場景淡入（保留，PO-60d） | 460ms | — | M3 long ≤ 600（原 1.1s；OD-27 作廢，PO-246） |
+| 圖表 | Chart.js 初次繪製 | 觸控裝置關；桌機 300ms | — | VWG 只為說明因果而動；HIG-L 盡快顯示 |
+| 擊球動畫、影片 | — | PACE／PLAY_SPEED 1.75 | — | PO-10，**不動** |
+
+規則：
+- **出場一律比進場短**，約為進場的 2/3 到 3/4，不再「照原路倒放、時間相同」（M3 150／75、300／250；NNG 300／200–250）。
+- 同一個動作從開始到所有元件停下 **≤ 400ms**；首頁 hero 例外，≤ 1.5s（NNG；HIG-M）。hero 的逐字（每字 900ms）和遙測數字都保留，只壓縮延遲：逐字間隔 ≤ 50ms、整排 ≤ 420ms（PO-60d；WO-20 G2）。
+- 動畫要能被打斷：使用者點擊或捲動時，正在播的進場直接跳到終點（HIG-M "Let people cancel motion"；VWG）。
+
+### 6.5 編排（stagger、同時數量、捲動進場）
+
+- **同時在動的元件 ≤ 6 個**：抽屜本體動，裡面的按鈕跟著抽屜一起進場，不再逐顆延後（原本 23 個）；按抽屜開關不再噴點擊火花，抽屜本身就是回饋（火花 8 顆疊上去會變 9 個同時動；其他按鈕的火花照舊，PO-60d）；關著的抽屜裡的側欄按鈕換頁時不 pop（看不到）（HIG-M "supporting the experience without overshadowing it"；LIN "Don't compete for attention you haven't earned"；WO-20 G2 實測）。
+- **stagger 間隔 30–50ms（現用 40），最多 6 個**；整段（最後一個開始＋它的時長）≤ 600ms（§6.4 的 400ms 上限加 stagger 寬限；VWG）。
+- **換頁**：面板 300ms 上移 10px；面板裡的前 3 塊（第一屏看得到的部分）透明度 .45→1，間隔 30ms，360ms 內全部停；加上分頁 pop 和頁名，同時動的 ≤ 6（NNG；WO-20 G2 實測：原本 6 塊時桌機同時 10 個）。
+- **捲動進場**（ui-delight.js；保留這個風格，PO-60d）：
+  - 每塊 `--fl-dur-large`（340ms，原 1000／1100），位移 20px（原 64），scale ≥ .98（原 .92／.78）（HIG-M；NNG）。
+  - 每段最多 6 塊（原 14），間隔 40ms（原 85）；最後一塊約 0.5 秒內到位。表格列不逐列延後，整張表一起進場（HIG-L "Show something as soon as possible"）。
+  - 使用者捲得比動畫快（區段進到畫面上半部才被看到）時，直接顯示，不排隊（HIG-M "Don't make people wait"）。
+- **高頻操作不另加動畫**：分頁切換的 pop 改成 150ms、不 overshoot（原 420ms，scale .9→1.03）；選中滑塊（位移和尺寸變化）都用 `--fl-ease-move` 250ms（原 500ms 回彈）；底欄圖示上提 200ms 不回彈（原 450ms 回彈）；區段列跟著捲動自動換選中（寬螢幕 scroll-spy）時不 pop，只有真的切分段才 pop（HIG-M "avoid adding motion to UI interactions that occur frequently"；WO-20 G2）。
+- 裝飾性循環動畫（shine、orbit、Clawd）照現況保留；減少動態時關掉（VWG：靜音、非必要的循環可以；PO-60d）。
+
+### 6.6 狀態（loading、占位、空狀態、錯誤、toast）
+
+- **loading**：等待超過 300ms 才顯示 loading；顯示後至少留 400ms，避免閃一下（VWG 延遲 150–300、至少 300–500）。首次載入保留太空背景加隊徽（PO-60d），6 秒上限不變；超過時顯示「讀取較慢」和重試（HIG-L "Clearly communicate that content is loading"）。這是規範，WO-20 G2 不另加占位畫面功能（總監裁定）。
+- **占位（skeleton）**：圖表卡和數字卡在資料到之前，用同尺寸的底加一條淡色條，不加 shimmer；尺寸固定，避免資料到了以後版面跳動（HIG-L "consider showing placeholder text, graphics…"；CWV）。
+- **空狀態**：一行原因（例如「這段期間還沒有比賽紀錄」）＋需要時一個動作；不解釋棒球術語（HIG-F "help them understand why"；PO-133）。
+- **錯誤**：就近顯示原因；需要使用者處理的才用 toast 或對話框（HIG-F：中斷程度配合重要性）。
+- **toast**：
+  - 控制層玻璃（§5），字重 600（§3 上限），不用 `shadow-2xl`（已換成 `--fl-shadow-float`）、不用 `transition-all`（VWG "never transition: all"）。
+  - 只動 transform 和 opacity：進場 200ms `--fl-ease`，出場 150ms `--fl-ease-exit`（M3 Fade；WO-20 G2 用 ui-comfort.css 覆寫，因 app-shell.js 受雜湊鎖）。
+  - 容器 aria-live=polite（現況 ✓）；位置手機在底欄上方（現況 ✓）（VWG "Use polite aria-live for toasts"）。
+  - **未做（寫明理由）**：一般訊息停留 3→4 秒、錯誤 6 秒、手指或游標停在上面暫停計時、錯誤用 role=alert——停留秒數與計時寫在 app-shell.js `showToast`，該檔受 `tests/ui-integrity.test.cjs` 雜湊鎖，CSS 改不到；要改得另開工單解鎖重算雜湊（WO-20 G2）。
+
+### 6.7 手勢、捲動與 hover
+
+- **抽屜可以順著方向拖回去關**：手機往下拖、平板往左拖；拖曳中跟手、只動 transform；放開時位移超過 1/3 或速度 > 0.5px/ms 就關，否則用 `--fl-ease-move` 240ms 彈回；減少動態時一樣能拖，放開直接到終點（HIG-M "realistic feedback motion that follows people's gestures"；HIG-G；WO-20 G2，ui-comfort.js）。手機抽屜內容捲過頂端以外時不攔截（先捲內容）。
+- 平板仍然只用側邊抽屜，不加底部分頁列（PO-08）；這條只是加手勢，不改導覽形式。
+- **overscroll**：抽屜和 modal 設 `overscroll-behavior: contain`，平板抽屜也是（原本只有手機；VWG；WO-20 G2）。
+- **snap**：橫向卡片列用 `x mandatory`；表格不用 snap（VWG；CSS Scroll Snap）。`#teamSummaryCards` 在手機 overflow 是 visible，snap 沒作用，排在版面工單處理。
+- **分段左右滑**：起點離左右邊緣 24px 以內的滑動不攔截，讓給 iOS 的邊緣返回手勢；上線前在 iPhone 實機驗一次（HIG-G "Avoid conflicting with gestures that access system UI"）。換分段時新內容從 24px 外滑入、340ms（原 60px、420ms；WO-20 G2）。
+- **hover 只給有游標的裝置**：所有 hover 樣式包在 `@media (hover: hover) and (pointer: fine)`（TW4 "touch devices don't truly have the ability to hover"）。
+  - Tailwind 產出的 46 條 `hover:` 由 `scripts/build-tailwind.cjs` 設 `future.hoverOnlyWhenSupported: true`，全部包進 `@media (hover: hover)`（WO-20 G2；`tests/wo20-g2-motion.test.cjs` 鎖）。
+  - 自寫 CSS：ui-comfort.css 3 條已包（WO-20 G2）；ui-theme.css 477、518、549、624、1506、1510、2130、2183 行附近的 hover 還沒包（主 worker 改玻璃時一併包）。
+  - hover 不放大超過 1.02。`hover:scale-150` 只有一處：球員檔案擊球分布圖的點（app-stats.js，受雜湊鎖），放大讓游標對準小點並配合點小卡；現在只在有游標時生效，觸控不受影響，所以保留，等 app-stats.js 解鎖時改成 1.02 以內加外框（WO-20 G2）。
 
 ## 7. 減少動態與增加對比
 
@@ -222,6 +370,7 @@
 | 減少動態效果 | **折射照開**（折射是靜止畫面）；按下形變直接跳到終點值、不播過程 | ui-theme.js `lensEnabled()` 只看 Chromium 與增加對比（註明「總監決定，WO-05B9」）；docs/UI_GLASS.md 減少動態段 |
 | 增加對比 | 關掉折射，玻璃改不透明底、加亮次要文字與邊線 | ui-theme.js `lensEnabled()`；DESIGN_SYSTEM「陽光下清晰」段 |
 
+- **保留現行做法**（WO-20 G2 實測三寬：只剩 120ms 淡入、CSS 動畫 0 個、transition 都是 1e-05s；HIG-M "Make motion optional"；VWG）。減少動態時，捲動進場、hero 逐字、場景漂移、星空、抽屜按鈕的進場都不播；抽屜拖曳仍然可以用，放開時直接到終點，不播彈回（§6.7；WO-20 G2）。
 - **E8**：舊文件（DESIGN_SYSTEM:37、:269）寫「減少動態時關閉折射」，和程式不符，已在 DESIGN_SYSTEM 標作廢。
 - **已決（WO-19 D-06）**：舊研究 C-8 建議「減少動態時關掉折射」，總監在 WO-19 G1 裁定**保留折射**（按壓形變也保留），只關位移、漂移和星空；第 3 批已照做並驗證（`.fl-lens-on` 還在、頂列 backdrop 仍是 lens）。
 - **強制色（WO-19 完成，GD3）**：`@media (forced-colors: active)` 時隱藏場景、玻璃改系統色、Clawd 隱藏，字讀得到。
@@ -291,15 +440,17 @@ WO-17 G2 在 `ui-theme.css` `:root` 加入的別名 token（草稿：`out\WO-17\
 | 語意色（既有） | `--fl-bg`、`--fl-bg-2`、`--fl-card`、`--fl-card-2`、`--fl-raise`、`--fl-well`、`--fl-ink`、`--fl-ink-2`、`--fl-ink-3`、`--fl-ink-soft`、`--fl-line*`、`--fl-accent`、`--fl-accent-strong`、`--fl-green`、`--fl-red`、`--fl-amber`、`--fl-violet`、`--fl-teal` | 見 §2 | 新寫的規則優先用這組 |
 | 字族 | `--fl-mincho`、`--fl-font`、`--fl-display` | 見 §3.1 | 只在 `:root` 宣告一次 |
 | 字級 | `--fl-fs-*` | 33 個，WO-19 後值全部改成字級階的 rem（原值寫在旁邊註解）；另有流體 `--fl-fs-display-1`、`--fl-fs-num-lg`、`--fl-fs-num-hero` | **名稱是盤點編號，不等於 px 值**（例 `--fl-fs-3` 是 0.75rem＝12px），值以 `:root` 為準；WO-19 只改值、沒改名 |
-| 字重 | `--fl-w-regular`／`--fl-w-semi`／`--fl-w-heavy`；舊別名 `--fl-fw-<值>` | 400／600／900；10 個 `--fl-fw-*` 指到這三個（WO-19） | 新規則用 `--fl-w-*`（§3.2） |
-| 圓角 | `--fl-rad-<值>`；`--fl-r-sm`／`--fl-r`／`--fl-r-lg`／`--fl-r-xl`；WO-19 新增 `--fl-r-pill`（999px）、`--fl-r-round`（50%） | WO-19 後 `--fl-rad-*` 的值對到 7 階（名稱仍是原值，例 `--fl-rad-24px` 是 22px）；`--fl-r-sm` 8px、`--fl-r-xl` 22px | 7 階（8／12／18／22／28／34／999，草案 §6；B-7），WO-19 完成；實測 8／12／18／22／50%／999；1、1.5、2px 細線例外保留 |
+| 字重 | `--fl-w-regular`／`--fl-w-semi`／`--fl-w-heavy`；舊別名 `--fl-fw-<值>` | 400／600／900；10 個 `--fl-fw-*` 指到這三個（WO-19） | 新規則用 `--fl-w-*`（§3.2）；WO-20 G2 加 `--fl-w-title`（700）、`--fl-w-title-2`（600）給宋體標題 |
+| 圓角 | `--fl-rad-<值>`；`--fl-r-sm`／`--fl-r`／`--fl-r-lg`／`--fl-r-xl`；`--fl-r-pill`（999px）、`--fl-r-round`（50%） | **WO-20 G2 改成按用途 3 種**：內容卡、面板、表格外框、圖表框 18（所有裝置相同）；卡內元件（輸入框、選單、縮圖、小格）12；按鈕、標籤、篩選片（所有可按的東西）999；頭像與圓形 icon 鈕 50%；控制層玻璃（分頁列、抽屜、側欄、工具列、分段控制）維持現值 | 不准再出現 0、8、22、28、34 的內容圓角（Apple「Don't mix radii grammars」；CONSENSUS C#23 12/20）；同一種元件不隨裝置換圓角（WO-20 G2 前首頁卡手機 22、平板桌機 28，已統一 18）；按鈕只有 pill 一種形狀 |
 | 陰影 | `--fl-shadow-float`；舊 `--fl-sh-<n>` | 外陰影只剩 `--fl-shadow-float` 一種（WO-19）；`--fl-sh-*` 和玻璃材質 token 的外陰影部分都接它 | 浮起／無兩種（草案 §5；C-11），WO-19 完成；玻璃 inset 高光屬材質保留 |
 | 時長 | `--fl-dur-<ms>`、`--fl-motion-scale` | 現有時長值，寫成秒：`calc(N/1000 s × scale)`（毫秒寫法經 Chrome 換算會差 1e-12）；scale＝1 | 見 §6.2 |
-| 間距 | `--fl-sp-1`～`--fl-sp-12` | 4px 一階：4、8、12、16、20、24、32、48（名稱×4＝px） | WO-19：頁面區塊間距統一 `--fl-sp-8`（32px）；卡片內距 3.5→3、2.5→2（場記頁除外）；各頁內部間距 → WO-20 |
+| 間距 | `--fl-sp-1`～`--fl-sp-12`、`--fl-sp-16`、`--fl-sp-24`、`--fl-section-gap` | 4、8、12、16、20、24、32、48、64、96（名稱×4＝px）；`--fl-section-gap` 手機 48／平板 64／桌機 96 | 見 §4.5（WO-20 G2 取代 WO-19 的「區塊間距統一 32px」） |
 | 斷點 | `window.flBreakpoints`（JS，ui-comfort.js 頂部） | `phone`／`compact`／`tablet`，見 §4.2 斷點表 | WO-19 收斂完成（767.98／1279.98＋五個註解過的例外） |
 | 曲線 | `--fl-ease`、`--fl-spring` | 既有 | 見 §6.1 |
 | 玻璃 | `--fl-glass*`、`--fl-lens-defocus`、`--fl-blur`、`--fl-liquid*` | 既有 | 見 §5 |
 | 數字主角色 | `--fl-ink-max` | #f3f5f8（WO-19 建，接 `--fl-c-f3f5f8`） | 大數字唯一顏色（§2.2） |
+| 字距 | `--fl-ls-display`、`--fl-ls-num-lg`、`--fl-ls-num-md`、`--fl-ls-body`、`--fl-ls-caps` | 0／-0.02em／-0.01em／0／0.08em（WO-20 G2） | 見 §3.6；新規則只准用這 5 個 |
+| 行高 | `--fl-lh-title`、`--fl-lh-num`、`--fl-lh-label`、`--fl-lh-body` | 1.2／1.05／1.35／1.7（WO-20 G2） | 見 §3.7 |
 | 焦點框 | `--fl-focus` | `2px solid var(--fl-accent)`（WO-19 建） | `:focus-visible` 一律用它 |
 | 尚未建 | z 層、按下縮放、底欄遮罩高度、圖表專用色 | G1 §2 G2、A18；C-3、C-11 | 名稱由建的那一批決定，建好後補進本表 |
 
@@ -309,59 +460,89 @@ WO-17 G2 在 `ui-theme.css` `:root` 加入的別名 token（草稿：`out\WO-17\
 - 卡片表面只放圖＋一個數字＋最多一行短字，說明收進點開層（PO-156、PO-124）。
 - 能畫圖就畫圖，範圍用淡色帶（PO-155、PO-156）。
 - 以 100 為基準的數字旁只寫「100＝隊平均」（PO-153）。
-- 標題宋體 900，數字襯線、`tabular-nums`（PO-22、OD-23、C-7）。
+- 標題宋體 700／600，數字襯線、`tabular-nums`（PO-22、C-7、WO-20 G2）。
 - 所有值引用 token（草案 §10）。
 - 新元件用 container query，不加頁面斷點（C-12）。
 - 觸控目標至少 44px（草案 §11）。
-- 時長改動先給 PO 看 demo（PO-10）。
+- 3D 動畫與影片的速度改動先給 PO 看 demo（PO-10）；介面時長由總監照業界標準驗收（PO-246）。
+- 介面時長用 §6.4 的分級 token（press／small／medium／large／hero），JS 經 `flMotion.tier()` 讀同一組值；出場比進場短；大面積用 `--fl-ease`／`--fl-ease-exit` 不回彈（M3；NNG；WO-20 G2）。
+- 同時在動 ≤ 6 個、stagger 40ms；一個動作 400ms 內停（hero 1.5s）（§6.5；HIG-M；NNG）。
+- hover 樣式包在 `@media (hover: hover) and (pointer: fine)`（§6.7；TW4）。
+- 動到動態就量：換頁 CLS < 0.1（三寬）、手機 4× 不讓重工作和動畫第一格擠在一起（§6.1 驗收；CWV）。
 - 交件前實看手機 390、平板直／橫、桌機四版型，斷行與溢出 0（草案 §10；專案品質規則）。
+- 字越大字距越緊；中文標題 0、拉丁大數字 -0.02em、小字眉標 +0.08em（§3.6）。
+- 標題行高 1.2、數字 1.05；1.7 只給中文段落（§3.7）。
+- 區段間距 48／64／96，卡片內距 16–20／24（§4.5）。
+- 圓角按用途：卡 18、內部 12、可按 pill、頭像 50%（§11）。
+- 每個區段最多 1 顆實心主按鈕，其餘用文字連結或 ghost（CONSENSUS C#15 14/20；§4.6）。
 
 **Don't**
 - 不做淺色模式（OD-26）。
 - 不做管理模式、不隱藏編輯按鈕（OD-25，草案 §9.6 不採用）。
 - 不加第二個強調色；不把整個數字染色（草案 §10）。
 - 不做漸層字；不在場景上放漂浮裝飾（草案 §2.5、§8）。
-- 內容層不做玻璃模糊、不加大陰影（E5；草案 §5）。
+- 內容層實心、不做玻璃模糊、不加大陰影（PO-249；草案 §5）。
 - 平板不出現底部分頁列（PO-08）。
 - 不寫換算句、舉例句（PO-153）；不在畫面解釋棒球通用術語（PO-133、PO-137）。
 - 資料頁不用數字跳動、亂碼解出（B-12）。
 - 不用 `:has()`（效能，DESIGN_SYSTEM:217）。
 - 不寫死 hex、px 字級、圓角、時長；不用 Tailwind `duration-*`（草案 §10、§7；C-13）。
 - 不把 `--fl-motion-scale` 設成 1.75（§6.2）。
-- 不降低既有美術：折射、宋體、場景、1.75× 都不能拿掉（PO-60d）。
+- 不犧牲既有美術（折射、宋體、場景）（PO-60d）；3D 動畫與影片的 1.75× 見 §6.1（PO-10）。
+- 介面動畫不套 1.75×；不用 `--fl-motion-scale` 達成產品規則（§6.1、§6.2；PO-246）。
+- 抽屜、對話框、搜尋面板、整頁不用回彈曲線；顏色和透明度不 overshoot（§6.1；M3）。
+- 不對 box-shadow、filter、margin、padding、寬高、位置做 transition；不用 `transition-all`（§6.1；VWG；STR）。
+- 捲動進場不逐列延後、不讓內容長時間透明；捲得比動畫快就直接顯示（§6.5；HIG-M；HIG-L）。
 - 不抄任何品牌的標誌、字體、照片、招牌色組合（草案 §10）。
+- 不在任何字級用正的大字距（>0.1em）；標題不加正字距（§3.6）。
+- 不把段落行高 1.7 套到標題、數字、標籤（§3.7）。
+- 內容層不加外陰影、不用漸層、不巢狀卡片（§2.5、§5）；內容層實心（PO-249）。
+- 同一頁按鈕不出現兩種以上形狀；同一種元件不隨裝置換圓角（§11）。
+- 不用強調色以外的顏色當按鈕字色；數據語意色只用在圖表與數字（CONSENSUS C#2 18/20）。
 
 ## 13. 現況差異與收斂排程
 
 | 規格 | 現況（WO-17 G2 時） | 現況（WO-19 G3，2026-12-14） | 狀態 |
 |---|---|---|---|
-| 字重只用 400／600／900 | 12 種 | 實測 3 種（400／600／900） | ✅ WO-19 |
+| 字重 | 12 種 | 內容 400／600；宋體標題 700／600；900 只剩場記比分 | ✅ WO-19、WO-20 G2 |
 | 字級表、最小 12px | 34 種，含 <12px | 各版型 12～14 種，<12px 0 | ✅ WO-19 |
 | 圓角 7 階 | 35 種值 | 實測 8／12／18／22／50%／999（細線例外保留） | ✅ WO-19 |
 | 陰影兩種 | 205 處 | 外陰影 `--fl-shadow-float` 一種＋無；box-shadow 種類 27→19（其餘是玻璃材質與 1px 描邊） | ✅ WO-19 |
 | 色碼只在 `:root` | WO-17 G2 改成別名，相近色未合併 | WO-19 沒有合併相近色（ui-theme.css hex 數量不變） | 未收，承接單待總監指定 |
 | 不新增斷點 | 13 種寬度 | 主斷點 767.98／1279.98＋例外 1024、1439、359、480、640（已註解）；ui-v2.css 仍有 767 寫法 3 處 | ✅ WO-19 |
-| 場景淡入統一 1.75× | 一般頁與首頁不同 | 主線未改；demo `?demo=scene` 已做 | WO-19 demo 完成，定案等 PO（PO_PENDING） |
-| 內容層實心 | 視覺已實心，ui-app.js 仍有內容面板折射登記 | WO-19 範圍清單沒有這項，未處理 | 承接單待總監指定 |
+| 場景淡入時長 | 一般頁與首頁不同 | 主線未改；demo `?demo=scene` 留作參考 | 照業界標準（PO-246；OD-27 已作廢），數值等動畫查核 |
+| 內容層實心 | 非首頁面板實心材質、無模糊；ui-app.js 仍有內容面板折射登記（桌機有場景頁才生效） | PO-249 定案實心 | ✅ 定案；折射登記死碼另案 |
 | 卡面一個數字 | 390 寬 143 張數據卡中 101 張超標（G1 §10） | 共用元件 `.fl-small-sample`／`.fl-pr`／`.fl-range`／`.fl-legend` 已建 | ✅ WO-19 元件；逐頁套用 → WO-20 |
 | 雷達表面改 PR 條 | 雷達在卡面 | 未變 | → WO-20 |
 | 減少動態時折射 | 照開（§7） | 照開（總監 D-06 裁定保留），星空改關 | ✅ WO-19 已決 |
 | `!important` | 約 770 個，`@layer` 0 | 全部包進 `@layer fl`；WO-19 期間只減不增（ui-theme.css 第 3、4 批 588→586），沒有大量拔除 | WO-17 包層 ✅；拔除承接單待總監指定 |
-| 小標題 h3 字重試 700 | — | 主線維持 900；demo `?demo=h700` | WO-19 demo 完成，定案等 PO（D1） |
-| 淺色模式（GAP D4） | — | — | → WO-21（總監 G2B4 決定 1；本檔 §2.1 仍以 OD-26 為準） |
+| 標題字重 | 900 | 大標 700、次級 600（真字型檔）；demo `?demo=w900` 可還原對照 | ✅ WO-20 G2（取代 WO-19 D1 的 h700 試驗） |
+| 淺色模式（GAP D4） | — | — | 推遲（PO-238） |
 | Safari 按下折射切片（K14-1） | — | — | → WO-18 |
+| 字距 5 值、行高、字級階整數（§3.6、§3.7、§3.4） | — | 字距 23–26 種、最大 .44em；首頁 h2 行高 1.70；非整數字級 2–5 種 | WO-20 G2 收斂，前後數字見 `out\WO-20\G2_TASK_REPORT.md` |
+| 內容層外陰影＝0、漸層＝0（§5、§2.5） | — | 非玻璃外陰影 77–132、漸層 70–120（首頁＋總覽＋球員檔案） | WO-20 G2 收斂 |
+| 區段間距 48／64／96、4/8 間距階（§4.5） | — | 區段間距 6／12／22／26／52／66／76 | WO-20 G2 收斂 |
+| 圓角按用途 3 種（§11） | — | 7 種（含 8、22、28、0） | WO-20 G2 收斂 |
+| 內容層實心（§2.2） | — | PO-249 定案，維持實心；`?demo=solid` 不做 | ✅ PO-249 |
 | 200% 文字放大 | — | 真正被切 9→0、頁面橫向溢出 2→0；原始計數 90→125（多出的都是可左右捲動的表格或只給讀屏的字） | ✅ WO-19 G3 |
 
-## 14. 外部參考：採用與不採用
+## 14. 外部參考：採用與不採用（2026-12 重查，見 `out\DESIGN-AUDIT\AUDIT.md`；WO-20 G2 改寫）
 
-- **採用**（apple／spacex DESIGN.md，經草案轉寫）：不用漸層、單一強調色、內容實心＋玻璃只放控制層、觸控下限 44px（notes-prior-research A3、A4）。
-- **不採用**：
-  - SpaceX「避免襯線」、全大寫 D-DIN：違反 PO-22（B-1）。
-  - Apple 標題負字距、字重 300／700：本站宋體 900 加正字距（OD-23）。
-  - Apple／SpaceX 的斷點、圓角、間距數值：屬他們自己的版型，以本站三階與草案為準（B-3、B-7）。
-  - 草案 §9.3 KPI 卡（眉標→數字→一句→箭頭）：被 PO-156 取代（B-11）。
-  - 草案 §9.6 管理模式：OD-25 否決（B-10）。
-  - 淺色模式：OD-26 否決（B-13）。
-  - DESIGN_SYSTEM 的內容層模糊、漸層標題、數字跳動、全站無襯線、明朝 600：都已作廢（B-1、B-2、B-6、B-12；C-5）。
-- 段落間距以草案 48／32 為準，不用 DESIGN_SYSTEM 的 52／26（B-8）。WO-19：一般頁面區塊間距改 `--fl-sp-8`（32px）；`#appWorkspace` 那條舊規則仍是 `var(--fl-panel-gap, 52px)`，48 還沒用上。
-- 按下縮放三個值並存（.95、.955、.975）：先建一個 token 放現值（B-5）。WO-19 把候選值放進 `?demo=scene`（E-04），主線未改，定案等 PO 看 demo。
+- 參考範圍：awesome-design-md 134 份中選 20 家高級簡約品牌（Apple、SpaceX 為重點），規則以「≥12/20 同意」為共識（`out\DESIGN-AUDIT\CONSENSUS.md`）。
+- **採用**：暗色、單一強調色、不用漸層、無陰影＋3 階表面＋hairline、玻璃只放控制層、字距方向（大緊小寬）、標題與數字行高、字級階比例、4/8 間距核心階、section 大留白、按用途的圓角文法、每區段 1 顆主按鈕、觸控 44、tabular-nums。
+- **換算後採用（中文）**：拉丁負字距 → 中文標題 0＋palt；拉丁內文行高 1.5 → 中文段落 1.7。
+- **斷點**：主斷點 767.98／1279.98，和 SpaceX 的 768／1280 一致；Apple 的 7 階是它的商品格線用的，本站用 container query 代替。
+- **依 PO 決定不採**：
+  - SpaceX「避免襯線」、全大寫 D-DIN（PO-22，B-1）。
+  - Apple 淺暗交錯（OD-26 只做暗色）。
+  - SpaceX／Tesla 全視窗 band（手機與平板空間優先；首頁 hero 例外）。
+  - 3D 擊球動畫與影片的速度（PO-10 1.75 倍；介面時長照業界標準，PO-246）。
+  - 英文眉標全大寫（總監 PO-244）。
+- 草案 §9.3 KPI 卡被 PO-156 取代（B-11）；草案 §9.6 管理模式 OD-25 否決（B-10）；淺色模式 OD-26 否決（B-13）；DESIGN_SYSTEM 的內容層模糊、漸層標題、數字跳動、全站無襯線、明朝 600 都已作廢（B-1、B-2、B-6、B-12；C-5）。
+- 「屬他們自己的版型」不再當作不採的理由；以後要偏離參考，只能引 PO 決定，或引具體技術原因（例如中文字形）。
+- **動態（WO-20 G2，依 `out\DESIGN-AUDIT\motion\MOTION_AUDIT.md`）**：
+  - 參考 HIG Motion／Feedback／Loading／Gestures、M3 duration／easing token、NN/g 動畫時長、Vercel Web Interface Guidelines、Stripe 動畫文章、Linear、Tailwind v4 hover、Core Web Vitals。
+  - 採用：時長分級（§6.4）、進出場曲線分開且出場較短、大面積不回彈、stagger 與同時數量上限（§6.5）、hover 只給游標裝置（§6.7）、toast 與 loading 時序（§6.6）、只動 transform 和 opacity、CLS < 0.1（§6.1）。
+  - 不採用：M3 的 container transform 共享元素轉場（本站換頁不是卡片展開成整頁）。
+  - 擊球動畫和影片的 1.75× 是 PO 規則，不受時長分級限制（PO-10）。
+- 按下縮放三個值並存（.95、.955、.975）：候選值在 `?demo=scene`（E-04），主線未改，定案等 PO 看 demo（B-5）。

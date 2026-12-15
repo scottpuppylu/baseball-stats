@@ -1,4 +1,4 @@
-# Builds the site's Chinese typefaces: static weights of Noto Sans TC (gothic, body) and Noto Serif TC Black (mincho, titles),
+# Builds the site's Chinese typefaces: static weights of Noto Sans TC (gothic, body) and Noto Serif TC 600/700/900 (mincho, titles),
 # subset to the characters the site actually shows, so the PWA can cache them and pages stay light.
 #   python scripts/build-fonts.py <NotoSansTC[wght].ttf | -> <NotoSerifTC[wght].ttf>   ("-" keeps the existing sans files)
 # Sources: github.com/google/fonts ofl/notosanstc, ofl/notoseriftc (Adobe Source Han, SIL OFL 1.1). Needs fonttools + brotli.
@@ -65,7 +65,9 @@ def main():
     if sans != '-':
         for weight in (400, 500, 700):
             sizes[f'tk-sans-{weight}.woff2'] = build(sans, weight, f'tk-sans-{weight}.woff2', chars)
-    sizes['tk-serif-900.woff2'] = build(serif, 900, 'tk-serif-900.woff2', chars)
+    # WO-20 G2 (PO-244): titles use 700 (main) and 600 (secondary); 900 stays for the scorebook score and high contrast.
+    for weight in (600, 700, 900):
+        sizes[f'tk-serif-{weight}.woff2'] = build(serif, weight, f'tk-serif-{weight}.woff2', chars)
     print(f'{len(chars)} characters')
     for name, size in sizes.items():
         print(f'{name}: {size / 1024:.0f} KB')

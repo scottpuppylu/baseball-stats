@@ -26,7 +26,12 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const play = (el, frames, options) => { try { return el.animate(frames, window.flMotion?.scaled ? window.flMotion.scaled(options) : options); } catch (e) { return null; } };
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+  // Clawd's own bounce (a character, not interface motion: DESIGN.md §6.1 keeps it as the one overshooting curve, PO-60d).
   const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
+  // WO-20 G2: interface timings come from the site's duration tiers (ui-theme.js window.flMotion.tier, the same tokens
+  // as ui-comfort.css; DESIGN.md §6.4) and its curves (flMotion.curve). The fallbacks equal the tokens.
+  const tier = name => window.flMotion?.tier ? window.flMotion.tier(name) : ({small: 200, medium: 300, large: 340, hero: 1000, stagger: 40}[name] || 300);
+  const curve = name => window.flMotion?.curve ? window.flMotion.curve(name) : EASE;
   const OUT_EXPO = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   const motionKit = window.flMotion || {enterFrom: () => 'none', enter: () => null}; // one entrance for the site (ui-theme.js)
   const testLayout = () => root.classList.contains('fl-full-layout');
@@ -167,17 +172,22 @@
     title.setAttribute('aria-label', text);
     title.innerHTML = [...text].map(c => `<span class="fl-ch" aria-hidden="true">${esc(c)}</span>`).join('');
     if (!animate || reduce.matches) return;
-    title.querySelectorAll('.fl-ch').forEach((ch, i) => play(ch, [
+    // WO-20 G2 (DESIGN.md §6.4 hero tier): each letter keeps its 900 ms settle (≤ the 1000 ms hero tier) and the whole
+    // name lands within 1.5 s: the letters start 80 ms in and share at most 420 ms of stagger (was 120 + i × 85 ms).
+    const letters = title.querySelectorAll('.fl-ch');
+    const step = Math.min(50, 420 / Math.max(1, letters.length - 1));
+    letters.forEach((ch, i) => play(ch, [
       // Opacity and transform only (WO-03 R-1): an animated blur repainted every letter on every frame.
       {opacity: 0, transform: 'translateY(22px) scale(1.06)'},
       {opacity: .7, transform: 'translateY(-3px)', offset: .6},
       {opacity: 1, transform: 'none'}
-    ], {duration: 900, delay: 120 + i * 85, easing: EASE, fill: 'backwards'}));
+    ], {duration: 900, delay: 80 + i * step, easing: curve('ease'), fill: 'backwards'}));
   }
 
-  // ---------- The home numbers arrive (WO-03 R-2): each shows its final value at once and rises into place over the same
-  // 1100 ms the count used to take. The text is never rewritten (a counting number re-laid out its line on every frame). ----------
-  function numberIn(el, delay, dur = 1100) {
+  // ---------- The home numbers arrive (WO-03 R-2): each shows its final value at once and rises into place. The text is
+  // never rewritten (a counting number re-laid out its line on every frame). WO-20 G2: 1100 -> 700 ms, part of the hero
+  // moment, which ends within 1.5 s (DESIGN.md §6.4). ----------
+  function numberIn(el, delay, dur = 700) {
     if (reduce.matches) return;
     motionKit.enter(el, 'rise', {lift: 18, duration: dur, delay});
   }
@@ -190,8 +200,9 @@
     reveal = new IntersectionObserver(entries => entries.forEach(e => {
       if (!e.isIntersecting) return;
       reveal.unobserve(e.target);
-      const items = [e.target.querySelector('.fl-band-head'), ...e.target.querySelectorAll('.fl-card, .fl-tile')].filter(Boolean).slice(0, 8);
-      items.forEach((el, i) => motionKit.enter(el, 'rise', {lift: 28, duration: 720, delay: i * 70, easing: EASE}));
+      // WO-20 G2 (§6.5): at most 6 pieces, 40 ms apart, each the large tier (≤ 400 ms), 20 px of travel (was 8 / 70 / 720 / 28).
+      const items = [e.target.querySelector('.fl-band-head'), ...e.target.querySelectorAll('.fl-card, .fl-tile')].filter(Boolean).slice(0, 6);
+      items.forEach((el, i) => motionKit.enter(el, 'rise', {lift: 20, duration: tier('large'), delay: i * tier('stagger'), easing: curve('ease')}));
     }), {rootMargin: '0px 0px -12% 0px'});
     panel.querySelectorAll('.fl-band').forEach(band => reveal.observe(band));
   }
@@ -245,7 +256,7 @@
     window.flPauseOffscreen?.(hero.querySelector('.fl-cta'));
     magnet(hero.querySelector('.fl-cta'));
     if (animate && !testLayout()) {
-      panel.querySelectorAll('.fl-telemetry dd').forEach((dd, i) => numberIn(dd, 380 + i * 90));
+      panel.querySelectorAll('.fl-telemetry dd').forEach((dd, i) => numberIn(dd, 300 + Math.min(i, 5) * tier('stagger')));
       revealBands(panel);
     }
   }
@@ -258,8 +269,11 @@
   // land exactly. Off with "reduce motion", during 比賽場記, and in the isolated test preview unless ?motion. ----------
   const motion = config.motion !== false;
   let sectionReveal = null;
-  // How each piece arrives: a direction from the shared table, its duration, and for table rows a shorter rise.
-  const SPEC = {rise: {kind: 'rise'}, title: {kind: 'title'}, zoom: {kind: 'zoom'}, row: {kind: 'rise', lift: 24, duration: 760}};
+  // How each piece arrives: a direction from the shared table (its duration is the large tier, ≤ 400 ms). WO-20 G2 (DESIGN.md
+  // §6.5): a section brings in at most 6 pieces, 40 ms apart, so its last piece is in place about 0.5 s after it starts;
+  // anything past the sixth is never hidden. Table rows no longer arrive one by one: the table comes in as one piece.
+  const SPEC = {rise: {kind: 'rise'}, title: {kind: 'title'}, zoom: {kind: 'zoom'}};
+  const MAX_PIECES = 6;
   // Which entrance an element gets: read from what it is (headings, charts), never from its size (no layout read).
   function kindOf(el) {
     if (el.matches('h2, h3') || el.querySelector(':scope > h2, :scope > h3, :scope > div > h2')) return 'title';
@@ -280,6 +294,12 @@
     const spec = SPEC[kind] || SPEC.rise;
     el.style.transform = motionKit.enterFrom(spec.kind, spec.lift);
   }
+  function show(el) { // straight to its resting state, no animation
+    if (!el.dataset.flEnter) return;
+    delete el.dataset.flEnter;
+    prepared.delete(el);
+    el.style.opacity = ''; el.style.transform = '';
+  }
   function enter(el, delay) {
     const kind = el.dataset.flEnter;
     if (!kind) return;
@@ -299,9 +319,9 @@
       if (child.hidden || child.classList.contains('hidden')) continue;
       if (child.classList.contains('grid') && child.children.length <= 12) out.push(...[...child.children].map(el => [el, kindOf(el)]));
       else out.push([child, kindOf(child)]);
-      if (out.length >= 14) break;
+      if (out.length >= MAX_PIECES) break;
     }
-    return out;
+    return out.slice(0, MAX_PIECES);
   }
   function revealSections() {
     sectionReveal?.disconnect();
@@ -312,7 +332,7 @@
     const panel = document.getElementById(`panel${key}`);
     if (!panel) return;
     const title = document.getElementById('uiPageTitle');
-    if (title) motionKit.enter(title, 'title', {lift: 22, duration: 800, fill: 'none'});
+    if (title) motionKit.enter(title, 'title', {lift: 12, duration: tier('medium'), fill: 'none'}); // part of the page switch: ≤ 400 ms
     const pending = new Map(); // section -> its pieces, hidden until it comes into view
     let first = true;
     sectionReveal = new IntersectionObserver(entries => {
@@ -326,7 +346,6 @@
           if (!e.isIntersecting) {
             const pieces = piecesOf(section);
             pieces.forEach(([el, kind]) => prepare(el, kind));
-            section.querySelectorAll('.ui-table-scroll tbody tr:nth-child(-n+10)').forEach(row => prepare(row, 'row'));
             pending.set(section, pieces);
           } else sectionReveal.unobserve(section);
           return;
@@ -335,8 +354,10 @@
         const pieces = pending.get(section);
         pending.delete(section);
         sectionReveal.unobserve(section);
-        pieces.forEach(([el], i) => enter(el, i * 85));
-        section.querySelectorAll('.ui-table-scroll tbody tr[data-fl-enter]').forEach((row, i) => enter(row, 260 + i * 55));
+        // Scrolled faster than the reveal (the section is already well up the screen when it is first seen): show its pieces
+        // at once instead of making the reader wait for them (HIG Motion: don't make people wait).
+        if (e.boundingClientRect.top < innerHeight * .6) { pieces.forEach(([el]) => show(el)); return; }
+        pieces.forEach(([el], i) => enter(el, i * tier('stagger')));
       });
       first = false;
     }, {rootMargin: '0px 0px 4% 0px'});
@@ -440,8 +461,9 @@
     render();
     input.focus({preventScroll: true}); // at once, so typing right after the tap lands in the box
     if (!reduce.matches) {
-      play(backdrop, [{opacity: 0}, {opacity: 1}], {duration: 200, easing: EASE});
-      play(palette, [{opacity: 0, transform: 'translateY(-14px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 380, easing: SPRING});
+      play(backdrop, [{opacity: 0}, {opacity: 1}], {duration: tier('small'), easing: curve('ease')});
+      // WO-20 G2: a panel is a large surface: medium tier, no overshoot (was 380 ms on a 1.56 spring; DESIGN.md §6.1/§6.4).
+      play(palette, [{opacity: 0, transform: 'translateY(-14px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: tier('medium'), easing: curve('ease')});
     }
   }
   function closeSearch() {
@@ -483,7 +505,7 @@
     playerSelect.value = next.value;
     playerSelect.dispatchEvent(new Event('change'));
     const card = document.getElementById('panelProfile')?.querySelector('section');
-    if (card && !reduce.matches) play(card, [{opacity: .35, transform: `translateX(${dir * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: EASE});
+    if (card && !reduce.matches) play(card, [{opacity: .35, transform: `translateX(${dir * 24}px)`}, {opacity: 1, transform: 'none'}], {duration: tier('large'), easing: curve('ease')});
   }
   if (playerSelect) {
     const wrap = document.createElement('span');
@@ -650,7 +672,8 @@
   // ---------- The glass thumbs stretch like liquid as they glide to a new item ----------
   const stretch = thumb => {
     if (!thumb || reduce.matches) return;
-    play(thumb, [{scale: '1 1'}, {scale: '1.14 .9', offset: .3}, {scale: '.97 1.03', offset: .65}, {scale: '1 1'}], {duration: 520, easing: 'ease-out'});
+    // WO-20 G2: the stretch keeps its shape and fits the medium tier (was 520 ms), ending with the page switch.
+    play(thumb, [{scale: '1 1'}, {scale: '1.1 .93', offset: .3}, {scale: '.98 1.02', offset: .65}, {scale: '1 1'}], {duration: tier('medium'), easing: curve('ease')});
   };
   const thumbWatch = new MutationObserver(records => {
     // Only a real move (its position changed), not the first placement; one stretch per thumb per batch.
@@ -716,6 +739,8 @@
       if (reduce.matches || page() === 'Scorebook' || event.button > 0) return;
       const target = event.target.closest?.('button, [role="button"], a, summary, select, .fl-card, [onclick]');
       if (!target || target.closest('#flClawd')) return;
+      // WO-20 G2 (DESIGN.md §6.5): the drawer toggle's answer is the drawer itself; 8 sparks on top made 9 things move at once.
+      if (target.matches('#uiDrawerToggle, #uiMoreNavigation')) return;
       const nav = target.closest('.ui-mobile-nav, #mainNavigation, .fl-subnav');
       const turn = Math.random() * 45;
       const {clientX, clientY} = event;
@@ -736,7 +761,7 @@
         const run = play(s, [
           {transform: `translate(-50%, -50%) rotate(${a}deg) translateY(-8px) scaleY(1)`, opacity: 1},
           {transform: `translate(-50%, -50%) rotate(${a}deg) translateY(-30px) scaleY(.15)`, opacity: 0}
-        ], {duration: 460, easing: 'cubic-bezier(.2, .8, .3, 1)'});
+        ], {duration: tier('large'), easing: curve('ease')}); // WO-20 G2: 460 -> large tier (press feedback is gone before the next tap)
         if (run) run.finished.then(() => s.remove(), () => s.remove()); else s.remove();
       }
     }
