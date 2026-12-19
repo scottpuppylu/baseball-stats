@@ -889,3 +889,101 @@ span.g3-keep { white-space: nowrap; }
   html.ui-flight [data-record-hero="最新里程碑"]:not(#g3x) { background-color: color-mix(in srgb, var(--fl-amber) 7%, transparent) !important; }
   html.ui-flight [data-record-hero="最新里程碑"] .font-mono.font-black:not(#g3x) { white-space: nowrap; }
 }
+
+@layer fl {
+  /* G3 round 2 (總監 order 四, contrast r2e): the interval chart's key (淡色帶／虛線／點) and the small season lines under the
+     compare players read at the secondary ink, not slate-500 / 66% white (2.6 and 3.3 against the glass). */
+  html.ui-flight.g3n .pr-legend:not(#g3x) { color: var(--n-ink-2); }
+  html.ui-flight.g3n #panelCompare p.font-mono.text-slate-400:not(#g3x) { color: var(--n-ink-2); }
+}
+
+@layer fl {
+  /* KI-AUD1215-47 (丁): the tap-detail layer is glass like the cards (sheen + rim, no navy plate) and opens right under the
+     tapped card; it lies over other numbers, so its tint is dense enough that they don't read through (no blur, PO-289) */
+  html.ui-flight .ui-touch-detail:not(.wo28p-detail):not(#g3x) {
+    background: var(--n-fill), rgba(14, 16, 22, .9) !important; border: 1px solid var(--n-hair) !important;
+    box-shadow: var(--fl-liquid-shadow) !important; border-radius: 18px !important; color: var(--n-ink) !important;
+  }
+  html.ui-flight .ui-touch-detail.ui-detail-anchored:not(#g3x) {
+    position: absolute !important; bottom: auto !important; transform: none !important; z-index: 60 !important;
+    width: min(calc(100vw - 24px), 380px) !important; animation: g3-detail-in 200ms cubic-bezier(.2, 0, 0, 1) both;
+  }
+  @keyframes g3-detail-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { html.ui-flight .ui-touch-detail.ui-detail-anchored:not(#g3x) { animation: none; } }
+}
+
+@layer fl {
+  /* KI-AUD1215-44 (丁): the tools panel reads over the page (same tint as the tap-detail layer), its action buttons are one
+     neutral style (no gold / green), the 打線頁 jump is a plain list row, and × closes it */
+  html.ui-flight #flTools:not(#g3x) { background: var(--n-fill), rgba(14, 16, 22, .9) !important; }
+  html.ui-flight #flTools .fl-tools-actions > button:not(#g3x) { --fl-tint: 255, 255, 255; color: var(--n-ink) !important; font-weight: 600 !important; }
+  html.ui-flight #flTools .fl-tools-actions > button:not(#g3x) * { color: inherit !important; }
+  html.ui-flight #flTools #flToolsDefenseLink:not(#g3x) {
+    grid-column: 1 / -1; order: 9; display: flex; justify-content: space-between; align-items: center; text-align: left;
+    min-height: 44px; padding: 10px 4px !important; background: none !important; border: 0 !important; border-top: 1px solid var(--n-hair) !important;
+    border-radius: 0 !important; box-shadow: none !important; font-weight: 500 !important;
+  }
+  html.ui-flight #flTools #flToolsDefenseLink:not(#g3x)::before, html.ui-flight #flTools #flToolsDefenseLink:not(#g3x)::after { content: none !important; }
+  html.ui-flight #flTools .fl-tools-done:not(#g3x) {
+    display: grid; place-items: center; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important;
+    color: var(--n-ink) !important; background: rgba(255, 255, 255, .08) !important; border: 1px solid var(--n-hair) !important;
+  }
+  /* KI-AUD1215-45 (丁): 雲端 is one status line (dot + words, no box, no brackets) first, the version and credit last, at every width */
+  html.ui-flight #flTools .fl-tools-status #syncStatusBadge:not(#g3x) {
+    order: -1; display: flex !important; align-items: center; gap: 8px; padding: 0 !important; background: none !important; border: 0 !important;
+    font-family: inherit !important; font-size: var(--fl-fs-13) !important;
+  }
+  html.ui-flight #flTools #syncStatusBadge:not(#g3x)::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  html.ui-flight #flTools #syncStatusBadge .fl-sync-tag:not(#g3x) { display: none; }
+  html.ui-flight #flTools #syncStatusBadge .fl-sync-main:not(#g3x) { color: var(--n-ink); }
+  html.ui-flight #flTools #syncStatusBadge .fl-sync-n:not(#g3x) { font-size: 0; }
+  html.ui-flight #flTools #syncStatusBadge .fl-sync-n:not(#g3x)::after { content: attr(data-n); font-size: var(--fl-fs-13); color: var(--n-ink-2); }
+  html.ui-flight #flTools .fl-tools-status > :not(#syncStatusBadge):not(#g3x) { order: 1; }
+  /* KI-AUD1215-46 (丁): the chosen range is a solid capsule; a school year with no games is not listed */
+  html.ui-flight #flTools .fl-range-year[aria-pressed="true"]:not(#g3x) { background: rgba(255, 255, 255, .92) !important; color: #0b0d12 !important; border-color: transparent !important; font-weight: 700 !important; }
+  html.ui-flight #flTools .fl-range-year[aria-pressed="false"]:not(#g3x) { font-weight: 500 !important; }
+  html.ui-flight #flTools .fl-range-year[hidden]:not(#g3x) { display: none !important; }
+}
+
+@layer fl {
+  /* KI-AUD1215-66 (丁): 覆盤's 管理 sheet: each item's note sits under it (not far right), no tinted bar before the sheet
+     title, and 刪除 is set apart by a rule instead of a red heading (review layer only; 場記's sheets are untouched) */
+  html.ui-flight .v2r-layer .v2r-menu .v2s-item > small:not(#g3x) { flex-basis: 100%; text-align: left; margin-top: 2px; }
+  html.ui-flight .v2r-layer .v2s-head:not(#g3x) { background: none !important; padding-left: 2px !important; }
+  html.ui-flight .v2r-layer .v2r-menu-apart:not(#g3x) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--n-hair); }
+}
+
+@layer fl {
+  /* KI-AUD1215-70 (丁): a roster card's empty fact rows take no room (the unfilled fields are left out) */
+  html.ui-flight #panelHealth .health-roster-facts:empty:not(#g3x) { display: none !important; }
+  @media (max-width: 1279.98px) {
+    /* KI-AUD1215-71 (丁): where the editor sits behind its own tab, no roster card looks picked: all cards are the same */
+    html.ui-flight #panelHealth .health-roster-card[aria-pressed="true"]:not(#g3x):not(#g3y) { background: none !important; box-shadow: none !important; border-color: transparent !important; }
+    /* KI-AUD1215-72 (丁): the 名單 chip already names the block, so its own 「球員名冊」 heading is not shown again (kept for screen readers) */
+    html.ui-flight #panelHealth .fl-health-head > h3:not(#g3x) { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    html.ui-flight #panelHealth .fl-health-head:not(#g3x) { justify-content: flex-end; }
+  }
+}
+
+@layer fl {
+  /* KI-AUD1215-73 (丁): 編輯球員資料 — 儲存 is the one solid button, 還原 a text button, one note only, form controls drawn by the site */
+  html.ui-flight #panelHealth .fl-health-actions > button[type="submit"]:not(#g3x):not(#g3y) { background: rgba(255, 255, 255, .92) !important; color: #0b0d12 !important; border: 0 !important; border-radius: 999px !important; font-weight: 700 !important; box-shadow: none !important; }
+  html.ui-flight #panelHealth .fl-health-actions > button[data-health-reset]:not(#g3x):not(#g3y) { flex: 0 0 auto !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--n-ink-2) !important; font-weight: 500 !important; }
+  html.ui-flight #panelHealth .fl-health-edit p.text-xs:not(#g3x) { display: none !important; }
+  html.ui-flight #panelHealth [data-health-status]:not(#g3x) { color: var(--n-ink-2) !important; }
+  html.ui-flight #panelHealth [data-health-status]:empty:not(#g3x) { display: none !important; }
+  html.ui-flight #panelHealth .fl-health-edit select:not(#g3x) { -webkit-appearance: none !important; appearance: none !important; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,.62)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; }
+  html.ui-flight #panelHealth .fl-health-edit input[type="date"]:not(#g3x) { color-scheme: dark; }
+  html.ui-flight #panelHealth .fl-health-edit input[type="date"]:not(#g3x)::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .6; }
+  @media (min-width: 768px) {
+    html.ui-flight #panelHealth .fl-health-actions:not(#g3x) { position: static !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+}
+
+@layer fl {
+  /* KI-AUD1215-55 (丁): on a phone the two switches take only their words' width, so the metric box keeps room for its name */
+  @media (max-width: 767px) {
+    html.ui-flight.g3n #flLbBar :is(.fl-lb-what, .fl-lb-span) button:not(#g3x):not(#g3y) { padding-left: 10px !important; padding-right: 10px !important; }
+    html.ui-flight.g3n #flLbBar select:not(#g3x):not(#g3y) { padding-left: 10px !important; } /* stays 16px: a smaller field makes iOS zoom */
+  }
+}

@@ -61,7 +61,7 @@
     form.querySelector('button[type="submit"]').disabled = !s.ready || s.busy;
     panel.querySelector('[data-health-retry]').classList.toggle('hidden',!s.pending);
     panel.querySelector('[data-health-retry]').disabled = !s.ready || s.busy;
-    status.textContent = !s.ready ? '正在讀取雲端資料…' : s.busy ? '正在同步…' : s.pending ? `有 ${s.pending} 位球員的資料只保存在本機，請重試同步。` : dirty ? '有尚未儲存的輸入。' : '可編輯後儲存；空白欄位不會推估。';
+    status.textContent = !s.ready ? '正在讀取雲端資料…' : s.busy ? '正在同步…' : s.pending ? `有 ${s.pending} 位球員的資料只保存在本機，請重試同步。` : dirty ? '有尚未儲存的輸入。' : ''; // KI-AUD1215-73: nothing to say when all is saved (one note stays, at the top)
   }
   function birth() {
     const date = form.elements.birthDate.value;
@@ -89,15 +89,17 @@
     panel.querySelector('[data-health-roster]').innerHTML = names.map(n => {
       const profile = profiles[n] || {};
       const info = birthdayInfo(profile);
-      const height = profile.heightCm == null ? '身高未填寫' : `身高 ${profile.heightCm} cm`;
-      const weight = profile.weightKg == null ? '體重未填寫' : `體重 ${profile.weightKg} kg`;
+      // KI-AUD1215-70: a field that is not filled in is left out (no 「未填寫」 rows); the editor still shows what is missing.
+      const facts = (...xs) => xs.filter(x => x && !x.includes('未填寫')).map(x => `<span>${x}</span>`).join('');
+      const height = profile.heightCm == null ? '' : `身高 ${profile.heightCm} cm`;
+      const weight = profile.weightKg == null ? '' : `體重 ${profile.weightKg} kg`;
       const hand = handedness(profile);
       return `<button type="button" data-health-name="${esc(n)}" aria-pressed="${n === selected}" class="health-roster-card rounded-lg border ${n === selected ? 'border-sky-400 bg-sky-950/40' : 'border-slate-700'} p-3 text-sm text-left">
         ${renderAvatarElement(n,'health-player-avatar text-3xl')}
         <span class="health-roster-details">
           <span class="text-slate-100 font-bold block break-words">${esc(n)}</span>
-          <span data-roster-birthday class="health-roster-facts text-xs text-slate-400"><span>${info.age}</span><span>${info.sign}</span></span>
-          <span data-roster-measurements class="health-roster-facts text-xs text-slate-300"><span>${height}</span><span>${weight}</span></span>
+          <span data-roster-birthday class="health-roster-facts text-xs text-slate-400">${facts(info.age, info.sign)}</span>
+          <span data-roster-measurements class="health-roster-facts text-xs text-slate-300">${facts(height, weight)}</span>
           <span data-roster-bats class="${hand.missing ? 'text-amber-300' : 'text-sky-300'} block mt-1">${hand.text}</span>
         </span>
       </button>`;

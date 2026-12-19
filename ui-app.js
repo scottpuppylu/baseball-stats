@@ -226,12 +226,25 @@
     tools.id = 'flTools';
     tools.setAttribute('role', 'dialog');
     tools.setAttribute('aria-label', '工具與篩選');
-    tools.innerHTML = '<div class="fl-tools-head"><h2>工具與篩選</h2><button type="button" class="fl-tools-done">完成</button></div>'
+    tools.innerHTML = '<div class="fl-tools-head"><h2>工具與篩選</h2><button type="button" class="fl-tools-done" aria-label="關閉"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<div class="fl-tools-group" data-k="date"><h3>日期範圍</h3></div><div class="fl-tools-group" data-k="actions"><h3>操作</h3><div class="fl-tools-actions"></div></div>'
       + '<div class="fl-tools-group" data-k="status"><h3>雲端與版本</h3><div class="fl-tools-status"></div></div>';
     tools.querySelector('[data-k="date"]').append(dateControls);
     tools.querySelector('.fl-tools-actions').append(...[...actionRow.children].filter(el => el !== statusBadge));
     tools.querySelector('.fl-tools-status').append(...[statusBadge, version, credit].filter(Boolean));
+    // KI-AUD1215-45: the cloud line reads 「● 雲端已同步・58 筆」, not 「[連線正常] 雲端已同步 (58 筆)」. setStatusBadge writes the
+    // whole sentence; it is split into parts so its text (read elsewhere) stays the same and CSS hides the tag and brackets.
+    const tidyBadge = () => {
+      if (statusBadge.querySelector('.fl-sync-main')) return;
+      const m = /^\s*(\[[^\]]*\]\s*)?(.*?)(\s*[(（]\s*(\d+)\s*筆\s*[)）])?\s*$/.exec(statusBadge.textContent);
+      if (!m || (!m[1] && !m[3])) return;
+      const part = (cls, text) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; return el; };
+      const parts = [part('fl-sync-tag', m[1] || ''), part('fl-sync-main', m[2])];
+      if (m[3]) { const n = part('fl-sync-n', m[3]); n.dataset.n = `・${m[4]} 筆`; parts.push(n); }
+      statusBadge.replaceChildren(...parts);
+    };
+    new MutationObserver(tidyBadge).observe(statusBadge, {childList: true, characterData: true, subtree: true});
+    tidyBadge();
     // C15 ④: Safari's 「Apple 安裝方式」 link (pwa.js puts it at the top of the page) sat under the logo on the phone home
     // and behind the hero on the desktop home. It lives in the tools panel instead, in its own group; pwa.js adds it on
     // DOMContentLoaded, after this script has run, so it is moved then.
@@ -594,9 +607,28 @@
       if (key) url.searchParams.set('range', key); else url.searchParams.delete('range');
       history.replaceState(history.state, '', url.toString());
     };
+    // KI-AUD1215-46: the year buttons show the range that is on (a solid capsule, in step with the chip), read 「114 學年」
+    // like the chip, and list only the school years that have games (and the one chosen).
+    const years = [...tools.querySelectorAll('button[onclick^="setDateRange("]')].map(b => ({b, k: (/setDateRange\('(\w+)'\)/.exec(b.getAttribute('onclick')) || [])[1]}));
+    years.forEach(({b, k}) => {
+      b.classList.remove('text-amber-300', 'font-bold');
+      b.classList.add('fl-range-year');
+      if (/^\d{3}$/.test(k)) b.textContent = `${k} 學年`;
+    });
+    const schoolYear = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? String((`${m[2]}${m[3]}` >= '0916' ? +m[1] : +m[1] - 1) - 1911) : ''; };
+    const paintYears = key => {
+      const have = new Set((Array.isArray(window.allLogs) ? window.allLogs : []).map(l => schoolYear(l.date)));
+      years.forEach(({b, k}) => {
+        const on = k === 'all' ? !key : k === key;
+        b.setAttribute('aria-pressed', String(on));
+        if (/^\d{3}$/.test(k)) b.hidden = !on && have.size > 0 && !have.has(k);
+      });
+    };
+    dateToggle.addEventListener('click', () => paintYears(rangeKey()));
     // updateDateLabel (ui-comfort.js) writes the chip's text; this adds the × and keeps the address in step.
     const paint = () => {
       const key = rangeKey();
+      paintYears(key);
       if (clear.hidden !== !key) clear.hidden = !key;
       pill.classList.toggle('is-set', Boolean(key));
       syncUrl(key);
@@ -891,6 +923,15 @@
   if (lbSection && lbControls && lbMetric) {
     lbControls.before(lbBar);
     lbBar.append(lbMetric);
+    // KI-AUD1215-55: on a phone the closed metric box is narrow, so an option shows its name without the bracketed note
+    // (「每 3 出局估計得分指數（100＝隊平均）」→「每 3 出局估計得分指數」); the full words come back on wider screens.
+    const lbSel = lbMetric.querySelector('select'), lbPhone = matchMedia('(max-width: 767.98px)');
+    const lbShort = () => lbSel && [...lbSel.options].forEach(o => {
+      const short = o.textContent.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim();
+      if (lbPhone.matches && short && short !== o.textContent.trim()) o.label = short; else if (o.hasAttribute('label')) o.removeAttribute('label');
+    });
+    lbShort(); lbPhone.addEventListener('change', lbShort);
+    if (lbSel) new MutationObserver(lbShort).observe(lbSel, {childList: true, subtree: true, characterData: true});
     // LB-03/04: the threshold and the metric's explanation come after the podium (details after the answer).
     const podium = document.getElementById('leaderboardPodium');
     podium.after(lbAfter);

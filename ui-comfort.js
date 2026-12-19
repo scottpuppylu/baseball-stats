@@ -382,7 +382,12 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   function moveThumb(container, target, force = false, box = null) {
     const thumb = container.querySelector(':scope > .fl-subnav-thumb, :scope > .fl-tab-thumb');
     if (!thumb) return;
-    if (!force && target && thumbAt.get(container) === target && target.isConnected) return;
+    // KI-PO1215-SUBNAV: the same item can move after the page opens (the sub-tab row is wider without the date chip on
+    // 隊史), so the thumb is moved again unless it still matches the item's own box
+    if (!force && target && thumbAt.get(container) === target && target.isConnected) {
+      const had = thumbBox.get(thumb);
+      if (box || (had && had.w === target.offsetWidth && had.h === target.offsetHeight && had.x === target.offsetLeft && had.y === target.offsetTop)) return;
+    }
     thumbAt.set(container, target);
     if (!target || !(box ? box.w : target.offsetWidth)) { thumb.style.opacity = '0'; thumbAt.delete(container); return; }
     thumb.style.opacity = '1';
@@ -766,6 +771,22 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     detailFrom = from;
     if (from) from.setAttribute('aria-expanded', 'true');
     document.body.append(detail);
+    placeDetail(detail, from);
+  }
+  // KI-AUD1215-47: the layer opens right under the card that was tapped (above it when there is no room below), not as a
+  // bar at the foot of the screen; with no card to point at (a chart dot) it stays at the bottom as before.
+  function placeDetail(box, from) {
+    const r = from && from.isConnected ? from.getBoundingClientRect() : null;
+    if (!r || (!r.width && !r.height)) return;
+    box.classList.add('ui-detail-anchored');
+    const vw = document.documentElement.clientWidth, w = box.offsetWidth, h = box.offsetHeight, gap = 8;
+    const head = document.getElementById('appHeader'), headB = head && head.getClientRects().length ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+    const footT = bottom.getClientRects().length ? bottom.getBoundingClientRect().top : window.innerHeight;
+    let top = r.bottom + gap;
+    if (top + h > footT - gap) top = r.top - gap - h >= headB + gap ? r.top - gap - h : Math.max(headB + gap, Math.min(top, footT - gap - h));
+    const left = Math.max(12, Math.min(r.left, vw - w - 12));
+    box.style.top = `${Math.round(top + window.scrollY)}px`;
+    box.style.left = `${Math.round(left + window.scrollX)}px`;
   }
   const DETAIL_TRIGGER = '[data-touch-detail]';
   const openTrigger = el => openDetail(el.dataset.touchDetail, el.dataset.touchDetailLabel || '關閉詳情', el);
@@ -827,6 +848,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const SHORT_LABELS = [
     // WO-03 B3: the shortened page titles keep their chip names.
     ['全隊排行', '排行榜'], ['投手分析', '投手總覽'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
+    ['球員名冊', '名單'], // KI-AUD1215-72: the chip does not repeat the page title
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
     // WO-20 G2 (R5, PF-08): 擊球方向 and 擊球落點 are one section now, 擊球分布.

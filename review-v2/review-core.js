@@ -258,14 +258,24 @@
     const slot = runner ? '—' : pa.slot ? (pa.slot < 90 ? pa.slot : '替') : (pa.batterOrder || '');
     return `<button type="button" class="v2r-row" data-r="pa" data-inn="${innIdx}" data-i="${paIdx}">`
       + `<span class="v2r-slot">${esc(slot)}</span><span class="v2r-who"><b>${esc(pa.batterName || '跑者')}</b><small>${esc(how || '—')}</small></span>`
-      + `<span class="v2r-tag tone-${TONE[code] || 'out'}">${esc(RESULT_NAME[code] || code || '—')}</span>${runs ? `<span class="v2r-run">+${runs}</span>` : ''}<span class="v2r-go" aria-hidden="true">›</span></button>`;
+      + `<span class="v2r-tag tone-${TONE[code] || 'out'}">${esc(RESULT_NAME[code] || code || '—')}</span>${runs ? `<span class="v2r-run">得 ${runs} 分</span>` : ''}<span class="v2r-go" aria-hidden="true">›</span></button>`;
   }
+  // KI-AUD1215-67/68: a defence row says each thing once. Its title is the pitcher (an offence row's is the batter), the
+  // tag is the one result, and the line under it carries only what the tag does not say (runs on a non-run play, an
+  // unusual number of outs, words the scorer typed); the scorebook's own stock sentences are not repeated. Colour is from
+  // our side: an out we made is green, a hit, run or error against us red, a walk neutral.
+  const DEF_TONE = {K: 'hit', '界外K': 'hit', GO: 'hit', FO: 'hit', DP: 'hit', RUNNER_OUT: 'hit', HIT: 'out', RUN: 'out', E: 'out', BB: 'on'};
+  const DEF_OUTS = {K: 1, '界外K': 1, GO: 1, FO: 1, RUNNER_OUT: 1, DP: 2};
+  const DEF_STOCK = /^(內野滾地刺殺|外野高飛\/平飛接殺|投手送出漂亮三振|投手好投逼出對手界外三振|內野俐落雙殺|我方守備觸殺\/刺殺對方跑壘者出局|投手投出..保送|被擊出安打|我方失誤，打者上壘|對方進攻得分|壘上跑者 遭觸殺)/;
   function defRow(g, innIdx, i, d) {
-    const label = d.type === 'RUN' && d.runs ? `失 ${d.runs} 分` : (DEF_NAME[d.type] || d.type || '—');
-    const note = [Number(d.outsAdded) ? `+${d.outsAdded} 出局` : '', d.type !== 'RUN' && Number(d.runs) ? `失 ${d.runs} 分` : '', d.pitcher && d.pitcher !== g.pitcherName ? `投手 ${d.pitcher}` : ''].filter(Boolean).join('・');
+    const tag = d.type === 'RUN' && d.runs ? `失 ${d.runs} 分` : (DEF_NAME[d.type] || d.type || '—');
+    const outs = Number(d.outsAdded) || 0, desc = String(d.desc || '').trim();
+    const extra = [outs && outs !== DEF_OUTS[d.type] ? `${outs} 出局` : '', d.type !== 'RUN' && Number(d.runs) ? `失 ${d.runs} 分` : '', desc && !DEF_STOCK.test(desc) ? desc : ''].filter(Boolean);
+    const pitcher = d.pitcher || g.pitcherName || '';
+    const sub = (pitcher ? ['投手', ...extra] : extra).join('・');
     return `<button type="button" class="v2r-row" data-r="def" data-inn="${innIdx}" data-i="${i}">`
-      + `<span class="v2r-slot">${i + 1}</span><span class="v2r-who"><b>${esc(label)}</b><small>${esc(note || d.desc || '—')}</small></span>`
-      + `<span class="v2r-tag tone-${TONE[d.type] || 'neutral'}">${esc(DEF_NAME[d.type] || d.type || '—')}</span><span class="v2r-go" aria-hidden="true">›</span></button>`;
+      + `<span class="v2r-slot">${i + 1}</span><span class="v2r-who"><b>${esc(pitcher || '本隊防守')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
+      + `<span class="v2r-tag tone-${DEF_TONE[d.type] || 'neutral'}">${esc(tag)}</span><span class="v2r-go" aria-hidden="true">›</span></button>`;
   }
   function inningsPanel(g, s) {
     const order = inningOrder(g);
@@ -487,8 +497,8 @@
       + '<div class="v2r-menu">'
       + item('fix', '補紀錄・改紀錄', '到「逐局」：補打席、改一筆、插入')
       + item('info', '編輯比賽資訊', '對手、日期、標籤、先發投手、比分')
-      + (logged ? item('unlog', '自全隊日誌撤銷', '扣除本場成績') : item('log', '登入全隊日誌', '把本場成績算進全隊與個人數據'))
-      + '</div><p class="v2s-group v2s-group-danger">刪除</p><div class="v2r-menu">'
+      + (logged ? item('unlog', '從全隊紀錄移除', '扣除本場成績') : item('log', '登入全隊日誌', '把本場成績算進全隊與個人數據'))
+      + '</div><div class="v2r-menu v2r-menu-apart">' // KI-AUD1215-66: the red 「刪除」 heading is gone; a rule sets it apart
       + item('delete', '刪除這場比賽', '連同日誌一起刪除，無法復原；按了會再確認', true)
       + '</div>');
   }

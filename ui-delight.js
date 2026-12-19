@@ -1030,6 +1030,9 @@
   const tabletLike = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px), (min-width: 768px) and (pointer: coarse)');
   const OBSTACLE = 'h1, h2, h3, h4, h5, h6, button, a, input, select, textarea, label, summary, th, td, canvas, img, svg, [role="tab"], [role="button"], .fl-subnav, .ui-section-bar';
   const BARS = '#appHeader, .ui-mobile-nav, #mainNavigation';
+  // KI-PO1215-CLAWD-PHONE: nor on a card's glass, even its empty part (a phone card is nearly the full width, so on a
+  // phone it rests only in a gap or passes through)
+  const CARDS = 'main section:not(.grid), main section.grid > div, #teamSummaryCards > div, .g3-gl-card';
   function roomAt(x, y, w, h, z) {
     // Text is tested by overlap with the whole box (padded), not by the sample point alone: a short number such as "34"
     // can sit between two sample points (WO-19 G2 batch 4: 3 such rests in 350). Each element met under a sample point is
@@ -1063,7 +1066,7 @@
       seen.add(el);
       const bar = el.closest(BARS);
       if (bar && z < (parseInt(getComputedStyle(bar).zIndex, 10) || 0)) continue; // behind that glass: hidden there
-      if (el.closest(OBSTACLE)) return false;
+      if (el.closest(OBSTACLE) || el.closest(CARDS)) return false;
       if (textIn(el)) return false;
     }
     return true;

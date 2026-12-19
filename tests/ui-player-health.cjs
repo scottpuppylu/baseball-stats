@@ -30,8 +30,10 @@ async function save(p,bats) {
       const identityPhoto=p.locator('[data-health-identity] > :first-child');
       assert.deepEqual(await identityPhoto.evaluate(e=>[e.offsetWidth,e.offsetHeight]),[96,96],'health editor avatar is enlarged');
       // Earlier viewport cases may have saved measurements for the first two players.
-      const missing=p.locator('[data-health-name]').filter({hasText:/身高未填寫\s*體重未填寫/}).first();
-      assert.match(await missing.locator('[data-roster-measurements]').textContent(),/身高未填寫.*體重未填寫/s);
+      // KI-AUD1215-70 (G3 丁): an unfilled field is left out of the roster card (no 「未填寫」), so its row is empty.
+      const missing=p.locator('[data-health-name]').filter({hasNotText:/身高|體重/}).first();
+      assert.equal((await missing.locator('[data-roster-measurements]').textContent()).trim(),'');
+      assert.ok(!/未填寫/.test(await p.locator('[data-health-roster]').textContent()),'no 未填寫 on roster cards');
       const rosterLayout=await p.locator('[data-health-name]').evaluateAll(cards=>cards.map(card=>{
         const photo=card.firstElementChild,box=card.getBoundingClientRect();
         return {photo:[photo.offsetWidth,photo.offsetHeight],fits:card.scrollWidth<=card.clientWidth+1 && box.left>=0 && box.right<=innerWidth};
