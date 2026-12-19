@@ -612,7 +612,7 @@
                   </select>
                 </div>
               </div>
-              <p class="text-xs text-slate-400 mb-3" id="quadrantDescText">十字虛線代表全隊平均基準線，點擊散佈圓點可直接切換至該球員深度檔案</p>
+              <p class="text-xs text-slate-400 mb-3" id="quadrantDescText">十字虛線是隊平均；點圓點看那位球員。</p>
             </div>
             <div class="h-72 sm:h-80 relative w-full">
               <canvas id="quadrantChart" role="img" aria-label="象限散布圖（尚無資料）"></canvas>
@@ -912,7 +912,7 @@
         <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 backdrop-blur-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div class="flex items-center space-x-2">
-              <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">今日出席陣容篩選 (點擊剔除請假/未到選手)</h3>
+              <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">今日出席陣容</h3>
             </div>
             <div class="flex flex-wrap items-center gap-2 g3-att-tools">
               <span id="attendanceCountBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg"></span>
@@ -921,7 +921,7 @@
               <button onclick="clearAttendance()" class="bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">清空選取</button>
             </div>
           </div>
-          <p class="text-xs text-slate-400">點擊球員卡片切換出席狀態（已剔除的未到/請假選手將呈灰底刪除線，不會納入 1~10 棒推薦與守備指派）：</p>
+          <p class="text-xs text-slate-400">點卡片切換出席；劃掉的球員不排進打線和守位。</p>
           <div id="attendanceGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
         </section>
 
@@ -995,10 +995,9 @@
                 <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                 自訂打線 1~10 棒逐棒攻守數據與適配評等 (即時聯動)
               </span>
-              <span class="text-[10px] text-slate-500 font-mono">慢壘戰術矩陣</span>
             </div>
             <div class="overflow-x-auto rounded-xl border border-slate-800/80 -mx-1 sm:mx-0">
-              <table class="w-full text-left text-xs whitespace-nowrap">
+              <table class="w-full text-left text-xs whitespace-nowrap g3-lu-table">
                 <thead class="bg-slate-950 text-slate-400 uppercase select-none font-mono">
                   <tr>
                     <th class="p-2.5 text-center w-12">棒次</th>
@@ -1036,11 +1035,8 @@
             </div>
 
 
-            <div class="lg:col-span-5 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3">
-              <span class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                自訂棒次排兵戰術診斷報告
-              </span>
+            <div class="lg:col-span-5 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3 g3-lu-diag">
+              <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">打線檢查</span>
               <div id="lineupDiagnosticFeedback" class="space-y-2 text-xs"></div>
             </div>
           </div>
@@ -1245,15 +1241,15 @@
                   <th class="px-2 py-3 text-center">出賽</th>
                   <th class="px-2 py-3 text-center text-teal-300 font-bold">局數</th>
                   <th class="px-2 py-3 text-center">出局數</th>
-                  <th class="px-2 py-3 text-center">面對<br>打者</th>
+                  <th class="px-2 py-3 text-center">面對打者</th>
                   <th class="px-2 py-3 text-center font-bold text-emerald-400">保送率</th>
                   <th class="px-2 py-3 text-center font-bold text-purple-300">被上壘率</th>
                   <th class="px-2 py-3 text-center text-amber-300 font-bold">每局保送</th>
                   <th class="px-2 py-3 text-center text-sky-400 font-bold">打進場的球<br>換到幾成出局</th>
-                  <th class="px-2 py-3 text-center text-amber-400 font-bold">界外K占比<span class="block text-[10px] font-normal text-slate-500">只描述</span></th>
-                  <th class="px-2 py-3 text-center">三振<span class="block text-[10px] font-normal text-slate-500">合計</span></th>
-                  <th class="px-2 py-3 text-center">滾地出局<span class="block text-[10px] font-normal text-slate-500">GO%</span></th>
-                  <th class="px-2 py-3 text-center">雙殺<span class="block text-[10px] font-normal text-slate-500">DP</span></th>
+                  <th class="px-2 py-3 text-center text-amber-400 font-bold">界外K占比</th>
+                  <th class="px-2 py-3 text-center">三振</th>
+                  <th class="px-2 py-3 text-center">滾地出局</th>
+                  <th class="px-2 py-3 text-center">雙殺</th>
                   <th class="px-2 py-3 text-center text-rose-400">登板期間<br>每三出局失分</th>
                 </tr>
               </thead>
@@ -1302,7 +1298,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">打席 (PA) 與 打數 (AB)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>打席與打數：跑者出局的紀錄不算打者的打席。</p>
+                  <p class="text-slate-100" data-fl-lead>跑者出局的紀錄不算打者的打席。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1324,7 +1320,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">安打 (H) 與 長打 (XBH)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>安打與長打：紙本只記安打總數時，長打數不明。</p>
+                  <p class="text-slate-100" data-fl-lead>紙本只記安打總數時，長打數不明。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1336,7 +1332,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送 (BB) 與 三振 (K)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送與三振：1 好 1 壞開局，兩好後界外算三振。</p>
+                  <p class="text-slate-100" data-fl-lead>1 好 1 壞開局，兩好後界外算三振。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1359,7 +1355,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">高飛犧牲打 (SF) 與 雙殺打 (DP)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>高飛犧牲打與雙殺打：最佳打者分數裡一加一扣。</p>
+                  <p class="text-slate-100" data-fl-lead>最佳打者分數裡一加一扣。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1381,7 +1377,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">打擊率 (AVG)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>打擊率：標準算法；隊平均用全隊合計來算。</p>
+                  <p class="text-slate-100" data-fl-lead>標準算法；隊平均用全隊合計來算。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1393,7 +1389,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">上壘率 (OBP)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>上壘率：只算安打和保送，失誤上壘不算。</p>
+                  <p class="text-slate-100" data-fl-lead>只算安打和保送，失誤上壘不算。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1415,7 +1411,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">長打率 (SLG)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>長打率：沒分安打種類的紙本紀錄算不出來。</p>
+                  <p class="text-slate-100" data-fl-lead>沒分安打種類的紙本紀錄算不出來。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1436,7 +1432,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">整體攻擊 (OPS)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>整體攻擊：原值；跟隊平均比的是攻擊指數。</p>
+                  <p class="text-slate-100" data-fl-lead>原值；跟隊平均比的是攻擊指數。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1459,7 +1455,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">長打力 (ISO)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>長打力：能力雷達四軸之一，越外圈越好。</p>
+                  <p class="text-slate-100" data-fl-lead>能力雷達四軸之一，越外圈越好。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1471,7 +1467,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">場內安打率 (BABIP)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>場內安打率：擊球滿 50 顆才算可比較。</p>
+                  <p class="text-slate-100" data-fl-lead>擊球滿 50 顆才算可比較。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1492,7 +1488,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">次級打擊率 (SecA)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>次級打擊率：標準算法，長打多跑的壘加保送。</p>
+                  <p class="text-slate-100" data-fl-lead>標準算法，長打多跑的壘加保送。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1512,7 +1508,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">加權上壘率 (wOBA)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>加權上壘率：權重借用大聯盟，只算有分安打種類的紀錄。</p>
+                  <p class="text-slate-100" data-fl-lead>權重借用大聯盟，只算有分安打種類的紀錄。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1533,7 +1529,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">綜合打擊指數 (wOBA+)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>綜合打擊指數：加權上壘率跟隊平均比，100＝隊平均。</p>
+                  <p class="text-slate-100" data-fl-lead>加權上壘率跟隊平均比，100＝隊平均。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1556,7 +1552,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">攻擊指數 (OPS+)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>攻擊指數：整體攻擊跟全隊比，100＝隊平均。</p>
+                  <p class="text-slate-100" data-fl-lead>整體攻擊跟全隊比，100＝隊平均。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1577,7 +1573,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">預估創造得分 (RC)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>預估創造得分：累積數，出賽不同的人請看每 3 出局。</p>
+                  <p class="text-slate-100" data-fl-lead>累積數，出賽不同的人請看每 3 出局。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1589,7 +1585,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">每 3 出局估計得分 (RC/3)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>每 3 出局估計得分指數：100＝隊平均，非得分。</p>
+                  <p class="text-slate-100" data-fl-lead>100＝隊平均，非得分。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1621,7 +1617,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送率 (BB%) 與 三振率 (K%)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送率與三振率：1 好 1 壞開局，不能和大聯盟比。</p>
+                  <p class="text-slate-100" data-fl-lead>1 好 1 壞開局，不能和大聯盟比。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1633,7 +1629,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送三振比 (BB/K)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送三振比：沒被三振過的人沒有比值、不排名。</p>
+                  <p class="text-slate-100" data-fl-lead>沒被三振過的人沒有比值、不排名。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1654,7 +1650,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">沒被三振的打數比例</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>沒被三振的打數比例：本隊沒記揮棒，不是揮棒擊中率。</p>
+                  <p class="text-slate-100" data-fl-lead>本隊沒記揮棒，不是揮棒擊中率。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1676,7 +1672,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">擊球型態（平飛、滾地、高飛、內野高飛）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>擊球型態：只描述打法，早期沒分型態的 4 場不算。</p>
+                  <p class="text-slate-100" data-fl-lead>只描述打法，早期沒分型態的 4 場不算。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1698,7 +1694,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">擊球方向（拉打、中間、推打）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>擊球方向：只描述習慣，沒點落點的球不算。</p>
+                  <p class="text-slate-100" data-fl-lead>只描述習慣，沒點落點的球不算。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1722,7 +1718,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">滾飛比 (GO/AO)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>滾飛比：沒有飛球時寫「—」，次數照列。</p>
+                  <p class="text-slate-100" data-fl-lead>沒有飛球時寫「—」，次數照列。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1751,7 +1747,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">得分權重（wOBA、單場最佳打者）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>得分權重：借用大聯盟比例，一季固定一版。</p>
+                  <p class="text-slate-100" data-fl-lead>借用大聯盟比例，一季固定一版。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1775,7 +1771,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">界外三振 (界外K)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>界外三振：兩好球後打成界外，記一次三振。</p>
+                  <p class="text-slate-100" data-fl-lead>兩好球後打成界外，記一次三振。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1796,7 +1792,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">學年度（日期篩選）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>學年度：9 月 16 日起，到隔年 9 月 15 日。</p>
+                  <p class="text-slate-100" data-fl-lead>9 月 16 日起，到隔年 9 月 15 日。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1817,7 +1813,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">計時賽排棒模型</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>排棒模型：模擬 60 分鐘計時賽，比兩種棒次差多少。</p>
+                  <p class="text-slate-100" data-fl-lead>模擬 60 分鐘計時賽，比兩種棒次差多少。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1829,7 +1825,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">能力長條（範圍帶與隊平均線）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>能力長條：實際數字對隊平均，範圍帶是可能區間。</p>
+                  <p class="text-slate-100" data-fl-lead>實際數字對隊平均，範圍帶是可能區間。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1854,7 +1850,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">單場最佳打者 (MVP)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>單場最佳打者：只看打擊，比隊平均多貢獻最多的人。</p>
+                  <p class="text-slate-100" data-fl-lead>只看打擊，比隊平均多貢獻最多的人。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1877,7 +1873,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">個人診斷（觀察）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>個人診斷：和全隊差最多、差距明顯的那項才寫觀察。</p>
+                  <p class="text-slate-100" data-fl-lead>和全隊差最多、差距明顯的那項才寫觀察。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1901,15 +1897,15 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
                 <h3 class="text-sm sm:text-base font-bold text-teal-300">五、投手指標</h3>
               </div>
-              <div class="p-3.5 bg-teal-950/20 border border-teal-800/40 rounded-xl text-teal-200/90 text-xs leading-relaxed">
-                <b class="text-teal-100">為什麼投手不看防禦率？</b>慢壘打者大多碰得到球，失分又受守備影響很大；投手頁先看保送和三振。
+              <div class="g3-gl-tip p-3.5 bg-teal-950/20 border border-teal-800/40 rounded-xl text-teal-200/90 text-xs leading-relaxed">
+                <b class="text-teal-100">投手不看防禦率：</b>慢壘失分受守備影響大，投手頁先看保送和三振。
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-pitch-bb" data-gloss-key="pitch-bb">
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">保送率（投手）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>保送率：投手最重要的一項，慢壘打者幾乎都碰得到球。</p>
+                  <p class="text-slate-100" data-fl-lead>投手最重要的一項，慢壘打者幾乎都碰得到球。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1957,7 +1953,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">投手可控表現與被上壘率</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>投手可控表現：保送、三振和被上壘，被上壘含守備。</p>
+                  <p class="text-slate-100" data-fl-lead>保送、三振和被上壘，被上壘含守備。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1980,7 +1976,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">控球（不保送比例，ZCR）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>控球：就是 100% 減保送率，和保送率是一體兩面。</p>
+                  <p class="text-slate-100" data-fl-lead>就是 100% 減保送率，和保送率是一體兩面。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2001,7 +1997,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">界外K占比 (FKR，只描述)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>界外三振占比：只描述三振怎麼來，不排名。</p>
+                  <p class="text-slate-100" data-fl-lead>只描述三振怎麼來，不排名。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2022,7 +2018,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">場內出局數比 (Outs/BIP)＋至少一出局比例</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>場內出局數比：含隊友守備，雙殺算 2 個出局。</p>
+                  <p class="text-slate-100" data-fl-lead>含隊友守備，雙殺算 2 個出局。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2044,7 +2040,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">每局保送與登板期間每三出局失分</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>每局保送與每三出局失分：以 3 個出局當一局。</p>
+                  <p class="text-slate-100" data-fl-lead>兩項都以 3 個出局當作一局來算。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2068,7 +2064,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">投手滾地出局比例 (GO%)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>投手滾地出局比例：只描述這段期間，不評好壞。</p>
+                  <p class="text-slate-100" data-fl-lead>只描述這段期間，不評好壞。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2099,7 +2095,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-slate-300 text-sm">加權得分創造指數（已下架）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>已下架：名字和算法不符，同一數字改叫綜合打擊。</p>
+                  <p class="text-slate-100" data-fl-lead>名字和算法不符，同一數字改叫綜合打擊。</p>
                   <details class="fl-more">
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
@@ -2113,7 +2109,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-slate-300 text-sm">好球帶紀律指數（已下架）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>已下架：保送三振合成一個數字，改看保送率和三振率。</p>
+                  <p class="text-slate-100" data-fl-lead>保送三振合成一個數字，改看保送率和三振率。</p>
                   <details class="fl-more">
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
@@ -2127,7 +2123,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-slate-300 text-sm">預期打擊率、預期長打率與運氣指標（已下架）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>已下架：用擊球型態推算應有安打，改看場內安打率。</p>
+                  <p class="text-slate-100" data-fl-lead>用擊球型態推算應有安打，改看場內安打率。</p>
                   <details class="fl-more">
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">
@@ -2141,7 +2137,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-slate-300 text-sm">慢壘獨立防禦率與投手壓制稱號（已下架）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>已下架：固定乘數沒有出處，改看保送率和被上壘率。</p>
+                  <p class="text-slate-100" data-fl-lead>固定乘數沒有出處，改看保送率和被上壘率。</p>
                   <details class="fl-more">
                     <summary>縮寫與下架原因</summary>
                     <div class="fl-more-body">

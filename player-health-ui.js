@@ -81,8 +81,8 @@
     const profiles = PlayerHealthStore.data();
     const unset = names.filter(n => handedness(profiles[n]).missing).length;
     const summary = panel.querySelector('[data-health-summary]');
-    summary.className = `text-sm ${unset ? 'text-amber-300' : 'text-emerald-300'}`;
-    summary.textContent = `打擊側已設定 ${names.length - unset}／${names.length} 位${unset ? `，${unset} 位未設定的球員不計入拉打／推打` : ''}。點選球員即可編輯。`;
+    summary.className = `text-sm ${unset ? 'text-slate-300' : 'text-emerald-300'}`; // AUDIT 11: not an orange warning
+    summary.textContent = `打擊側已設定 ${names.length - unset}／${names.length} 位${unset ? '；沒設定的不算拉打、推打' : ''}。`; // G3 round 2 (AUDIT_1215 11): one short line
     picker.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}${roster.guestNames.includes(n) ? '（支援）' : ''}</option>`).join('');
     picker.value = selected;
     if (!dirty) fill();

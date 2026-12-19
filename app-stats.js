@@ -1043,6 +1043,20 @@
       metricsMeta.forEach(m => {
         // WO-28 G3 fix2 (LAYMAN_R2 §4-2/門檻-3): below 50 batted balls (25 typed balls) the profile shows 「資料累積中」;
         // the comparison now says the same instead of a number. Display only (rateEligible / typeEligible unchanged).
+        // G3 round 2 (AUDIT_1215 10): when neither player has batted-ball types (or directions) yet, the four type rows (three
+        // direction rows) fold into one short grey row instead of a column of 「無資料」.
+        // The folded row keeps the four cells of a metric row, so the phone column folding still reads it as one.
+        const emptyBoth = TYPE_GATED.includes(m.key) ? (!pA.tracked && !pB.tracked ? ['pu_pct', '擊球型態'] : null)
+          : ['pull_pct', 'cent_pct', 'oppo_pct'].includes(m.key) ? (!pA.directionTracked && !pB.directionTracked ? ['oppo_pct', '擊球方向'] : null) : null;
+        if (emptyBoth) {
+          if (m.key === emptyBoth[0]) {
+            const tr = document.createElement('tr');
+            tr.dataset.compareEmpty = TYPE_GATED.includes(m.key) ? '4' : '3'; // metrics folded into this row
+            tr.innerHTML = `${labelCell({label: emptyBoth[1]})}<td class="p-3 text-center text-slate-500">還沒記</td><td class="p-3 text-center"><span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">資料不足</span></td><td class="p-3 text-center text-slate-500">還沒記</td>`;
+            tbody.appendChild(tr);
+          }
+          return;
+        }
         const gate = RATE_GATED.includes(m.key) ? rateShort : TYPE_GATED.includes(m.key) ? typeShort : null;
         if (gate && (gate(pA) || gate(pB))) {
           // Same two short lines as the other narrow tables (A-49): 「滿 50 顆才算／目前 n」; the full sentence stays for screen readers and the tooltip.
@@ -1341,6 +1355,15 @@
 
       ptsA.innerHTML = renderSvgDots(ptsListA);
       ptsB.innerHTML = renderSvgDots(ptsListB);
+      // G3 round 2 (AUDIT_1215 10): two empty fields filled most of a phone screen; with no point for either player the
+      // fields and their key fold away and the summary below says so in one line.
+      const noPts = !ptsListA.length && !ptsListB.length;
+      const fieldGrid = ptsA.closest('.grid');
+      if (fieldGrid) {
+        fieldGrid.style.display = noPts ? 'none' : '';
+        const key = fieldGrid.previousElementSibling;
+        if (key && key.matches('[data-spray-legend]')) key.style.display = noPts ? 'none' : '';
+      }
 
       if (statsA) {
         statsA.innerHTML = `
@@ -1357,18 +1380,21 @@
         const sprayType = p => !p.directionTracked ? '打擊側或方向樣本待補' : rateShort(p) ? '樣本還不夠，先不判斷' : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)];
         const typeA = sprayType(pA);
         const typeB = sprayType(pB);
+        // G3 round 2 (AUDIT_1215 11): when neither player has a direction yet, say so once (it was said four times).
+        const noDir = !pA.directionTracked && !pB.directionTracked;
+        const dirLine = p => noDir ? '' : `${dualSprayLine(p)}，`;
         summary.innerHTML = `
           <div class="flex items-center space-x-2 mb-1">
             <span class="font-bold text-amber-300">兩人擊球方向比較：</span>
-            <span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
+            ${noDir ? `<span class="text-slate-400">兩人的${noPts ? '落點和' : ''}方向都還沒記。</span>` : `<span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
             <span class="text-slate-500">VS</span>
-            <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>
+            <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>`}
           </div>
           <p class="text-slate-400 text-[11px] leading-relaxed">
-            【${pA.name}】：${dualSprayLine(pA)}，每 3 出局估計得分${rc3Sentence(pA)}<br>
-            【${pB.name}】：${dualSprayLine(pB)}，每 3 出局估計得分${rc3Sentence(pB)}
+            【${pA.name}】：${dirLine(pA)}每 3 出局估計得分${rc3Sentence(pA)}<br>
+            【${pB.name}】：${dirLine(pB)}每 3 出局估計得分${rc3Sentence(pB)}
             <span class="block" data-rc3-base>每 3 出局估計得分指數：100＝隊平均</span>
-            拉／推已依各打席打擊側判定。
+            ${noDir ? '' : '拉／推已依各打席打擊側判定。'}
           </p>
         `;
       }
@@ -2321,7 +2347,7 @@ function renderPlayerProfile(agg) {
       let xKey = 'obp', yKey = 'slg';
       let xLabel = '上壘率', yLabel = '長打率';
       let xAvg = agg.teamObp, yAvg = agg.teamSlg;
-      let quadrantDesc = '十字虛線代表團隊平均基準線，點擊散佈圓點可切換該球員深度檔案';
+      let quadrantDesc = '十字虛線是隊平均；點圓點看那位球員。'; // G3 round 2 (AUDIT_1215 11): one short line
 
       if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
@@ -2622,7 +2648,9 @@ function renderCustomChart(agg) {
       const n = xVals.length;
 
 
-      let rText = n < 10 ? correlationText(null, n) : '算不出關係（數值都一樣）';
+      // G3 round 2 (AUDIT_1215 74): the chart draws every batter but r counts only those at the ranking threshold, so the
+      // short case names that threshold (「7 人」 beside 15 bubbles read as a contradiction).
+      let rText = n < 10 ? `滿 ${STATS_THRESHOLDS.batter.rankPa} 打席的只有 ${n} 人，還看不出關係` : '算不出關係（數值都一樣）';
       if (n >= 10) {
         const meanX = xVals.reduce((a, b) => a + b, 0) / n;
         const meanY = yVals.reduce((a, b) => a + b, 0) / n;

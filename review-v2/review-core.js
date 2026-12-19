@@ -166,6 +166,7 @@
   const actions = () => `<div class="v2r-actions">${ACTIONS.map(([k, label, icon]) => `<button type="button" class="v2r-act" data-r="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span></button>`).join('')}</div>`;
   const tabs = () => `<div class="v2r-tabs" role="tablist" aria-label="覆盤內容">${TABS.map(([k, label]) => `<button type="button" role="tab" id="v2r-tab-${k}" aria-controls="v2r-panel" aria-selected="${ui.tab === k}" data-r="tab" data-tab="${k}">${label}</button>`).join('')}</div>`;
 
+  // G3 round 2 (AUDIT_1215 64): the legend names the two teams only; the solid and dashed keys already show which line is which.
   // 比分走勢：兩條線同分時也分得開——本隊實線＋圓點、對手虛線＋方點，而且上下各錯開 2 px（不只靠顏色，B5）。
   function scoreChart(s, oppName) {
     const halves = s.halves, n = halves.length;
@@ -218,7 +219,7 @@
       <text x="${EX}" y="${endY('us').toFixed(1)}" class="v2r-end v2r-end-us">${US} ${last.us}</text>
       <text x="${EX}" y="${endY('opp').toFixed(1)}" class="v2r-end v2r-end-opp">對 ${last.opp}</text>
     </svg>
-    <div class="v2r-legend"><span><i class="v2r-k-us" aria-hidden="true"></i>${TEAM}（實線、圓點）</span><span><i class="v2r-k-opp" aria-hidden="true"></i>${esc(oppName)}（虛線、方點）</span><span>點：該半局得分</span></div>${gp ? `<p class="v2r-note v2r-gap">走勢只畫到 ${halfLabel(halves[n - 1])}（逐局 ${last.us}:${last.opp}）；最終比分 ${s.score.us}:${s.score.opp}，其餘得分沒有逐局紀錄。</p>` : ''}`;
+    <div class="v2r-legend"><span><i class="v2r-k-us" aria-hidden="true"></i>${TEAM}</span><span><i class="v2r-k-opp" aria-hidden="true"></i>${esc(oppName)}</span></div>${gp ? `<p class="v2r-note v2r-gap">走勢只畫到 ${halfLabel(halves[n - 1])}（逐局 ${last.us}:${last.opp}）；最終比分 ${s.score.us}:${s.score.opp}，其餘得分沒有逐局紀錄。</p>` : ''}`;
   }
   // 關鍵時刻的字不拆開：「簡承均（第 1 局全壘打，2 分）」這種一段一個不斷行單位，段與段（「、」）之間才換行；
   // 其他地方的「第 N 局（上／下）」也整組不斷。分段只看括號外的分隔符號。
@@ -243,7 +244,7 @@
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
     return `${mvp}<section class="v2r-card"><h3 class="v2r-h">關鍵時刻</h3>${moments}</section>`
-      + `<section class="v2r-card"><h3 class="v2r-h">比分走勢</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
+      + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">比分走勢</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
   }
   function paRow(g, innIdx, paIdx, pa) {
     const runner = isRunnerOut(pa);

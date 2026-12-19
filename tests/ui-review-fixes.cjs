@@ -62,7 +62,7 @@ async function sit(page,...selectors){
       const groupsOf=id=>[...document.querySelectorAll(`#${id} optgroup`)].map(g=>g.label);
       switchMainTab('tabCompare');
       const compareGroups=[...document.querySelectorAll('#compareTableBody .ui-group-row')].map(r=>r.textContent.trim());
-      const compareRows=[...document.querySelectorAll('#compareTableBody tr:not(.ui-group-row)')].length;
+      const compareRows=[...document.querySelectorAll('#compareTableBody tr:not(.ui-group-row)')].reduce((n,r)=>n+(Number(r.dataset.compareEmpty)||1),0); // G3 round 2 (AUDIT_1215 10): a folded empty row stands for 3 or 4 metrics
       switchMainTab('tabProfile');
       const profile=[...document.querySelectorAll('#panelProfile > section:not(.fl-merged)')].map(s=>s.id||(s.querySelector('#diagnosticsCardsContainer')?'diagnostics':s.querySelector('#profileBattedBallChart')?'battedBall':s.querySelector('#profileSprayPointsContainer')?'spray':'profile'));
       const glossary=[...document.querySelectorAll('#panelGlossary h3')].map(h=>h.textContent.trim().replace(/（.*$/,''));
