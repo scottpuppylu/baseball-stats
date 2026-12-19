@@ -145,7 +145,8 @@ const diskBefore = hashes();
     await page.evaluate(() => { window.reviewV2.ui.id = 'wo22_r63'; window.reviewV2.redraw(); });
     await page.waitForFunction(() => document.querySelector('.v2r-score-missing'));
     const v2note = await page.locator('.v2r-score-missing').first().innerText();
-    assert.match(v2note, /不判勝負、不選 MVP/);
+    // WO-20 G3 round 2 (G3_VERIFY 9, PO-264 no English on screen): ui-night.js spells MVP out as 最有價值球員 with no stray space.
+    assert.match(v2note, /不判勝負、不選最有價值球員/);
     checks.push('R63: review v2 hero explains the missing score');
     assert.equal(await page.locator('.v2r-inning-note').count(), 0, 'PO-103: no inning-runs note while the line score shows hits');
     await page.evaluate(() => window.reviewV2.need('reviewV2Edit', 'review-v2/review-edit.js'));
