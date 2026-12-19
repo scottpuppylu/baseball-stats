@@ -63,7 +63,7 @@ const BANNER = 40;
     await page.waitForTimeout(500);
     assert.ok(await visible(page, '.fl-profile-modes [data-me]'), 'R5: 設為我 sits in the profile head');
     assert.ok(await visible(page, '.fl-profile-modes [data-go-compare]'), 'R5: 比較 › sits in the profile head');
-    assert.match(await page.textContent('.fl-pf-main'), /攻擊指數.*(100＝隊平均)?/, 'R5: one main number beside the photo');
+    assert.match(await page.textContent('.fl-pf-main'), /OPS\+\s*\d.*(100＝隊平均)?/, 'R5: one main number beside the photo'); // G3 round 2 (總監 on PO-292): the code OPS+, not 攻擊指數
     await page.click('.fl-profile-modes [data-me]');
     assert.equal(await page.evaluate(() => localStorage.getItem('fl_me_player')), target, '設為我 is kept on this device');
     assert.equal(await page.getAttribute('.fl-profile-modes [data-me]', 'aria-pressed'), 'true');

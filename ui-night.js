@@ -89,11 +89,12 @@
   // A label written only in capital English (LEADERBOARD, PITCHER ROSTER & METRICS) is decoration: it is taken away.
   const CAPS = /^[A-Z][A-Z0-9 &·/\-]{3,}$/;
   const WORDS = {
-    'OPS+': '攻擊指數', 'wOBA+': '綜合打擊指數', 'wRC+': '得分創造指數', 'BB%': '保送率', 'K%': '三振率',
-    OPS: '整體攻擊', wOBA: '加權上壘率', AVG: '打擊率', OBP: '上壘率', SLG: '長打率', ISO: '長打力', BABIP: '場內安打率',
+    // (G3 round 2, 總監 on PO-292: OPS, OPS+, wOBA+, wRC+, ISO, BABIP, WHIP and FIP are shown as their codes — see CODES below.)
+    'BB%': '保送率', 'K%': '三振率',
+    wOBA: '加權上壘率', AVG: '打擊率', OBP: '上壘率', SLG: '長打率',
     RC: '預估創造得分', BB: '保送', SO: '三振', HR: '全壘打', RBI: '打點', PA: '打席', AB: '打數', SF: '高飛犧牲打', SH: '犧牲短打',
     'GO%': '滾地出局比例', 'GO/AO': '滾飛比', DP: '雙殺', MVP: '最有價值球員', MLB: '美國職棒', XBH: '長打',
-    DH: '指定打擊', ERA: '自責分率', WHIP: '每局被上壘', IP: '局數', FIP: '獨立防禦率', H2H: '對戰',
+    DH: '指定打擊', ERA: '自責分率', IP: '局數', H2H: '對戰',
     '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外野', CF: '中外野', RF: '右外野', vs: '對', VS: '對', K: '三振',
     // WO-20 G3 (PO-264): formula and changelog short forms
     '1H': '一安', '2H': '二安', '3H': '三安', GO: '滾地出局', FO: '飛球出局', AO: '飛球出局', TB: '壘打數', BF: '面對打者數',
@@ -129,7 +130,7 @@
     if (ALONE[bare]) return text.replace(bare, ALONE[bare]);
     let out = text;
     PHRASES.forEach(([re, to]) => { out = out.replace(re, to); });
-    if (CAPS.test(out.trim()) && !WORDS[out.trim()]) return '';
+    if (CAPS.test(out.trim()) && !WORDS[out.trim()] && !/^(BABIP|WHIP)$/.test(out.trim())) return ''; // a kept code is not decoration
     out = out.replace(BRACKETED, m => /\s[+\-−×÷*/]\s/.test(m) ? m : '') /* a formula's own brackets stay: 「(H + BB) × TB」 */.replace(TAIL, '').replace(HEAD, '$1');
     // 「SS 游擊」: a code followed by its own Chinese name keeps only the name
     // (only when the Chinese that follows is that code's own name: 「DH 制」 keeps its code and becomes 「指定打擊制」)
@@ -141,6 +142,63 @@
     Object.values(WORDS).concat(Object.values(POS)).forEach(w => { if (out.includes(w + ' ')) out = out.split(w + ' ').map((part, i, all) => i < all.length - 1 && /^[\u3400-\u9fff]/.test(all[i + 1]) ? part + w : part + (i < all.length - 1 ? w + ' ' : '')).join(''); });
     return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1');
   }
+  // WO-20 G3 round 2 (總監 on PO-292, 12/19): the advanced numbers keep their codes on screen — teammates know 「OPS」, not a
+  // made-up Chinese name. The page scripts write the Chinese names; this layer shows the code instead, and every code becomes
+  // a tap target whose detail starts with the Chinese name (ui-comfort.js [data-touch-detail]). Common names with an everyday
+  // Chinese word (打擊率, 上壘率, 長打率, 保送率, 三振率, 自責分率, counts) stay Chinese. The glossary and the detail layer itself
+  // keep the Chinese names (the detail's first line is the name). One name per place: 「OPS（整體攻擊）」 never appears.
+  const CODES = [['綜合打擊指數', 'wOBA+'], ['得分創造指數', 'wRC+'], ['攻擊指數', 'OPS+'], ['整體攻擊(?![力])', 'OPS'], ['長打力', 'ISO'],
+    ['場內安打率', 'BABIP'], ['打進場變安打率', 'BABIP'], ['打進場變安打', 'BABIP'], ['每局被上壘', 'WHIP'], ['獨立防禦率', 'FIP']];
+  const CODE_DETAIL = {
+    'OPS': '整體攻擊：上壘率＋長打率', 'OPS+': '攻擊指數：自己的 OPS ÷ 全隊 OPS × 100，100＝隊平均',
+    'wOBA+': '綜合打擊指數：自己的加權上壘率 ÷ 全隊加權上壘率 × 100，100＝隊平均', 'wRC+': '得分創造指數',
+    'ISO': '長打力：長打率 − 打擊率', 'BABIP': '場內安打率：打進場內的球（不含全壘打）變安打的比例',
+    'WHIP': '每局被上壘：每局被打安打加保送的人數', 'FIP': '獨立防禦率：只看全壘打、保送、三振'
+  };
+  const CODE_NAME_RE = new RegExp(CODES.map(c => c[0]).join('|'));
+  const CODE_RE = /(^|[^A-Za-z0-9])(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?![A-Za-z0-9+])/g;
+  const CODE_KEEP_ZH = '#panelGlossary, .ui-touch-detail, [data-g3-zh]';
+  const CODE_NO_TAP = 'option, select, svg, button, summary, a, label, [data-touch-detail], [data-record-player], abbr.g3-code, title';
+  function codes(text) {
+    let out = text;
+    CODES.forEach(([zhName, code]) => { out = out.replace(new RegExp(zhName, 'g'), code); });
+    if (out === text) return text;
+    out = out.replace(/([\u3400-\u9fff])(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)/g, '$1 $2')
+      .replace(/(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?=[\u3400-\u9fff])/g, '$1 ')
+      .replace(/(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)\s*[（(]\s*\1\s*[)）]/g, '$1')
+      .replace(/(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP) \1(?![A-Za-z0-9+])/g, '$1');
+    return out;
+  }
+  window.g3Codes = codes; // canvas labels (radar axes) are drawn by the page script, not text nodes
+  function codeTaps(scope) {
+    if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP) || scope.closest?.(CODE_KEEP_ZH) || scope.closest?.(CODE_NO_TAP)) return;
+    const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => { const el = n.parentElement; CODE_RE.lastIndex = 0;
+        return el && CODE_RE.test(n.nodeValue) && !el.closest(SKIP) && !el.closest(CODE_KEEP_ZH) && !el.closest(CODE_NO_TAP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }
+    });
+    const list = [];
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) list.push(n);
+    list.forEach(n => {
+      const frag = document.createDocumentFragment(); let last = 0; const v = n.nodeValue;
+      v.replace(CODE_RE, (m, lead, code, at) => {
+        const start = at + lead.length;
+        frag.append(v.slice(last, start));
+        const tag = document.createElement('abbr');
+        tag.className = 'g3-code'; tag.textContent = code; tag.tabIndex = 0; tag.setAttribute('role', 'button');
+        tag.dataset.touchDetail = CODE_DETAIL[code]; tag.dataset.touchDetailLabel = '關閉說明';
+        frag.append(tag); last = start + code.length; return m;
+      });
+      frag.append(v.slice(last));
+      n.replaceWith(frag);
+    });
+  }
+  // G3 round 2 (G3_VERIFY 2): once a code is translated, 「界外三振 (界外K)」 reads 「界外三振 (界外三振)」; a bracket that
+  // only repeats the words just before it is dropped.
+  function sameNote(text) {
+    return text.replace(/\s*[（(]([^()（）]+)[)）]/g, (m, inner, at, str) => {
+      const said = inner.replace(/\s+/g, ''); return said && str.slice(0, at).replace(/\s+/g, '').endsWith(said) ? '' : m;
+    });
+  }
   function words(scope) {
     if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP)) return;
     // WO-20 G3 (PO-264): the glossary's 「英文：」 and 「縮寫：」 lines only spell the English; they are not shown.
@@ -148,11 +206,13 @@
       if (/^(英文|縮寫)：$/.test(k.textContent.trim())) k.parentElement.hidden = true;
     });
     const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-      acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) && /[A-Za-z]/.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+      acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) && !n.parentElement.closest('abbr.g3-code') && (/[A-Za-z]/.test(n.nodeValue) || CODE_NAME_RE.test(n.nodeValue))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
     });
     const change = [];
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const to = zh(n.nodeValue, Boolean(n.parentElement.closest(POS_SCOPE)), Boolean(n.parentElement.closest(GLOSS_SCOPE)));
+      let to = /[A-Za-z]/.test(n.nodeValue) ? zh(n.nodeValue, Boolean(n.parentElement.closest(POS_SCOPE)), Boolean(n.parentElement.closest(GLOSS_SCOPE))) : n.nodeValue;
+      if (!n.parentElement.closest(CODE_KEEP_ZH)) to = codes(to);
+      if (to !== n.nodeValue) to = sameNote(to);
       if (to !== n.nodeValue) change.push([n, to]);
     }
     change.forEach(([n, to]) => {
@@ -165,9 +225,16 @@
       const note = holder && holder.querySelector(':scope > .ui-note');
       if (note) {
         const own = [...holder.childNodes].filter(c => c !== note).map(c => c.textContent).join('').trim();
-        if (own && note.textContent.replace(/[（）()\s]/g, '') === own) note.hidden = true;
+        if (own && note.textContent.replace(/[（）()\s]/g, '') === own.replace(/\s+/g, '')) note.hidden = true; // 「每 3 出局估計得分」 has spaces
       }
     });
+    // the note may be marked (.ui-note, ui-comfort.js) after its words were translated: look again at every shown note
+    const near = scope.closest?.('.ui-note-holder')?.parentElement || scope; // a note made later from translated text
+    near.querySelectorAll?.('.ui-note-holder > .ui-note:not([hidden])').forEach(note => {
+      const own = [...note.parentElement.childNodes].filter(c => c !== note).map(c => c.textContent).join('').replace(/\s+/g, '');
+      if (own && note.textContent.replace(/[（）()\s]/g, '') === own) note.hidden = true;
+    });
+    codeTaps(scope);
   }
   const pendingWords = new Set();
   let wordsQueued = false;

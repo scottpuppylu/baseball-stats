@@ -1132,7 +1132,7 @@
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
-            labels: StatsCore.RADAR_AXES.map(a => a.label),
+            labels: StatsCore.RADAR_AXES.map(a => (window.g3Codes ? window.g3Codes(a.label) : a.label)), // G3 round 2: ISO／BABIP codes on the canvas too
             datasets: [
               {
                 label: pA.name,
@@ -2203,7 +2203,7 @@ function renderPlayerProfile(agg) {
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
-          labels: StatsCore.RADAR_AXES.map(a => a.label),
+          labels: StatsCore.RADAR_AXES.map(a => (window.g3Codes ? window.g3Codes(a.label) : a.label)), // G3 round 2: ISO／BABIP codes on the canvas too
           datasets: [{
             label: `${p.name} 實際數字`,
             data: radarR,
@@ -2367,7 +2367,7 @@ function renderPlayerProfile(agg) {
 
       if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
-        xLabel = '長打力'; yLabel = '攻擊指數';
+        xLabel = 'ISO'; yLabel = 'OPS+'; // G3 round 2 (總監 on PO-292): advanced numbers show their codes
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
         quadrantDesc = '十字虛線是隊平均；右上＝兩項都高於隊平均。';
@@ -2631,7 +2631,7 @@ function renderCustomChart(agg) {
       const cCanvas = document.getElementById('customChart'); if (!cCanvas || !cCanvas.getContext) return; const ctx = cCanvas.getContext('2d');
       if (cCanvas.parentElement) cCanvas.parentElement.style.removeProperty('height'); // the bar form sets its own height per row
       // 軸與圖例用選單上的中文名稱（例如「攻擊指數 (OPS+)」），不再顯示 OPS_PLUS 這類內部代號。
-      const labelOf = key => ((document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim().replace(/\s*\([^)]*\)\s*$/, '')); // WO-20 圖表段: no English code in brackets on the canvas
+      const labelOf = key => ((document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim().replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*（[^）]*）\s*$/, '')).replace(/^.*$/, t => (window.g3Codes ? window.g3Codes(t) : t)); // WO-20 圖表段: no English code in brackets on the canvas; G3 round 2: the advanced numbers by their codes (OPS+), as on the page
       const point = c => `${c.raw.name}：${labelOf(xKey)} ${customChartText(xKey, c.raw.x, c.raw.pa)}、${labelOf(yKey)} ${customChartText(yKey, c.raw.y, c.raw.pa)}`;
 
 

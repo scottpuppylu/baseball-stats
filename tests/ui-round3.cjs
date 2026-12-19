@@ -249,8 +249,10 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // WO-23 item 3 (R72): wRC+ is off the pages; the custom chart's index axis is 隊內 OPS 比.
     // R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): the OPS+ option is now named 攻擊指數 (OPS+).
     // R72 (WO-20 G3, PO-264 no English on screen): the axis names drop the English abbreviations.
-    assert.deepEqual([chart.x, chart.y], ['打擊率', '攻擊指數']);
-    assert.match(chart.tip, /：打擊率 \d\.\d{3}、攻擊指數 \d+(\.\d)?$/);
+    // R72 (WO-20 G3 round 2, 總監 on PO-292 12/19): the advanced numbers show their codes again (OPS+), each with a detail;
+    // common names stay Chinese (打擊率). Baseline changed: the y-axis title and the tooltip read 「OPS+」, not 「攻擊指數」.
+    assert.deepEqual([chart.x, chart.y], ['打擊率', 'OPS+']);
+    assert.match(chart.tip, /：打擊率 \d\.\d{3}、OPS\+ \d+(\.\d)?$/);
     checks.push('20-chart-labels');
 
     // ---------- 21. CSV and full backup ----------

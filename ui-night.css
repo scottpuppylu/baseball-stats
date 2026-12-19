@@ -683,3 +683,11 @@ table[data-g3-dup] th[data-g3-metric]:last-child::after { content: attr(data-g3-
 /* WO-20 G3 (AUDIT_1215 63): 「未記比分」 is said once for the open game — by the result card's own line 「這場沒有記錄比分」;
    the same tag on the game switcher and the card's corner hides. The game list keeps one tag per game. */
 .v2r-pick .v2r-pill.tone-neutral, .v2r-hero .v2r-meta .v2r-pill.tone-neutral { display: none; }
+/* WO-20 G3 round 2 (總監 on PO-292): an advanced-number code (OPS, OPS+, wOBA+, ISO, BABIP…) is a tap target: its detail
+   starts with the Chinese name. A dotted underline says "tap me" without a box. */
+abbr.g3-code { text-decoration: underline dotted rgba(203, 213, 225, .55); text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; font-variant-ligatures: none; }
+abbr.g3-code:focus-visible { outline: 2px solid rgba(125, 211, 252, .8); outline-offset: 2px; border-radius: 3px; }
+
+/* G3 round 2 (G3_VERIFY 2): a note that only repeats its label is marked hidden by ui-night.js words(); the shared note rules
+   (display: block／inline) would otherwise keep it on screen. */
+.ui-note[hidden]:not(#g3x) { display: none !important; }

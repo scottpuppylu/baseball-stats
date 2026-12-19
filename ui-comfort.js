@@ -463,10 +463,11 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   summary.before(columnToolbar);
   new MutationObserver(() => { columnToolbar.hidden = summary.classList.contains('hidden'); }).observe(summary, { attributes: true, attributeFilter: ['class'] });
   const columnSelect = document.getElementById('uiSummaryColumns');
-  // WO-20 G3 (D-DATAVIZ DVZ-86): 重點表現 (the phone default) is three columns - name, 打席, 攻擊指數; a tap on a row opens
-  // that player's profile with every number (the row's existing tap), and 傳統成績／全部欄位 still list them all here.
+  // WO-20 G3 (D-DATAVIZ DVZ-86; round 2, 總監 on PO-273): 重點表現 (the phone default) is name, 打擊率, 上壘率, 長打率 and
+  // OPS+ - the basic three rates are seen without a tap. 打席 is in the row's tap (the player's profile), and 傳統成績／全部欄位
+  // still list every column here.
   const columnGroups = {
-    core: [0, 1, 15],
+    core: [0, 11, 12, 13, 15],
     // Tablets and desktops (DVZ-87): the 21 columns never fit, so the default is the common ten that do, 攻擊指數 included.
     main: [0, 1, 7, 8, 10, 11, 12, 13, 14, 15],
     traditional: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
@@ -735,7 +736,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   }
   // The glossary entry a tap-open number belongs to, read from the words it starts with (WO-20 G2, L-25).
   const GLOSS_BY_TEXT = [[/^每 ?3 ?出局估計得分/, 'rc3'], [/^攻擊指數/, 'ops-plus'], [/^(團隊)?整體攻擊|^OPS/, 'ops'], [/^(團隊)?打擊率/, 'avg'],
-    [/^(團隊)?上壘率/, 'obp'], [/^(團隊)?長打率/, 'slg'], [/^(區間)?總?打席/, 'pa'], [/^三振/, 'foul-k'], [/^保送／三振/, 'bb-k-ratio']];
+    [/^(團隊)?上壘率/, 'obp'], [/^(團隊)?長打率/, 'slg'], [/^長打力/, 'iso'], [/^場內安打率/, 'babip'], [/^綜合打擊指數/, 'woba-plus'], [/^(區間)?總?打席/, 'pa'], [/^三振/, 'foul-k'], [/^保送／三振/, 'bb-k-ratio']];
   const glossKeyFor = text => (GLOSS_BY_TEXT.find(([re]) => re.test(String(text || '').trim())) || [])[1];
   function openDetail(text, label = '關閉詳情', from = null) {
     if (!String(text || '').trim()) return;

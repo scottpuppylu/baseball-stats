@@ -171,7 +171,9 @@ const BASELINE = {
     // WO-20 G3 (12/19 evening, D-DATAVIZ DVZ-70/71): the pitcher card keeps one line under each bar (range, rank and note open
     // in the tap layer) and no longer repeats 保送率 (its rank moved to the overview tile's detail). Display only; handlers and ids unchanged.
     // WO-20 G3 (12/19 night, AUDIT_1215 75): the analysis bubble chart x title is the bare metric name (no 「橫軸：」) in a brighter grey. Text only.
-    "script": "c5075835c8f65cceeebe05427b55d9ed2a89209770917ba4cf53a87b095d566f",
+    // WO-20 G3 round 2 (總監 on PO-292, 12/19 night): the radar axis names and the quadrant chart titles pass through the
+    // code layer (ISO, BABIP, OPS+ on the canvas), and so do the custom chart axis titles. Label text only; handlers and ids unchanged.
+    "script": "560fee4304cfe8ec49c0a81cf1374975673962eaf9648bd4ea0123ab129b3e8b",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 274,
   "ids": "23aea52ce13107acd63e30a92eed5f9ef028b2c8e050d9497e1c6be57c7209ef"
