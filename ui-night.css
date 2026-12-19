@@ -377,4 +377,38 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .ga-pt-change::after { content: ' →'; }
 .fl-spray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 11px; color: var(--fl-d-neutral); }
 .fl-spray-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+/* ───────── PO-285 Apple shapes ───────── */
+/* Whatever can be pressed is a capsule; panels and cards get large corners, continuous curvature where corner-shape exists
+   (Chrome / Edge 139+), plain round corners elsewhere (Safari, iPhone), with the radius kept large so neither looks square.
+   Inner corners are concentric: inner = outer − padding (cards pad 20 on phones, 22 from 768).
+   The glass itself (fill, rim, backdrop) is unchanged here: on hold until 總監 confirms which glass research is current. */
+html.ui-flight.g3n {
+  --n-r-card: 32px; --n-r-tile: 28px; --n-r-panel: 36px; --n-pad-card: 20px;
+  --n-r-in: calc(var(--n-r-card) - var(--n-pad-card));
+}
+@media (min-width: 768px) { html.ui-flight.g3n { --n-r-card: 34px; --n-pad-card: 22px; } }
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div):not(#g3x) { border-radius: var(--n-r-card) !important; }
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) #teamSummaryCards > div:not(#g3x) { border-radius: var(--n-r-tile) !important; }
+/* KI-PO1215-SQUARE-TILES: the small notes in number tiles (「點開看安打數 ›」) drew a square hairline frame (ui-theme.css 2847
+   frames every 9–10 px span as if it were a control); a note is text, so the frame goes */
+html.ui-flight.g3n body[data-page]:not([data-page="Home"]) #appWorkspace main :is(span.font-mono.text-\[10px\], span[class*="text-[9px]"]):not(#g3x) { box-shadow: none !important; }
+/* inner wells and number tiles inside a card are concentric with it (KI-PO1215-SQUARE-TILES: no square corners) */
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is([class*="rounded"]):not(button):not(img):not([class*="avatar"]):not(input):not(select):not(.g3-pill):not([class*="rounded-full"]):not(#g3x) { border-radius: var(--n-r-in) !important; }
+/* panels */
+html.ui-flight.g3n.g3n body:not(.v2-hc) #mainNavigation:not(#g3x) { border-radius: var(--n-r-panel) !important; }
+@media (max-width: 767.98px) { html.ui-flight.g3n.g3n body:not(.v2-hc) #appHeader:not(#g3x) { border-radius: 0 0 30px 30px !important; } }
+/* capsules: everything that is pressed */
+html.ui-flight.g3n :is(.ui-mobile-nav, .fl-subnav, .ui-section-bar, .ui-mobile-nav > button, .ui-mobile-nav .fl-tab-thumb, .fl-subnav > button, .fl-subnav .fl-subnav-thumb, .ui-section-bar > button, #mainNavigation > button:not(.fl-side-brand), #appHeader button, .fl-hero-cta, .fl-more-link, .g3-pill):not(#g3x) { border-radius: 999px !important; }
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) { html.ui-flight.g3n.g3n body:not(.v2-hc) #appHeader:not(#g3x) { border-radius: 999px !important; } }
+/* continuous curvature where the browser has it; the radius grows a little because a squircle corner of the same radius
+   reads tighter than a round one */
+@supports (corner-shape: superellipse(1.5)) {
+  html.ui-flight.g3n { --n-r-card: 38px; --n-r-tile: 34px; --n-r-panel: 44px; }
+  @media (min-width: 768px) { html.ui-flight.g3n { --n-r-card: 40px; } }
+  html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x),
+  html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is([class*="rounded"]):not(button):not(img):not([class*="avatar"]):not(input):not(select):not(.g3-pill):not([class*="rounded-full"]):not(#g3x),
+  html.ui-flight.g3n.g3n body:not(.v2-hc) #mainNavigation:not(#g3x) { corner-shape: superellipse(1.5); }
+  @media (max-width: 767.98px) { html.ui-flight.g3n #appHeader:not(#g3x) { corner-shape: superellipse(1.5); } }
+}
 } /* @layer fl */

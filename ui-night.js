@@ -43,6 +43,23 @@
     });
   }
 
+  // ───────── Capsules (PO-285): every pressable control in a page is a full capsule ─────────
+  // A control counts when it draws a shape of its own (a fill, a frame or a shadow) and is control-sized (24–56 tall, under
+  // 420 wide); plain text links and table rows stay as they are. The 場記 scorer is never touched. Reads first, then writes.
+  function pills() {
+    if (document.body.dataset.page === 'Scorebook') return;
+    const seen = [...document.querySelectorAll('main :is(button, select, [role="button"], [role="tab"]):not([data-g3p])')]
+      .filter(el => !el.closest('[data-sb-v2], svg, table'));
+    const marks = seen.map(el => {
+      if (!el.offsetParent) return null;
+      const r = el.getBoundingClientRect(), c = getComputedStyle(el);
+      const shape = (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.backgroundImage !== 'none'
+        || parseFloat(c.borderTopWidth) > 0 && c.borderTopColor !== 'rgba(0, 0, 0, 0)' || c.boxShadow !== 'none';
+      return r.height >= 24 && r.height <= 56 && r.width < 420 && shape ? 1 : 0;
+    });
+    seen.forEach((el, i) => { if (marks[i] === null) return; el.dataset.g3p = marks[i]; if (marks[i]) el.classList.add('g3-pill'); });
+  }
+
   // ───────── Words on screen (審查 05, PO-264): every label reads in Chinese ─────────
   // The pages were built with English short forms (整體攻擊 (OPS)、AVG、GAME LOG …). The screen shows the Chinese name
   // only; the short form is dropped after a Chinese name and replaced where it stands alone. Inputs, scripts and
@@ -135,7 +152,7 @@
   function pass() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; footer(); frost(); words(document.body); });
+    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); });
   }
   new MutationObserver(pass).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   const ready = () => { pass(); setTimeout(pass, 600); setTimeout(pass, 2000); };
