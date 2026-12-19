@@ -145,7 +145,7 @@ async function sit(page,...selectors){
     // R72 (WO-20 G3 pitcher stability): +1 live card 保送失控局 -> 共 42 項.
     // R72 (WO-20 G3, 總監 12/19): PR card deleted -> 共 41 項.
     // G3 round 2 戊: header count baseline changed because the glossary keeps only our own metrics -> 共 37 項.
-    assert.match(board.glossary,/5 大分類・共 37 項說明・4 項已下架/);
+    assert.match(board.glossary,/5 大分類・共 37 項說明/); // G3 round 2 (AUDIT 85): retired count left the header
     assert.doesNotMatch(board.glossary,/超級二棒/,'glossary no longer teaches the super #2 doctrine');
 
     // Pitching appearances count distinct games, not one per season (the fixture's pitcher is a guest, so use a team copy).

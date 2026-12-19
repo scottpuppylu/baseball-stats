@@ -987,3 +987,10 @@ span.g3-keep { white-space: nowrap; }
     html.ui-flight.g3n #flLbBar select:not(#g3x):not(#g3y) { padding-left: 10px !important; } /* stays 16px: a smaller field makes iOS zoom */
   }
 }
+
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 85): the retired-metrics shelf is reference only; it stays one row with 「展開 N 項」 at every
+     width (phones already did), and the header pill no longer counts it. */
+  html.ui-flight #panelGlossary .ui-shelf:not(.ui-shelf-open) > .grid:not(#g3x) { display: none !important; }
+  html.ui-flight #panelGlossary .ui-shelf-btn:not(#g3x) { display: inline-flex !important; align-items: center; justify-content: center; margin-left: auto; min-height: 36px; min-width: 64px; padding: 0 12px; border-radius: var(--fl-rad-999px); border: 1px solid rgba(125,211,252,.35); color: var(--fl-c-7dd3fc); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-700); white-space: nowrap; } /* same button as the phone shelf (ui-comfort.css 354) */
+}

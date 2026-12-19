@@ -30,10 +30,13 @@ const retired = cards.filter(c => c.retired);
 const pct = x => `${Math.round(x * 100)}%`;
 
 test('header count matches the cards actually drawn', () => {
-  const m = gloss.match(/(\d+) 大分類・共 (\d+) 項說明・(\d+) 項已下架/);
-  assert.ok(m, 'header states category, live and retired counts');
+  // G3 round 2 (AUDIT_1215 85, 總監 order 三 乙): the header no longer advertises the retired count (readers don't need the
+  // internal retirement record up front); the retired shelf stays below, folded at every width.
+  const m = gloss.match(/(\d+) 大分類・共 (\d+) 項說明/);
+  assert.ok(m, 'header states category and live counts');
+  assert.ok(!/項已下架/.test(gloss.slice(0, gloss.indexOf('data-retired-section'))), 'no retired count above the shelf');
   assert.equal(Number(m[2]), live.length);
-  assert.equal(Number(m[3]), retired.length);
+  assert.ok(retired.length >= 1, 'the retired shelf still lists its cards');
   const sections = gloss.match(/<h3[^>]*>[一二三四五六七八九十]、/g) || [];
   assert.equal(Number(m[1]), sections.length);
   assert.equal(new Set(cards.map(c => c.title)).size, cards.length, 'no duplicate card titles');
