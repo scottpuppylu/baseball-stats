@@ -1346,10 +1346,10 @@
         // R72 WO-28 G3 director ruling 4: back to the cba9cbf wording (「先不比」 had weak support).
         : `${who}部分項目未排名（該項沒有數值，或滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人）`;
     }
-    // B42: a radar with no PR on any axis is not drawn; say why in plain words.
+    // B42: a radar with no value on any axis is not drawn; say why in plain words (WO-20 批 2: no PR wording).
     function radarEmptyText(p) {
       const n = rankPaNow(), pa = Math.max(0, Math.floor(Number(p.pa) || 0));
-      return pa < n ? `未滿 ${n} 打席，先不畫雷達（目前 ${pa} 打席）` : `四項都還沒有 PR（滿 ${n} 打席的隊友不到 ${StatsCore.MIN_POOL} 人），先不畫雷達`;
+      return pa < n ? `未滿 ${n} 打席，先不畫雷達（目前 ${pa} 打席）` : `四項都還沒有數字可畫，先不畫雷達`;
     }
     function rankPaNow() { return (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rankPa : 20; }
     // G42: a one-line note under a radar when some axes have no PR (shown blank).
@@ -1414,12 +1414,14 @@
         : `人數太少，改用目前最低到最高（${sc.n} 人）`;
     }
     // the tap layer: each axis's scale (centre ring = team average, outer ring, centre) and where the ends come from
+    // a symmetric end below 0 is not a real rate: say so instead of printing a negative number
+    const radarEnd = (axis, v, what) => v < 0 ? `${what}在 ${radarNum(axis, 0)} 以外（不會低於 0，沒有人到得了${what}）` : `${what} ${radarNum(axis, v)}`;
     function radarScaleHtml(model) {
       const rows = model.axes.map(({axis, sc}) => {
         if (!sc) return `<li>${escHtml(axis.label)}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
         const name = axis.field === 'k_pct' ? '三振率' : axis.field === 'bb_pct' ? '保送率' : axis.label;
-        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，最外圈 ${radarNum(axis, Math.max(0, out))}，圓心 ${radarNum(axis, Math.max(0, inner))}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${escHtml(radarScaleSource(sc, model.n))}</li>`;
+        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${escHtml(radarScaleSource(sc, model.n))}</li>`;
       }).join('');
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
@@ -1716,6 +1718,17 @@
         const nw = current !== null && !own.some(r => { const s = A.seasonOf(r.date); return s && s < current; });
         return Object.fromEntries(Object.keys(A.ITEMS).map(key => [key, A.item(key, c, {params: P.items[key], teamMean: teamValue(key), isNew: nw, qualified: true})]));
       });
+      // WO-20 批 2 (PO-255/273, R1 corrected 12/19): each row's track uses the radar's team-average-centred scale. Pool =
+      // players at rankPa (p5/p95), else everyone who batted (min/max); the value itself is the plain rate (same formula as
+      // teamValue). Display only: the PR below stays in the data for the leaderboard and the tests, the card no longer shows it.
+      const meterCounts = [...byName.values()].map(countsOf).filter(c => c.pa > 0);
+      const rateOf = (key, c) => { const def = A.ITEMS[key], n = def.n(c); return n > 0 ? (def.kind === 'binomial' ? def.x(c) / n : def.y(c)) : null; };
+      for (const it of items) {
+        const tv = teamValue(it.key), R = window.flRadarScale;
+        const vals = cs => cs.map(c => rateOf(it.key, c)).filter(v => v !== null && Number.isFinite(v));
+        it.meterScale = R && tv !== null && Number.isFinite(tv) ? R.axisScale(tv, vals(meterCounts.filter(c => c.pa >= rankPa)), [], vals(meterCounts)) : null;
+        it.teamRate = tv;
+      }
       for (const it of items) {
         const pr = A.prSummary(StatsCore, it, otherCards.map(oc => A.prValue(oc[it.key])), teamValue(it.key), ranked);
         it.prState = pr.state; it.pr = pr.pr; it.prRange = pr.prRange; it.teamPr = pr.teamPr; it.prPoolN = pr.poolN;
@@ -1811,11 +1824,24 @@
       </div>`;
     }
 
-    // WO-28 item 1: one PR row per item (AbilityCard.prRowHtml): 「贏過隊上 x 成的人」 + range band + team-average line.
-    function abilityRowHtml(it, top, pa) {
-      const need = STATS_THRESHOLDS.batter.rankPa;
-      return AbilityCard.prRowHtml({key: it.key, state: it.noData ? 'no-data' : (it.prState || 'no-data'), pr: it.pr, prRange: it.prRange,
-        teamPr: it.teamPr, pa: pa || 0, need, top});
+    // WO-20 批 2 (PO-255/273/274): one row per item = the actual value, the team average and a track on the radar's
+    // team-average-centred scale (AbilityCard.meterRowHtml); no PR on the card. R72: WO-28 item 1 PR rows retired here.
+    const METER_LABELS = {k_pct: '三振率', bbk: '每打席保送減三振'};
+    let abilityIdx = null; // the player's 綜合打擊指數 (woba_idx, the leaderboard number)
+    function abilityRowHtml(it, top) {
+      const A = AbilityCard, sc = it.meterScale;
+      // PO-130: no raw wOBA on the page surface, so the 綜合打擊 row reads as its index (100＝隊平均) on the same scale.
+      if (it.key === 'woba' && Number.isFinite(it.teamRate) && it.teamRate > 0) {
+        const k = 100 / it.teamRate, idx = v => Number.isFinite(v) ? v * k : null;
+        const own = abilityIdx !== null ? abilityIdx : idx(it.raw);
+        return A.meterRowHtml({key: it.key, label: '綜合打擊指數', top, lowerIsBetter: false,
+          value: it.noData ? null : own, text: it.noData ? '' : String(Math.round(own)), teamValue: 100, teamText: '100',
+          range: it.range ? [idx(it.range[0]), idx(it.range[1])] : null, scale: sc ? {lo: sc.lo * k, hi: sc.hi * k} : null});
+      }
+      return A.meterRowHtml({key: it.key, label: METER_LABELS[it.key] || A.PLAIN_LABELS[it.key], top, lowerIsBetter: !!it.lowerIsBetter,
+        value: it.noData ? null : it.raw, text: it.noData ? '' : (it.rawText || A.fmt(it, it.raw)),
+        teamValue: it.teamRate, teamText: Number.isFinite(it.teamRate) ? A.fmt(it, it.teamRate) : '',
+        range: it.range, scale: sc ? {lo: sc.lo, hi: sc.hi} : null});
     }
 
     function toggleAbilityDetails(btn) {
@@ -1834,6 +1860,8 @@
       if (typeof AbilityCard === 'undefined' || !name) { el.innerHTML = ''; return; }
       let card;
       try { card = buildAbilityCard(name, getAnalysisLogs()); } catch (e) { console.warn('[ability-card]', e); el.innerHTML = ''; return; }
+      // the 綜合打擊指數 row uses the leaderboard's own number (woba_idx = wOBA ÷ team wOBA × 100)
+      try { const q = getAnalysisAgg().players.find(x => x.name === name); abilityIdx = q && q.pa > 0 && Number.isFinite(Number(q.woba_idx)) ? Number(q.woba_idx) : null; } catch (e) { abilityIdx = null; }
       const changed = card.selfCompare.filter(s => s.comparable);
       const rankPa = STATS_THRESHOLDS.batter.rankPa, minPool = StatsCore.MIN_POOL;
       const order = AbilityCard.PR_ORDER;
@@ -1845,8 +1873,8 @@
       // Same row as before, so the collapsed card keeps its height.
       const hint = !unranked && card.smallSample ? `<span class="ab-hint" data-ability-hint>樣本還不多（${card.pa} 打席）</span>` : '';
       const note = (unranked
-        ? `<div class="ab-note-line" data-ability-unranked>滿 ${rankPa} 打席才和隊友比，現在先列原始數字（點「詳細」）</div>`
-        : (smallPool ? `<div class="ab-note-line" data-ability-smallpool>要等隊上至少 ${minPool} 人滿 ${rankPa} 打席才開始比（目前 ${Math.max(0, ...rowsOf.map(it => Number(it.prPoolN) || 0))} 人），現在只列原始數字</div>` : '')); // WO-28 G3 fix2 (LAYMAN_R2 門檻-6): one sentence, with the count
+        ? `<div class="ab-note-line" data-ability-unranked>未滿 ${rankPa} 打席：數字照列，樣本少、場場會跳</div>`
+        : (smallPool ? `<div class="ab-note-line" data-ability-smallpool>隊上滿 ${rankPa} 打席的人還不到 ${minPool} 位，長條兩端先用全隊最低到最高</div>` : '')); // WO-28 G3 fix2 (LAYMAN_R2 門檻-6): one sentence, with the count
       el.innerHTML = `
         <div class="ability-card bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between gap-3">
@@ -1855,7 +1883,7 @@
           </div>
           ${note}
           <div class="pr-rows mt-1" data-ability-summary>${rowsOf.slice(0, AbilityCard.PR_SUMMARY).map((it, i) => abilityRowHtml(it, i === 0, card.pa)).join('')}</div>
-          <div class="pr-legend" data-ability-legend><span><span class="pr-legend-band" aria-hidden="true"></span>淡色帶＝可能範圍</span><span><span class="pr-legend-team" aria-hidden="true"></span>虛線＝隊平均</span><span>PR＝贏過隊上幾成的人</span></div>
+          <div class="pr-legend" data-ability-legend><span><span class="pr-legend-band" aria-hidden="true"></span>淡色帶＝可能範圍</span><span><span class="pr-legend-team" aria-hidden="true"></span>虛線＝隊平均</span><span><span class="fl-meter-dot is-key" aria-hidden="true"></span>點＝本人・右較好</span></div>
           <div class="ab-details" id="playerAbilityDetails"><div class="ab-details-inner space-y-3"></div></div>
         </div>`;
       const toggle = el.querySelector('.ab-toggle');
@@ -1863,7 +1891,7 @@
       // card.placeholders and card.rankText stay in the data only (WO-28 item 2: the rank range is not drawn).
       const detailsHtml = () => `
           <div class="pr-rows pt-2" data-ability-more>${rowsOf.slice(AbilityCard.PR_SUMMARY).map(it => abilityRowHtml(it, false, card.pa)).join('')}</div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">原始數字、樣本數和 95% 範圍（真正數字大概落在這段）。${unranked || smallPool ? '' : `PR 只和隊上滿 ${rankPa} 打席的人比。`}</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">原始數字、樣本數和 95% 範圍（真正數字大概落在這段）。</p>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${rowsOf.map(abilityItemHtml).join('')}</div>
           <div class="text-[11px] text-slate-400 space-y-1" data-ability-self>
             <div class="font-bold text-slate-300">拉回隊平均後的估計 vs 生涯</div>

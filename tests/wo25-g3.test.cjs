@@ -150,8 +150,8 @@ test('G3 director ruling: the PR glossary card says radar, compare radar and bar
   const h = glossaryCards().find(c => c.title.includes('PR（贏過隊上幾成的人）')).html; // R72 (WO-28 G2 item 15): renamed card
   // R72 (WO-20 批 2, PO-255): the radars left PR; the card now says the bars keep the shrunk-value PR and the radars draw
   // the actual values against the team average.
-  assert.ok(h.includes('個人診斷長條仍用「拉回全隊平均後的數值」排 PR'));
-  assert.ok(h.includes('雷達和比較頁的重疊雷達改畫實際數字對隊平均，不排 PR'));
+  // R72 (WO-20 批 2, ability card + diagnosis bars 12/19): no PR on screen anywhere; the card says so.
+  assert.ok(h.includes('雷達、比較頁的重疊雷達、能力卡長條和個人診斷長條都改畫實際數字對隊平均，畫面上不再出現 PR'));
 });
 
 test('G3 SWEEP A06: the runs-created invariant is bound to a data-gate row on complete-score games (spec item 51 stays expected-fail until then)', () => {

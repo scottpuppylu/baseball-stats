@@ -549,7 +549,8 @@ test('audit B1: the ISO leaderboard ranks by plate appearances, not by the 50-ba
   assert.equal(places[0].lo, 1);
   assert.match(places[0].short, /^第 1(～\d+)? 名$/);
   // The rendered value cell shows the ISO number (formatVal) for a ranked row, not the 「滿 50 顆才算」 cell.
-  assert.ok(st.includes(': wait ? (waitKind === \'type\' ? typeFixCell(p) : rateFixCell(p, realKey)) : formatVal(p[realKey], realKey)}'));
+  // R72 WO-20 批 2 (DVZ leaderboard bars): the ranked cell is the number plus a bar after it; the number is still formatVal.
+  assert.ok(st.includes(': wait ? (waitKind === \'type\' ? typeFixCell(p) : rateFixCell(p, realKey)) : `${formatVal(p[realKey], realKey)}${lbBar(p)'));
 });
 
 test('audit B2: the compare card period line says what its number is (single games only, no season summary)', () => {

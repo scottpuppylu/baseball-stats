@@ -8,9 +8,10 @@ const vm = require('node:vm');
 
 const {appHtml} = require('./app-source.cjs'); // index.html + app-*.js (WO-07 split)
 const html = appHtml().replace(/\r\n/g, '\n');
-const start = html.indexOf('    function getAggregatedPitcherStats() {');
+// R72 WO-20 批 2: the function takes an optional {range, noBaseline} (default unchanged), so match the name only.
+const start = html.indexOf('    function getAggregatedPitcherStats(');
 assert.notEqual(start, -1);
-const source = html.slice(start, html.indexOf('\n    }\n', start) + 7);
+const source = html.slice(start, html.indexOf('\n    };\n', start) + 8); // R72 WO-20 批 2: the function itself ends with 「};」
 
 test('V-42: defensive runs stored as text add up as numbers; invalid values count as 0', () => {
   const game = {id: 'g1', date: '2026-10-04', ourRole: 'home', pitcherName: 'P1', innings: [{topBottom: 'top', defensiveEvents: [

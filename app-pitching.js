@@ -516,7 +516,9 @@
         const name = [].concat(axis.label)[0];
         if (!sc) return `<li>${name}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
-        return `<li>${name}：中間虛線圈＝隊平均 ${pct(sc.avg)}，最外圈 ${pct(out)}，圓心 ${pct(inner)}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${src(sc)}</li>`;
+        // a symmetric end below 0 is not a real rate: say so instead of printing a negative percentage
+        const end = (v, what) => v < 0 ? `${what}在 0% 以外（比率不會低於 0，沒有人到得了${what}）` : `${what} ${pct(v)}`;
+        return `<li>${name}：中間虛線圈＝隊平均 ${pct(sc.avg)}，${end(out, '最外圈')}，${end(inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${src(sc)}</li>`;
       }).join('');
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（依面對打者加權，含本人），往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }

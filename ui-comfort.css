@@ -588,7 +588,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 /* WO-20 批 2 (PO-273, R2): the basic pitcher numbers stay on the card, no tap needed; 3 per row on a phone, 6 wider. */
 .wo28p-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; }
 @media (min-width: 768px) { .wo28p-nums { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.wo28p-nums > div { min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.wo28p-nums > div { min-width: 0; padding: 6px 8px; border-radius: var(--fl-r-inner, 12px); background: rgba(255, 255, 255, .04); }
 .wo28p-nums dt { font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
 .wo28p-nums dd { margin: 0; font-size: var(--fl-fs-2); font-weight: 700; color: var(--fl-ink, var(--fl-c-e2e8f0)); font-variant-numeric: tabular-nums; }
 .wo28p-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); margin: 0; }
@@ -656,6 +656,22 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .pr-legend-band, .pr-legend-team { display: inline-block; flex: none; } /* spans, not <i>: ui-round3 counts any main i as injected markup */
 .pr-legend-band { width: 18px; height: 6px; border-radius: var(--fl-rad-999px); background: rgba(224, 242, 254, 0.28); box-shadow: var(--fl-sh-3); }
 .pr-legend-team { width: 0; height: 10px; border-left: 2px dashed rgba(251, 191, 36, 0.9); }
+/* WO-20 批 2 (PO-255/273, DVZ-26/74/84): ability-card rows are actual-value meters on the radar's team-average-centred
+   scale: flat track, one light range band, a grey dashed team tick in the middle, a dot for the player; no gradient, no shadow. */
+.fl-meter-row .pr-val { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.fl-meter-row .pr-num { color: var(--fl-c-f1f5f9); font-size: var(--fl-fs-2); font-variant-numeric: tabular-nums; }
+.fl-meter-row .pr-plain { color: var(--fl-c-64748b); font-size: var(--fl-fs-5); white-space: nowrap; }
+.fl-meter-track { height: 12px; overflow: visible; background: var(--fl-d-track); }
+.fl-meter-track .pr-band { box-shadow: none; background: rgba(148, 163, 184, 0.24); }
+.fl-meter-track .pr-team { top: -3px; bottom: -3px; border-left: 1.5px dashed var(--fl-d-avg); }
+.fl-meter-dot { position: absolute; top: 50%; left: 50%; z-index: 3; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: var(--fl-r-pill); background: var(--fl-d-neutral); border: 2px solid rgba(2, 6, 23, 0.9); }
+.pr-legend .fl-meter-dot.is-key { position: static; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0; border-width: 1px; }
+.ability-card .pr-legend-team { border-left: 1.5px dashed var(--fl-d-avg); }
+.ability-card .pr-legend-band { box-shadow: none; background: rgba(148, 163, 184, 0.24); }
+/* WO-20 批 2: diagnosis bars = actual value on the radar scale; half height = team average (grey dashed line). */
+.fl-diag-above { background: var(--fl-d-above); }
+.fl-diag-below { background: var(--fl-d-below); }
+.fl-diag-avg { position: absolute; left: 0; right: 0; bottom: 50%; height: 0; border-top: 1.5px dashed var(--fl-d-avg); }
 .ab-hint { display: inline-block; margin-left: 6px; color: var(--fl-c-fbbf24); font-size: var(--fl-fs-5); font-weight: var(--fl-fw-600); }
 .ab-note-line { color: var(--fl-c-94a3b8); font-size: var(--fl-fs-3); margin: 4px 0; overflow-wrap: anywhere; }
 #correlationIndicator { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }

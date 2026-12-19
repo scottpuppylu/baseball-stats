@@ -159,8 +159,10 @@ const BASELINE = {
     // R72 (WO-20 G3 批 2/5b/7a, R1 corrected 12/19, PO-255/273/274): re-hashed. Radars draw actual values on a
     // team-average scale (no PR): batterRadarModel / pitcherRadarModel / radarScaleHtml, a 3-axis pitcher radar, the pitcher
     // card shows 局數/失分/保送/三振 (PO-273), getAggregatedPitcherStats takes an optional {range, noBaseline} (default
-    // unchanged), compare dumbbells and range bars, tile sub lines. No change to any stat formula; handlers and ids unchanged.
-    "script": "e7e78e6f138487bb1b1301da81be4ca26c746196eefeb57e56008ac88c60384f",
+    // unchanged), compare dumbbells and range bars, tile sub lines, scale ends below 0 read as text, ability-card rows are
+    // actual-value meters on the radar scale (no PR). No change to any stat
+    // formula; handlers and ids unchanged.
+    "script": "88c6f8f434ddacd5e87844ff86449d1962858fd1f63e20b1e8086f0da92eebec",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 273,
   "ids": "d1344367d3487ac311ac9c2e6e905a678c07d84dc8d48ab7600e0b4619b9d794"

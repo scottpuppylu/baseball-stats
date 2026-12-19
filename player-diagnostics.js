@@ -316,25 +316,26 @@
     trajectory: r => r.groups.includes('trajectory')
   };
 
-  // WO-28 item 2/3: the bar reads 「贏過 x 成」 (D1: PR rounded to 成), or 「還沒排（n／20 打席）」 below rankPa, or
-  // 「先不比」 when the pool is too small. The label is the radar's own (RADAR_AXES label), no 「PR n」 text.
-  function bars(scores, pa) {
+  // WO-20 批 2 (PO-255/273, R1 corrected 12/19): each bar is the radar's own actual-value position (the dashed line at half
+  // height is the team average, one straight scale) with the actual number under it; no PR text. R72: WO-28 item 2/3 「贏過 x
+  // 成」 retired. model = app-stats batterRadarModel (same scale as the radar); without it the bars stay empty.
+  function bars(scores, pa, p, model) {
     const need = rankPa();
-    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label]) => {
-      const v = scores[key];
-      const width = v === null ? 0 : Math.round(v); // PR is 0–100 (G104)
-      const color = v === null ? 'bg-slate-700' : v >= 67 ? 'bg-emerald-500' : v >= 34 ? 'bg-sky-500' : 'bg-rose-500';
-      let text = `贏過 ${Math.round(width / 10)} 成`;
-      if (v === null) text = (Number(pa) || 0) < need ? `還沒排（${Number(pa) || 0}／${need} 打席）` : '先不比';
-      return `<div class="text-center" title="${esc(label)}：贏過隊上幾成的人">
-        <div class="h-12 w-full bg-slate-900 rounded-md overflow-hidden flex items-end border border-slate-800"><div class="${color} w-full" style="height:${width}%"></div></div>
+    const radii = model && p ? model.radii(p) : [], texts = model && p ? model.texts(p) : [];
+    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label], i) => {
+      const v = radii[i] === undefined ? null : radii[i];
+      const h = v === null ? 0 : Math.max(0, Math.min(100, Math.round(v)));
+      const side = v === null ? 'bg-slate-700' : v >= 50 ? 'fl-diag-above' : 'fl-diag-below';
+      const text = v === null ? ((Number(pa) || 0) < need ? `樣本少（${Number(pa) || 0}／${need} 打席）` : '無資料') : String(texts[i] || '').replace(/^(保送|三振) /, '');
+      return `<div class="text-center" title="${esc(label)}：實際數字，虛線＝隊平均">
+        <div class="fl-diag-bar h-12 w-full bg-slate-900 rounded-md overflow-hidden flex items-end border border-slate-800 relative"><div class="${side} w-full" style="height:${h}%"></div><span class="fl-diag-avg" aria-hidden="true"></span></div>
         <div class="text-[10px] text-slate-400 mt-1 leading-tight">${esc(label)}</div>
-        <div class="text-[10px] leading-tight ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${text}</div>
+        <div class="text-[10px] leading-tight tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</div>
       </div>`;
     }).join('')}</div>`;
   }
 
-  function card(r, p, wide) {
+  function card(r, p, wide, model) {
     const list = (items, cls, render) => items.length ? `<ul class="space-y-1.5">${items.map(render).join('')}</ul>` : `<p class="text-[11px] text-slate-500">${cls}</p>`;
     return `<div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800/80 space-y-3 shadow-lg ${wide ? 'md:col-span-2' : ''}" data-diag-card="${esc(r.name)}">
       <div class="flex items-center gap-3 border-b border-slate-800/80 pb-3">
@@ -349,7 +350,7 @@
           ${ARCHETYPE_WHY[r.archetype.label] ? `<div class="text-[10px] text-slate-500" data-diag-archetype-why>${esc(r.archetype.label)}：${ARCHETYPE_WHY[r.archetype.label]}</div>` : ''}
         </div>
       </div>
-      ${bars(r.scores, p.pa)}
+      ${bars(r.scores, p.pa, p, model)}
       ${r.reliability.level !== 'high' ? `<p class="text-[11px] text-amber-200/80 bg-amber-950/20 border border-amber-900/40 rounded-lg px-2.5 py-1.5">${esc(r.reliability.note)}</p>` : ''}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -375,7 +376,7 @@
   const GUIDE = `<details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400" data-diag-guide>
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
-      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。PR 是隊內百分位，滿 ${MIN_PA} 打席的隊員才列入比較基準。</li>
+      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：半高的虛線是隊平均，條下寫實際數字；滿 ${MIN_PA} 打席的隊員才畫。</li>
       <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。數字先向全隊平均「拉回」（跟能力卡同一套收縮），只有拉回後的 95% 範圍整段高於或低於全隊才列為「觀察」，不到門檻只列數字。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>
@@ -403,7 +404,8 @@
       guide.innerHTML = GUIDE;
       container.before(guide);
     }
-    container.innerHTML = shown.length ? shown.map(r => card(r, byName.get(r.name), mode === 'single')).join('')
+    const model = typeof batterRadarModel === 'function' && window.flRadarScale ? batterRadarModel(agg.players) : null; // eslint-disable-line no-undef
+    container.innerHTML = shown.length ? shown.map(r => card(r, byName.get(r.name), mode === 'single', model)).join('')
       : `<p class="text-xs text-slate-500 md:col-span-2 p-4 text-center">${mode === 'single' ? '目前選取的球員在此範圍內沒有打擊紀錄。' : '目前沒有符合此條件的球員。'}</p>`;
   }
 
