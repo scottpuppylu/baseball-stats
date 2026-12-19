@@ -362,6 +362,10 @@
   }
   // How far the lens bends the view at (px, py) from the centre of a w = 2cx by h = 2cy surface, as -1..1 per axis (into d).
   // Shared by the SVG lens (Chromium) and the precomputed slices that stand in for it elsewhere (WO-05B9).
+  // R2 (out/WO-20/GLASS_RESEARCH_R2 §7-9): the cards' rim profile (ui-night.js) — a convex superellipse surface
+  // h(x) = ⁴√(1 − (1 − x)⁴) refracting at IOR 1.5 — tabulated once, peak 1; the centre stays flat.
+  const R2N = 128, r2Prof = new Float32Array(R2N);
+  (() => { let mx = 0; for (let i = 0; i < R2N; i++) { const x = Math.max(1e-4, i / (R2N - 1)), a = 1 - Math.pow(1 - x, 4), h = Math.pow(a, .25), s = Math.pow(1 - x, 3) * Math.pow(Math.max(a, 1e-6), -.75); const t1 = Math.atan(s), t2 = Math.asin(Math.sin(t1) / 1.5); r2Prof[i] = Math.tan(t1 - t2) * h; mx = Math.max(mx, r2Prof[i]); } for (let i = 0; i < R2N; i++) r2Prof[i] /= mx; })();
   function lensVec(px, py, cx, cy, r, bezel, d, edge) {
     // Glass v2 (html.fl-glass-v2, WO-20 G2 G-5/G19): `edge` = {fx} — the normal field gets corners at least a bezel round
     // (a square corner switched the bend from sideways to vertical along a diagonal: the wedge/triangle at a bar's ends),
@@ -373,12 +377,17 @@
     if (qx > 0 && qy > 0) { const len = Math.hypot(qx, qy) || 1; dist = r - len; nx = Math.sign(px) * qx / len; ny = Math.sign(py) * qy / len; }
     else if (qx > qy) { dist = cx - Math.abs(px); nx = Math.sign(px); }
     else { dist = cy - Math.abs(py); ny = Math.sign(py); }
-    const t = Math.max(0, Math.min(1, 1 - dist / bezel));
-    const m = t * t * (3 - 2 * t); // smooth rim curve
-    // The whole surface is curved, not only the rim: a gentle magnifying bulge (sample toward the centre, more so
-    // further out), with the rim bending hardest.
-    const u = edge && edge.fx ? 0 : px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
-    d[0] = Math.max(-1, Math.min(1, u * bulge + nx * m)); d[1] = Math.max(-1, Math.min(1, v * bulge + ny * m));
+    if (edge && edge.r2) {
+      const x = Math.max(0, dist) / bezel, m = x >= 1 ? 0 : r2Prof[Math.round(x * (R2N - 1))];
+      d[0] = nx * m; d[1] = ny * m;
+    } else {
+      const t = Math.max(0, Math.min(1, 1 - dist / bezel));
+      const m = t * t * (3 - 2 * t); // smooth rim curve
+      // The whole surface is curved, not only the rim: a gentle magnifying bulge (sample toward the centre, more so
+      // further out), with the rim bending hardest.
+      const u = edge && edge.fx ? 0 : px / cx, v = py / cy, bulge = .32 * Math.min(1, Math.hypot(u, v));
+      d[0] = Math.max(-1, Math.min(1, u * bulge + nx * m)); d[1] = Math.max(-1, Math.min(1, v * bulge + ny * m));
+    }
     if (edge) {
       const e = Math.max(0, Math.min(1, dist / Math.max(2, bezel * .25)));
       const f = e * e * (3 - 2 * e);
@@ -386,7 +395,7 @@
     }
   }
   function lensFilter(w, h, r, bezel, defocus, split = 2, bend = 0, edge = null) {
-    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}${edge ? `e${edge.fx ? 'x' : ''}` : ''}`;
+    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}${edge ? `e${edge.fx ? 'x' : ''}${edge.r2 ? 'r' : ''}` : ''}`;
     if (!lensCache.has(key)) {
       lensCache.set(key, lensMap(w, h, r, bezel, edge).then(blob => {
         if (!blob) return '';
@@ -430,15 +439,23 @@
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
     // --fl-lens-boost (PO-288, ui-night.css): a wider rim, a larger shift and more colour split; 1 = the old lens
     const boost = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-boost')) || 1;
-    const bezel = Math.round(Math.max(8, Math.min(18 * boost, Math.min(w, h) * .32 * boost)));
+    let bezel = Math.round(Math.max(8, Math.min(18 * boost, Math.min(w, h) * .32 * boost)));
     const dv = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-defocus')), defocus = Number.isFinite(dv) ? dv : 3; // 0 = no defocus (PO-289)
     // Glass v2 (?demo=glass, WO-20 G2): clean lens edges (see lensVec); a bar touching both screen sides has no side rims.
     const edge = root.classList.contains('fl-glass-v2') && !gated ? {fx: rect.left <= 1 && rect.right >= window.innerWidth - 1} : null;
+    // R2 (--fl-lens-r2, ui-night.css): the cards' rim profile, a band of min(half height, 34) px, a shift of 1.1 × the band
+    // (the filter moves by half its scale) and a colour split of ±8 % of it (red less, blue more)
+    let split = 2, bend = boost > 1 ? Math.round(Math.min(44 * boost, Math.max(bezel * 1.2 * boost, Math.min(w, h) * .2 * boost))) : 0;
+    if (edge && getComputedStyle(el).getPropertyValue('--fl-lens-r2').trim() === '1') {
+      edge.r2 = true;
+      bezel = Math.round(Math.max(4, Math.min(h / 2, w / 2, 34)));
+      const S = Math.round(bezel * 1.1); split = Math.max(1, Math.round(S * .08)); bend = S - split;
+    }
     const tone0 = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim();
-    const key = `${w}x${h}r${Math.round(radius)}b${bezel}d${defocus}${edge ? `e${edge.fx ? 'x' : ''}|${tone0}` : ''}`;
+    const key = `${w}x${h}r${Math.round(radius)}b${bezel}d${defocus}${edge ? `e${edge.fx ? 'x' : ''}${edge.r2 ? 'r' : ''}|${tone0}` : ''}`;
     if (tracked.get(el) === key) return;
     tracked.set(el, key);
-    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus, 2, boost > 1 ? Math.round(Math.min(44 * boost, Math.max(bezel * 1.2 * boost, Math.min(w, h) * .2 * boost))) : 0, edge);
+    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus, split, bend, edge);
     if (!id || tracked.get(el) !== key) return;
     // Each surface can dim what lies behind it (no blur): --fl-lens-tone in ui-theme.css.
     const tone = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim() || 'saturate(165%) brightness(.94)';

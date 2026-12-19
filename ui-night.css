@@ -44,19 +44,28 @@ html.ui-flight.g3n {
   /* PO-288/289 (12/19): iOS 26 clear glass — no frost anywhere; the glass parts from the scene only by refraction (bent,
      magnified edges with a little colour split), the 1 px rim and a light dim (.08–.14). Text keeps its contrast with a
      shadow and weight, not with a thicker dim. Reduce transparency (g3n-rt) keeps the frosted, darker fallback. */
-  --n-dim: .13; --n-dim-bar: .14; --n-dim-lens: .14; --n-dim-tall: .14;
+  /* R2-B (GLASS_RESEARCH_R2 §6/§7, 總監 12/19, replaces the PO-288 values; PO-289 blur 0 holds): no black dim on cards —
+     a white lift (the glass gathers light), a dim only where the scene under it is bright (--ad, cap .40; the canvas does
+     the same per pixel), a 1 px rim whose brightness runs round the edge (conic), a faint inner thickness, a light drop.
+     Bars keep a .30 dim and the scroll-edge fade (.fl-scroll-edge below). */
+  --r2-lift: linear-gradient(165deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .045) 45%, rgba(255, 255, 255, .035));
+  --r2-lift-bar: linear-gradient(165deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .03));
+  --r2-spec: conic-gradient(from 0deg, rgba(255, 255, 255, .34) 0deg, rgba(255, 255, 255, .12) 55deg, rgba(255, 255, 255, .10) 90deg, rgba(255, 255, 255, .42) 135deg, rgba(255, 255, 255, .10) 185deg, rgba(255, 255, 255, .10) 250deg, rgba(255, 255, 255, .92) 315deg, rgba(255, 255, 255, .34) 360deg);
+  --r2-thick: inset 0 0 0 .5px rgba(255, 255, 255, .06), inset 0 1px 10px rgba(255, 255, 255, .05), inset 0 -10px 18px -14px rgba(0, 0, 0, .45);
+  --r2-drop: 0 10px 26px -14px rgba(0, 0, 0, .55);
+  --n-dim: .13; --n-dim-bar: .30; --n-dim-lens: .30; --n-dim-tall: .14;
   --n-hair: rgba(255, 255, 255, .08);
   --n-fill: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 45%);
   --n-rim-in: inset 1px 1.5px 0 -0.5px rgba(255, 255, 255, .55), inset -1px -1px 0 -0.5px rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .07);
   --n-drop: 0 12px 32px -8px rgba(0, 0, 0, .45);
   --n-lift: var(--n-rim-in), var(--n-drop);
   --n-frost: saturate(165%); --n-frost-bar: saturate(165%);
-  --n-band: saturate(230%) brightness(1.32); --n-band-w: 14px;
+  --n-band: saturate(160%) brightness(1.25); --n-band-w: 10px;
   --n-band-fill: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 65%, rgba(255, 255, 255, .08));
   --n-frost-thick: saturate(150%);
-  --n-text-glow: 0 1px 2px rgba(0, 0, 0, .62), 0 0 10px rgba(0, 0, 0, .38);
-  /* bars float over scrolling content: a tighter, darker halo round each glyph (iOS vibrancy reads the same way) */
-  --n-text-glow-bar: 0 0 1px rgba(0, 0, 0, .9), 0 0 3px rgba(0, 0, 0, .8), 0 1px 6px rgba(0, 0, 0, .7), 0 0 14px rgba(0, 0, 0, .5);
+  --n-text-glow: 0 1px 1.5px rgba(0, 0, 0, .55), 0 0 8px rgba(0, 0, 0, .28);
+  /* R2 §7-12: bars need no four-layer halo; the scroll-edge fade keeps their words clear of the page under them */
+  --n-text-glow-bar: var(--n-text-glow);
   --fl-moving-glass: saturate(150%) brightness(.86);
   --n-r-card: 26px; --n-r-tile: 22px; --n-r-ctl: 25px;
   /* spacing rhythm (審查 21): section 32, card 16, inside a card 12 */
@@ -108,18 +117,19 @@ html.ui-flight.g3n .ui-page-heading p { margin: 6px 0 0 !important; font-size: .
 @media (min-width: 1280px) { html.ui-flight.g3n .ui-page-heading h1 { font-size: 3.25rem !important; } }
 
 /* ───────── ① Glass: content cards ───────── */
-/* Every content card is the same glass (GLASS_RESEARCH S5 / S1, glass-css.css):
-   - S1, the base and the fallback: the card itself has no backdrop (it would become the backdrop root of its own band);
-     ::before = light frost (2.5 px, saturate 170 %, brightness .95) + the 24 % dim; ::after = the 12 px edge band
-     (7 px blur, saturate 210 %, brightness 1.22, soft mask); the card = the 1 px rim as inset light + a soft drop.
-   - S5 (.g3-gl-card, ui-night.js): the WebGL canvas under the page bends the scene in the edge band; the card keeps the
-     dim layer and the rim in CSS (they scroll natively with the text), no pseudo layers.
-   Cards inside a card lose their box (審查 15). Tall list cards (.g3-frost) keep a slightly darker dim (PO-289: no frost; they get the canvas band like the rest). */
+/* Every content card is the same glass (GLASS_RESEARCH_R2 R2-B, 總監 12/19; PO-289: no blur anywhere but 減少透明度):
+   - R2-B (.g3-gl-card, ui-night.js): the WebGL canvas under the page draws the whole glass body — the scene bent by a
+     convex superellipse rim (Snell, IOR 1.5), colour split in step with the bend, white lift, an adaptive dim that only
+     appears over bright scene (cap .40), a highlight that runs round the rim. The card draws only the 1 px rim (::after).
+   - R2-A (no canvas: no WebGL, lost context): the card's own white lift + the same adaptive dim (--ad from ui-night.js),
+     a 10 px bright edge band on ::before (no blur), the same rim.
+   - 減少透明度 / 增加對比: darker solid fill (.72 / .94) with frost, no band.
+   Cards inside a card lose their box (審查 15). */
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x) {
   position: relative; isolation: isolate;
-  background: none !important;
+  background: var(--r2-lift), linear-gradient(rgba(6, 8, 14, var(--ad, 0)), rgba(6, 8, 14, var(--ad, 0))) !important;
   border: 0 !important; border-radius: var(--n-r-card) !important;
-  box-shadow: var(--n-lift) !important;
+  box-shadow: var(--r2-thick), var(--r2-drop) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   --fl-lens-gate: 0;
   text-shadow: var(--n-text-glow);
@@ -128,29 +138,37 @@ html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
 }
+/* R2-A (the card's own CSS, also the fallback with no canvas): ::before = the 10 px bright edge band (no blur, saturate
+   160 %, brightness 1.25; tiles 7 px); ::after = the 1 px rim, brightest top-left (315°), next bottom-right (135°). */
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::before {
-  background: var(--n-fill), rgba(8, 10, 16, var(--n-dim));
-  -webkit-backdrop-filter: var(--n-frost); backdrop-filter: var(--n-frost);
-}
-html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::after {
-  background: var(--n-band-fill);
   -webkit-backdrop-filter: var(--n-band); backdrop-filter: var(--n-band);
   -webkit-mask: linear-gradient(to right, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000), linear-gradient(to bottom, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000);
   mask: linear-gradient(to right, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000), linear-gradient(to bottom, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000);
 }
-html.ui-flight.g3n body[data-page] #teamSummaryCards > div:not(#g3x) { --n-band-w: 8px; }
-html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div).g3-frost:not(#g3x)::before {
-  background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-tall));
-  -webkit-backdrop-filter: var(--n-frost-thick); backdrop-filter: var(--n-frost-thick);
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::after {
+  z-index: 3; padding: 1px; box-sizing: border-box; background: var(--r2-spec);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html.ui-flight.g3n body[data-page] #teamSummaryCards > div:not(#g3x) { --n-band-w: 7px; }
+html.ui-flight.g3n body[data-page] #teamSummaryCards > div:not(#g3x)::after { opacity: .8; }
+/* reduce transparency (and increase contrast) keep the frosted, darker fill on ::before and lose the bright band */
+html.ui-flight.g3n.g3n-rt body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x) { background: none !important; }
+html.ui-flight.g3n.g3n-rt body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::before {
+  background: var(--n-fill), rgba(8, 10, 16, var(--n-dim)); -webkit-backdrop-filter: var(--n-frost); backdrop-filter: var(--n-frost); -webkit-mask: none; mask: none;
+}
+@media (prefers-contrast: more) {
+  html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x) { background: none !important; }
+  html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::before { background: rgba(10, 12, 18, var(--n-dim)); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask: none; mask: none; }
+  html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x)::after { background: rgba(255, 255, 255, .6); }
 }
 /* PO-288: small text on clear glass is at least 500 weight (research §5: the worst boxes are 13 px labels) */
 html.ui-flight.g3n:not(.g3n-rt) body[data-page]:not([data-page="Scorebook"]) main :is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\]):not(.font-bold):not(.font-semibold):not(.font-extrabold):not(.font-black):not(.font-medium) { font-weight: 500; }
-/* S5: the canvas draws the band; the card carries the dim layer itself */
-html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x) { background: var(--n-fill), rgba(8, 10, 16, var(--n-dim)) !important; }
-html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card.g3-frost:not(#g3x) { background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-tall)) !important; }
-html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x)::before, html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x)::after { content: none; }
+/* R2-B: the canvas (ui-night.js) draws the whole glass body — bend, colour split, lift, adaptive dim, highlight — so the
+   card draws no fill and no band; the 1 px rim stays in CSS */
+html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y) { background: none !important; }
+html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y)::before { content: none; }
 html.ui-flight.g3n .g3-gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
-@media (prefers-contrast: more) { html.ui-flight.g3n body[data-page] :is(main section, main section.grid > div, #teamSummaryCards > div):not(#g3x)::after { content: none; } }
 /* a card inside a card has no glass layers of its own (審查 15) */
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::before,
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::after { content: none; }
@@ -202,8 +220,8 @@ html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody tr:hover >
    glass bubble with white bold text; the others are 80 % ink. Height 50 (track) / 40 (bubble). */
 html.ui-flight.g3n :is(.fl-subnav, .ui-section-bar):not(#g3x) {
   min-height: 50px; padding: 5px !important; border-radius: var(--n-r-ctl) !important; gap: 0 !important;
-  background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-bar)) !important;
-  border: 1px solid transparent !important; box-shadow: var(--n-rim-in), var(--n-drop) !important;
+  background: var(--r2-lift-bar), rgba(8, 10, 16, var(--n-dim-bar)) !important;
+  border: 1px solid transparent !important; box-shadow: var(--r2-thick), var(--r2-drop) !important;
 }
 html.ui-flight.g3n :is(.fl-subnav, .ui-section-bar) > button:not(#g3x) {
   min-height: 40px; padding: 0 clamp(12px, 3.2vw, 22px) !important; border-radius: 20px !important; border: 0 !important;
@@ -278,15 +296,15 @@ html.ui-flight.g3n {
   --fl-liquid-shadow: var(--n-lift);
 }
 html.ui-flight.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader):not(#g3x) {
-  background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-bar)) !important;
-  border: 0 !important; box-shadow: var(--n-rim-in), var(--n-drop) !important; /* the rim is inset light: no border box (the top bar stays 56 px) */
+  background: var(--r2-lift-bar), rgba(8, 10, 16, var(--n-dim-bar)) !important;
+  border: 0 !important; box-shadow: var(--r2-thick), var(--r2-drop) !important; /* the rim is the conic .g3-band: no border box (the top bar stays 56 px) */
   text-shadow: var(--n-text-glow);
 }
-/* PO-288: the lens bends harder (wider rim, larger shift, more colour split: --fl-lens-boost in ui-theme.js) and keeps the
-   scene's brightness (clear, not darkened) */
-html.ui-flight.g3n.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(#g3x) { --fl-lens-tone: saturate(170%) !important; --fl-lens-boost: 1.25; }
+/* R2 §7-9: the Chromium lens uses the cards' rim profile (convex superellipse, Snell, IOR 1.5: --fl-lens-r2 in
+   ui-theme.js), a band of min(half height, 34) px and a colour split in proportion to the bend (±8 %); no blur */
+html.ui-flight.g3n.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(#g3x) { --fl-lens-tone: saturate(170%) !important; --fl-lens-r2: 1; }
 html.ui-flight.g3n body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(.fl-lens-on):not(#g3x) { -webkit-backdrop-filter: var(--n-frost-bar) !important; backdrop-filter: var(--n-frost-bar) !important; }
-html.ui-flight.g3n.g3n body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar).fl-lens-on:not(#g3x) { background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-lens)) !important; }
+html.ui-flight.g3n.g3n body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar).fl-lens-on:not(#g3x) { background: var(--r2-lift-bar), rgba(8, 10, 16, var(--n-dim-lens)) !important; }
 /* PO-289: with no frost, readability comes from the ink and the halo, never from a thicker dim layer. Bars: every label
    gets the bar halo. Small secondary ink is lifted one step (tertiary #8e98a6 → #a3acb9, labels .66 → .76) because the
    clear glass shows the bright star band where the frost used to grey it out. Tables are content, not glass: their
@@ -295,27 +313,61 @@ html.ui-flight.g3n.g3n body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subn
 html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar) :is(button, a, span, h1, h2, p, div):not(#g3x) { text-shadow: var(--n-text-glow-bar) !important; }
 /* the sidebar's current page is dark ink on a white capsule: no halo there */
 html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) #mainNavigation :is(.tab-active, [aria-current="page"]):not(#g3x), html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) #mainNavigation :is(.tab-active, [aria-current="page"]) *:not(#g3x) { text-shadow: none !important; }
-html.ui-flight.g3n:not(.g3n-rt) { --fl-ink-3: #a3acb9; --fl-label-2: rgba(232, 238, 246, .76); --fl-label-3: rgba(232, 238, 246, .58); }
+html.ui-flight.g3n:not(.g3n-rt) { --fl-ink-2: rgba(240, 244, 252, .86); --fl-ink-3: rgba(240, 244, 252, .72); --fl-label-2: rgba(232, 238, 246, .76); --fl-label-3: rgba(232, 238, 246, .58); }
 html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) main table:not(#g3x) { background-color: rgba(17, 19, 23, .5); }
 html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) main table th:not(#g3x) { color: var(--fl-ink-2) !important; }
 /* link ink (sky) one step lighter for the same reason */
 html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) main .text-sky-300:not(#g3x) { color: #bfe1ff !important; }
 /* the section row has no track: its words sit straight over the scrolling page, so they get the secondary ink, not the tertiary */
 html.ui-flight.g3n:not(.g3n-rt) .ui-section-bar > button:not([aria-current="true"]):not(#g3x):not(#g3y) { color: var(--n-ink-2) !important; }
-/* PO-288: the bars' edge band (ui-night.js adds the span): a bright sheen along the rim, strongest top-left, masked to a
-   14 px ring; isolation keeps it under the bar's own content */
+/* R2 §7-10: the bars' rim (ui-night.js adds the span) is the cards' 1 px conic rim, not a wide sheen; isolation keeps it
+   inside the bar. The section row has no track, so no rim. */
 html.ui-flight.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(#g3x) { isolation: isolate; }
-html.ui-flight.g3n .g3-band { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .1));
-  -webkit-mask: linear-gradient(to right, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000), linear-gradient(to bottom, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000);
-  mask: linear-gradient(to right, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000), linear-gradient(to bottom, #000, transparent var(--n-band-w), transparent calc(100% - var(--n-band-w)), #000); }
+html.ui-flight.g3n .g3-band { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; padding: 1px; box-sizing: border-box;
+  background: var(--r2-spec);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html.ui-flight.g3n .ui-section-bar > .g3-band { display: none; }
 html.ui-flight.g3n.g3n-rt .g3-band, body[data-page="Scorebook"] .g3-band, body.v2-hc .g3-band { display: none; }
 @media (prefers-contrast: more) { html.ui-flight.g3n .g3-band { display: none; } }
 @media (max-width: 1279.98px), (pointer: coarse) { html.ui-flight.g3n #mainNavigation > .g3-band { display: none; } }
+/* R2 §7-2/§7-11: the scroll-edge fade (Apple's scroll edge effect without blur). ui-theme.js keeps the strip under the top
+   bars (.fl-scroll-edge, measured to the docked section row, on once the page scrolls); on pages with a scene it becomes
+   a copy of the scene itself — same picture, veil, entry fade and scroll drift as body::before — shown at 80 % under the
+   top bars and the phone's tab bar and fading out over 26 px, so words scrolling under a bar fade away while the
+   background looks untouched (PO-266). It sits above the cards and below every bar (z 44). */
+@property --g3-at { syntax: '<number>'; inherits: false; initial-value: 0; }
+html.ui-flight.g3n.fl-glass-v2:not(.g3n-rt) body[data-page]:not([data-page="Home"]):not([data-page="Scorebook"]):not(.v2-hc) > .fl-scroll-edge:not(#g3x) {
+  inset: 0 !important; left: 0 !important; height: auto !important; opacity: 1 !important; --g3-at: 0;
+  transition: --g3-at var(--fl-dur-200) var(--fl-ease) !important;
+  background: none !important;
+  -webkit-mask: linear-gradient(to bottom, rgba(0, 0, 0, var(--g3-at)) 0, rgba(0, 0, 0, var(--g3-at)) var(--g-edge-bottom, 56px), transparent calc(var(--g-edge-bottom, 56px) + 26px), transparent calc(100% - var(--g3-be, 0px) - 26px), rgba(0, 0, 0, var(--g3-ab, 0)) calc(100% - var(--g3-be, 0px)), rgba(0, 0, 0, var(--g3-ab, 0)) 100%);
+  mask: linear-gradient(to bottom, rgba(0, 0, 0, var(--g3-at)) 0, rgba(0, 0, 0, var(--g3-at)) var(--g-edge-bottom, 56px), transparent calc(var(--g-edge-bottom, 56px) + 26px), transparent calc(100% - var(--g3-be, 0px) - 26px), rgba(0, 0, 0, var(--g3-ab, 0)) calc(100% - var(--g3-be, 0px)), rgba(0, 0, 0, var(--g3-ab, 0)) 100%);
+}
+html.ui-flight.g3n.fl-glass-v2:not(.g3n-rt) body[data-page]:not([data-page="Home"]):not([data-page="Scorebook"]):not(.v2-hc) > .fl-scroll-edge.is-on:not(#g3x) { --g3-at: .8; }
+/* the picture is a child layer so the scene's drift moves the picture, never the mask */
+html.ui-flight.g3n.fl-glass-v2:not(.g3n-rt) body[data-page]:not([data-page="Home"]):not([data-page="Scorebook"]):not(.v2-hc) > .fl-scroll-edge:not(#g3x)::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--scene-veil, linear-gradient(180deg, rgba(10, 11, 14, .16), rgba(10, 11, 14, .24) 55%, rgba(10, 11, 14, .44))), var(--scene-url) center / cover no-repeat, #0a0b0e;
+  animation: var(--scene-anim) var(--fl-dur-800) var(--fl-ease) both;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html.ui-flight.g3n.fl-glass-v2:not(.g3n-rt):not(.fl-full-layout) body[data-page]:not([data-page="Home"]):not([data-page="Scorebook"]) > .fl-scroll-edge:not(#g3x)::before {
+      animation: fl-scene-in var(--fl-dur-scene) var(--fl-ease) both, fl-scene-drift linear both;
+      animation-timeline: auto, scroll(root block);
+    }
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  html.ui-flight.g3n.fl-glass-v2 body[data-page] > .fl-scroll-edge:not(#g3x)::before { animation-duration: var(--fl-dur-scene); }
+}
+@media (prefers-reduced-motion: reduce) { html.ui-flight.g3n body[data-page] > .fl-scroll-edge:not(#g3x)::before { animation: none !important; } }
+@media (prefers-contrast: more) { html.ui-flight.g3n body[data-page] > .fl-scroll-edge:not(#g3x) { display: none !important; } }
 /* the sidebar is a bar only from 1280 with a mouse; below that it is the drawer (thick frost, further down) */
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   html.ui-flight.g3n body:not(.v2-hc) #mainNavigation:not(.fl-lens-on):not(#g3x) { -webkit-backdrop-filter: var(--n-frost-bar) !important; backdrop-filter: var(--n-frost-bar) !important; }
-  html.ui-flight.g3n.g3n body:not(.v2-hc) #mainNavigation.fl-lens-on:not(#g3x) { background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-lens)) !important; }
+  html.ui-flight.g3n.g3n body:not(.v2-hc) #mainNavigation.fl-lens-on:not(#g3x) { background: var(--r2-lift-bar), rgba(8, 10, 16, var(--n-dim-lens)) !important; }
 }
 /* the drawer and the 「更多」 sheet sit over the page: thicker, darker glass so the page under them goes quiet */
 @media (max-width: 1279.98px), (pointer: coarse) {

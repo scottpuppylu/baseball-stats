@@ -188,35 +188,52 @@
   barBands();
   window.g3Words = {zh, words};
 
-  // ───────── Card glass (GLASS_RESEARCH S5, glass-samples/s5-hybrid.html; 總監 12/19 confirmed as current) ─────────
-  // One fixed WebGL canvas sits between the page's scene picture (body::before, ui-theme.css) and the page. For every
-  // top-level card on screen (at most 24) it draws only the card's edge band: the scene bent inward, a 1.6 px colour split
-  // and a soft light from the top left. The card's own dim layer stays in CSS (ui-night.css), so it scrolls natively with
-  // the text and the flat clear centre needs no drawing (research §7-1: the canvas may trail scrolling by one frame;
-  // the centre cannot show it). Off — the cards fall back to S1 (pure CSS, ui-night.css) — with no WebGL, a lost
-  // context, no scene picture (home, 場記), "reduce transparency" or "increase contrast".
+  // ───────── Card glass: R2-B whole-card lens (out/WO-20/GLASS_RESEARCH_R2.md §6/§7, glass-r2/r2-gl.js; 總監 12/19 adopted R2-B) ─────────
+  // One fixed WebGL canvas sits between the page's scene picture (body::before, ui-theme.css) and the page. For every glass
+  // card, number tile and resting bar on screen it draws the whole glass body over the scene: no blur (PO-289), the
+  // scene bent toward the centre by a convex superellipse rim refracted by Snell's law (IOR 1.5), a colour split that
+  // grows with the bend (red ×.92, blue ×1.08), a +6 % white lift with saturation ×1.25, a dim that appears only where the
+  // scene under the glass is bright (cap .40; the larger of the local five-point average and the whole card's 90th
+  // percentile, so one bright corner never leaves light text on a bright patch), a highlight that runs round the edge
+  // with the light turning as the card moves up the screen, and a thin Fresnel edge. The card itself draws no fill (CSS:
+  // the 1 px rim and the text shadow). Outside the glass the canvas is clear, so the real scene shows. Off — the cards
+  // fall back to R2-A (pure CSS: white lift, the same adaptive dim from a small brightness grid, a 10 px bright band) —
+  // with no WebGL, a lost context, no scene picture (home, 場記), "reduce transparency" or "increase contrast".
   const CARD_SEL = 'main section:not(.grid), main section.grid > div, #teamSummaryCards > div';
   const contrastMore = window.matchMedia('(prefers-contrast: more)');
-  const GL = {cv: null, gl: null, prog: null, u: null, tex: null, scene: '', img: null, cards: [], on: false, lost: false, until: 0, raf: 0};
-  const MAXN = 24;
+  const GL = {cv: null, gl: null, u: null, tex: null, scene: '', img: null, cards: [], rad: new Map(), on: false, lost: false, until: 0, raf: 0, grid: null, gw: 72, gh: 0, gk: 1};
+  let MAXN = 32;
   const shapeN = window.CSS?.supports?.('corner-shape', 'superellipse(1.5)') ? Math.pow(2, 1.5) : 2; // superellipse(K): |x|^(2^K)
+  // the rim profile (kube.io): height h(x) = ⁴√(1 − (1 − x)⁴), the ray refracted at its slope; normalised to a peak of 1
+  const IOR = 1.5;
+  const r2prof = x => { x = Math.max(1e-4, Math.min(1, x)); const a = 1 - Math.pow(1 - x, 4), h = Math.pow(a, .25), s = Math.pow(1 - x, 3) * Math.pow(Math.max(a, 1e-6), -.75); const t1 = Math.atan(s), t2 = Math.asin(Math.sin(t1) / IOR); return Math.tan(t1 - t2) * h; };
+  let DMAX = 0; for (let i = 1; i <= 400; i++) DMAX = Math.max(DMAX, r2prof(i / 400));
   function glInit() {
     const cv = document.createElement('canvas');
     cv.className = 'g3-gl-canvas'; cv.setAttribute('aria-hidden', 'true');
     // ?pdb=1 keeps the drawing buffer so WebKit screenshots can capture the canvas (research §7-7); off for visitors
     const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: /[?&]pdb=1/.test(location.search)});
     if (!gl) return false;
+    // two vec4 per glass; keep 16 vectors for the rest
+    MAXN = Math.max(8, Math.min(32, Math.floor(((gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) || 64) - 16) / 2)));
     const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
     const fs = `precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform vec4 uXf; uniform float uAlpha; uniform float uN2;
-uniform vec4 uRect[${MAXN}]; uniform float uRad[${MAXN}]; uniform int uN;
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform vec4 uXf; uniform float uAlpha; uniform float uN2; uniform float uDmax;
+uniform vec4 uRect[${MAXN}]; uniform vec4 uPar[${MAXN}]; uniform int uN;
 vec3 sc(vec2 p){ vec2 q = (p - uXf.xy) / uXf.z; return texture2D(uTex, clamp(q / uRes, 0., 1.)).rgb; }
+float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+float prof(float x){
+  x = clamp(x, 1e-4, 1.); float a = 1. - pow(1. - x, 4.); float h = pow(a, .25);
+  float s = pow(1. - x, 3.) * pow(max(a, 1e-6), -.75); float t1 = atan(s); float t2 = asin(sin(t1) / 1.5);
+  return tan(t1 - t2) * h / uDmax; }
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uRes.y*uDpr - gl_FragCoord.y)/uDpr;
   vec4 outc = vec4(0.);
   for (int i = 0; i < ${MAXN}; i++) {
     if (i >= uN) break;
-    vec4 r = uRect[i]; float rad = uRad[i];
+    vec4 r = uRect[i]; vec4 pr = uPar[i];
+    float rad = pr.x, bez = abs(pr.y), ang = pr.z, l90 = pr.w;
+    float S = bez * (pr.y < 0. ? 1. : .9); // bars bend a full band, cards .9 of it
     vec2 hw = r.zw*.5, c = r.xy + hw, q = abs(p - c) - (hw - rad);
     vec2 qp = max(q, 0.);
     float len = pow(pow(qp.x, uN2) + pow(qp.y, uN2), 1./uN2);
@@ -224,22 +241,24 @@ void main(){
     if (sd < 0.) {
       vec2 g2 = vec2(pow(qp.x, uN2 - 1.), pow(qp.y, uN2 - 1.));
       vec2 n = (q.x > 0. && q.y > 0.) ? normalize(g2)*sign(p - c) : (q.x > q.y ? vec2(sign(p.x - c.x), 0.) : vec2(0., sign(p.y - c.y)));
-      // PO-288: a 40 px band (was 28) that bends harder and splits colour more, iOS 26 style; the centre stays flat and clear
-      float bezel = min(min(rad*.9 + 8., 40.), min(hw.x, hw.y));
-      float t = clamp(-sd/bezel, 0., 1.);
-      float m = pow(1. - t, 3.) * clamp(t*10., 0., 1.);
-      float a = clamp(m*4., 0., 1.) * clamp(-sd, 0., 1.) * uAlpha;
-      if (a > 0.) {
-        float S = min(64., bezel*1.55);
-        vec2 pc = p - n*m*S;
-        float ca = 3.2*m;
-        vec3 g = vec3(sc(pc - n*ca).r, sc(pc).g, sc(pc + n*ca).b); // PO-289: no blur in the band
-        float l = dot(g, vec3(.2126, .7152, .0722));
-        g = mix(vec3(l), g, 1. + .55*a) * (1. - .05*a);
-        vec2 L = normalize(vec2(-.55, -.85));
-        g += vec3(1.) * m * .06 * max(0., dot(n, L)); // template .10; on this dark sky .10 read as grey haze
-        outc = vec4(g*a, a);
-      }
+      float x = clamp(-sd/bez, 0., 1.);
+      float d = x < 1. ? prof(x) : 0.;
+      vec2 o = n * d * S; // sample toward the centre: a convex rim magnifies and bends
+      vec3 g = vec3(sc(p - o*.92).r, sc(p - o).g, sc(p - o*1.08).b);
+      float la = (lum(sc(p + vec2(28., 0.))) + lum(sc(p - vec2(28., 0.))) + lum(sc(p + vec2(0., 28.))) + lum(sc(p - vec2(0., 28.))) + lum(g)) / 5.;
+      float dim = .40 * smoothstep(.05, .25, max(la, l90));
+      float l = lum(g); g = mix(vec3(l), g, 1.25);
+      g = g + (1. - g) * .06;
+      g *= 1. - dim;
+      vec2 L = vec2(cos(ang), sin(ang));
+      float rim = pow(1. - x, 2.2);
+      float sp = pow(max(dot(n, L), 0.), 5.) * .42 + pow(max(dot(n, -L), 0.), 5.) * .18;
+      float fr = smoothstep(3.5, 0., -sd);
+      vec3 refl = sc(p + n * 10.) * 1.6 + .10;
+      g += vec3(1.) * sp * rim;
+      g = mix(g, refl, fr * .35);
+      float a = clamp(-sd, 0., 1.) * uAlpha;
+      outc = vec4(clamp(g, 0., 1.) * a, a);
       break;
     }
   }
@@ -253,18 +272,21 @@ void main(){
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const aLoc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
       const U = n => gl.getUniformLocation(pr, n);
-      GL.u = {res: U('uRes'), dpr: U('uDpr'), xf: U('uXf'), alpha: U('uAlpha'), n2: U('uN2'), rect: U('uRect'), rad: U('uRad'), n: U('uN')};
+      GL.u = {res: U('uRes'), dpr: U('uDpr'), xf: U('uXf'), alpha: U('uAlpha'), n2: U('uN2'), rect: U('uRect'), par: U('uPar'), n: U('uN')};
+      gl.uniform1f(U('uDmax'), DMAX);
       GL.tex = gl.createTexture();
     } catch (e) { return false; }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.lost = true; glOff(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.lost = true; glOff(); adRun(); });
     cv.addEventListener('webglcontextrestored', () => { GL.lost = false; GL.cv.remove(); GL.cv = null; GL.scene = ''; glSync(); });
     GL.cv = cv; GL.gl = gl;
     document.body.append(cv);
     return true;
   }
   const sceneStyle = () => getComputedStyle(document.body, '::before');
-  function glWanted() {
-    if (GL.lost || reduceTransparency.matches || root.classList.contains('g3n-rt') || contrastMore.matches || document.body.classList.contains('v2-hc')) return '';
+  // The scene picture under glass, or '' where there is none or the glass is not wanted at all (its CSS fallbacks then
+  // carry the look: reduce transparency, increase contrast, high contrast, home, 場記).
+  function sceneWanted() {
+    if (reduceTransparency.matches || root.classList.contains('g3n-rt') || contrastMore.matches || document.body.classList.contains('v2-hc')) return '';
     const page = document.body.dataset.page;
     if (!page || page === 'Scorebook' || page === 'Home') return '';
     const m = /url\(["']?([^"')]+)["']?\)/.exec(sceneStyle().backgroundImage || '');
@@ -277,11 +299,21 @@ void main(){
     document.querySelectorAll('.g3-gl-card').forEach(c => c.classList.remove('g3-gl-card'));
     if (GL.cv) GL.cv.style.display = 'none';
   }
-  // The scene as the page paints it (cover, centred) with its veil (the first gradient of body::before), at screen size.
-  function glTexture(url) {
+  // The scene's on-screen transform (ui-comfort.css: scroll drift translate + scale; the entry fade): screen = off + s·scene.
+  function sceneXf(st) {
+    const W = innerWidth, H = innerHeight;
+    const tr = (st.translate && st.translate !== 'none' ? st.translate : '0 0').split(/\s+/).map(parseFloat);
+    let s = st.scale && st.scale !== 'none' ? parseFloat(st.scale) : 1, ex = 0, ey = 0;
+    const mt = /matrix\(([^)]+)\)/.exec(st.transform || '');
+    if (mt) { const v = mt[1].split(',').map(parseFloat); s *= v[0]; ex = v[4]; ey = v[5]; }
+    return {x: W / 2 * (1 - s) + (tr[0] || 0) + ex, y: H / 2 * (1 - s) + (tr[1] || 0) + ey, s};
+  }
+  // The scene as the page paints it (cover, centred) with its veil (the first gradient of body::before), at screen size;
+  // plus a 72-wide brightness grid of it (sRGB-encoded luma, the shader's own scale) for the adaptive dim.
+  function sceneLoad(url) {
     const im = new Image();
     im.onload = () => {
-      if (glWanted() !== url) return;
+      if (sceneWanted() !== url) return;
       const W = innerWidth, H = innerHeight, k = Math.min(2, devicePixelRatio || 1);
       const c2 = document.createElement('canvas'); c2.width = Math.round(W * k); c2.height = Math.round(H * k);
       const x = c2.getContext('2d'); x.scale(k, k);
@@ -296,83 +328,135 @@ void main(){
           x.fillStyle = g; x.fillRect(0, 0, W, H);
         }
       }
-      const gl = GL.gl; gl.bindTexture(gl.TEXTURE_2D, GL.tex);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c2);
-      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-      GL.img = {w: W, h: H}; GL.on = true; glClass(true); GL.cv.style.display = '';
-      glCards(); glKick(700);
+      GL.gk = GL.gw / W; GL.gh = Math.max(1, Math.ceil(H * GL.gk));
+      const gc = document.createElement('canvas'); gc.width = GL.gw; gc.height = GL.gh;
+      const gx = gc.getContext('2d', {willReadFrequently: true}); gx.drawImage(c2, 0, 0, GL.gw, GL.gh);
+      const dd = gx.getImageData(0, 0, GL.gw, GL.gh).data, grid = new Float32Array(GL.gw * GL.gh);
+      for (let i = 0; i < grid.length; i++) grid[i] = (.2126 * dd[i * 4] + .7152 * dd[i * 4 + 1] + .0722 * dd[i * 4 + 2]) / 255;
+      GL.grid = grid; GL.img = {w: W, h: H};
+      if (!GL.lost && (GL.cv || glInit())) {
+        const gl = GL.gl; gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c2);
+        for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+        GL.on = true; glClass(true); GL.cv.style.display = '';
+        glCards(); glKick(700);
+      } else { GL.lost = true; glOff(); adRun(); }
     };
     im.src = url;
   }
-  // Top-level cards only (a card inside a card keeps S1: the canvas can only bend the scene, research §7-2); tall list
-  // cards (.g3-frost) stay frosted.
+  // The 90th-percentile scene brightness under a screen rectangle (32-bin histogram, every other grid cell); -1 = no grid.
+  const hist = new Uint32Array(32);
+  function p90(r, xf) {
+    const g = GL.grid; if (!g) return -1;
+    const k = GL.gk, W = GL.gw, Hh = GL.gh;
+    const x0 = Math.max(0, Math.floor((r.left - xf.x) / xf.s * k)), x1 = Math.min(W - 1, Math.ceil((r.right - xf.x) / xf.s * k));
+    const y0 = Math.max(0, Math.floor((Math.max(0, r.top) - xf.y) / xf.s * k)), y1 = Math.min(Hh - 1, Math.ceil((Math.min(innerHeight, r.bottom) - xf.y) / xf.s * k));
+    hist.fill(0); let n = 0;
+    for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) { hist[Math.min(31, (g[y * W + x] * 64) | 0)]++; n++; }
+    if (!n) return -1;
+    let acc = 0, bin = 0; for (; bin < 32; bin++) { acc += hist[bin]; if (acc >= n * .9) break; }
+    return (bin + 1) / 64;
+  }
+  const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // R2-A fallback (no canvas): each glass on screen gets --ad, the same adaptive dim as the shader (.40 × smoothstep(.05,
+  // .25, 90th percentile)), quantised to .02 and written only when it changes, so scrolling restyles almost nothing.
+  const adLast = new WeakMap();
+  let adPend = false;
+  function adRun() {
+    adPend = false;
+    if (GL.on || !GL.grid || !sceneWanted()) return;
+    const xf = sceneXf(sceneStyle()), H = innerHeight;
+    for (const el of document.querySelectorAll(CARD_SEL)) {
+      const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > H || r.width < 2) continue;
+      const l = p90(r, xf); if (l < 0) continue;
+      const a = Math.round(.40 * smooth(.05, .25, l) * 50) / 50;
+      if (adLast.get(el) !== a) { adLast.set(el, a); el.style.setProperty('--ad', String(a)); }
+    }
+  }
+  // Top-level cards and the number tiles (a card inside a card has no glass of its own, 審查 15).
   function glCards() {
     if (!GL.on) return;
     const all = [...document.querySelectorAll(CARD_SEL)];
     const set = new Set(all);
-    // the number tiles stay S1 with an 8 px band (glass-css.css .tile): a bent band would cover half a small tile
-    // PO-289: tall list cards (.g3-frost) no longer keep a frosted S1 layer, so they get the bent band too
-    GL.cards = all.filter(el => !(el.parentElement && el.parentElement.id === 'teamSummaryCards') && !(el.parentElement && el.parentElement.closest(CARD_SEL) && set.has(el.parentElement.closest(CARD_SEL))));
+    GL.cards = all.filter(el => !(el.parentElement && el.parentElement.closest(CARD_SEL) && set.has(el.parentElement.closest(CARD_SEL))));
+    GL.rad.clear();
     document.querySelectorAll('.g3-gl-card').forEach(c => { if (!GL.cards.includes(c)) c.classList.remove('g3-gl-card'); });
     GL.cards.forEach(c => { if (!c.classList.contains('g3-gl-card')) c.classList.add('g3-gl-card'); });
   }
-  // PO-288 (iPhone / Safari, any browser without the SVG lens): a bar whose backdrop is only the scene — the sidebar, and
-  // the top bar while the page is at the top — gets its bent edge from the same canvas. Bars over scrolling content (tab
-  // bar, segmented bars, the top bar once scrolled) stay pure CSS; the drawer sits over the page and is left out.
+  // iPhone / Safari, any browser without the SVG lens (R2 §7-11, unchanged): a bar whose backdrop is only the scene — the
+  // sidebar, and the top bar while the page is at the top (not the phone's full-width top bar: its square top corners
+  // would draw a crease) — is drawn by the same canvas. Bars over scrolling content stay CSS with the scroll-edge fade.
   const sidebarMode = window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)');
   function glBars() {
     const out = [];
     const nav = document.getElementById('mainNavigation'), top = document.getElementById('appHeader');
     if (nav && sidebarMode.matches && !nav.classList.contains('fl-lens-on')) out.push(nav);
-    if (top && scrollY <= 2 && !top.classList.contains('fl-lens-on') && !top.classList.contains('fl-bar-clear')) out.push(top);
+    if (top && innerWidth >= 768 && scrollY <= 2 && !top.classList.contains('fl-lens-on') && !top.classList.contains('fl-bar-clear')) out.push(top);
     return out;
   }
-  const rects = new Float32Array(MAXN * 4), rads = new Float32Array(MAXN);
+  let rects = new Float32Array(32 * 4), pars = new Float32Array(32 * 4);
   function glDraw() {
     GL.raf = 0;
     if (!GL.on || !GL.img || document.hidden) return;
     const gl = GL.gl, cv = GL.cv, W = innerWidth, H = innerHeight, k = Math.min(2, devicePixelRatio || 1);
     if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
+    if (rects.length !== MAXN * 4) { rects = new Float32Array(MAXN * 4); pars = new Float32Array(MAXN * 4); }
     gl.viewport(0, 0, cv.width, cv.height);
-    // The scene's own motion (ui-comfort.css: scroll drift translate + scale; the entry fade) is read back so the bent
-    // band matches the picture under it.
-    const st = sceneStyle();
-    const tr = (st.translate && st.translate !== 'none' ? st.translate : '0 0').split(/\s+/).map(parseFloat);
-    let sc = st.scale && st.scale !== 'none' ? parseFloat(st.scale) : 1, ex = 0, ey = 0;
-    const mt = /matrix\(([^)]+)\)/.exec(st.transform || '');
-    if (mt) { const v = mt[1].split(',').map(parseFloat); sc *= v[0]; ex = v[4]; ey = v[5]; }
-    const tx = (tr[0] || 0) + ex, ty = (tr[1] || 0) + ey;
-    // screen = centre + T + s·(scene − centre)  →  pass scene = (screen − off) / s with off = centre·(1 − s) + T
-    gl.uniform4f(GL.u.xf, W / 2 * (1 - sc) + tx, H / 2 * (1 - sc) + ty, sc, 0);
+    // the scene's own motion is read back so the glass bends the picture that is really under it
+    const st = sceneStyle(), xf = sceneXf(st);
+    gl.uniform4f(GL.u.xf, xf.x, xf.y, xf.s, 0);
     let n = 0;
-    const list = GL.cards.concat(glBars());
+    const bars = glBars(), list = GL.cards.concat(bars);
     for (let i = 0; i < list.length && n < MAXN; i++) {
       const el = list[i], r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > H || r.width < 2 || r.height < 2) continue;
+      const bar = i >= GL.cards.length;
+      let rr = bar ? undefined : GL.rad.get(el);
+      if (rr === undefined) { rr = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; if (!bar) GL.rad.set(el, rr); }
+      const rad = Math.min(rr, r.width / 2, r.height / 2), m = Math.min(r.width, r.height);
+      // the rim band: cards min(half, radius·.85 + 4, 24 phone / 32 wider); tiles at most 16; bars min(half height, 34)
+      let bez = bar ? Math.min(m / 2, 34) : Math.min(m / 2, rad * .85 + 4, W < 768 ? 24 : 32);
+      if (!bar && el.parentElement && el.parentElement.id === 'teamSummaryCards') bez = Math.min(bez, 16);
+      bez = Math.max(4, bez);
+      // the light: top left (−125°), turned ±30° by where the glass sits on the screen, so the highlight slides round
+      // the rim while scrolling; fixed with reduced motion
+      const ang = (-125 + (reduceMotion.matches ? 0 : ((r.top + r.height / 2) / H - .5) * 60)) * Math.PI / 180;
+      const l = p90(r, xf);
       rects.set([r.left, r.top, r.width, r.height], n * 4);
-      rads[n] = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2); n++;
+      pars.set([rad, bar ? -bez : bez, ang, l < 0 ? 0 : l], n * 4); n++;
     }
     gl.uniform2f(GL.u.res, W, H); gl.uniform1f(GL.u.dpr, k); gl.uniform1f(GL.u.n2, shapeN);
     gl.uniform1f(GL.u.alpha, Math.max(0, Math.min(1, parseFloat(st.opacity) || 0)));
-    gl.uniform4fv(GL.u.rect, rects); gl.uniform1fv(GL.u.rad, rads); gl.uniform1i(GL.u.n, n);
+    gl.uniform4fv(GL.u.rect, rects); gl.uniform4fv(GL.u.par, pars); gl.uniform1i(GL.u.n, n);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (performance.now() < GL.until) GL.raf = requestAnimationFrame(glDraw);
   }
   // Draw now and keep drawing for `ms` (scrolling, a page's entry fade, a card opening).
   function glKick(ms = 250) {
-    if (!GL.on) return;
+    if (!GL.on) { if (GL.grid && !adPend) { adPend = true; requestAnimationFrame(adRun); } return; }
     GL.until = Math.max(GL.until, performance.now() + ms);
     if (!GL.raf) GL.raf = requestAnimationFrame(glDraw);
   }
   function glSync() {
-    const url = glWanted();
+    edgeFit();
+    const url = sceneWanted();
     if (!url) { glOff(); return; }
-    if (!GL.cv && !glInit()) { GL.lost = true; glOff(); return; }
-    if (url !== GL.scene || !GL.img || GL.img.w !== innerWidth || GL.img.h !== innerHeight) { GL.scene = url; GL.img = null; glTexture(url); return; }
+    if (url !== GL.scene || !GL.img || GL.img.w !== innerWidth || GL.img.h !== innerHeight) { GL.scene = url; GL.img = null; GL.grid = null; sceneLoad(url); return; }
+    if (GL.lost || !GL.cv) { glOff(); adRun(); return; }
     GL.on = true; glClass(true); GL.cv.style.display = '';
     glCards(); glKick(700);
+  }
+  // R2 §7-2: the scroll-edge fade (ui-theme.js .fl-scroll-edge, restyled in ui-night.css as a copy of the scene) also runs
+  // along the phone's tab bar: its top edge, measured on resize and page changes.
+  function edgeFit() {
+    const tb = document.querySelector('.ui-mobile-nav');
+    const r = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+    const be = r && r.height > 0 && r.top < innerHeight ? Math.max(0, Math.round(innerHeight - r.top)) : 0;
+    const v = be + 'px', a = be ? '.8' : '0';
+    if (root.style.getPropertyValue('--g3-be') !== v) root.style.setProperty('--g3-be', v);
+    if (root.style.getPropertyValue('--g3-ab') !== a) root.style.setProperty('--g3-ab', a);
   }
   addEventListener('scroll', () => glKick(), {passive: true});
   let glResize = 0;
@@ -383,7 +467,7 @@ void main(){
   // the site's own 減少透明度 switch (g3n-rt) and high contrast turn the canvas off; only those changes matter here
   let glRt = root.classList.contains('g3n-rt');
   new MutationObserver(() => { const rt = root.classList.contains('g3n-rt'); if (rt !== glRt) { glRt = rt; glSync(); } }).observe(root, {attributes: true, attributeFilter: ['class']});
-  window.g3Glass = {sync: glSync, kick: glKick, state: () => ({on: GL.on, cards: GL.cards.length, lost: GL.lost})};
+  window.g3Glass = {sync: glSync, kick: glKick, state: () => ({on: GL.on, cards: GL.cards.length, lost: GL.lost, grid: !!GL.grid, maxn: MAXN})};
 
   let queued = false;
   function pass() {
