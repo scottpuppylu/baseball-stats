@@ -2911,7 +2911,7 @@ html.ui-flight.fl-glass-v2 {
 }
 /* G-7 (HIG-M Accessibility, W219 "reduced transparency → frostier"): frost, the lens stays on, halo stays. */
 @media (prefers-reduced-transparency: reduce) {
-  html.ui-flight.fl-glass-v2 {
+  html.ui-flight.fl-glass-v2:not(.fl-os-win) { /* Windows reports this for its 透明效果 look switch; only Apple follows it */
     --g-fill-regular: linear-gradient(180deg, rgba(22, 25, 32, .72), rgba(12, 14, 18, .72));
     --g-tone: saturate(120%) brightness(.74) contrast(.94);
   }

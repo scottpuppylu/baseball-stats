@@ -1,0 +1,125 @@
+/* ui-glass-po.css — the director's own glass pass (PO-288/289/290/291, 2026-12-20).
+   Reference: iOS 26 Photos 「年／月／全部」 (glass-ref-1216/PO291-favorite-photos-segment.jpg).
+   What the reference does and this layer copies:
+   - the bars and cards carry almost no fill of their own; the page behind stays visible, and the edge band bends it;
+   - a thin bright rim, brightest along the top, a softer one along the bottom;
+   - the chosen item is a clear lens that stands well past its slot (above and below the bar) and bends whatever lies
+     under its rim, the bar's own edges included; its rim is bright with a faint cool tint.
+   No frost anywhere (blur 0). It loads after ui-night.css inside the same cascade layer, so it wins on equal footing.
+   減少透明度, 增加對比 and 場記's high contrast keep the solid fallback (every rule below is scoped away from them). */
+@layer fl {
+  /* the lens size and bend (read by ui-theme.js, .g3-sel-lens) */
+  html.ui-flight.g3n { --g3-lens-ex: 14; --g3-lens-ey: 0; --g3-lens-over: .135; --g3-lens-ratio: 1.56; --g3-lens-mag: 0; --g3-lens-band: .2; --g3-lens-shift: 3; }
+
+  @media (prefers-contrast: no-preference) {
+    /* bars: drop most of the dark tint, keep a clear body with a bright top rim and a soft bottom rim */
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar, #mainNavigation):not(#g3x):not(#g3y):not(#g3z):not(#g3w) {
+      background-color: rgba(255, 255, 255, .05) !important;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .012) 55%, rgba(255, 255, 255, .03)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(255, 255, 255, .07),
+        inset 0 0 0 .5px rgba(255, 255, 255, .10), 0 10px 24px -14px rgba(0, 0, 0, .6) !important;
+    }
+    /* cards and number tiles: the WebGL glass draws the body; the CSS rim gets brighter and reads as a lit edge */
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc):not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x):not(#g3y):not(#g3z):not(#g3w) {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .06),
+        inset 0 0 0 .5px rgba(255, 255, 255, .09),
+        0 14px 30px -16px rgba(0, 0, 0, .7) !important;
+    }
+  }
+
+  /* the chosen item: a clear drop, no frame of its own — its shape shows through the bending at its rim (the bar's edge
+     bent inside it, top and bottom) and a hairline cool edge, as in the Photos 「月」 */
+  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y) {
+    background: rgba(255, 255, 255, .06) !important;
+    box-shadow: inset 0 0 0 .5px rgba(190, 240, 255, .30), inset 0 0 8px rgba(120, 220, 255, .10), 0 8px 20px -10px rgba(0, 0, 0, .45) !important;
+  }
+  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y)::before {
+    padding: .75px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(150, 230, 255, .22) 30%, rgba(150, 230, 255, .14) 70%, rgba(200, 245, 255, .32)) !important;
+  }
+  /* where the drop is off (other browsers), the chosen item wears the same clear glass itself */
+  @media (prefers-contrast: no-preference) {
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav .fl-tab-thumb, .fl-subnav .fl-subnav-thumb, .ui-section-bar > button[aria-current="true"], #mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand)):not(.g3-sel-lensed):not(#g3x):not(#g3y):not(#g3z) {
+      background: radial-gradient(140% 100% at 50% 0%, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .08)) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .80), inset 0 -1.5px 0 rgba(255, 255, 255, .45),
+        inset 0 9px 10px -9px rgba(255, 255, 255, .45), inset 0 -9px 10px -9px rgba(255, 255, 255, .30),
+        inset 0 0 0 1px rgba(170, 235, 255, .35) !important;
+    }
+  }
+
+  /* one capsule, not two: under the lens the chosen item draws nothing of its own (no ring, no rim, no glow) */
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) .g3-sel-lensed:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) {
+    background: none !important; background-color: transparent !important; box-shadow: none !important; border-color: transparent !important;
+  }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) .g3-sel-lensed:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v)::before,
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) .g3-sel-lensed:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v)::after { opacity: 0 !important; }
+
+  /* corners in Apple's proportion: about an eighth of the short side, continuous curvature where corner-shape exists
+     (the 34 / 38 px corners made the number tiles read as cushions) */
+  html.ui-flight.g3n.g3n { --n-r-card: 26px; --n-r-tile: 22px; --n-r-panel: 30px; }
+  @media (min-width: 768px) { html.ui-flight.g3n.g3n { --n-r-card: 28px; } }
+  @supports (corner-shape: superellipse(1.5)) {
+    html.ui-flight.g3n.g3n { --n-r-card: 30px; --n-r-tile: 26px; --n-r-panel: 34px; }
+    @media (min-width: 768px) { html.ui-flight.g3n.g3n { --n-r-card: 32px; } }
+  }
+
+  @media (prefers-contrast: no-preference) {
+    /* the tab bar floats over content, so it keeps a little more tint than the bars at the top: labels stay readable over charts */
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) .ui-mobile-nav:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: rgba(255, 255, 255, .06) !important; }
+    /* a panel inside a card is not a second pane of glass: no fill of its own (the grey film over the moon), only a hairline */
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) main section .rounded-2xl[class*="bg-slate-950"]:not(#g3x):not(#g3y):not(#g3z) {
+      background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important;
+    }
+    /* the ✕ inside a tag chip is part of the chip: no capsule ring of its own around it */
+    html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) span.inline-flex > button.g3-pill:not(#g3x):not(#g3y):not(#g3z) {
+      background: none !important; box-shadow: none !important; border-color: transparent !important; padding: 0 2px !important; min-width: 36px !important; justify-content: center !important; /* no ring, but the tap stays 36 px wide */
+    }
+  }
+}
+
+/* PO-295: slim, long bars as the Photos 「年／月／全部」 — the chosen drop stands a little taller than the bar it sits on.
+   Taps stay at least 44 px: the items keep their height; only the bar's own padding shrinks. */
+@layer fl {
+  /* PO 2026-12-20 「調細一點」: 54 → 46 px; icon and label shrink with it, each tap stays 44 px tall */
+  html.ui-flight.g3n .ui-mobile-nav:not(#g3x):not(#g3y) { min-height: 46px !important; height: 46px !important; padding: 1px 6px !important; border-radius: 23px !important; }
+  html.ui-flight.g3n .ui-mobile-nav:not(#g3x):not(#g3y) > button:not(#g3z) { min-height: 44px !important; height: 44px !important; gap: 1px !important; font-size: 10.5px !important; line-height: 13px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+  html.ui-flight.g3n .ui-mobile-nav:not(#g3x):not(#g3y) > button:not(#g3z) svg { width: 19px !important; height: 19px !important; }
+  html.ui-flight.g3n .ui-mobile-nav:not(#g3x):not(#g3y) > button:not(#g3z) * { line-height: 13px !important; }
+  html.ui-flight.g3n .fl-subnav:not(#g3x) { padding: 1px; }
+  html.ui-flight.g3n .fl-subnav button:not(#g3x) { min-height: 34px; padding: 5px 16px; }
+}
+
+/* PO-296: the bars and the chosen-item drop take their light from the Liquid Glass filter (ui-theme.js lgFilter):
+   no tint, no drawn rims of their own, only a soft drop shadow */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, .fl-subnav).fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) {
+    background: transparent !important; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .5) !important; border-color: transparent !important;
+  }
+  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z) { background: transparent !important; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .45) !important; border: 0 !important; }
+  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z)::before { content: none !important; }
+  /* the old drawn gradient rim of the bars: the filter draws the rim now */
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, .fl-subnav).fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u)::before { content: none !important; background: none !important; }
+}
+@layer fl {
+  /* PO-297: GPT's bar has no drawn outline; the conic hairline band is off on the bars */
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, .fl-subnav).fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > .g3-band { display: none !important; }
+}
+
+/* PO-302: GPT's refraction core (liquid-glass.js) draws the bars and the chosen drop from a layer inside each host;
+   the host itself must not bend or frost (that would make it the layer's backdrop root) */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) [data-lg-host]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: transparent !important;
+  }
+}
+@layer fl {
+  /* PO-302: a drop that is not showing draws no refraction (its layer would still count as a live backdrop) */
+  html.ui-flight .g3-sel-lens[data-lg-host]:not(.is-on) > span[aria-hidden] { display: none !important; }
+  /* PO-302: the core pads its refraction layer past the drop for sampling; nothing visible lies there, and a drop on an item
+     at the screen edge must not widen the page */
+  html.ui-flight .g3-sel-lens[data-lg-host] { overflow: clip; }
+}
+@layer fl {
+  /* PO-302: while a sheet or menu is open, the glass under it stops refracting (the bottom bar and its drop stay live) */
+  html.fl-overlay-open [data-lg-host]:not(.ui-mobile-nav):not(.g3-sel-lens) > span[aria-hidden] > span { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}

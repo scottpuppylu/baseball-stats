@@ -10,7 +10,9 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const SIZES = [['phone-390', 390, 844, true], ['tablet-768', 768, 1024, true], ['tablet-1024', 1024, 768, true], ['desktop-1440', 1440, 900, false]];
 
 async function openPage(browser, width, height, touch, query, reduce) {
-  const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, isMobile: touch && width < 768, serviceWorkers: 'block'});
+  // PO 2026-12-20: only Apple systems follow 減少透明度 (Windows reports it for its 透明效果 look switch), so the reduce state runs as a Mac.
+  const apple = reduce ? {userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'} : {};
+  const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, isMobile: touch && width < 768, serviceWorkers: 'block', ...apple});
   const page = await context.newPage();
   // Headless Chrome reports prefers-reduced-transparency: reduce; pin it so each state is tested on purpose.
   const cdp = await context.newCDPSession(page);

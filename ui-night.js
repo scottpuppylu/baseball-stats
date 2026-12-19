@@ -4,6 +4,10 @@
 (function () {
   'use strict';
   const root = document.documentElement;
+  // PO 2026-12-20: Windows Chrome reports 減少透明度 whenever the Windows 透明效果 display switch is off (a look setting,
+  // not an accessibility choice), which opened the site on the solid fallback. Only Apple systems follow that query.
+  const winOS = /Windows/i.test(navigator.userAgent);
+  root.classList.toggle('fl-os-win', winOS);
   if (!root.classList.contains('g3n')) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
@@ -12,7 +16,8 @@
   // sky is not used; the glass shows the picture's own bright spots, planet and nebula through it.
 
   // ───────── Reduce transparency: frostier, darker glass (system switch) ─────────
-  const syncTransparency = () => root.classList.toggle('g3n-rt', reduceTransparency.matches);
+  const rtOn = () => !winOS && reduceTransparency.matches;
+  const syncTransparency = () => root.classList.toggle('g3n-rt', rtOn());
   syncTransparency();
   reduceTransparency.addEventListener?.('change', syncTransparency);
 
@@ -394,7 +399,7 @@ void main(){
   // The scene picture under glass, or '' where there is none or the glass is not wanted at all (its CSS fallbacks then
   // carry the look: reduce transparency, increase contrast, high contrast, home, 場記).
   function sceneWanted() {
-    if (reduceTransparency.matches || root.classList.contains('g3n-rt') || contrastMore.matches || document.body.classList.contains('v2-hc')) return '';
+    if (rtOn() || root.classList.contains('g3n-rt') || contrastMore.matches || document.body.classList.contains('v2-hc')) return '';
     const page = document.body.dataset.page;
     if (!page || page === 'Scorebook' || page === 'Home') return '';
     const m = /url\(["']?([^"')]+)["']?\)/.exec(sceneStyle().backgroundImage || '');

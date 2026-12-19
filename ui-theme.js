@@ -335,7 +335,10 @@
   // Touch devices get the lens too: while a bar or the drawer moves it stands in a plain blur (calmGlassWhile), which is
   // what kept the drawer animation fast (measured: p95 67 ms with a live lens, 11 ms with the stand-in).
   const coarsePointer = window.matchMedia('(pointer: coarse)');
-  const lensEnabled = () => chromium && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
+  // PO-302: GPT's refraction core (liquid-glass.js) also runs on Safari (its own canvas engine), so glass is no longer Chromium-only
+  // Safari stays on its own glass: the core's canvas engine measured 1 frame/s while scrolling in WebKit (PO-302 check)
+  const lgCore = false, glassOn = chromium;
+  const lensEnabled = () => glassOn && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)'); // content-panel lenses: mouse devices only
   const channel = k => [0, 1, 2].map(row => [0, 1, 2, 3, 4].map(col => (row === k && col === k ? 1 : 0)).join(' ')).join(' ') + ' 0 0 0 1 0';
   function lensMap(w, h, r, bezel, edge) {
@@ -379,7 +382,10 @@
     else { dist = cy - Math.abs(py); ny = Math.sign(py); }
     if (edge && edge.r2) {
       const x = Math.max(0, dist) / bezel, m = x >= 1 ? 0 : r2Prof[Math.round(x * (R2N - 1))];
-      d[0] = nx * m; d[1] = ny * m;
+      // edge.mag: the chosen-item drop bends over its whole face, not only at the rim — a magnifying bulge that grows
+      // from the centre out (as the Photos 「月」: what lies under it shows larger), the rim still bending hardest
+      const g = edge.mag ? edge.mag * Math.min(1, Math.hypot(px / cx, py / cy)) : 0;
+      d[0] = Math.max(-1, Math.min(1, (px / cx) * g + nx * m)); d[1] = Math.max(-1, Math.min(1, (py / cy) * g + ny * m));
     } else {
       const t = Math.max(0, Math.min(1, 1 - dist / bezel));
       const m = t * t * (3 - 2 * t); // smooth rim curve
@@ -395,7 +401,7 @@
     }
   }
   function lensFilter(w, h, r, bezel, defocus, split = 2, bend = 0, edge = null) {
-    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}${edge ? `e${edge.fx ? 'x' : ''}${edge.r2 ? 'r' : ''}` : ''}`;
+    const key = `${w}x${h}r${r}b${bezel}d${defocus}s${split}k${bend}${edge ? `e${edge.fx ? 'x' : ''}${edge.r2 ? 'r' : ''}${edge.mag ? `m${edge.mag}` : ''}` : ''}`;
     if (!lensCache.has(key)) {
       lensCache.set(key, lensMap(w, h, r, bezel, edge).then(blob => {
         if (!blob) return '';
@@ -423,8 +429,105 @@
     }
     return lensCache.get(key);
   }
+  // PO-296: the Liquid Glass optics of the PO's Codex reference (outputs/liquid-glass.js, 2026-12-20), moved from canvas
+  // sampling of a still image to an SVG filter so it bends the live page. Per pixel, in the reference's own units
+  // (track 462×98, drop 194×124): a Snell bend at the rim (IOR 1.48), the drop's second light path that folds a squeezed,
+  // reversed strip into a crescent at its top and bottom, and the light (gain + white + cool) of the rim and glints.
+  // kind 'track' = the bar (softened a little), 'lens' = the chosen-item drop (clear: it refracts the bar under it too).
+  const lgCache = new Map();
+  const lgClamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+  const lgEase = a => (a = lgClamp(a), a * a * (3 - 2 * a));
+  const lgPeak = x => Math.exp(-x * x);
+  function lgBmp(w, h, px) {
+    const stride = (w * 3 + 3) & ~3, size = 54 + stride * h;
+    const buf = new ArrayBuffer(size), dv = new DataView(buf), b = new Uint8Array(buf);
+    b[0] = 0x42; b[1] = 0x4d; dv.setUint32(2, size, true); dv.setUint32(10, 54, true); dv.setUint32(14, 40, true);
+    dv.setInt32(18, w, true); dv.setInt32(22, -h, true); dv.setUint16(26, 1, true); dv.setUint16(28, 24, true); dv.setUint32(34, stride * h, true);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = 54 + y * stride + x * 3, j = (y * w + x) * 3; b[i] = px[j + 2]; b[i + 1] = px[j + 1]; b[i + 2] = px[j]; }
+    return URL.createObjectURL(new Blob([buf], {type: 'image/bmp'}));
+  }
+  function lgOptics(lens, x, y, Wr, Hr, o) {
+    const radius = Hr / 2, flat = Wr / 2 - radius;
+    const ex = x - lgClamp(x, -flat, flat), r = Math.hypot(ex, y) || 1e-5, d = radius - r;
+    o.du = 0; o.dv = 0; o.gain = 1; o.wr = 0; o.wg = 0; o.wb = 0; o.rdu = 0; o.rdv = 0; o.sharp = 0;
+    if (d < -.5) return;
+    const nx = ex / r, ny = y / r, t = lgClamp(1 - d / (lens ? 22 : 13));
+    const inc = Math.asin(t * .997), bend = Math.tan(inc - Math.asin(Math.sin(inc) / 1.48)), shift = bend * (lens ? 10 : 12);
+    let u = x - shift * nx, v = y - shift * ny, gain, white, cool;
+    const light = lgClamp(.44 + .24 * nx + .32 * ny + .38 * nx * ny), line = lgPeak((d - .55) / 1.06), glow = lgPeak((d - 2.1) / 3.8);
+    if (lens) {
+      u += -.03 * x + 10.3 * nx * lgPeak((d - 10) / 13); v -= .042 * y;
+      // the crescent: straight inner side, round outer side, round tips (Codex revision 01:50)
+      const inner = 42.5, outer = 58.5, corner = 4, arcX = 32, tipY = inner + corner;
+      const tangentX = Math.sqrt((outer - corner) ** 2 - tipY ** 2), tipX = arcX + tangentX;
+      const ax = Math.abs(x), ay = Math.abs(y), arcDX = Math.max(0, ax - arcX);
+      const onTip = ax > tipX && arcDX * tipY > ay * tangentX;
+      const band = onTip ? corner - Math.hypot(ax - tipX, ay - tipY) : Math.min(ay - inner, outer - Math.hypot(arcDX, ay));
+      const inside = lgEase((band + 1) / 2), rim = lgPeak(band / 1.11), halo = lgPeak(band / 3.05);
+      const factor = lgClamp((ay - inner) / (outer - inner)), sign = Math.sign(y);
+      const rev = sign < 0 ? 76 - 23 * factor : 76 - 17 * factor; // 53..76: above/below the drop
+      // the drop's backdrop ends at its own edge, so the reversed strip is read from its outermost 12 units instead
+      o.rdu = x * 1.065 - x; o.rdv = sign * (Hr / 2 - 1 - (rev - 53) / 23 * 11) - y; o.sharp = inside * .91;
+      const bottom = lgClamp(.48 + .56 * ny), flank = lgPeak((d - 9) / 12) * nx * nx, glint = lgClamp(.11 + .76 * ny + .54 * nx + .17 * nx * ny);
+      const top = lgClamp(-ny), litEdge = lgPeak((d - 1.08) / .98);
+      gain = .87 + .02 * glow + .09 * halo + .24 * rim - .075 * inside + .12 * line + .03 * bottom * inside - .39 * line * top - .17 * flank;
+      white = 18 + 36 * flank + inside * (bottom * (6 + 52 * factor) - 7) + glow * (2 + 9 * light) + litEdge * (3 + 147 * glint) + rim * (1 + 3 * bottom) - top * glow * 17;
+      cool = 3 + glow * 4 + line * (5 + 14 * light) + rim * 27 + halo * 4 + top * glow * 4;
+    } else {
+      u -= Math.sign(x) * (x < 0 ? 11 : 8) * lgPeak((d - 3) / 9) * Math.min(1, Math.abs(x) / 74) * ny * ny;
+      gain = .76 + .10 * glow - .085 * lgPeak((d - 3.5) / 2);
+      white = 25 + line * (14 + 61 * light) - 6 * lgPeak((d - 3) / 1.9);
+      cool = 3 + 4 * glow;
+    }
+    o.du = u - x; o.dv = v - y; o.gain = gain; o.wr = white; o.wg = white + cool * .73; o.wb = white + cool;
+  }
+  function lgFilter(w, h, kind) {
+    const key = `${kind}${w}x${h}`;
+    if (lgCache.has(key)) return lgCache.get(key);
+    const lens = kind === 'lens', Hr = lens ? 124 : 98, sc = h / Hr, Wr = w / sc; // reference units: the height is fixed
+    const off = new Float32Array(w * h * 4), disp = new Uint8Array(w * h * 3), refl = new Uint8Array(w * h * 3), add = new Uint8Array(w * h * 3), o = {};
+    let max = 1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      lgOptics(lens, (i + .5) / sc - Wr / 2, (j + .5) / sc - Hr / 2, Wr, Hr, o);
+      const n = j * w + i;
+      off[n * 4] = o.du * sc; off[n * 4 + 1] = o.dv * sc; off[n * 4 + 2] = o.rdu * sc; off[n * 4 + 3] = o.rdv * sc;
+      for (let q = 0; q < 4; q++) max = Math.max(max, Math.abs(off[n * 4 + q]));
+      refl[n * 3 + 2] = Math.round(lgClamp(o.sharp) * 255);
+      disp[n * 3 + 2] = Math.round(lgClamp(o.gain / 1.5) * 255);
+      add[n * 3] = Math.round(lgClamp(o.wr, 0, 255)); add[n * 3 + 1] = Math.round(lgClamp(o.wg, 0, 255)); add[n * 3 + 2] = Math.round(lgClamp(o.wb, 0, 255));
+    }
+    const scale = Math.ceil(max * 2) + 2;
+    const enc = v => Math.round(lgClamp(128 + v / scale * 255, 0, 255));
+    for (let n = 0; n < w * h; n++) { disp[n * 3] = enc(off[n * 4]); disp[n * 3 + 1] = enc(off[n * 4 + 1]); refl[n * 3] = enc(off[n * 4 + 2]); refl[n * 3 + 1] = enc(off[n * 4 + 3]); }
+    if (!lensSvg) {
+      lensSvg = document.createElementNS(NS, 'svg');
+      lensSvg.setAttribute('aria-hidden', 'true'); lensSvg.setAttribute('width', '0'); lensSvg.setAttribute('height', '0'); lensSvg.setAttribute('style', 'position:absolute');
+      document.body.append(lensSvg);
+    }
+    const id = `flLG_${kind}_${w}x${h}`, filter = document.createElementNS(NS, 'filter');
+    filter.id = id;
+    for (const [a, v] of [['filterUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB'], ['x', '0'], ['y', '0'], ['width', w], ['height', h]]) filter.setAttribute(a, String(v));
+    const img = (href, res) => `<feImage href="${href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="${res}"/>`;
+    filter.innerHTML = (lens ? '' : `<feGaussianBlur in="SourceGraphic" stdDeviation="${(4.15 * sc).toFixed(2)}" edgeMode="duplicate" result="s"/>`) /* PO-297: GPT values verbatim */
+      + img(lgBmp(w, h, disp), 'm')
+      + `<feDisplacementMap in="${lens ? 'SourceGraphic' : 's'}" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="d"/>`
+      // the drop mixes a second, reflected light path in by its weight (blue of the second map): d·(1−w) + reflected·w
+      + (lens ? img(lgBmp(w, h, refl), 'rm')
+        + `<feDisplacementMap in="SourceGraphic" in2="rm" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="rd"/>`
+        + '<feColorMatrix in="rm" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 1 0 0" result="wk"/>'
+        + '<feColorMatrix in="rm" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 -1 0 1" result="wm"/>'
+        + '<feComposite in="rd" in2="wk" operator="in" result="rdw"/><feComposite in="d" in2="wm" operator="in" result="dw"/>'
+        + '<feComposite in="dw" in2="rdw" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="d"/>' : '')
+      + '<feColorMatrix in="m" type="matrix" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1" result="g"/>'
+      + '<feComposite in="d" in2="g" operator="arithmetic" k1="1.5" k2="0" k3="0" k4="0" result="dg"/>'
+      + img(lgBmp(w, h, add), 'a')
+      + '<feComposite in="dg" in2="a" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>';
+    lensSvg.append(filter);
+    const p = Promise.resolve(id); lgCache.set(key, p); return p;
+  }
   const tracked = new Map(); // element -> last size key
-  const clearLens = el => { el.style.removeProperty('backdrop-filter'); el.style.removeProperty('-webkit-backdrop-filter'); el.classList.remove('fl-lens-on'); };
+  const lgHandles = new Map(); // PO-302: element -> LiquidGlass handle
+  const clearLens = el => { if (lgHandles.has(el)) { lgHandles.get(el).destroy(); lgHandles.delete(el); el.removeAttribute('data-lg-ignore'); } el.style.removeProperty('backdrop-filter'); el.style.removeProperty('-webkit-backdrop-filter'); el.classList.remove('fl-lens-on'); };
   async function applyLens(el) {
     if (!lensEnabled()) { clearLens(el); tracked.set(el, ''); return; }
     const rect = el.getBoundingClientRect();
@@ -433,8 +536,36 @@
     // Content panels only refract on pages with a space scene (CSS sets --fl-lens-gate there); very large panels keep
     // the depth-of-field glass without a lens, so scrolling stays smooth on phones.
     const gated = el.dataset.flGated !== undefined;
-    if (gated && (!finePointer.matches || getComputedStyle(el).getPropertyValue('--fl-lens-gate').trim() !== '1' || w * h > 650000 || h > 1500)) {
+    if (gated && ((!finePointer.matches && !lgCore) || getComputedStyle(el).getPropertyValue('--fl-lens-gate').trim() !== '1' || w * h > 650000 || h > 1500)) {
       clearLens(el); tracked.set(el, ''); return;
+    }
+    // PO-302: every glass surface (bars, header, chips, panels) is drawn by GPT's refraction core (liquid-glass.js),
+    // unchanged; it sizes itself on resize, so each surface is attached once per shape. Pills take its capsule (or
+    // circle) shape, everything else its card shape with the element's own corner radius.
+    if (root.classList.contains('g3n') && window.LiquidGlass) {
+      const r0 = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      const pill = el.matches('.ui-mobile-nav, .fl-subnav') || r0 >= Math.min(w, h) / 2 - 1;
+      const shape = pill ? (Math.abs(w - h) < 2 ? 'circle' : 'capsule') : 'card';
+      const want = `lg:${shape}:${pill ? '' : Math.round(r0)}`;
+      if (tracked.get(el) === want && lgHandles.has(el)) return;
+      if (lgHandles.has(el)) { lgHandles.get(el).destroy(); lgHandles.delete(el); }
+      tracked.set(el, want);
+      el.style.removeProperty('backdrop-filter'); el.style.removeProperty('-webkit-backdrop-filter');
+      el.setAttribute('data-lg-ignore', '');
+      lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, radius: Math.max(1, Math.round(r0))}));
+      el.classList.add('fl-lens-on');
+      return;
+    }
+    if (root.classList.contains('g3n') && el.matches('.ui-mobile-nav, .fl-subnav')) { // PO-296 track
+      const k = `lg${w}x${h}`;
+      if (tracked.get(el) === k) return;
+      tracked.set(el, k);
+      const id = await lgFilter(w, h, 'track');
+      if (tracked.get(el) !== k) return;
+      const value = `var(--fl-glass-moving, url(#${id}))`;
+      el.style.setProperty('backdrop-filter', value, 'important'); el.style.setProperty('-webkit-backdrop-filter', value, 'important');
+      el.classList.add('fl-lens-on');
+      return;
     }
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
     // --fl-lens-boost (PO-288, ui-night.css): a wider rim, a larger shift and more colour split; 1 = the old lens
@@ -467,7 +598,7 @@
   let lensObserver = null;
   const queued = new Set();
   window.flRefract = (el, gated = false) => {
-    if (!el || tracked.has(el) || !chromium) return;
+    if (!el || tracked.has(el) || !glassOn) return;
     if (gated) el.dataset.flGated = '';
     tracked.set(el, '');
     if (!lensObserver) {
@@ -478,8 +609,8 @@
     }
     lensObserver.observe(el);
   };
-  if (chromium) {
-    root.classList.add('fl-refract');
+  if (glassOn) {
+    if (chromium) root.classList.add('fl-refract'); // content-visibility (ui-comfort.css) stays Chromium-only: WebKit crashed with it
     ['.ui-mobile-nav', '#mainNavigation', '#appHeader', '.fl-subnav', '.ui-section-bar'].forEach(sel => window.flRefract(document.querySelector(sel)));
     [contrastQuery, reduceMotion, coarsePointer].forEach(q => q.addEventListener('change', () => { tracked.forEach((v, el) => { if (!el.isConnected) { tracked.delete(el); return; } tracked.set(el, 'stale'); applyLens(el); }); }));
     // Glass v2 (WO-20 G2): the lens is rebuilt when the v2 class is turned on or off, and when the system asks for reduced
@@ -497,7 +628,7 @@
   // per chosen item: its backdrop is the R2 rim lens (flat middle, the label stays sharp), it follows a sliding thumb, and
   // it hides when something covers the item. The item itself then drops its own fill (.g3-sel-lensed). Everywhere else the
   // chosen item wears the clear glass itself (.12 white, bright rim, faint colour rim: ui-night.css).
-  if (chromium) (() => {
+  if (glassOn) (() => {
     const GROUPS = [
       {item: '.ui-mobile-nav > button:is([aria-current="page"], [aria-current="true"], .is-active)', bar: '.ui-mobile-nav', thumb: '.fl-tab-thumb'},
       {item: '.fl-subnav > button:is([aria-current="page"], [aria-current="true"])', bar: '.fl-subnav', thumb: '.fl-subnav-thumb'},
@@ -505,14 +636,17 @@
       {item: '#mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand)', bar: '#mainNavigation'},
       {item: 'main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"])', bar: '.fl-seg'}
     ];
-    const EX = 2, EY = 3; // a little larger than its slot, as in the reference
+    // PO-291 (director): as in the Photos 「月」 drop, the lens stands well past its slot (ui-glass-po.css sets the sizes)
+    const cssNum = (n, d) => { const v = parseFloat(getComputedStyle(root).getPropertyValue(n)); return Number.isFinite(v) ? v : d; };
+    let EX = 2, EY = 3, LB = .26, LS = 2, LO = 0, LR = 1.7, LM = 0;
+    const readLens = () => { EX = cssNum('--g3-lens-ex', 2); EY = cssNum('--g3-lens-ey', 3); LB = cssNum('--g3-lens-band', .26); LS = cssNum('--g3-lens-shift', 2); LO = cssNum('--g3-lens-over', 0); LR = cssNum('--g3-lens-ratio', 1.7); LM = cssNum('--g3-lens-mag', 0); };
     const live = new Map(); // chosen item -> {lens, box, key, want, last}
     const on = () => root.classList.contains('g3n') && !root.classList.contains('g3n-rt') && !contrastQuery.matches
       && !document.body.classList.contains('v2-hc') && document.body.dataset.page !== 'Scorebook';
     const mark = (el, v) => { if (el && el.classList.contains('g3-sel-lensed') !== v) el.classList.toggle('g3-sel-lensed', v); };
     function drop(item) {
       const s = live.get(item); if (!s) return;
-      s.lens.remove(); mark(item, false); mark(s.box, false); live.delete(item);
+      if (s.lg) s.lg.destroy(); s.lens.remove(); mark(item, false); mark(s.box, false); live.delete(item);
     }
     function place(item, bar, box) {
       const r = box.getBoundingClientRect();
@@ -537,14 +671,35 @@
       const stuck = cs.position === 'fixed' || (cs.position === 'sticky' && cs.top !== 'auto' && Math.abs(bar.getBoundingClientRect().top - parseFloat(cs.top)) < 1);
       const z = (parseInt(cs.zIndex, 10) || 0) + 1;
       // never past the screen's sides (a drop there would make the page scroll sideways)
-      const vw = document.documentElement.clientWidth, l = Math.max(0, r.left - EX), rt = Math.min(vw, r.right + EX);
-      const w = Math.round(rt - l), h = Math.round(r.height + 2 * EY);
-      const x = Math.round(l + (stuck ? 0 : scrollX)), y = Math.round(r.top - EY + (stuck ? 0 : scrollY));
-      const pos = `${stuck ? 'f' : 'a'}|${x},${y}|${w}x${h}|${z}`;
-      s.f = stuck; s.x = x; s.y = y;
+      // nor past its own bar's ends (the first and last item keep the capsule inside the bar, as in the Photos segment)
+      const br = bar.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      // the capsule sits inside its bar with an even inset on every side (no edge touching the bar's rim, no ring inside a ring);
+      // in a one-row bar it takes the bar's height, centred, so it never reaches the row above or below
+      // in a one-row bar the drop is bigger than the bar, as the Photos 「月」: it stands past the bar's top and bottom by a
+      // share of the bar's height (--g3-lens-over) and past the slot's sides by EX, so the bar's own rim lies in the drop's
+      // bending band and shows bent inside it; in a list (the side rail) it stays inside its bar with an even inset
+      const IN = 3, row = br.height < r.height * 1.8, ov = row ? Math.round(br.height * LO) : 0;
+      const l = row ? Math.max(2, br.left - ov, r.left - EX) : Math.max(0, br.left + IN, r.left - EX);
+      const rt = row ? Math.min(vw - 2, br.right + ov, r.right + EX) : Math.min(vw, br.right - IN, r.right + EX);
+      let lx = l, w = Math.round(rt - l);
+      const ly = row ? br.top - ov : r.top - EY, h = Math.round(row ? br.height + 2 * ov : r.height + 2 * EY);
+      // a long flat capsule, as the Photos 「月」 (about 1.7 wide per 1 high), never wider than 1.6 slots so it leaves the
+      // neighbours' labels clear; grown evenly about the slot's centre and kept on screen
+      if (row) {
+        const want = Math.min(h * LR, r.width * 1.6, vw - 4);
+        if (w < want) { const cx = r.left + r.width / 2; lx = Math.max(2, Math.min(vw - 2 - want, cx - want / 2)); w = Math.round(want); }
+      }
+      const x = Math.round(lx + (stuck ? 0 : scrollX)), y = Math.round(ly + (stuck ? 0 : scrollY));
+      // 選中透鏡位於透明橫條內，排在折射層之後、所有按鈕文字之前。
+      const local = window.LiquidGlass && bar.matches('.ui-mobile-nav, #mainNavigation'); // 總監：子分頁列可橫向捲動會裁切，透鏡留在外層；側欄的長條也放在欄內、字的下面
+      const ox = local ? Math.round(lx - br.left - bar.clientLeft + bar.scrollLeft) : x;
+      const oy = local ? Math.round(ly - br.top - bar.clientTop + bar.scrollTop) : y;
+      if (local && s.lens.parentNode !== bar) bar.append(s.lens);
+      const pos = `${ox},${oy}|${stuck ? 'f' : 'a'}|${x},${y}|${w}x${h}|${z}`;
+      s.f = stuck; s.x = x; s.y = y; s.dx = lx - r.left; s.dy = ly - r.top;
       if (pos !== s.pos) {
         s.pos = pos;
-        Object.assign(s.lens.style, {position: stuck ? 'fixed' : 'absolute', width: `${w}px`, height: `${h}px`, zIndex: String(z), borderRadius: `${h / 2}px`, transform: `translate(${x}px, ${y}px)`});
+        Object.assign(s.lens.style, {position: !local && stuck ? 'fixed' : 'absolute', width: `${w}px`, height: `${h}px`, zIndex: local ? '-1' : String(z), borderRadius: `${h / 2}px`, transform: `translate(${ox}px, ${oy}px)`});
       }
       s.lens.classList.add('is-on'); mark(item, true); mark(box, true);
       // the lens is built for a size once it holds still for a frame (a sliding, growing thumb keeps the last one meanwhile)
@@ -554,17 +709,25 @@
       s.want = size;
       // the R2 profile bends hardest in the outer third of the band: a wide band and a strong shift magnify the rim
       // while the words in the middle stay flat
-      const bezel = Math.round(Math.max(8, Math.min(16, Math.min(w, h) * .26)));
-      const S = Math.round(bezel * 2), split = Math.max(1, Math.round(S * .08));
-      lensFilter(w, h, Math.round(h / 2), bezel, 0, split, S - split, {fx: false, r2: true}).then(id => {
+      const bezel = Math.round(Math.max(8, Math.min(32, Math.min(w, h) * LB)));
+      const S = Math.round(bezel * LS), split = 0; // no colour split: it fringed the item's own icon and label
+      if (window.LiquidGlass) { // PO-302: GPT's lens shape; it follows the drop's size by itself
+        if (!s.lg) { s.lens.setAttribute('data-lg-ignore', ''); s.lg = window.LiquidGlass.attach(s.lens, row ? {shape:'lens', photo:!!local} : {shape:'capsule', photo:false}); } // 長條（側欄選中）用 GPT 長膠囊，不用分頁透鏡
+        s.key = size; return;
+      }
+      lgFilter(w, h, 'lens').then(id => { // PO-296 drop
         if (!id || s.want !== size || !live.has(item)) return;
         s.key = size;
-        s.lens.style.setProperty('backdrop-filter', `url(#${id}) saturate(125%) brightness(1.04)`);
+        // important: the night theme's blanket `*:not(.fl-lens-on) { backdrop-filter: none !important }` (ui-night.css)
+        // otherwise wins over a plain inline value and the drop never bends anything — only its rim showed
+        const bf = `url(#${id})`;
+        s.lens.style.setProperty('backdrop-filter', bf, 'important'); s.lens.style.setProperty('-webkit-backdrop-filter', bf, 'important');
       });
     }
     function update() {
       const keep = new Set();
       if (on()) {
+        if (!live.size) readLens();
         GROUPS.forEach(g => document.querySelectorAll(g.item).forEach(item => {
           const bar = item.closest(g.bar); if (!bar) return;
           keep.add(item);
@@ -586,7 +749,7 @@
         if (!s.lens.classList.contains('is-on') || s.x === undefined) continue;
         const r = s.box.getBoundingClientRect();
         const vx = s.f ? s.x : s.x - scrollX, vy = s.f ? s.y : s.y - scrollY;
-        if (Math.abs(Math.max(0, r.left - EX) - vx) > 1 || Math.abs(r.top - EY - vy) > 1) { kick(); return; }
+        if (Math.abs(r.left + (s.dx || 0) - vx) > 1 || Math.abs(r.top + (s.dy || 0) - vy) > 1) { kick(); return; }
       }
     }
     addEventListener('scroll', () => {
@@ -609,6 +772,9 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(300));
     contrastQuery.addEventListener('change', () => kick());
     kick(1500);
+    // a bar can also move without resizing (a card above it grows after a late image or chart): check the drops' places
+    // once a second while the page is shown (a few rectangle reads; fast() re-places them only when one is off by >1 px)
+    setInterval(() => { if (!document.hidden && live.size && !fastRaf) fast(); }, 1000);
     window.g3SelLens = { state: () => [...live.values()].map(s => ({on: s.lens.classList.contains('is-on'), size: s.key, pos: s.pos}))};
   })();
 

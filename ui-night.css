@@ -83,7 +83,7 @@ html.ui-flight.g3n.g3n-rt { --n-dim: .72; --n-dim-bar: .72; --n-dim-lens: .72; -
    ui-comfort.css chips, sheets, backdrops, Tailwind backdrop-blur-*): the glass rules below are more specific and carry
    their own blur-free filters; the SVG lens (inline style) keeps its bend with no defocus. 場記 and reduce transparency
    are left alone. */
-html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) *:not(.fl-lens-on) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) *:not(.fl-lens-on):not([data-lg-host] > span > span) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.ui-flight.g3n:not(.g3n-rt) body:not([data-page="Scorebook"]) * { --fl-lens-defocus: 0 !important; }
 @media (prefers-contrast: more) { html.ui-flight.g3n { --n-dim: .94; --n-dim-bar: .94; --n-dim-lens: .94; --n-frost: none; --n-frost-bar: none; --n-band: none; } }
 
