@@ -680,3 +680,6 @@ table[data-g3-dup] th[data-g3-metric]:last-child::after { content: attr(data-g3-
 @media (min-width: 1280px) {
   #panelProfile > .pf-identity:not(#g3x) { position: sticky; top: calc(var(--fl-top-h, 56px) + 76px); align-self: start; }
 }
+/* WO-20 G3 (AUDIT_1215 63): 「未記比分」 is said once for the open game — by the result card's own line 「這場沒有記錄比分」;
+   the same tag on the game switcher and the card's corner hides. The game list keeps one tag per game. */
+.v2r-pick .v2r-pill.tone-neutral, .v2r-hero .v2r-meta .v2r-pill.tone-neutral { display: none; }
