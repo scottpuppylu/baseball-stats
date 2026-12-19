@@ -7,14 +7,22 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '各頁重新安排：功能放在最直覺的地方，按鈕位置一致。'},
-    {status: '進行中', text: '賽後補紀錄更完整：能點落點、能補漏掉的打席。'},
-    {status: '接下來', text: '圖表改版：名次範圍、可能範圍，改用更好讀的圖。'},
-    {status: '接下來', text: '新手更好上手：數據旁邊就有白話說明，第一次記場記也有引導。'},
-    {status: '接下來', text: '整理說明文件，讓之後接手的學弟妹也能順利維護網站。'},
+    {status: '進行中', text: '各頁版面照新設計整理：球員、球隊、比賽各頁。'},
+    {status: '進行中', text: '全站改用中文名稱，不再出現英文縮寫。'},
+    {status: '接下來', text: '在真的手機上測玻璃效果，確認好讀又順。'},
+    {status: '接下來', text: '新手更好上手：數據旁邊就有白話說明。'},
+    {status: '接下來', text: '整理交接文件，讓學弟妹能接手維護。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261219.1440', items: [
+      '玻璃質感照新樣板重做：細亮邊、邊緣折光，看得清楚的地方才透光；裝置設成「減少透明度」時自動改成霧面。',
+      '按鈕全部改成膠囊形，卡片圓角加大、轉角更圓順。',
+      '主頁回到大家熟悉的排法，球隊數字自成一列。',
+      '擊球落點改用形狀區分並附中文圖例；比賽紀錄數字靠右對齊，樣本少只標一次。',
+      '圖表把關鍵數字直接標在圖上；比較頁改稱藍方、金方，排行選單拿掉英文縮寫。',
+      '名詞新增「失控局、連續保送」：同一半局保送三次以上算一次失控局。',
+    ]},
     {v: 'v261215.1906', items: [
       '全站版面重新整理：側欄與「更多」照常用順序排列，名稱更短；工具收進右上角齒輪。',
       '標題改用襯線字，字重收斂成兩種；卡片改成實心，按鈕和選單維持玻璃質感。',

@@ -63,7 +63,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261215.1906</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261219.1440</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -523,36 +523,36 @@
               <label for="leaderboardMetricSelect" class="text-xs text-slate-400 font-medium shrink-0">排行指標：</label>
               <select id="leaderboardMetricSelect" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500 font-medium w-full sm:w-auto">
                 <optgroup label="綜合產值">
-                  <option value="ops_plus" selected>攻擊指數（隊平均＝100）</option>
-                  <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
-                  <option value="ops">整體攻擊 (OPS)</option>
-                  <option value="rc">創造分 (RC)</option>
+                  <option value="ops_plus" selected>攻擊指數</option>
+                  <option value="woba_idx">綜合打擊指數</option>
+                  <option value="ops">整體攻擊</option>
+                  <option value="rc">創造分</option>
                   <option value="rc3_idx">每 3 出局估計得分指數（100＝隊平均）</option>
                 </optgroup>
                 <optgroup label="打擊三圍與長打">
-                  <option value="avg">打擊率 (AVG)</option>
-                  <option value="obp">上壘率 (OBP)</option>
-                  <option value="slg">長打率 (SLG)</option>
-                  <option value="iso">長打力 (ISO)</option>
-                  <option value="babip">打進場變安打率 (BABIP)</option>
-                  <option value="seca">長打加保送率 (SecA)</option>
+                  <option value="avg">打擊率</option>
+                  <option value="obp">上壘率</option>
+                  <option value="slg">長打率</option>
+                  <option value="iso">長打力</option>
+                  <option value="babip">打進場變安打率</option>
+                  <option value="seca">長打加保送率</option>
                 </optgroup>
                 <optgroup label="紀律與接觸">
-                  <option value="bb_pct">保送率 (BB%)</option>
-                  <option value="k_pct_asc">少被三振 (K% 低的在前)</option>
-                  <option value="bb_k_ratio">保送／三振 (BB/K)</option>
+                  <option value="bb_pct">保送率</option>
+                  <option value="k_pct_asc">少被三振</option>
+                  <option value="bb_k_ratio">保送／三振</option>
                   <option value="contact_pct">沒被三振的打數比例</option>
                 </optgroup>
                 <optgroup label="擊球品質與方向（場記擊球型態）">
-                  <option value="ld_pct">平飛球比例 (LD%)</option>
-                  <option value="pull_pct">拉打率 (Pull%)</option>
-                  <option value="oppo_pct">推打方向比例 (Oppo%)</option>
+                  <option value="ld_pct">平飛球比例</option>
+                  <option value="pull_pct">拉打率</option>
+                  <option value="oppo_pct">推打方向比例</option>
                 </optgroup>
                 <optgroup label="基礎累積">
-                  <option value="pa">打席數 (PA)</option>
-                  <option value="h">安打數 (H)</option>
-                  <option value="hr">全壘打 (HR)</option>
-                  <option value="bb">保送數 (BB)</option>
+                  <option value="pa">打席數</option>
+                  <option value="h">安打數</option>
+                  <option value="hr">全壘打</option>
+                  <option value="bb">保送數</option>
                 </optgroup>
               </select>
             </div>
@@ -779,9 +779,9 @@
             <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/30 space-y-3 shadow-lg">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 選手 A (藍方)
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 藍方選手
                 </span>
-                <select id="comparePlayerA" aria-label="選手 A（藍方）" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-sky-500 font-medium"></select>
+                <select id="comparePlayerA" aria-label="藍方選手" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-sky-500 font-medium"></select>
               </div>
               <div id="compareCardA"></div>
             </div>
@@ -790,9 +790,9 @@
             <div class="bg-slate-950 p-4 rounded-2xl border border-amber-500/30 space-y-3 shadow-lg">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> 選手 B (金方)
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> 金方選手
                 </span>
-                <select id="comparePlayerB" aria-label="選手 B（金方）" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500 font-medium"></select>
+                <select id="comparePlayerB" aria-label="金方選手" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500 font-medium"></select>
               </div>
               <div id="compareCardB"></div>
             </div>
@@ -833,7 +833,7 @@
                 <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">DUAL SPRAY ANALYSIS</span>
                 <h3 class="text-base font-bold text-white tracking-tight">落點對照</h3>
               </div>
-              <span class="text-xs text-slate-400 font-mono">左: 選手 A (藍方) | 右: 選手 B (金方)</span>
+              <span class="text-xs text-slate-400">左：藍方　右：金方</span>
             </div>
 
             <div class="fl-spray-legend" data-spray-legend aria-label="記號說明"></div>
@@ -2175,7 +2175,7 @@
                       <div><b>改了什麼：</b>投手頁加「逐場保送」卡和雷達第四軸「連續保送」；比賽頁加換投時間軸。</div>
                       <div><b>為什麼：</b>投手穩定度研究顯示，看保送集中在哪一場、哪一局，比單一個穩定度分數有用。</div>
                       <div><b>數字怎麼變：</b>原本的數字都沒變；無保送半局比例和前後期比較照舊。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261219.0000</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261219.1440</div>
                     </div>
                   </details>
                 </div>

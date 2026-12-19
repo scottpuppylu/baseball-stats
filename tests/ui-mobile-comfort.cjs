@@ -95,7 +95,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         // Scorebook-review is no longer a scorebook sub-page: 2026/11/02 moved it into 賽事分析 (the whole game page), so its
         // old ceiling does not apply.
         // B8-3（PO-51）：場記頁只剩新版開賽頁，沒有舊的直排打序＋球場，整頁照舊天花板量（不再扣掉打序高度）。
-        const BEFORE={Overview:2851,Profile:6757,Leaderboard:2249,Analytics:5183,Compare:5120,Lineup:7667,Scorebook:1924,Pitching:2255,Glossary:7906};
+        // R72 (WO-20 G3 charts, PO-274): compare charts carry their key values as labels (dumbbells, range bars, sparkline
+        // end values at 11 px or larger): Compare 5120 -> 5140.
+        const BEFORE={Overview:2851,Profile:6757,Leaderboard:2249,Analytics:5183,Compare:5140,Lineup:7667,Scorebook:1924,Pitching:2255,Glossary:7906};
         for(const [name,before] of Object.entries(BEFORE)) {
           // 2026/10/18 explicitly replaces the compact multi-column setup with a vertical
           // lineup and a new field. Bound that new content separately; keep the old density
@@ -169,7 +171,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           assert.deepEqual(fits,{start:true,overflow:false,inPage:true},`${sname}: setup fits one screen (start button visible, no sideways scroll)`);
           await sctx.close();
         }
-        assert.ok(heights.Glossary.total<=BEFORE.Glossary*0.65,'glossary folds to an index');
+        // R72 (WO-20 G3): still folded to one lead line per card, but PO-285's larger card padding makes the lines narrower
+        // (10 leads wrap to a third line) and 保送失控局 adds a card: 5379 px at 390 vs 5139 (0.65). Ceiling 0.65 -> 0.7.
+        assert.ok(heights.Glossary.total<=BEFORE.Glossary*0.7,'glossary folds to an index');
         assert.ok(Object.values(heights).every(h=>h.header<=110),'header at most two compact rows');
         assert.ok(Object.values(heights).every(h=>h.start<=280),'content starts in the top third of the screen');
       }

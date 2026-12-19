@@ -52,6 +52,8 @@ WO-19（全站外觀，2026-12-14 G3）：[DESIGN.md](docs/DESIGN.md) 的全站�
 - `scripts/build-backgrounds.py`：重產場景背景（排行榜背景拿掉地球）；`assets/bg-leaderboard*.webp` 由它產生。
 - `ui-app.js`：頂列雲端同步燈只在同步異常時顯示，並有 aria-label。
 
+WO-20（全站改版「夜場星軌」，2026-12-19 G3，分支 `g3-direction-a`）：新外觀全部疊在最後載入的 `ui-night.css`（`@layer fl`，規則寫法 `html.ui-flight.g3n … :not(#g3x)` 加 `!important`，蓋過舊層；不用 `:has()`）與 `ui-night.js`（加 `g3n` class、卡片 WebGL 邊緣折光、裝置「減少透明度」時加 `g3n-rt`）。舊的 `ui-theme.*`、`ui-comfort.*` 沒有拆掉，要改外觀先改 `ui-night.*`。玻璃的分層、數值與退路寫在 [UI_GLASS.md](docs/UI_GLASS.md) 末段「WO-20 夜場玻璃」。主頁版面以 a8291ad 為準（PO-283/284）；按鈕一律膠囊形、卡片大圓角（PO-285）。測試門檻有調整的地方，測試檔內都有 `R72 (WO-20 …)` 註解說明原因。
+
 ## 既有風險接受
 
 **RISK_ACCEPTED，並非 SECURITY_PASS。** Product Owner 於 2026/10/16 明確選擇保留正式站現有 Token 直接讀寫模式，接受公開憑證可還原及濫用的風險。Token 值與權限不變，未輪替或撤銷；沒有把它增加到其他程式、文件、APK 或 PWA 快取。原本的字元陣列不是安全保護。GitHub 安全保護若拒絕推送／發布，必須停止，不能略過或關閉。

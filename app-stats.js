@@ -1304,8 +1304,8 @@
 
       if (!ptsA || !ptsB) return;
 
-      if (titleA) titleA.textContent = `#${NAME_TO_JERSEY[pA.name] ?? ''} ${pA.name} (藍方)`;
-      if (titleB) titleB.textContent = `#${NAME_TO_JERSEY[pB.name] ?? ''} ${pB.name} (金方)`;
+      if (titleA) titleA.textContent = `#${NAME_TO_JERSEY[pA.name] ?? ''} ${pA.name}（藍方）`;
+      if (titleB) titleB.textContent = `#${NAME_TO_JERSEY[pB.name] ?? ''} ${pB.name}（金方）`;
 
       const extractPoints = (name) => {
         const pts = [];

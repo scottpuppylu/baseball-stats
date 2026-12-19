@@ -76,8 +76,10 @@ html.ui-flight.g3n :is([data-weights-version-footer], [data-weights-footer-why])
 
 html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(h1, h2, h3, .ui-page-heading h1, .fl-band-head h2) { font-family: var(--n-serif) !important; font-weight: 700 !important; letter-spacing: .01em !important; text-wrap: balance; }
 html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(.tabular-nums, td, .fl-card-value, .fl-telemetry dd) { font-variant-numeric: lining-nums tabular-nums; }
-/* 審查 17: no lone character or mark left on a last line; punctuation never starts a line */
-html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(main, #mainNavigation) :is(p, li, dd, figcaption, label, span) { text-wrap: pretty; line-break: strict; }
+/* 審查 17: no lone character or mark left on a last line; punctuation never starts a line. text-wrap-style (not the
+   text-wrap shorthand): the shorthand also resets text-wrap-mode, which undid every whitespace-nowrap label (「第 4 名」
+   went one character per line) */
+html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(main, #mainNavigation) :is(p, li, dd, figcaption, label, span) { text-wrap-style: pretty; line-break: strict; }
 
 /* 審查 03: the focus ring is for the keyboard only; a tap or click never leaves a ring behind */
 html.ui-flight.g3n :focus:not(:focus-visible) { outline: none !important; }
@@ -172,9 +174,11 @@ html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody tr:hover >
 /* PO-268 (the old page read better): on a phone the compare table's metric names keep at most two lines; the card's
    side padding gives way a little rather than the words */
 @media (max-width: 767.98px) {
-  html.ui-flight.g3n #panelCompare section:not(#g3x) { padding-left: 14px !important; padding-right: 14px !important; }
-  html.ui-flight.g3n #panelCompare table tbody td:first-child { min-width: 7.5em; }
+  html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) #panelCompare > section:not(.grid):not(#g3x) { padding-left: 6px !important; padding-right: 6px !important; }
+  html.ui-flight.g3n #panelCompare table tbody td:first-child { min-width: 6.5em; }
 }
+/* the smallest phones (360): both players and the lead column still side by side, the metric names wrap a little more */
+@media (max-width: 374.98px) { html.ui-flight.g3n #panelCompare table tbody td:first-child { min-width: 5.5em; } }
 
 /* ───────── ① Controls: one segmented control everywhere (KI-PO1215-SEG-WEAK) ───────── */
 /* The pages of a group (.fl-subnav) and the sections of a page (.ui-section-bar): a glass track, the chosen one is a bright
@@ -258,7 +262,7 @@ html.ui-flight.g3n {
 }
 html.ui-flight.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader):not(#g3x) {
   background: var(--n-fill), rgba(8, 10, 16, var(--n-dim-bar)) !important;
-  border: 1px solid transparent !important; box-shadow: var(--n-rim-in), var(--n-drop) !important;
+  border: 0 !important; box-shadow: var(--n-rim-in), var(--n-drop) !important; /* the rim is inset light: no border box (the top bar stays 56 px) */
 }
 html.ui-flight.g3n.g3n body:not(.v2-hc) :is(#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(#g3x) { --fl-lens-tone: saturate(165%) brightness(.94) !important; }
 html.ui-flight.g3n body:not(.v2-hc) :is(.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar):not(.fl-lens-on):not(#g3x) { -webkit-backdrop-filter: var(--n-frost-bar) !important; backdrop-filter: var(--n-frost-bar) !important; }
@@ -467,4 +471,30 @@ html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #i
 html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) tbody td.text-center.font-mono:not(#g3x) { text-align: right !important; }
 html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) thead th.text-center:not(#g3x) { text-align: right !important; }
 html.ui-flight.g3n body:not([data-page="Scorebook"]) main :is(.font-mono, td, .tabular-nums, [data-stat]):not(#g3x) { font-variant-numeric: tabular-nums; }
+/* R6 (D3/D4 B): 排行's 打擊｜投球＋本季＋指標 stay one row on phones, so the first number is in the top quarter */
+@media (max-width: 767px) {
+  html.ui-flight.g3n #flLbBar:not(#g3x) { flex-wrap: nowrap !important; gap: 6px !important; }
+  html.ui-flight.g3n #flLbBar > div:last-child:not(#g3x) { flex: 1 1 0 !important; min-width: 0 !important; }
+  html.ui-flight.g3n #flLbBar > div:last-child label:not(#g3x) { display: none !important; }
+  html.ui-flight.g3n #flLbBar select:not(#g3x) { width: 100% !important; min-width: 0 !important; text-overflow: ellipsis; }
+  html.ui-flight.g3n.g3n body[data-page] #panelLeaderboard > section:not(#g3x) { padding-top: 12px !important; }
+  html.ui-flight.g3n.g3n body[data-page] #panelLeaderboard:not(#g3x) { margin-top: 0 !important; }
+  html.ui-flight.g3n.g3n body[data-page] #flLbBar .fl-lb-what:not(#g3x) { height: 44px !important; min-height: 44px !important; }
+  html.ui-flight.g3n.g3n body[data-page] #leaderboardPodium:not(#g3x) { margin-top: 4px !important; }
+  html.ui-flight.g3n.g3n body[data-page="Leaderboard"] #appWorkspace > .ui-page-heading:not(#g3x) { margin-bottom: 12px !important; }
+}
+/* 場記 開賽設定: the PO-285 floating capsule bar sits 74 px above the bottom. The sticky 開始比賽 key keeps 16 px clear of
+   it (was 6 px), so it stays clear also while the page's 300 ms entrance (10 px rise) is running (ui-v2-b4 AC-5). */
+@media (max-width: 767px) {
+  html.ui-flight.g3n.g3n body .v2u-start:not(#g3x) { bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+}
+/* PO-285's roomier cards leave table cells a little narrower: small tags (小樣本、年度彙總、第 1 優先守位) and position words
+   move to the next line as a whole instead of leaving one character behind */
+html.ui-flight.g3n main td span:is(.text-\[10px\], .text-\[9px\], .font-mono):not(#g3x) { white-space: nowrap !important; display: inline-block; }
+/* the smallest phones (360): cards give back some side padding so tables keep their columns without sideways scroll
+   and number tiles keep their whole label (「區間全壘打王」) */
+@media (max-width: 374.98px) {
+  html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div):not(#g3x):not(#g3y) { padding-left: 10px !important; padding-right: 10px !important; }
+  html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) #teamSummaryCards > div:not(#g3x) { padding: 14px !important; }
+}
 } /* @layer fl */

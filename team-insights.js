@@ -379,9 +379,9 @@
     const draw = (points, color, hollow) => points.length ? `
       <polyline points="${points.map(xy).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       ${points.map(p => `<circle cx="${xy(p).split(',')[0]}" cy="${xy(p).split(',')[1]}" r="2.6" fill="${hollow ? 'none' : color}" stroke="${color}" stroke-width="1.4"/>`).join('')}
-      <text x="${(Number(xy(points[points.length - 1]).split(',')[0]) + 6).toFixed(1)}" y="${(Number(xy(points[points.length - 1]).split(',')[1]) + 4).toFixed(1)}" font-size="10" font-weight="700" fill="${color}">${rate(points[points.length - 1].v)}</text>` : '';
+      <text x="${(Number(xy(points[points.length - 1]).split(',')[0]) + 6).toFixed(1)}" y="${(Number(xy(points[points.length - 1]).split(',')[1]) + 4).toFixed(1)}" font-size="12" font-weight="700" fill="${color}">${rate(points[points.length - 1].v)}</text>` : '';
     const endText = (sr, who) => sr.length ? `${who}到 ${rate(sr[sr.length - 1].v)}` : `${who}沒有紀錄`;
-    return `<svg viewBox="-4 0 336 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}</svg>`;
+    return `<svg viewBox="-4 0 352 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}</svg>`;
   }
 
   // R72 WO-28 G3 audit (B2): since WO-25 item 5a the period line is single games only (form().season, the same baseline
@@ -411,7 +411,8 @@
   // WO-28 G3 (D-04, NUMBER_INVENTORY 107/110): plain words for the head-to-head lines. The old way of deciding the
   // single-game winner (higher single-game OPS, A22) is kept; only the words change.
   const h2hLine = s => `${s.h} 安打／${s.ab} 打數、${s.hr} 全壘打、${s.bb} 保送、${s.k} 三振`;
-  const sharedText = (a, b, winsA, winsB, even) => `單場整體攻擊 (OPS) 較高：<span style="color:${COLORS.a}">${esc(a)}</span> ${winsA} 場、<span style="color:${COLORS.b}">${esc(b)}</span> ${winsB} 場${even ? `、一樣 ${even} 場` : ''}`;
+  // WO-20 (KI-AUD1215-05): no Latin abbreviation on screen; a name never breaks across lines
+  const sharedText = (a, b, winsA, winsB, even) => `單場整體攻擊較高：<span style="color:${COLORS.a};white-space:nowrap">${esc(a)}</span> ${winsA} 場、<span style="color:${COLORS.b};white-space:nowrap">${esc(b)}</span> ${winsB} 場${even ? `、一樣 ${even} 場` : ''}`;
 
   function compareCells(game, other) {
     if (!game) return '<td class="p-2 text-center text-slate-600" colspan="5">未出賽</td>';

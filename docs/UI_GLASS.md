@@ -85,3 +85,18 @@ PO-64 研究時讀過的資料（只參考做法，沒有直接複製任何第�
 - 換頁 0 個空白格。
 
 截圖要看手機（384、390 寬）、平板直／橫、桌機。
+
+## WO-20 夜場玻璃（`ui-night.css`／`ui-night.js`）
+
+WO-20 改版後，畫面上的玻璃由 `ui-night.*` 決定，上面各段的折射程式（`ui-theme.js` 的透鏡）仍在用，只是樣式被新層蓋過。數值都在 `ui-night.css` 開頭的 `--n-*` token。
+
+| 位置 | 做法 |
+|---|---|
+| 導覽列、頂列、子導覽、區段列、分段滑塊 | 填色＋暗度 `--n-dim-bar`＋內側 1px 亮邊 `--n-rim-in`＋外陰影 `--n-drop`。Chromium 掛 `ui-theme.js` 透鏡（元素有 `fl-lens-on`，暗度改 `--n-dim-lens`）；其他瀏覽器用霧面 `--n-frost-bar`。側欄的霧面／透鏡只在 1280 以上且是滑鼠時開。 |
+| 主卡（S5） | `ui-night.js` 在整頁後方放一張固定的 WebGL 畫布，替每張卡畫邊緣折光帶；卡片加 `g3-gl-card`，本身只留填色＋暗度，偽元素關掉。`window.g3Glass.state()` 回傳 `{on, cards, lost}` 方便檢查。 |
+| 主卡退路（S1） | 沒有 WebGL、畫布遺失、或裝置設「減少透明度」時：`::before` 放填色、暗度與霧面，`::after` 用兩道遮罩畫 12px 邊緣帶（數字磚 8px）。 |
+| 長列表卡（`.g3-frost`）、球隊數字磚 | 不進畫布，只用厚霧面。卡中卡沒有自己的玻璃層與陰影。 |
+| 減少透明度（`g3n-rt`） | 暗度 .72、霧面 18px，仍有亮邊。 |
+| 高對比（`prefers-contrast: more`、場記 `v2-hc`） | 暗度 .94，不加霧面與邊緣帶。 |
+
+這台開發機的系統開著「減少透明度」，用 Playwright 截正常模式的圖時要用 CDP `Emulation.setEmulatedMedia` 把 `prefers-reduced-transparency` 設成 `no-preference`。

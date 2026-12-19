@@ -335,7 +335,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "tabletP": {
@@ -674,7 +675,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "tabletL": {
@@ -1013,7 +1015,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "desktop": {
@@ -1352,7 +1355,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "phone390-motion": {
@@ -1691,7 +1695,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "desktop-motion": {
@@ -2030,7 +2035,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "phone390-reduce": {
@@ -2369,7 +2375,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "webkit-desktop-motion": {
@@ -2708,7 +2715,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  },
  "webkit-phone390-motion": {
@@ -3047,7 +3055,8 @@
   "press": [
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
-   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)"
+   "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
   ]
  }
 }

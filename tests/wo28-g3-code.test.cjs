@@ -283,7 +283,8 @@ test('D-04 / D-06 / D-07: compare h2h words, one K number per game row, team rec
   assert.equal(ctx.recordText({w: 3, l: 2, t: 0, rs: 40, ra: 30}), '3 勝 2 敗 0 和；得 40 分、失 30 分');
   assert.match(ctx.h2hLine({h: 3, ab: 8, hr: 1, bb: 2, k: 1}), /^3 安打／8 打數、1 全壘打、2 保送、1 三振$/);
   // R72 (WO-28 G3 fix1, LAYMAN_R1 §6-8): raw OPS is now called 整體攻擊 (OPS); 攻擊指數 is kept for the 100-based OPS+ only.
-  assert.equal(ctx.sharedText('P01', 'P02', 2, 1, 1).replace(/<[^>]+>/g, ''), '單場整體攻擊 (OPS) 較高：P01 2 場、P02 1 場、一樣 1 場');
+  // R72 (WO-20 G3, KI-AUD1215-05): the Latin abbreviation 「(OPS)」 is gone from the screen text.
+  assert.equal(ctx.sharedText('P01', 'P02', 2, 1, 1).replace(/<[^>]+>/g, ''), '單場整體攻擊較高：P01 2 場、P02 1 場、一樣 1 場');
   assert.doesNotMatch(ti, /'以隊平均為基準'/);
   assert.match(ti, /這場比分待確認/);
   assert.doesNotMatch(read('game-analysis.js'), /（以隊平均為基準）/);

@@ -30,7 +30,10 @@ const state = page => page.evaluate(() => {
   const header = document.getElementById('appHeader');
   const cs = getComputedStyle(header);
   const filter = header.style.backdropFilter || cs.backdropFilter;
-  const alpha = Number((cs.backgroundImage.match(/rgba\([^)]*,\s*([\d.]+)\)/) || [])[1] ?? 1);
+  // R72 (WO-20 G3 glass): the bar paints a faint white sheen first, then the dark dim layer; read the dark layer.
+  const bg = cs.backgroundImage + ' ' + cs.backgroundColor;
+  const dark = [...bg.matchAll(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g)].find(m => +m[1] < 60 && +m[2] < 60 && +m[3] < 60);
+  const alpha = dark ? Number(dark[4]) : Number((bg.match(/rgba\([^)]*,\s*([\d.]+)\)/) || [])[1] ?? 1);
   const edge = document.querySelector('.fl-scroll-edge');
   return {
     v2: document.documentElement.classList.contains('fl-glass-v2'),
@@ -58,7 +61,8 @@ const state = page => page.evaluate(() => {
       s = await state(page);
       assert.equal(s.v2, true, `${name} on: v2 class`);
       assert.ok(s.lens, `${name} on: the top bar keeps the lens (refraction)`);
-      assert.match(s.tone, /saturate\(160%\) brightness\(\.74\) contrast\(\.94\)/, `${name} on: regular tone`);
+      // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): bars carry the template lens tone saturate(165%) brightness(.94).
+      assert.match(s.tone, /saturate\(165%\) brightness\(\.94\)/, `${name} on: regular tone`);
       assert.ok(s.alpha <= 0.4, `${name} on: the top bar is see-through (fill ${s.alpha})`);
       assert.ok(s.rim, `${name} on: the top bar has the rim`);
       assert.ok(s.edge && s.edge.on, `${name} on: scroll edge shows while content is under the bars`);
@@ -87,7 +91,9 @@ const state = page => page.evaluate(() => {
       ({context, page, errors} = await openPage(browser, width, height, touch, '?demo=glass', true));
       s = await state(page);
       assert.ok(s.lens, `${name} frost: lens kept`);
-      assert.match(s.tone, /saturate\(120%\)/, `${name} frost: lower saturation`);
+      // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): reduced transparency is carried by the .72 fill and the
+      // thicker frost; the bar keeps the template lens tone instead of the G2 saturate(120%) recipe.
+      assert.match(s.tone, /saturate\(165%\) brightness\(\.94\)/, `${name} frost: template lens tone`);
       assert.ok(Math.abs(s.alpha - 0.72) < 0.02, `${name} frost: .72 fill (${s.alpha})`);
       assert.deepEqual(errors, [], `${name} frost: runtime errors`);
       await context.close();
