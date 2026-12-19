@@ -118,10 +118,11 @@
   const play = (el, frames, options) => { try { return el.animate(frames, {fill: 'none', ...scaled(options)}); } catch (e) { return null; /* not supported */ } };
   // While a glass surface slides in, a plain blur stands in for its refraction (recomputing the lens on every moving
   // frame costs most of a frame on phones); the refraction returns as soon as the surface comes to rest.
-  const MOVING_GLASS = 'blur(10px) saturate(150%) brightness(.8)';
+  // PO-289: a page may set its own moving glass (--fl-moving-glass; ui-night.css has no frost outside reduce transparency)
+  const movingGlass = () => getComputedStyle(document.documentElement).getPropertyValue('--fl-moving-glass').trim() || 'blur(10px) saturate(150%) brightness(.8)';
   function calmGlassWhile(el, finished) {
     if (!el) return;
-    el.style.setProperty('--fl-glass-moving', MOVING_GLASS);
+    el.style.setProperty('--fl-glass-moving', movingGlass());
     Promise.resolve(finished).catch(() => {}).then(() => el.style.removeProperty('--fl-glass-moving'));
   }
   // ---------- One entrance for the whole site (WO-03 R-3) ----------
@@ -427,15 +428,17 @@
       clearLens(el); tracked.set(el, ''); return;
     }
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
-    const bezel = Math.round(Math.max(8, Math.min(18, Math.min(w, h) * .32)));
-    const defocus = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-defocus')) || 3;
+    // --fl-lens-boost (PO-288, ui-night.css): a wider rim, a larger shift and more colour split; 1 = the old lens
+    const boost = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-boost')) || 1;
+    const bezel = Math.round(Math.max(8, Math.min(18 * boost, Math.min(w, h) * .32 * boost)));
+    const dv = parseFloat(getComputedStyle(el).getPropertyValue('--fl-lens-defocus')), defocus = Number.isFinite(dv) ? dv : 3; // 0 = no defocus (PO-289)
     // Glass v2 (?demo=glass, WO-20 G2): clean lens edges (see lensVec); a bar touching both screen sides has no side rims.
     const edge = root.classList.contains('fl-glass-v2') && !gated ? {fx: rect.left <= 1 && rect.right >= window.innerWidth - 1} : null;
     const tone0 = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim();
     const key = `${w}x${h}r${Math.round(radius)}b${bezel}d${defocus}${edge ? `e${edge.fx ? 'x' : ''}|${tone0}` : ''}`;
     if (tracked.get(el) === key) return;
     tracked.set(el, key);
-    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus, 2, 0, edge);
+    const id = await lensFilter(w, h, Math.round(radius), bezel, defocus, 2, boost > 1 ? Math.round(Math.min(44 * boost, Math.max(bezel * 1.2 * boost, Math.min(w, h) * .2 * boost))) : 0, edge);
     if (!id || tracked.get(el) !== key) return;
     // Each surface can dim what lies behind it (no blur): --fl-lens-tone in ui-theme.css.
     const tone = getComputedStyle(el).getPropertyValue('--fl-lens-tone').trim() || 'saturate(165%) brightness(.94)';

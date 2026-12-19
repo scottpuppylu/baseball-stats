@@ -67,7 +67,7 @@
   const PHRASES = [
     [/TEAM GAME LOG/g, '全隊逐場紀錄'], [/GAME LOG H2H/g, '對戰紀錄'], [/GAME LOG/g, '逐場紀錄'], [/HEAD TO HEAD/g, '對戰'],
     [/PLAYER STUDIO/g, ''], [/ATTENDANCE/g, '出席'], [/GLOSSARY/g, '名詞'], [/CLOUD AUTO-SYNC/g, ''],
-    [/RC\/3/g, '每 3 出局估計得分'], [/壘打數\s*TB(?![A-Za-z])/g, '壘打數'],
+    [/RC\/3出局/g, '每 3 出局'], [/RC\/3/g, '每 3 出局估計得分'], [/壘打數\s*TB(?![A-Za-z])/g, '壘打數'],
     // WO-20 G3 (總監 12/19, PO-264): the rest of the Latin left on screen — 3D, axis letters, zoom, video spec, a file
     // name, a source title, placeholders written as n／N／x／X in the glossary, and the scorer's key that reads 失誤.
     [/3D\s?(?=[\u4e00-\u9fff])/g, '立體'], [/3D(?![A-Za-z])/g, '立體'], [/X 軸/g, '橫軸'], [/Y 軸/g, '縱軸'], [/(\d)x(?![A-Za-z0-9])/g, '$1 倍'],
@@ -96,7 +96,7 @@
     BIP: '打進場球數', SecA: '次級打擊率', ZCR: '控球', FKR: '界外三振占比', Outs: '出局數', PR: '隊內名次比例',
     'LD%': '平飛比例', 'GB%': '滾地比例', 'FB%': '高飛比例', 'PU%': '內野高飛比例', 'Pull%': '拉打比例', 'Center%': '中間比例',
     App: '應用程式', GitHub: '雲端倉庫', Android: '安卓手機', iPhone: '蘋果手機', iPad: '蘋果平板', Safari: '蘋果瀏覽器',
-    'Oppo%': '推打比例', 'Contact%': '擊球掌握率'
+    'Oppo%': '推打比例', 'Contact%': '沒被三振的打數比例'
   };
   // In the glossary and the paper-record form a single letter inside a formula is a stat: 「H = 一安 + …」, 「R/3」.
   const GLOSS = {H: '安打', R: '失分', E: '失誤', P: '投手', C: '捕手'};
@@ -172,8 +172,20 @@
       if (m.type === 'characterData') queueWords(m.target);
       else m.addedNodes.forEach(n => { queueWords(n); if (n.nodeType === 1 && n.tagName !== 'CANVAS') added = true; });
     });
-    if (added && GL.on) { clearTimeout(cardsLater); cardsLater = setTimeout(() => { frost(); glCards(); glKick(300); }, 120); }
+    if (added) { clearTimeout(cardsLater); cardsLater = setTimeout(() => { barBands(); if (GL.on) { frost(); glCards(); glKick(300); } }, 120); }
   }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  // PO-288: the bars' edge band (glass-css.css .g-band) needs its own layer — the bars' ::before / ::after already carry
+  // labels and the sliding thumb — so each bar gets one empty, hidden span (CSS: .g3-band). Only the band's sheen is in it:
+  // the bend itself is the lens (Chromium) or the canvas (sidebar / resting top bar elsewhere).
+  const BAR_SEL = '#mainNavigation, .ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar';
+  function barBands() {
+    if (document.body.dataset.page === 'Scorebook') return;
+    document.querySelectorAll(BAR_SEL).forEach(b => {
+      if (b.querySelector(':scope > .g3-band')) return;
+      const s = document.createElement('span'); s.className = 'g3-band'; s.setAttribute('aria-hidden', 'true'); b.append(s);
+    });
+  }
+  barBands();
   window.g3Words = {zh, words};
 
   // ───────── Card glass (GLASS_RESEARCH S5, glass-samples/s5-hybrid.html; 總監 12/19 confirmed as current) ─────────
@@ -191,14 +203,14 @@
   function glInit() {
     const cv = document.createElement('canvas');
     cv.className = 'g3-gl-canvas'; cv.setAttribute('aria-hidden', 'true');
-    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false});
+    // ?pdb=1 keeps the drawing buffer so WebKit screenshots can capture the canvas (research §7-7); off for visitors
+    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: /[?&]pdb=1/.test(location.search)});
     if (!gl) return false;
     const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
     const fs = `precision highp float;
 uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform vec4 uXf; uniform float uAlpha; uniform float uN2;
 uniform vec4 uRect[${MAXN}]; uniform float uRad[${MAXN}]; uniform int uN;
 vec3 sc(vec2 p){ vec2 q = (p - uXf.xy) / uXf.z; return texture2D(uTex, clamp(q / uRes, 0., 1.)).rgb; }
-vec3 soft(vec2 p){ float b = 1.3; return (sc(p)*2. + sc(p+vec2(b,0.)) + sc(p-vec2(b,0.)) + sc(p+vec2(0.,b)) + sc(p-vec2(0.,b)))/6.; }
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uRes.y*uDpr - gl_FragCoord.y)/uDpr;
   vec4 outc = vec4(0.);
@@ -212,15 +224,16 @@ void main(){
     if (sd < 0.) {
       vec2 g2 = vec2(pow(qp.x, uN2 - 1.), pow(qp.y, uN2 - 1.));
       vec2 n = (q.x > 0. && q.y > 0.) ? normalize(g2)*sign(p - c) : (q.x > q.y ? vec2(sign(p.x - c.x), 0.) : vec2(0., sign(p.y - c.y)));
-      float bezel = min(min(rad*.9 + 4., 28.), min(hw.x, hw.y)); // capped: the PO-285 radii (38–44) would make a 40 px band
+      // PO-288: a 40 px band (was 28) that bends harder and splits colour more, iOS 26 style; the centre stays flat and clear
+      float bezel = min(min(rad*.9 + 8., 40.), min(hw.x, hw.y));
       float t = clamp(-sd/bezel, 0., 1.);
       float m = pow(1. - t, 3.) * clamp(t*10., 0., 1.);
       float a = clamp(m*4., 0., 1.) * clamp(-sd, 0., 1.) * uAlpha;
       if (a > 0.) {
-        float S = min(40., bezel*1.2);
+        float S = min(64., bezel*1.55);
         vec2 pc = p - n*m*S;
-        float ca = 1.6*m;
-        vec3 g = vec3(soft(pc - n*ca).r, soft(pc).g, soft(pc + n*ca).b);
+        float ca = 3.2*m;
+        vec3 g = vec3(sc(pc - n*ca).r, sc(pc).g, sc(pc + n*ca).b); // PO-289: no blur in the band
         float l = dot(g, vec3(.2126, .7152, .0722));
         g = mix(vec3(l), g, 1. + .55*a) * (1. - .05*a);
         vec2 L = normalize(vec2(-.55, -.85));
@@ -299,9 +312,21 @@ void main(){
     const all = [...document.querySelectorAll(CARD_SEL)];
     const set = new Set(all);
     // the number tiles stay S1 with an 8 px band (glass-css.css .tile): a bent band would cover half a small tile
-    GL.cards = all.filter(el => !el.classList.contains('g3-frost') && !(el.parentElement && el.parentElement.id === 'teamSummaryCards') && !(el.parentElement && el.parentElement.closest(CARD_SEL) && set.has(el.parentElement.closest(CARD_SEL))));
+    // PO-289: tall list cards (.g3-frost) no longer keep a frosted S1 layer, so they get the bent band too
+    GL.cards = all.filter(el => !(el.parentElement && el.parentElement.id === 'teamSummaryCards') && !(el.parentElement && el.parentElement.closest(CARD_SEL) && set.has(el.parentElement.closest(CARD_SEL))));
     document.querySelectorAll('.g3-gl-card').forEach(c => { if (!GL.cards.includes(c)) c.classList.remove('g3-gl-card'); });
     GL.cards.forEach(c => { if (!c.classList.contains('g3-gl-card')) c.classList.add('g3-gl-card'); });
+  }
+  // PO-288 (iPhone / Safari, any browser without the SVG lens): a bar whose backdrop is only the scene — the sidebar, and
+  // the top bar while the page is at the top — gets its bent edge from the same canvas. Bars over scrolling content (tab
+  // bar, segmented bars, the top bar once scrolled) stay pure CSS; the drawer sits over the page and is left out.
+  const sidebarMode = window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)');
+  function glBars() {
+    const out = [];
+    const nav = document.getElementById('mainNavigation'), top = document.getElementById('appHeader');
+    if (nav && sidebarMode.matches && !nav.classList.contains('fl-lens-on')) out.push(nav);
+    if (top && scrollY <= 2 && !top.classList.contains('fl-lens-on') && !top.classList.contains('fl-bar-clear')) out.push(top);
+    return out;
   }
   const rects = new Float32Array(MAXN * 4), rads = new Float32Array(MAXN);
   function glDraw() {
@@ -321,8 +346,9 @@ void main(){
     // screen = centre + T + s·(scene − centre)  →  pass scene = (screen − off) / s with off = centre·(1 − s) + T
     gl.uniform4f(GL.u.xf, W / 2 * (1 - sc) + tx, H / 2 * (1 - sc) + ty, sc, 0);
     let n = 0;
-    for (let i = 0; i < GL.cards.length && n < MAXN; i++) {
-      const el = GL.cards[i], r = el.getBoundingClientRect();
+    const list = GL.cards.concat(glBars());
+    for (let i = 0; i < list.length && n < MAXN; i++) {
+      const el = list[i], r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > H || r.width < 2 || r.height < 2) continue;
       rects.set([r.left, r.top, r.width, r.height], n * 4);
       rads[n] = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2); n++;

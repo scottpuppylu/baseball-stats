@@ -61,8 +61,10 @@ const state = page => page.evaluate(() => {
       s = await state(page);
       assert.equal(s.v2, true, `${name} on: v2 class`);
       assert.ok(s.lens, `${name} on: the top bar keeps the lens (refraction)`);
-      // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): bars carry the template lens tone saturate(165%) brightness(.94).
-      assert.match(s.tone, /saturate\(165%\) brightness\(\.94\)/, `${name} on: regular tone`);
+      // R72 (WO-20 G3 glass, PO-288/289 clear glass): bars carry the lens tone saturate(170%) with no darkening and no blur
+      // (was the 12/19 template saturate(165%) brightness(.94)); readability comes from the text halo.
+      assert.match(s.tone, /saturate\(170%\)/, `${name} on: regular tone`);
+      assert.doesNotMatch(s.tone, /blur\(/, `${name} on: no frost on the bar`);
       assert.ok(s.alpha <= 0.4, `${name} on: the top bar is see-through (fill ${s.alpha})`);
       assert.ok(s.rim, `${name} on: the top bar has the rim`);
       assert.ok(s.edge && s.edge.on, `${name} on: scroll edge shows while content is under the bars`);
@@ -93,7 +95,8 @@ const state = page => page.evaluate(() => {
       assert.ok(s.lens, `${name} frost: lens kept`);
       // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): reduced transparency is carried by the .72 fill and the
       // thicker frost; the bar keeps the template lens tone instead of the G2 saturate(120%) recipe.
-      assert.match(s.tone, /saturate\(165%\) brightness\(\.94\)/, `${name} frost: template lens tone`);
+      // R72 (PO-288/289): the lens tone is saturate(170%) in both modes; the .72 fill carries reduced transparency.
+      assert.match(s.tone, /saturate\(170%\)/, `${name} frost: lens tone`);
       assert.ok(Math.abs(s.alpha - 0.72) < 0.02, `${name} frost: .72 fill (${s.alpha})`);
       assert.deepEqual(errors, [], `${name} frost: runtime errors`);
       await context.close();

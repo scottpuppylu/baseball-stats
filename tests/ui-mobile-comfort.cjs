@@ -74,7 +74,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
             row.click();
             if(row.nextElementSibling?.classList.contains('ui-row-detail'))missing.push('detail did not close');
           }
-          const chipsOnly=[...panel.querySelectorAll('.ui-section-bar')].flatMap(bar=>[...bar.children].filter(c=>c.tagName!=='BUTTON').map(c=>c.tagName+'.'+c.className.toString().slice(0,20)));
+          // R72 (WO-20 G3 PO-288): the bar's decorative edge band (span.g3-band, aria-hidden) is not content.
+          const chipsOnly=[...panel.querySelectorAll('.ui-section-bar')].flatMap(bar=>[...bar.children].filter(c=>c.tagName!=='BUTTON'&&!c.classList.contains('g3-band')).map(c=>c.tagName+'.'+c.className.toString().slice(0,20)));
           return {sideways,missing,chipsOnly};
         });
         assert.deepEqual(fold.sideways,[],`${width} ${name}: no sideways-scrolling content`);
@@ -200,13 +201,14 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         const fill=row.querySelector('[style*="width:"]');const track=fill.parentElement;
         return {pct:parseFloat(fill.style.width),ratio:fill.getBoundingClientRect().width/track.getBoundingClientRect().width,height:fill.getBoundingClientRect().height};}));
       for(const b of bars) assert.ok(Math.abs(b.ratio*100-b.pct)<=2&&b.height<=10,`${width}: attendance bar ${JSON.stringify(b)}`);
-      // Folded glossary card opens on tap and shows its English name and full explanation.
+      // Folded glossary card opens on tap and shows its full explanation.
+      // R72 (WO-20 G3, PO-264 zero English): the 「英文：」/「縮寫：」 lines stay hidden (ui-night.js), so they are not counted.
       await page.evaluate(()=>{switchMainTab('tabGlossary');window.scrollTo(0,0);});
       await page.waitForTimeout(250);
       const card=page.locator('#panelGlossary .grid > .ui-fold').first();
       const hiddenBefore=await card.evaluate(c=>[...c.querySelectorAll('p')].slice(1).every(p=>getComputedStyle(p).display==='none'));
       await card.click();
-      const opened=await card.evaluate(c=>({open:c.classList.contains('ui-open'),expanded:c.getAttribute('aria-expanded'),shown:[...c.querySelectorAll('p')].every(p=>getComputedStyle(p).display!=='none')}));
+      const opened=await card.evaluate(c=>({open:c.classList.contains('ui-open'),expanded:c.getAttribute('aria-expanded'),shown:[...c.querySelectorAll('p')].filter(p=>!/^(英文|縮寫)：/.test(p.textContent.trim())).every(p=>getComputedStyle(p).display!=='none')}));
       assert.ok(hiddenBefore,'folded card hides the explanation');
       assert.deepEqual(opened,{open:true,expanded:'true',shown:true},'tapping a card opens it');
       // Jump bar: sticky, lands each section just under itself and marks it; back-to-top returns to 0.
