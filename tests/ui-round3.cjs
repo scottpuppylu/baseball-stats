@@ -137,7 +137,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       return {
         rc27: Object.values(pages).some(t => /RC\/27|27出局|9局單兵/.test(t)), per7: Object.values(pages).some(t => /每7局|BB\/7|R\/7|7 局 \(21/.test(t)),
         // R72 (WO-28 RENAME_TABLE): old 每局創造得分 / RC/3出局; A05: 每局失分 (R/3出局) -> 登板期間每三出局失分.
-        rcPer3: pages.Leaderboard.includes('每 3 出局估計得分') && pages.Glossary.includes('RC/3'),
+        // WO-20 G3 (PO-264): the glossary card shows the Chinese name only, no RC/3 on screen.
+        rcPer3: pages.Leaderboard.includes('每 3 出局估計得分') && pages.Glossary.includes('每 3 出局估計得分') && !pages.Glossary.includes('RC/3'),
         pitchingHeader: /每局保送/.test(pages.Pitching) && /登板期間\s*每三出局失分/.test(pages.Pitching), // R72 (WO-28 G3 fix2 B-06): the column head is split on two lines (登板期間 / 每三出局失分)
         claim: Object.values(pages).some(t => /統計證實|\+0\.42|\.700\+|\(\.680\)/.test(t)),
         ownRates: pages.Analytics.includes('依本隊場記實際結果') && playerProfileCard.innerText.includes('本隊安打率'),

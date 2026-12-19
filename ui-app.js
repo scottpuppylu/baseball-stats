@@ -109,20 +109,20 @@
         <div class="fl-hero-inner">
           <p class="fl-eyebrow">淡江大學航太系・壘球隊</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
-          <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `<button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">最近一場 ${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')} ›</button>` : '。'}` : '從第一場比賽開始記錄。'}</p>
-          ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v, line]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd>${line || ''}</div>`).join('')}</dl>` : ''}
+          <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')}</button>。` : '。'}` : '從第一場比賽開始記錄。'}</p>
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
             <button type="button" class="fl-more-link" data-go="me">查個人成績 ›</button>
           </div>
         </div>
+        ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v, line]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd>${line || ''}</div>`).join('')}</dl>` : ''}
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>近期比賽</h2><p>每一場的逐打席紀錄、比分（我隊：對手）與擊球落點。</p><button type="button" class="fl-more-link" data-go="Scorebook" data-sub="review">查看全部賽事 ›</button></div>
+        <div class="fl-band-head"><h2>近期比賽</h2><p>每一場的逐打席紀錄、<span class="fl-nb">比分（我隊：對手）與擊球落點。</span></p><button type="button" class="fl-more-link" data-go="Scorebook" data-sub="review">查看全部賽事 ›</button></div>
         <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || '<p class="fl-empty">還沒有比賽紀錄，從「比賽場記」開始第一場。</p>'}</div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與攻擊指數要滿 ${minPa} 打席才列入，攻擊指數隊平均為 100。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
+        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・<span class="fl-nb">打擊率與攻擊指數要滿 ${minPa} 打席才列入，</span><span class="fl-nb">攻擊指數隊平均為 100。</span></p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
           ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
           ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}
@@ -130,7 +130,7 @@
         </div>
       </div>
       <div class="fl-band fl-band-all">
-        <div class="fl-band-head"><h2>更多</h2><p>每一頁都依球隊、球員、比賽分組，<span class="fl-nb">連同說明收在選單裡。</span></p><button type="button" class="fl-more-link" data-open-nav>打開「更多」 ›</button></div>
+        <div class="fl-band-head"><h2>所有功能</h2><p>每一頁都依球隊、球員、比賽分組，<span class="fl-nb">連同說明收在選單裡。</span></p><button type="button" class="fl-more-link" data-open-nav>打開「更多」 ›</button></div>
       </div>
       <div class="fl-home-foot">
         ${version ? `<button type="button" class="fl-more-link" data-go="Changelog">目前版本 ${esc(version.v)}・看看更新了什麼 ›</button>` : ''}

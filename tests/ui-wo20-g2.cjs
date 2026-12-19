@@ -41,14 +41,15 @@ const BANNER = 40;
     // ---------- Phone 390 ----------
     const {context, page, errors} = await openPage(browser, 390, 844);
 
-    // R1 + Q6: numbers before buttons; second button 查個人成績.
+    // Q6: second button 查個人成績. R1 was overturned by PO-283/284 (WO-20 G3): the hero holds the title and the buttons, and
+    // the four team numbers are their own row under it again (a8291ad), so the buttons now come first.
     await go(page, 'Home');
     const home = await page.evaluate(() => {
-      const t = document.querySelector('.fl-hero-inner .fl-telemetry'), c = document.querySelector('.fl-hero-inner .fl-hero-cta');
+      const c = document.querySelector('.fl-hero-inner .fl-hero-cta'), t = document.querySelector('.fl-hero > .fl-telemetry');
       const me = document.querySelector('[data-go="me"]');
-      return {order: t && c ? Boolean(t.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) : null, me: me && me.textContent.trim()};
+      return {order: t && c ? Boolean(c.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) : null, me: me && me.textContent.trim()};
     });
-    assert.equal(home.order, true, 'R1: the four numbers come before the buttons');
+    assert.equal(home.order, true, 'PO-284: the buttons sit in the hero, the four numbers are their own row after it');
     assert.match(home.me || '', /^查個人成績/, 'Q6: the second home button is 查個人成績');
 
     // 新增1: not set → 查個人成績 opens 檔案 (the list is one tap away); set → bottom 球員 and 查個人成績 open that player.
