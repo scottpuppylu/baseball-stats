@@ -994,3 +994,12 @@ span.g3-keep { white-space: nowrap; }
   html.ui-flight #panelGlossary .ui-shelf:not(.ui-shelf-open) > .grid:not(#g3x) { display: none !important; }
   html.ui-flight #panelGlossary .ui-shelf-btn:not(#g3x) { display: inline-flex !important; align-items: center; justify-content: center; margin-left: auto; min-height: 36px; min-width: 64px; padding: 0 12px; border-radius: var(--fl-rad-999px); border: 1px solid rgba(125,211,252,.35); color: var(--fl-c-7dd3fc); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-700); white-space: nowrap; } /* same button as the phone shelf (ui-comfort.css 354) */
 }
+
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 10, desktop balance): from 1280 the player card is the left column and the chosen section the
+     right one, but the stacked-section gap (ui-theme.css, unlayered) still pushed the right column 96 px below the card's
+     top; both columns start on the same line now. Only one section shows at a time (section tabs on every width). */
+  @media (min-width: 1280px) {
+    html.ui-flight body[data-page] #appWorkspace main > #panelProfile:not(.hidden) > section:not(#g3x) { margin-top: 0 !important; }
+  }
+}
