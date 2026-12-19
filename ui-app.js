@@ -52,7 +52,7 @@
     const result = !recorded ? '<span class="fl-tag">未記比分</span>'
       : `<span class="fl-score ${us > opp ? 'is-win' : us < opp ? 'is-loss' : ''}">${us}<i>:</i>${opp}</span>`;
     return `<button type="button" class="fl-card" data-game="${esc(game.id)}"><span class="fl-card-date">${shortDate(game.date)}</span>
-      <span class="fl-card-title">vs ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
+      <span class="fl-card-title">對 ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
   }
   function leaderCard(label, leaders, value) {
     // C15/G15: players tied on the shown value share the title; nobody leads with 0 HR.
@@ -78,7 +78,8 @@
     const latest = games[0];
     const version = (window.CHANGELOG && window.CHANGELOG[0]) || null;
     const telemetry = agg ? [
-      ['AVG', '打擊率', fmt3(agg.teamAvg)], ['OBP', '上壘率', fmt3(agg.teamObp)], ['OPS', '整體攻擊', fmt3(agg.teamOps)], ['PA', '打席', String(agg.totalPa)]
+      // PO-264: words only on screen, no English abbreviations (WO-20 G3).
+      ['打擊率', fmt3(agg.teamAvg)], ['上壘率', fmt3(agg.teamObp)], ['整體攻擊', fmt3(agg.teamOps)], ['打席', String(agg.totalPa)]
     ] : [];
     const lead = (list, key, digits, positiveOnly) => (typeof summaryLeaders === 'function' ? summaryLeaders(list, p => p[key], digits, positiveOnly) : [top(list, key)].filter(Boolean));
     const avgL = lead(qualified, 'avg', 3), hrL = lead(players, 'hr', 0, true), wrcL = lead(qualified, 'ops_plus', 0);
@@ -86,10 +87,10 @@
     panel.innerHTML = `<div class="fl-home">
       <div class="fl-hero">
         <div class="fl-hero-inner">
-          <p class="fl-eyebrow">TKU Aerospace · Softball</p>
+          <p class="fl-eyebrow">淡江大學航太系・壘球隊</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
           <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `<button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">最近一場 ${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')} ›</button>` : '。'}` : '從第一場比賽開始記錄。'}</p>
-          ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([en, zh, v]) => `<div><dt><span>${en}</span>${zh}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+          ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
             <button type="button" class="fl-more-link" data-go="me">查個人成績 ›</button>
@@ -97,15 +98,15 @@
         </div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>近期比賽</h2><p>每一場的逐打席紀錄、比分與擊球落點。</p><button type="button" class="fl-more-link" data-go="Scorebook" data-sub="review">查看全部賽事 ›</button></div>
+        <div class="fl-band-head"><h2>近期比賽</h2><p>每一場的逐打席紀錄、比分（我隊：對手）與擊球落點。</p><button type="button" class="fl-more-link" data-go="Scorebook" data-sub="review">查看全部賽事 ›</button></div>
         <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || '<p class="fl-empty">還沒有比賽紀錄，從「比賽場記」開始第一場。</p>'}</div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與攻擊指數要滿 ${minPa} 打席才列入。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
+        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・打擊率與攻擊指數要滿 ${minPa} 打席才列入，攻擊指數隊平均為 100。</p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
           ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
           ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}
-          ${leaderCard('攻擊指數最高', wrcL, wrc ? `攻擊指數 ${Number(wrc.ops_plus).toFixed(0)}（隊平均 100）` : '')}
+          ${leaderCard('攻擊指數最高', wrcL, wrc ? Number(wrc.ops_plus).toFixed(0) : '')}
         </div>
       </div>
       <div class="fl-band fl-band-all">

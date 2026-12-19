@@ -213,4 +213,23 @@ html.ui-flight.g3n #mainNavigation > .fl-side-brand:not(#g3x) { font-family: var
 html.ui-flight.g3n #appHeader .fl-top-title:not(#g3x) { font-family: var(--n-serif) !important; font-weight: 700 !important; color: var(--n-ink) !important; }
 html.ui-flight.g3n #appHeader :is(button, .ui-date-toggle):not(.fl-top-logo):not(#g3x) { color: var(--n-ink) !important; }
 
+/* ───────── Home (PO-267: the page keeps its own layout and content; only clear errors are fixed) ───────── */
+/* KI-PO1215-HOME: the four team numbers sat on the planet's bright horizon and were hard to read. A dim glass plate behind
+   them (PO-266: the picture itself is unchanged) keeps them readable wherever the horizon falls. */
+html.ui-flight.g3n .fl-hero .fl-telemetry:not(#g3x) {
+  padding: 14px 6px; border-radius: var(--n-r-tile); border: 1.2px solid transparent;
+  background: linear-gradient(rgba(8, 10, 18, .5), rgba(8, 10, 18, .5)) padding-box, var(--n-rim) border-box;
+  -webkit-backdrop-filter: var(--n-frost); backdrop-filter: var(--n-frost);
+}
+
+/* 審查 27: on tablets and desktops the card rails snapped their first card flush to the screen edge (the snap ignored the
+   rail's side padding), so the first card looked cut. The snap now stops at the padding, as on phones. */
+@media (min-width: 768px) {
+  html.ui-flight.g3n .fl-home .fl-rail:not(.fl-rail-3) { scroll-padding-left: max(24px, calc((100% - 1100px) / 2)); }
+  html.ui-flight.g3n .fl-home .fl-rail-3 { scroll-padding-left: 24px; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-rail { scroll-padding-left: 16px; }
+}
+
 } /* @layer fl */
