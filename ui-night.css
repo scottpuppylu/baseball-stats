@@ -782,3 +782,110 @@ span.g3-keep { white-space: nowrap; }
      「至少 [20] 打席」 now (the label stays for screen readers). */
   @media (max-width: 767.98px) { html.ui-flight .lb-controls > :last-child:not(#g3x)::before { content: "至少" !important; font-size: var(--fl-fs-5) !important; white-space: nowrap; } }
 }
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 54, KI-PO1215-PITCH-RANK): 本季／生涯 and the 投球 metric are segmented switches in the
+     leaderboard's one control row; their holders are plain boxes. */
+  html.ui-flight.g3n #flLbBar :is(.fl-lb-span, .fl-lb-pkey):not([hidden]):not(#g3x) { display: flex; align-items: center; padding: 0; min-height: 0; }
+  html.ui-flight.g3n #flLbBar :is(.fl-lb-span, .fl-lb-pkey)[hidden]:not(#g3x) { display: none !important; }
+  @media (max-width: 767.98px) { html.ui-flight.g3n.g3n body[data-page] #flLbBar :is(.fl-lb-span, .fl-lb-pkey):not([hidden]):not(#g3x) { height: 44px; } }
+  /* G3 round 2 (AUDIT_1215 59): career ranks 2–5 — the name on top, a thin track under it, the value in a fixed column. */
+  html.ui-flight.g3n #leaderboardCareer .fl-rank-main > [data-record-player]:not(#g3x) { align-self: flex-start; max-width: 100%; }
+  html.ui-flight.g3n #leaderboardCareer .fl-rank-track:not(#g3x) { display: block; height: 4px; margin: 3px 0 2px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  html.ui-flight.g3n #leaderboardCareer .fl-rank-track > span:not(#g3x) { display: block; height: 100%; border-radius: inherit; background: var(--n-accent, #7dd3fc); opacity: .7; }
+  html.ui-flight.g3n #leaderboardCareer .fl-rank-val:not(#g3x) { min-width: 3.2em; text-align: right; }
+  /* G3 round 2 (AUDIT_1215 60): the career note is one small grey line with room under it, quieter than the card titles. */
+  html.ui-flight.g3n #leaderboardCareer .fl-career-note:not(#g3x) { font-size: var(--fl-fs-3) !important; font-weight: 400 !important; color: var(--n-ink-3) !important; line-height: 1.6; margin: 4px 0 14px !important; }
+  /* KI-PO1215-RECORD-NAMES (排行 → 生涯 出賽 card): the same wrapping name row as 隊史, no 「、」 at a line end. */
+  html.ui-flight.g3n #leaderboardCareer .ui-record-group span.basis-full:not(#g3x) { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  html.ui-flight.g3n #leaderboardCareer .ui-record-group span.basis-full > .ui-nobr > .text-slate-600:not(#g3x) { display: none; }
+  /* G3 round 2 (AUDIT_1215 23): the zodiac signs on 名冊 and the profile read as plain text glyphs, not purple stickers. */
+  html.ui-flight :is(#panelHealth, #playerProfileBio):not(#g3x) { font-variant-emoji: text; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 36): a crossed-out player stays readable — grey plate and strike-through, no heavy fade. */
+  html.ui-flight #attendanceGrid > .opacity-40:not(#g3x) { opacity: 1 !important; background: rgba(255, 255, 255, .025) !important; border-color: rgba(255, 255, 255, .06) !important; }
+  html.ui-flight #attendanceGrid > .opacity-40 .shrink-0 > :first-child:not(#g3x) { filter: grayscale(1); opacity: .6; }
+  html.ui-flight #attendanceGrid > .opacity-40 .line-through:not(#g3x) { color: var(--n-ink-3) !important; text-decoration-color: rgba(255, 255, 255, .5); }
+  /* KI-PO1215-AVATAR-SMALL: the attendance avatar is 44 px; the PA line is plain text (the avatar already has its ✓). */
+  html.ui-flight #attendanceGrid .shrink-0 > :first-child:not(#g3x) { width: 44px !important; height: 44px !important; }
+  html.ui-flight #attendanceGrid [data-hist-pa]:not(#g3x) { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+  html.ui-flight #attendanceGrid [data-hist-pa]:not(#g3x)::before { content: none !important; }
+  /* G3 round 2 (AUDIT_1215 37): one 第 n 棒 per custom slot; the slot is a label and a picker, not a box around a box. */
+  html.ui-flight #customLineupPickersContainer > div > div:first-child > span.text-slate-500:not(#g3x) { display: none !important; }
+  html.ui-flight #customLineupPickersContainer > div.bg-slate-950:not(#g3x) { background: none !important; border-color: transparent !important; box-shadow: none !important; padding: 2px 0 !important; }
+  /* G3 round 2 (AUDIT_1215 38): the per-slot table drops 角色定位 (it repeated 棒次) and the 「(第 1 優先守位)」 tail. */
+  html.ui-flight .g3-lu-table tr > :nth-child(4):not(#g3x) { display: none !important; }
+  html.ui-flight #customLineupTableBody td:nth-child(3) span.text-\[9px\]:not(#g3x) { display: none !important; }
+  /* G3 round 2 (AUDIT_1215 40): 打線檢查 is a normal card the height of the chart beside it. */
+  @media (min-width: 1024px) { html.ui-flight .g3-lu-diag:not(#g3x) { align-self: stretch !important; } }
+  /* G3 round 2 (AUDIT_1215 76): the empty pitcher line in 排行 → 投球. */
+  html.ui-flight #leaderboardPitching .fl-pitch-empty:not(#g3x) { color: var(--n-ink-2); font-size: var(--fl-fs-5); padding: 12px 2px 4px; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 52): the chip row fades at the right edge while more chips sit past it (ui-night.js sbFade). */
+  html.ui-flight .ui-section-bar.g3-sb-more:not(#g3x) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+}
+@layer fl {
+  /* KI-PO1215-TOTALS-STRIP: 基礎打擊累積 is four readable counts in one ink, not a thin four-colour strip. */
+  html.ui-flight .fl-pf-totals:not(#g3x) { padding: 14px 16px !important; }
+  html.ui-flight .fl-pf-totals > div:first-child > span:not(#g3x) { font-size: var(--fl-fs-5) !important; }
+  html.ui-flight .fl-pf-totals > .grid:not(#g3x) { padding-top: 8px !important; }
+  html.ui-flight .fl-pf-totals > .grid span.block:not(#g3x) { font-size: var(--fl-fs-3) !important; color: var(--n-ink-3) !important; margin-bottom: 2px; }
+  html.ui-flight .fl-pf-totals > .grid b:not(#g3x) { font-size: 1.5rem !important; line-height: 1.2; color: var(--n-ink) !important; font-weight: 700 !important; }
+}
+@layer fl {
+  /* KI-PO1215-COMPARE-NUM: the number and its name sit on one baseline. */
+  html.ui-flight .fl-cmp-val:not(#g3x) { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  html.ui-flight .fl-cmp-unit:not(#g3x) { font-size: var(--fl-fs-3); color: var(--n-ink-3); white-space: nowrap; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 61): a compare card's nicknames are plain small grey text, not amber buttons (the words
+     themselves are the team's own data: 總監 decides on any wording review). */
+  html.ui-flight :is(#compareCardA, #compareCardB) .flex-wrap > span.rounded-full:not(#g3x) { background: none !important; border: 0 !important; padding: 0 !important; color: var(--n-ink-3) !important; font-size: var(--fl-fs-3) !important; box-shadow: none !important; border-radius: 0 !important; }
+  html.ui-flight :is(#compareCardA, #compareCardB) .flex-wrap.gap-1.mt-1:not(#g3x) { column-gap: 10px !important; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 89): a version row leads with its date; the version code follows, small and grey. */
+  html.ui-flight #panelChangelog .changelog-version > summary > span.font-mono:not(#g3x) { order: 2; font-size: var(--fl-fs-3) !important; font-weight: 400 !important; color: var(--n-ink-3) !important; }
+  html.ui-flight #panelChangelog .changelog-version > summary > span.font-mono + span.text-xs:not(#g3x) { order: 1; font-size: .9375rem !important; font-weight: 700 !important; color: var(--n-ink) !important; }
+  html.ui-flight #panelChangelog .changelog-version > summary > :is(.changelog-caret):not(#g3x) { order: 0; }
+  html.ui-flight #panelChangelog .changelog-version > summary > span:not(.changelog-caret):not(.font-mono):not(.text-xs):not(#g3x) { order: 3; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 86): the pitcher tip reads in the normal ink, not teal on teal. */
+  html.ui-flight #panelGlossary .g3-gl-tip:not(#g3x) { color: var(--n-ink-2) !important; font-size: var(--fl-fs-6) !important; }
+  html.ui-flight #panelGlossary .g3-gl-tip > b:not(#g3x) { color: var(--n-ink) !important; }
+  /* G3 round 2 (AUDIT_1215 16): cards in one glossary row share the row height (no holes under short cards). */
+  @media (min-width: 768px) { html.ui-flight #panelGlossary .grid:not(#g3x) { align-items: stretch !important; } }
+  /* G3 round 2 (AUDIT_1215 87): on desktop the first sentence is regular weight at body size with air between lines. */
+  @media (min-width: 1024px) {
+    html.ui-flight #panelGlossary [data-fl-lead]:not(#g3x) { font-size: var(--fl-fs-6) !important; font-weight: 400 !important; line-height: 1.65 !important; }
+  }
+}
+@layer fl {
+  /* G3 round 2 (KI-PO1215-SPACING): the summary tiles and the totals table belong together: a card gap, not a section gap. */
+  html.ui-flight #panelOverview > #teamSummaryCards + *:not(#g3x) { --fl-panel-gap: 16px; }
+  @media (min-width: 768px) { html.ui-flight #panelOverview > #teamSummaryCards + *:not(#g3x) { --fl-panel-gap: 24px; } }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 16): summary tiles start at the top, so every title and big number sits on the same line. */
+  html.ui-flight #teamSummaryCards > div:not(#g3x) { align-items: flex-start !important; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 64): from tablet up the score trend spans the whole summary row, so the chart and its axis text grow. */
+  @media (min-width: 768px) { .v2r-panel[aria-labelledby="v2r-tab-summary"] > .v2r-trend:not(#g3x) { grid-column: 1 / -1; } }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 65): the game list sits in the review card without a second frame; its foot fades instead of cutting
+     a row in half, and the open game gets a solid light fill instead of a thin ring. */
+  @media (min-width: 1024px) {
+    .v2r:not(.hc) > .v2r-list:not(#g3x) { background: none; box-shadow: none; border: 0; padding: 4px 6px 32px 0;
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
+  }
+  .v2r:not(.hc) .v2r-gitem.on:not(#g3x) { background: rgba(124, 192, 255, .24); border-color: transparent; color: var(--n-ink); box-shadow: inset 3px 0 0 var(--v2-on); }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 79): the latest-milestone tile wears the same gold tint as the other record tiles, and its line stays on one row. */
+  html.ui-flight [data-record-hero="最新里程碑"]:not(#g3x) { background-color: color-mix(in srgb, var(--fl-amber) 7%, transparent) !important; }
+  html.ui-flight [data-record-hero="最新里程碑"] .font-mono.font-black:not(#g3x) { white-space: nowrap; }
+}

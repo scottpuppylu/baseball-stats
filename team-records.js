@@ -134,7 +134,7 @@
     for (const p of list) { const v = value(p); if (Number.isFinite(v) && v > 0) by.set(v, [...(by.get(v) || []), p]); }
     return [...by.entries()].sort((a, b) => b[0] - a[0]).slice(0, limit).map(([v, players], i) => ({v, players, rank: i + 1}));
   }
-  const avatars = (players, max = 4) => `<span class="flex -space-x-2 shrink-0">${players.slice(0, max).map(p => renderAvatarElement(p.name, 'w-7 h-7 text-[10px] ring-2 ring-slate-950')).join('')}</span>`;
+  const avatars = (players, max = 4, size = 'w-7 h-7 text-[10px]') => `<span class="flex -space-x-2 shrink-0">${players.slice(0, max).map(p => renderAvatarElement(p.name, `${size} ring-2 ring-slate-950`)).join('')}</span>`;
   // Each name keeps its 「、」 on its own line end (a line never starts with 「、」): name + separator wrap as one piece.
   const people = players => players.map((p, i, all) => `<span class="ui-nobr"><button type="button" data-record-player="${esc(p.name)}" class="hover:text-sky-200">${esc(p.name)}</button>${i < all.length - 1 ? '<span class="text-slate-600">、</span>' : ''}</span>`).join('');
 
@@ -144,14 +144,16 @@
     const body = rows.length ? `<ol class="space-y-1.5">${rows.map((x, i) => {
       const pct = Math.max(6, Math.round(x.v / rows[0].v * 100));
       if (i === 0 || x.rank === 1) return `<li class="flex items-center gap-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5" data-record-row data-value="${x.v}">
-          <span class="text-amber-300 text-base" aria-label="第 1 名">👑</span>
+          <span class="w-5 text-center font-mono font-black text-amber-300" aria-label="第 1 名">1</span>
           <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 flex-1 text-left">${renderAvatarElement(x.p.name, 'w-9 h-9 text-xs ring-2 ring-amber-400/70')}<span class="font-bold text-white truncate">${esc(x.p.name)}</span></button>
           <b class="font-mono text-lg text-amber-200">${format(x.v)}</b></li>`;
-      return `<li class="relative flex items-center gap-2 px-2 py-1 text-xs" data-record-row data-value="${x.v}">
-          <span class="absolute inset-y-0.5 left-0 rounded-md bg-sky-500/10" style="width:${pct}%"></span>
+      // G3 round 2 (AUDIT_1215 59): the bar is a track under the name (it used to start under the rank number and run
+      // behind half the name); the value keeps a fixed column on the right.
+      return `<li class="fl-rank-row relative flex items-center gap-2 px-2 py-1 text-xs" data-record-row data-value="${x.v}">
           <span class="relative w-5 text-center font-mono text-slate-500">${x.rank}</span>
-          <button type="button" data-record-player="${esc(x.p.name)}" class="relative flex items-center gap-2 min-w-0 flex-1 text-left hover:text-sky-200">${renderAvatarElement(x.p.name, 'w-6 h-6 text-[9px] ring-1 ring-slate-700')}<span class="truncate">${esc(x.p.name)}</span></button>
-          <b class="relative font-mono text-slate-100">${format(x.v)}</b></li>`;
+          <span class="fl-rank-main flex flex-col min-w-0 flex-1"><button type="button" data-record-player="${esc(x.p.name)}" class="relative flex items-center gap-2 min-w-0 text-left hover:text-sky-200">${renderAvatarElement(x.p.name, 'w-6 h-6 text-[9px] ring-1 ring-slate-700')}<span class="truncate">${esc(x.p.name)}</span></button>
+          <span class="fl-rank-track" aria-hidden="true"><span style="width:${pct}%"></span></span></span>
+          <b class="fl-rank-val relative font-mono text-slate-100">${format(x.v)}</b></li>`;
     }).join('')}</ol>` : empty('尚無紀錄');
     return `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5" data-record-card="${esc(title)}">
         <div class="flex items-baseline justify-between gap-2"><h4 class="text-sm font-black text-slate-100">${title}</h4>${note ? `<span class="text-[10px] text-slate-500">${note}</span>` : ''}</div>${body}</div>`;
@@ -220,7 +222,8 @@
     const rateCards = [['打擊率', p => p.career.avg], ['上壘率', p => p.career.obp], ['長打率', p => p.career.slg], ['OPS', p => p.career.ops]]
       // WO-28 G3 fix1 (LAYMAN_R1 門檻-5/門檻-8): the threshold is a full sentence and each rate says which way is better (display only).
       .map(([title, f]) => rankCard(title, rateList, f, rate, `滿 ${MIN_RATE_PA} 打席`)).join('');
-    return `<p class="fl-career-note">全部紀錄，含年度彙總，不受日期範圍影響；比率類需滿 ${MIN_RATE_PA} 打席。長條是和第一名的比例。</p>`
+    // G3 round 2 (AUDIT_1215 60): one small grey line; the bar needs no explaining.
+    return `<p class="fl-career-note">含年度彙總，不受日期範圍影響；比率類需滿 ${MIN_RATE_PA} 打席。</p>`
       + `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${careerCards + rateCards}</div>`;
   }
 
@@ -253,11 +256,13 @@
     const heroTile = h => h.empty ? `<div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-3" data-record-hero="${esc(h.label)}"><div class="text-[11px] text-slate-400">${h.label}</div><div class="text-sm text-slate-500 mt-2">尚無紀錄</div></div>`
       : `<div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 via-slate-950/80 to-slate-950 p-3 space-y-2" data-record-hero="${esc(h.label)}">
           <div class="text-[11px] font-bold text-amber-300 tracking-wide">${h.label}</div>
-          <div class="flex items-center gap-2.5">${avatars(h.holders, 3)}<div class="min-w-0"><div class="text-sm font-black text-white leading-tight">${people(h.holders)}</div><div class="font-mono text-2xl font-black text-amber-200 leading-tight">${h.value}</div></div></div>
+          <div class="flex items-start gap-3">${avatars(h.holders, 3, 'w-12 h-12 text-xs')}<div class="min-w-0"><div class="text-sm font-black text-white leading-tight">${people(h.holders)}</div><div class="font-mono text-2xl font-black text-amber-200 leading-tight">${h.value}</div></div></div>
           ${h.next ? `<div class="text-[10px] text-slate-500 truncate">${h.nextHtml}</div>` : ''}</div>`;
-    const latestTile = latest ? `<div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 via-slate-950/80 to-slate-950 p-3 space-y-2" data-record-hero="最新里程碑">
-          <div class="text-[11px] font-bold text-emerald-300 tracking-wide">最新里程碑</div>
-          <div class="flex items-center gap-2.5">${renderAvatarElement(latest.name, 'w-9 h-9 text-xs ring-2 ring-emerald-400/60')}<div class="min-w-0"><button type="button" data-record-player="${esc(latest.name)}" class="text-sm font-black text-white">${esc(latest.name)}</button><div class="text-sm font-bold text-emerald-200">🏅 ${esc(latest.text)}</div></div></div>
+    // G3 round 2 (AUDIT_1215 79): record holders' faces are 48 px and line up with the name's top edge.
+    // G3 round 2 (AUDIT_1215 23, 79): no medal emoji; the latest milestone wears the same gold as the other record cards.
+    const latestTile = latest ? `<div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 via-slate-950/80 to-slate-950 p-3 space-y-2" data-record-hero="最新里程碑">
+          <div class="text-[11px] font-bold text-amber-300 tracking-wide">最新里程碑</div>
+          <div class="flex items-start gap-3">${renderAvatarElement(latest.name, 'w-12 h-12 text-xs ring-2 ring-amber-400/60')}<div class="min-w-0"><button type="button" data-record-player="${esc(latest.name)}" class="text-sm font-black text-white">${esc(latest.name)}</button><div class="font-mono text-2xl font-black text-amber-200 leading-tight">${esc(latest.text)}</div></div></div>
           <div class="text-[10px] text-slate-500 font-mono">${esc(latest.date)}・${esc(gameLabel(latest.tag))}</div></div>` : '';
 
     const order = dayOrder(list);
@@ -283,21 +288,22 @@
     const funCards = achieved.map(([title, note, f, unit]) => groupCard(title, list, f, unit, note)).join('');
     const lockedRow = locked.length ? `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 p-3" data-record-locked>
         <div class="text-[11px] text-slate-400 mb-2">待解鎖：還沒有人達成</div>
-        <div class="flex flex-wrap gap-2">${locked.map(([title, note]) => `<span class="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-400" data-record-card="${esc(title)}">🔒 ${title}<span class="text-slate-600">・${note}</span></span>`).join('')}</div></div>` : '';
+        <div class="flex flex-wrap gap-2">${locked.map(([title, note]) => `<span class="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-400" data-record-card="${esc(title)}">${title}<span class="text-slate-600">・${note}</span></span>`).join('')}</div></div>` : '';
     const timeline = feed.slice(0, 12);
     const feedCard = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl border border-slate-800 bg-slate-950/70 p-3" data-record-card="最近達成的里程碑">
         <h4 class="text-sm font-black text-slate-100 mb-3">最近達成的里程碑</h4>
         ${timeline.length ? `<ol class="relative border-l border-slate-700 ml-3 space-y-3">${timeline.map(m => `<li class="ml-4" data-record-row>
           <span class="absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full ${m.kind === 'hr' ? 'bg-amber-400' : 'bg-emerald-400'}"></span>
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5"><button type="button" data-record-player="${esc(m.name)}" class="flex items-center gap-1.5 text-sm font-bold text-white">${renderAvatarElement(m.name, 'w-6 h-6 text-[9px] ring-1 ring-slate-700')}${esc(m.name)}</button>
-          <span class="text-sm ${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span>
+          <span class="text-sm ${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">${esc(m.text)}</span>
           <span class="text-[10px] text-slate-500 font-mono">${esc(m.date)}・${esc(gameLabel(m.tag))}</span></div></li>`).join('')}</ol>` : empty('尚無里程碑')}</div>`;
 
     const section = (id, title, sub, body, cols = 'sm:grid-cols-2 lg:grid-cols-3') => `<section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 backdrop-blur-sm" id="${id}">
         <div class="border-b border-slate-800 pb-3"><h2 class="text-lg font-black text-amber-200">${title}</h2><p class="text-xs text-slate-400 mt-1">${sub}</p></div>
         <div class="grid grid-cols-1 ${cols} gap-3">${body}</div></section>`;
     panel.innerHTML =
-      section('recordsHero', '隊史之最', '全部紀錄（不受頁首日期篩選影響）的代表性紀錄；並列時列出所有紀錄保持人。點姓名看個人檔案。', heroes.map(heroTile).join('') + latestTile, 'sm:grid-cols-2 lg:grid-cols-3') +
+      section('recordsHero', '隊史之最', '算全部比賽，不看日期範圍；並列時全部列出。',  // G3 round 2 (AUDIT_1215 11): one short line
+      heroes.map(heroTile).join('') + latestTile, 'sm:grid-cols-2 lg:grid-cols-3') +
       // WO-20 G2 (R15, G1 RC-01): 生涯排行 moved to 排行 → 生涯; a link stays where it was.
       `<p class="fl-records-career"><button type="button" class="fl-more-link" data-records-career>生涯排行在排行榜 ›</button></p>` +
       section('recordsSingle', '單場紀錄', '單一比賽的最佳表現；年度彙總不算單場。', singleCards + teamCard) +
@@ -372,7 +378,7 @@
     const fun = card('趣味紀錄與隊內排名', `${badges.length ? `<div class="flex flex-wrap gap-1.5">${badges.map(b => `<span class="text-[11px] px-2 py-0.5 rounded-full border border-amber-600/50 bg-amber-950/30 text-amber-200" data-career-badge>🏆 ${esc(b)}</span>`).join('')}</div>` : empty('還沒有趣味紀錄，繼續加油！')}
       ${ranks.length ? `<div class="text-[11px] text-slate-400">隊內生涯排名：${ranks.map(x => `${x.k}第 ${x.r.rank}／${x.r.of}`).join('・')}</div>` : ''}`);
     const marks = me.milestones.slice().reverse();
-    const milestoneCard = card('生涯里程碑', marks.length ? `<ul class="space-y-1">${marks.map(m => `<li class="flex items-center justify-between gap-2 text-xs"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span>${when(m)}</li>`).join('')}</ul>` : empty(window.teamInsights && teamInsights.milestoneEmptyText ? teamInsights.milestoneEmptyText(teamInsights.playerGames(name, typeof allLogs !== 'undefined' ? allLogs : [])) : '還沒有里程碑。')); // WO-28 G3 fix2 (LAYMAN_R2 §6-8): same line as the player page (the player's career games, as there)
+    const milestoneCard = card('生涯里程碑', marks.length ? `<ul class="space-y-1">${marks.map(m => `<li class="flex items-center justify-between gap-2 text-xs"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">${esc(m.text)}</span>${when(m)}</li>`).join('')}</ul>` : empty(window.teamInsights && teamInsights.milestoneEmptyText ? teamInsights.milestoneEmptyText(teamInsights.playerGames(name, typeof allLogs !== 'undefined' ? allLogs : [])) : '還沒有里程碑。')); // WO-28 G3 fix2 (LAYMAN_R2 §6-8): same line as the player page (the player's career games, as there)
     section.innerHTML = `${head}${line}
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${highs}${streaks}${fun}${milestoneCard}</div>
       <p class="text-[11px] text-slate-500">生涯數字含年度彙總（出賽數後的「+」表示另有彙總紀錄）；單場、連續與趣味紀錄只看單場紀錄。</p>`;

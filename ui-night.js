@@ -581,7 +581,50 @@ void main(){
   function pass() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); glSync(); });
+    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); glSync(); luMore(); sbFade(); railShow(); });
+  }
+  // G3 round 2 (AUDIT_1215 52): a chip row that runs past the right edge fades there, so the cut chip reads as 「more to
+  // scroll」; the class is set only while there is more to the right (no :has(), one cheap read per scroll frame).
+  let sbBar = null, sbQueued = false;
+  const sbMark = () => {
+    sbQueued = false;
+    if (!sbBar) return;
+    const more = sbBar.scrollWidth - sbBar.clientWidth - sbBar.scrollLeft > 4;
+    if (sbBar.classList.contains('g3-sb-more') !== more) sbBar.classList.toggle('g3-sb-more', more);
+  };
+  const sbQueue = () => { if (!sbQueued) { sbQueued = true; requestAnimationFrame(sbMark); } };
+  function sbFade() {
+    const b = document.querySelector('.ui-section-bar');
+    if (b && b !== sbBar) {
+      sbBar = b;
+      b.addEventListener('scroll', sbQueue, {passive: true});
+      if ('ResizeObserver' in window) new ResizeObserver(sbQueue).observe(b);
+      new MutationObserver(sbQueue).observe(b, {childList: true});
+    }
+    sbQueue();
+  }
+  // G3 round 2 (AUDIT_1215 34): the lineup's 「⋯ 更多」 shared its name with the bottom bar's 更多 and opens one item only,
+  // so it reads 「建議打線」. scorebook-v2.js places it by its width: a resize asks it to measure again.
+  // G3 round 2 (AUDIT_1215 90): on a short desktop window the side rail scrolls, and 參考 (指標說明／版本紀錄) sat below its
+  // fold, so the open page showed no selected item. Bring the selected item into the rail's view (the rail only, not the page).
+  let railPage = '';
+  function railShow() {
+    const nav = document.getElementById('mainNavigation');
+    if (!nav || railPage === document.body.dataset.page) return;
+    railPage = document.body.dataset.page || '';
+    if (nav.scrollHeight <= nav.clientHeight + 1) return;
+    const b = nav.querySelector('[aria-current="page"], .tab-active');
+    if (!b) return;
+    const n = nav.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (r.bottom > n.bottom - 8) nav.scrollTop += r.bottom - n.bottom + 24;
+    else if (r.top < n.top + 8) nav.scrollTop -= n.top - r.top + 24;
+  }
+  function luMore() {
+    const m = document.querySelector('.v2lu-more');
+    if (!m || m.dataset.g3Name) return;
+    m.dataset.g3Name = '1';
+    m.textContent = '建議打線';
+    dispatchEvent(new Event('resize'));
   }
   new MutationObserver(pass).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   const ready = () => { pass(); setTimeout(pass, 600); setTimeout(pass, 2000); };

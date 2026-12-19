@@ -98,19 +98,24 @@ const BANNER = 40;
       const b = document.getElementById('flLbBar');
       return b && {seg: [...b.querySelectorAll('[data-seg="排行對象"]')].map(x => x.textContent), span: b.querySelector('[data-lb-span]').textContent, metric: b.contains(document.getElementById('leaderboardMetricSelect'))};
     });
-    assert.deepEqual(bar, {seg: ['打擊', '投球'], span: '本季', metric: true}, 'R6: 打擊｜投球＋本季／生涯＋指標 in one row');
+    // G3 round 2 (AUDIT_1215 54): 本季／生涯 is a two-button switch now (was one chip that flipped).
+    assert.deepEqual(bar, {seg: ['打擊', '投球'], span: '本季生涯', metric: true}, 'R6: 打擊｜投球＋本季／生涯＋指標 in one row');
     const lbNum = await top(page, '#leaderboardPodium > div .flex-1 > div:last-child > span:last-child');
     assert.ok(lbNum !== null && lbNum - BANNER <= 844 * 0.25 + 1, `R6: the leaderboard's first number is in the top 25% (${lbNum - BANNER}px)`);
-    await page.click('#flLbBar [data-lb-span]');
+    await page.click('#flLbBar [data-seg="排行範圍"][data-v="career"]');
     await page.waitForTimeout(300);
     assert.ok(await visible(page, '#leaderboardCareer'), 'R15: 生涯 ranks open on 排行');
     assert.equal(await visible(page, '#leaderboardPodium'), false);
     await page.click('#flLbBar [data-seg="排行對象"][data-v="pitch"]');
     await page.waitForTimeout(300);
-    assert.ok(await visible(page, '#leaderboardPitching .fl-lb-note'), 'R6: 投球 ranks with the one-sentence range note');
-    assert.match(await page.textContent('#leaderboardPitching .fl-lb-note'), /2～4/);
+    // G3 round 2 (AUDIT_1215 76): with no pitcher rows the panel is one empty line instead of a header-only table.
+    if (await page.$('#leaderboardPitching [data-pitch-empty]')) assert.ok(await visible(page, '#leaderboardPitching [data-pitch-empty]'), '投球: one empty line');
+    else {
+      assert.ok(await visible(page, '#leaderboardPitching .fl-lb-note'), 'R6: 投球 ranks with the one-sentence range note');
+      assert.match(await page.textContent('#leaderboardPitching .fl-lb-note'), /2～4/);
+    }
     await page.click('#flLbBar [data-seg="排行對象"][data-v="bat"]');
-    await page.click('#flLbBar [data-lb-span]');
+    await page.click('#flLbBar [data-seg="排行範圍"][data-v="season"]');
 
     // 新增2: 「和他比 ›」 in a leaderboard row's detail.
     await page.evaluate(() => window.scrollTo(0, 0));
