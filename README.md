@@ -52,7 +52,7 @@ WO-19（全站外觀，2026-12-14 G3）：[DESIGN.md](docs/DESIGN.md) 的全站�
 - `scripts/build-backgrounds.py`：重產場景背景（排行榜背景拿掉地球）；`assets/bg-leaderboard*.webp` 由它產生。
 - `ui-app.js`：頂列雲端同步燈只在同步異常時顯示，並有 aria-label。
 
-WO-20（全站改版「夜場星軌」，2026-12-19 G3，分支 `g3-direction-a`）：新外觀全部疊在最後載入的 `ui-night.css`（`@layer fl`，規則寫法 `html.ui-flight.g3n … :not(#g3x)` 加 `!important`，蓋過舊層；不用 `:has()`）與 `ui-night.js`（加 `g3n` class、卡片 WebGL 邊緣折光、裝置「減少透明度」時加 `g3n-rt`）。舊的 `ui-theme.*`、`ui-comfort.*` 沒有拆掉，要改外觀先改 `ui-night.*`。玻璃的分層、數值與退路寫在 [UI_GLASS.md](docs/UI_GLASS.md) 末段「WO-20 夜場玻璃」。主頁版面以 a8291ad 為準（PO-283/284）；按鈕一律膠囊形、卡片大圓角（PO-285）。測試門檻有調整的地方，測試檔內都有 `R72 (WO-20 …)` 註解說明原因。
+WO-20（全站改版「夜場星軌」，2026-12-19 G3，分支 `g3-direction-a`）：新外觀全部疊在最後載入的 `ui-night.css`（`@layer fl`，規則寫法 `html.ui-flight.g3n … :not(#g3x)` 加 `!important`，蓋過舊層；不用 `:has()`）與 `ui-night.js`（加 `g3n` class、卡片 WebGL 邊緣折光、裝置「減少透明度」時加 `g3n-rt`）。舊的 `ui-theme.*`、`ui-comfort.*` 沒有拆掉，要改外觀先改 `ui-night.*`。玻璃的分層、數值與退路寫在 [UI_GLASS.md](docs/UI_GLASS.md) 末段「WO-20 夜場玻璃」。主頁版面以 a8291ad 為準（PO-283/284）；按鈕一律膠囊形、卡片大圓角（PO-285）。測試門檻有調整的地方，測試檔內都有 `R72 (WO-20 …)` 註解說明原因。各頁分段：`ui-comfort.js` 的 `tabsWanted()` 決定哪些頁把區段變成分頁鈕（場記除外，各寬度都分段；本機預覽伺服器要網址加 `?tabs` 才開）。畫面上的數據名稱一律中文，由 `ui-night.js` 的 WORDS 表統一轉換；要讓某個縮寫改回原文，刪 WORDS 表那一行即可（已退役的預期打擊類名稱另受 `tests/wo24-spec.test.cjs` 第 7 項限制，不能出現）。版本紀錄只列最近 5 版、較早的依月份收合（`changelog.js` 的 `render()`）。
 
 ## 既有風險接受
 

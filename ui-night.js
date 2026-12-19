@@ -114,9 +114,10 @@
   const ALONE = {R: '得分', H: '安打', E: '失誤', C: '捕手', P: '投手'};
   const TOKEN = new RegExp('(^|[^A-Za-z0-9])(' + Object.keys(WORDS).sort((a, b) => b.length - a.length)
     .map(w => w.replace(/[+%]/g, '\\$&')).join('|') + ')(?![A-Za-z0-9])', 'g');
-  // The live scorer ([data-sb-v2]) is left exactly as it is: its labels are the values the scorer records and taps on
-  // (ui-v2-parity, ui-wo21a-scorer-parity guard them), and PO rules keep 場記 free of display-layer changes.
-  const SKIP = 'script, style, textarea, input, code, pre, [data-g3-raw], [contenteditable="true"], [data-sb-v2]';
+  // The live scorer ([data-sb-v2]) and the review's record form (.v2r-pa-form, the same scorebook-input.js keypad and
+  // field) are left exactly as they are: their labels are the values the scorer records and taps on (ui-v2-parity,
+  // ui-wo21a-scorer-parity, ui-wo21a-review-input guard them), and PO rules keep 場記 free of display-layer changes.
+  const SKIP = 'script, style, textarea, input, code, pre, [data-g3-raw], [contenteditable="true"], [data-sb-v2], .v2r-pa-form';
   // On 場記 and 打線 the codes are fielding positions (softball: SF 自由手, RC 右中外野), not a sacrifice fly or runs created.
   const POS = {SF: '自由手', RC: '右中外野', LC: '左中外野', EH: '指定打擊'};
   const OWN = {P: ['投手'], C: ['捕手'], '1B': ['一壘'], '2B': ['二壘'], '3B': ['三壘'], SS: ['游擊'], LF: ['左外野'], CF: ['中外野'], RF: ['右外野'],
