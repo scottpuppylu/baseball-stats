@@ -142,17 +142,205 @@
       list.forEach(n => words(n.nodeType === 3 ? n.parentElement : n));
     });
   }
-  new MutationObserver(list => list.forEach(m => {
-    if (m.type === 'characterData') queueWords(m.target);
-    else m.addedNodes.forEach(n => queueWords(n));
-  })).observe(document.body, {childList: true, subtree: true, characterData: true});
+  let cardsLater = 0; // cards built later by a page's script join the canvas list (debounced)
+  new MutationObserver(list => {
+    let added = false;
+    list.forEach(m => {
+      if (m.type === 'characterData') queueWords(m.target);
+      else m.addedNodes.forEach(n => { queueWords(n); if (n.nodeType === 1 && n.tagName !== 'CANVAS') added = true; });
+    });
+    if (added && GL.on) { clearTimeout(cardsLater); cardsLater = setTimeout(() => { frost(); glCards(); glKick(300); }, 120); }
+  }).observe(document.body, {childList: true, subtree: true, characterData: true});
   window.g3Words = {zh, words};
+
+  // ───────── Card glass (GLASS_RESEARCH S5, glass-samples/s5-hybrid.html; 總監 12/19 confirmed as current) ─────────
+  // One fixed WebGL canvas sits between the page's scene picture (body::before, ui-theme.css) and the page. For every
+  // top-level card on screen (at most 24) it draws only the card's edge band: the scene bent inward, a 1.6 px colour split
+  // and a soft light from the top left. The card's own dim layer stays in CSS (ui-night.css), so it scrolls natively with
+  // the text and the flat clear centre needs no drawing (research §7-1: the canvas may trail scrolling by one frame;
+  // the centre cannot show it). Off — the cards fall back to S1 (pure CSS, ui-night.css) — with no WebGL, a lost
+  // context, no scene picture (home, 場記), "reduce transparency" or "increase contrast".
+  const CARD_SEL = 'main section:not(.grid), main section.grid > div, #teamSummaryCards > div';
+  const contrastMore = window.matchMedia('(prefers-contrast: more)');
+  const GL = {cv: null, gl: null, prog: null, u: null, tex: null, scene: '', img: null, cards: [], on: false, lost: false, until: 0, raf: 0};
+  const MAXN = 24;
+  const shapeN = window.CSS?.supports?.('corner-shape', 'superellipse(1.5)') ? Math.pow(2, 1.5) : 2; // superellipse(K): |x|^(2^K)
+  function glInit() {
+    const cv = document.createElement('canvas');
+    cv.className = 'g3-gl-canvas'; cv.setAttribute('aria-hidden', 'true');
+    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false});
+    if (!gl) return false;
+    const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
+    const fs = `precision highp float;
+uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform vec4 uXf; uniform float uAlpha; uniform float uN2;
+uniform vec4 uRect[${MAXN}]; uniform float uRad[${MAXN}]; uniform int uN;
+vec3 sc(vec2 p){ vec2 q = (p - uXf.xy) / uXf.z; return texture2D(uTex, clamp(q / uRes, 0., 1.)).rgb; }
+vec3 soft(vec2 p){ float b = 1.3; return (sc(p)*2. + sc(p+vec2(b,0.)) + sc(p-vec2(b,0.)) + sc(p+vec2(0.,b)) + sc(p-vec2(0.,b)))/6.; }
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y*uDpr - gl_FragCoord.y)/uDpr;
+  vec4 outc = vec4(0.);
+  for (int i = 0; i < ${MAXN}; i++) {
+    if (i >= uN) break;
+    vec4 r = uRect[i]; float rad = uRad[i];
+    vec2 hw = r.zw*.5, c = r.xy + hw, q = abs(p - c) - (hw - rad);
+    vec2 qp = max(q, 0.);
+    float len = pow(pow(qp.x, uN2) + pow(qp.y, uN2), 1./uN2);
+    float sd = len + min(max(q.x, q.y), 0.) - rad;
+    if (sd < 0.) {
+      vec2 g2 = vec2(pow(qp.x, uN2 - 1.), pow(qp.y, uN2 - 1.));
+      vec2 n = (q.x > 0. && q.y > 0.) ? normalize(g2)*sign(p - c) : (q.x > q.y ? vec2(sign(p.x - c.x), 0.) : vec2(0., sign(p.y - c.y)));
+      float bezel = min(min(rad*.9 + 4., 28.), min(hw.x, hw.y)); // capped: the PO-285 radii (38–44) would make a 40 px band
+      float t = clamp(-sd/bezel, 0., 1.);
+      float m = pow(1. - t, 3.) * clamp(t*10., 0., 1.);
+      float a = clamp(m*4., 0., 1.) * clamp(-sd, 0., 1.) * uAlpha;
+      if (a > 0.) {
+        float S = min(40., bezel*1.2);
+        vec2 pc = p - n*m*S;
+        float ca = 1.6*m;
+        vec3 g = vec3(soft(pc - n*ca).r, soft(pc).g, soft(pc + n*ca).b);
+        float l = dot(g, vec3(.2126, .7152, .0722));
+        g = mix(vec3(l), g, 1. + .55*a) * (1. - .05*a);
+        vec2 L = normalize(vec2(-.55, -.85));
+        g += vec3(1.) * m * .06 * max(0., dot(n, L)); // template .10; on this dark sky .10 read as grey haze
+        outc = vec4(g*a, a);
+      }
+      break;
+    }
+  }
+  gl_FragColor = outc;
+}`;
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    try {
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+      gl.useProgram(pr);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const aLoc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+      const U = n => gl.getUniformLocation(pr, n);
+      GL.u = {res: U('uRes'), dpr: U('uDpr'), xf: U('uXf'), alpha: U('uAlpha'), n2: U('uN2'), rect: U('uRect'), rad: U('uRad'), n: U('uN')};
+      GL.tex = gl.createTexture();
+    } catch (e) { return false; }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.lost = true; glOff(); });
+    cv.addEventListener('webglcontextrestored', () => { GL.lost = false; GL.cv.remove(); GL.cv = null; GL.scene = ''; glSync(); });
+    GL.cv = cv; GL.gl = gl;
+    document.body.append(cv);
+    return true;
+  }
+  const sceneStyle = () => getComputedStyle(document.body, '::before');
+  function glWanted() {
+    if (GL.lost || reduceTransparency.matches || root.classList.contains('g3n-rt') || contrastMore.matches || document.body.classList.contains('v2-hc')) return '';
+    const page = document.body.dataset.page;
+    if (!page || page === 'Scorebook' || page === 'Home') return '';
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(sceneStyle().backgroundImage || '');
+    return m ? m[1] : '';
+  }
+  // DOMTokenList writes the attribute even when nothing changes, which would wake the class observer below: flip only on change.
+  const glClass = on => { if (root.classList.contains('g3-gl') !== on) root.classList.toggle('g3-gl', on); };
+  function glOff() {
+    GL.on = false; glClass(false);
+    document.querySelectorAll('.g3-gl-card').forEach(c => c.classList.remove('g3-gl-card'));
+    if (GL.cv) GL.cv.style.display = 'none';
+  }
+  // The scene as the page paints it (cover, centred) with its veil (the first gradient of body::before), at screen size.
+  function glTexture(url) {
+    const im = new Image();
+    im.onload = () => {
+      if (glWanted() !== url) return;
+      const W = innerWidth, H = innerHeight, k = Math.min(2, devicePixelRatio || 1);
+      const c2 = document.createElement('canvas'); c2.width = Math.round(W * k); c2.height = Math.round(H * k);
+      const x = c2.getContext('2d'); x.scale(k, k);
+      const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+      x.fillStyle = '#0a0b0e'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih);
+      const veil = /^linear-gradient\(([^]*?)\)\s*,\s*url/.exec(sceneStyle().backgroundImage || '');
+      if (veil) {
+        const stops = [...veil[1].matchAll(/(rgba?\([^)]*\))\s*([\d.]+%)?/g)];
+        if (stops.length > 1) {
+          const g = x.createLinearGradient(0, 0, 0, H);
+          stops.forEach((st, i) => g.addColorStop(Math.min(1, st[2] ? parseFloat(st[2]) / 100 : i / (stops.length - 1)), st[1]));
+          x.fillStyle = g; x.fillRect(0, 0, W, H);
+        }
+      }
+      const gl = GL.gl; gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c2);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+      GL.img = {w: W, h: H}; GL.on = true; glClass(true); GL.cv.style.display = '';
+      glCards(); glKick(700);
+    };
+    im.src = url;
+  }
+  // Top-level cards only (a card inside a card keeps S1: the canvas can only bend the scene, research §7-2); tall list
+  // cards (.g3-frost) stay frosted.
+  function glCards() {
+    if (!GL.on) return;
+    const all = [...document.querySelectorAll(CARD_SEL)];
+    const set = new Set(all);
+    // the number tiles stay S1 with an 8 px band (glass-css.css .tile): a bent band would cover half a small tile
+    GL.cards = all.filter(el => !el.classList.contains('g3-frost') && !(el.parentElement && el.parentElement.id === 'teamSummaryCards') && !(el.parentElement && el.parentElement.closest(CARD_SEL) && set.has(el.parentElement.closest(CARD_SEL))));
+    document.querySelectorAll('.g3-gl-card').forEach(c => { if (!GL.cards.includes(c)) c.classList.remove('g3-gl-card'); });
+    GL.cards.forEach(c => { if (!c.classList.contains('g3-gl-card')) c.classList.add('g3-gl-card'); });
+  }
+  const rects = new Float32Array(MAXN * 4), rads = new Float32Array(MAXN);
+  function glDraw() {
+    GL.raf = 0;
+    if (!GL.on || !GL.img || document.hidden) return;
+    const gl = GL.gl, cv = GL.cv, W = innerWidth, H = innerHeight, k = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
+    gl.viewport(0, 0, cv.width, cv.height);
+    // The scene's own motion (ui-comfort.css: scroll drift translate + scale; the entry fade) is read back so the bent
+    // band matches the picture under it.
+    const st = sceneStyle();
+    const tr = (st.translate && st.translate !== 'none' ? st.translate : '0 0').split(/\s+/).map(parseFloat);
+    let sc = st.scale && st.scale !== 'none' ? parseFloat(st.scale) : 1, ex = 0, ey = 0;
+    const mt = /matrix\(([^)]+)\)/.exec(st.transform || '');
+    if (mt) { const v = mt[1].split(',').map(parseFloat); sc *= v[0]; ex = v[4]; ey = v[5]; }
+    const tx = (tr[0] || 0) + ex, ty = (tr[1] || 0) + ey;
+    // screen = centre + T + s·(scene − centre)  →  pass scene = (screen − off) / s with off = centre·(1 − s) + T
+    gl.uniform4f(GL.u.xf, W / 2 * (1 - sc) + tx, H / 2 * (1 - sc) + ty, sc, 0);
+    let n = 0;
+    for (let i = 0; i < GL.cards.length && n < MAXN; i++) {
+      const el = GL.cards[i], r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > H || r.width < 2 || r.height < 2) continue;
+      rects.set([r.left, r.top, r.width, r.height], n * 4);
+      rads[n] = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2); n++;
+    }
+    gl.uniform2f(GL.u.res, W, H); gl.uniform1f(GL.u.dpr, k); gl.uniform1f(GL.u.n2, shapeN);
+    gl.uniform1f(GL.u.alpha, Math.max(0, Math.min(1, parseFloat(st.opacity) || 0)));
+    gl.uniform4fv(GL.u.rect, rects); gl.uniform1fv(GL.u.rad, rads); gl.uniform1i(GL.u.n, n);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (performance.now() < GL.until) GL.raf = requestAnimationFrame(glDraw);
+  }
+  // Draw now and keep drawing for `ms` (scrolling, a page's entry fade, a card opening).
+  function glKick(ms = 250) {
+    if (!GL.on) return;
+    GL.until = Math.max(GL.until, performance.now() + ms);
+    if (!GL.raf) GL.raf = requestAnimationFrame(glDraw);
+  }
+  function glSync() {
+    const url = glWanted();
+    if (!url) { glOff(); return; }
+    if (!GL.cv && !glInit()) { GL.lost = true; glOff(); return; }
+    if (url !== GL.scene || !GL.img || GL.img.w !== innerWidth || GL.img.h !== innerHeight) { GL.scene = url; GL.img = null; glTexture(url); return; }
+    GL.on = true; glClass(true); GL.cv.style.display = '';
+    glCards(); glKick(700);
+  }
+  addEventListener('scroll', () => glKick(), {passive: true});
+  let glResize = 0;
+  addEventListener('resize', () => { clearTimeout(glResize); glResize = setTimeout(glSync, 150); glKick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) glKick(); });
+  document.addEventListener('toggle', () => { glCards(); glKick(400); }, true);
+  [reduceTransparency, contrastMore].forEach(q => q.addEventListener?.('change', glSync));
+  // the site's own 減少透明度 switch (g3n-rt) and high contrast turn the canvas off; only those changes matter here
+  let glRt = root.classList.contains('g3n-rt');
+  new MutationObserver(() => { const rt = root.classList.contains('g3n-rt'); if (rt !== glRt) { glRt = rt; glSync(); } }).observe(root, {attributes: true, attributeFilter: ['class']});
+  window.g3Glass = {sync: glSync, kick: glKick, state: () => ({on: GL.on, cards: GL.cards.length, lost: GL.lost})};
 
   let queued = false;
   function pass() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); });
+    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); glSync(); });
   }
   new MutationObserver(pass).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   const ready = () => { pass(); setTimeout(pass, 600); setTimeout(pass, 2000); };
