@@ -2009,22 +2009,33 @@ function renderPlayerProfile(agg) {
 
 
       const donutCanvas = document.getElementById('donutChart'); if (!donutCanvas || !donutCanvas.getContext) return; const donutCtx = donutCanvas.getContext('2d');
+      // WO-20 圖表段 DVZ-01/29/76/89 (P-3: no doughnut): the hit types are counts, so a bar from 0 per type, one neutral
+      // colour, the count at the bar end and no legend. The title says what the extra-base hits lean on.
+      const dv = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', ink2: '#b4bcc8'};
+      const hitCounts = [p.h1, p.h2, p.h3, p.hr].map(v => Number(v) || 0);
+      const hitTitle = document.getElementById('profileHitTypeTitle');
+      if (hitTitle) {
+        const xbh = [['二壘安打', hitCounts[1]], ['三壘安打', hitCounts[2]], ['全壘打', hitCounts[3]]].sort((a, b) => b[1] - a[1]);
+        const total = hitCounts.reduce((a, b) => a + b, 0);
+        hitTitle.textContent = !total ? '區間內還沒有安打' : !xbh[0][1] ? `安打 ${total} 支，都是一壘安打` : `長打多靠${xbh[0][0]}（安打 ${total} 支）`;
+      }
+      donutCanvas.dataset.flSummary = `安打類型：${hitTypeLabels(p).join('、')}`;
       donutChartInst = upsertChart(donutChartInst, donutCtx, {
-        type: 'doughnut',
+        type: 'bar',
         data: {
-          // WO-28 G3 (D-03, NUMBER_INVENTORY 89): Chinese names with the count, no share (「一壘安打 n・…・全壘打 n」).
-          labels: hitTypeLabels(p),
-          datasets: [{
-            data: [p.h1, p.h2, p.h3, p.hr],
-            backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#f87171'],
-            borderWidth: 0
-          }]
+          labels: ['一壘安打', '二壘安打', '三壘安打', '全壘打'],
+          datasets: [{ data: hitCounts, backgroundColor: dv.neutral, borderWidth: 0, borderRadius: 4, barThickness: 16 }]
         },
         options: {
+          indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } } } },
-          cutout: '65%'
+          layout: { padding: { right: 28 } },
+          scales: {
+            x: { beginAtZero: true, display: false, suggestedMax: Math.max(1, ...hitCounts) },
+            y: { grid: { display: false }, border: { display: false }, ticks: { color: dv.ink2, font: { size: 12 } } }
+          },
+          plugins: { legend: { display: false }, flBarEnd: { format: v => `${v}` } }
         }
       });
       // ★★★ 1. 擊球型態品質對比圖 (Batted Ball Profile vs Team Average) ★★★
@@ -2038,72 +2049,66 @@ function renderPlayerProfile(agg) {
         const teamFbRate = agg.players.reduce((sum, pl) => sum + (pl.typeFb || 0), 0) / teamBipTotal;
         const teamPuRate = agg.players.reduce((sum, pl) => sum + (pl.typePu || 0), 0) / teamBipTotal;
 
+        // WO-20 圖表段 DVZ-02/03/30/64 (D-DATAVIZ 3, P-3): one horizontal bar per type in one colour, the share at the
+        // bar end, and the team average as a grey dashed tick (no purple line across category axes, no legend).
+        const bbOk = p.tracked && !typeShort(p);
+        const bbPlayer = bbOk ? [p.ld_pct, p.gb_pct, p.fb_pct, p.pu_pct].map(v => v * 100) : [null, null, null, null];
+        const teamTyped = agg.players.some(pl => (pl.typeBip || 0) > 0); // no typed balls anywhere → no 0 % ticks
+        const bbTeam = [teamLdRate, teamGbRate, teamFbRate, teamPuRate].map(v => teamTyped ? v * 100 : null);
+        bbCanvas.dataset.flSummary = bbOk ? `擊球型態：平飛 ${bbPlayer[0].toFixed(1)}%、滾地 ${bbPlayer[1].toFixed(1)}%、高飛 ${bbPlayer[2].toFixed(1)}%、內野高飛 ${bbPlayer[3].toFixed(1)}%；隊平均 ${bbTeam.map(v => v === null ? '無資料' : v.toFixed(1) + '%').join('、')}` : '擊球型態：有型態的擊球還不夠多';
         profileBattedBallChartInst = upsertChart(profileBattedBallChartInst, bbCtx, {
           type: 'bar',
           data: {
             labels: ['平飛', '滾地', '高飛', '內野高飛'],
-            datasets: [
-              {
-                label: p.tracked ? `${p.name} 個人` : `${p.name}（無場記擊球資料）`,
-                data: p.tracked && !typeShort(p) ? [p.ld_pct * 100, p.gb_pct * 100, p.fb_pct * 100, p.pu_pct * 100] : [null, null, null, null],
-                backgroundColor: ['rgba(52, 211, 153, 0.7)', 'rgba(251, 191, 36, 0.7)', 'rgba(56, 189, 248, 0.7)', 'rgba(248, 113, 113, 0.7)'],
-                borderColor: ['#34d399', '#fbbf24', '#38bdf8', '#f87171'],
-                borderWidth: 1.5,
-                borderRadius: 4
-              },
-              {
-                type: 'line',
-                label: '全隊平均',
-                data: [teamLdRate * 100, teamGbRate * 100, teamFbRate * 100, teamPuRate * 100],
-                borderColor: '#a78bfa',
-                borderDash: [4, 4],
-                borderWidth: 2,
-                pointRadius: 4,
-                fill: false
-              }
-            ]
+            datasets: [{ label: p.name, data: bbPlayer, backgroundColor: dv.neutral, borderWidth: 0, borderRadius: 4, barThickness: 16 }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { right: 48, top: 14 } },
             scales: {
-              y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              x: { grid: { display: false } }
+              x: { beginAtZero: true, max: Math.min(100, Math.max(50, ...bbPlayer.filter(v => v !== null), ...bbTeam.filter(v => v !== null)) + 10), display: false },
+              y: { grid: { display: false }, border: { display: false }, ticks: { color: dv.ink2, font: { size: 12 } } }
             },
             plugins: {
-              legend: { labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `${p.name} ${Number(c.raw).toFixed(1)}%｜隊平均 ${bbTeam[c.dataIndex] === null ? '無資料' : bbTeam[c.dataIndex].toFixed(1) + '%'}` } },
+              flBarEnd: { format: v => `${v.toFixed(1)}%` },
+              flAvgTick: { values: bbTeam, label: teamTyped ? '隊平均' : '' }
             }
           }
         });
       }
 
-      // ★★★ 2. 廣角方向分佈極座標圖 (Directional Spray Polar Chart) ★★★
+      // WO-20 圖表段 DVZ-04/31/67 (P-3: no polar area, its radius misreads shares): the three directions add to 100 %,
+      // so one stacked bar from 拉打 to 推打 in three greys/blues with the share written inside each part.
       const polarCanvas = document.getElementById('profileSprayPolarChart');
       if (polarCanvas && polarCanvas.getContext) {
         const polarCtx = polarCanvas.getContext('2d');
+        const dirOk = p.directionTracked && !rateShort(p);
+        const dirVals = dirOk ? [p.pull_pct, p.cent_pct, p.oppo_pct].map(v => v * 100) : [null, null, null];
+        const dirNames = ['拉打', '中間', '推打'];
+        const dirCols = [dv.s2, dv.neutral, dv.s4];
+        polarCanvas.dataset.flSummary = dirOk ? `擊球方向：${dirNames.map((n, i) => `${n} ${dirVals[i].toFixed(1)}%`).join('、')}` : '擊球方向：有方向的擊球還不夠多';
         profileSprayPolarChartInst = upsertChart(profileSprayPolarChartInst, polarCtx, {
-          type: 'polarArea',
+          type: 'bar',
           data: {
-            labels: ['拉打 (Pull)', '中線 (Center)', '推打 (Oppo)'],
-            datasets: [{
-              data: p.directionTracked && !rateShort(p) ? [p.pull_pct * 100, p.cent_pct * 100, p.oppo_pct * 100] : [null, null, null],
-              backgroundColor: ['rgba(245, 158, 11, 0.65)', 'rgba(56, 189, 248, 0.65)', 'rgba(52, 211, 153, 0.65)'],
-              borderColor: ['#f59e0b', '#38bdf8', '#34d399'],
-              borderWidth: 1.5
-            }]
+            labels: [''],
+            datasets: dirNames.map((n, i) => ({ label: n, data: [dirVals[i]], backgroundColor: dirCols[i], borderWidth: 0, barThickness: 34 }))
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              r: {
-                ticks: { display: false },
-                grid: { color: 'rgba(255,255,255,0.08)' },
-                angleLines: { color: 'rgba(255,255,255,0.1)' }
-              }
+              x: { stacked: true, beginAtZero: true, max: 100, display: false },
+              y: { stacked: true, display: false }
             },
             plugins: {
-              legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 } }
+              legend: { display: true, position: 'bottom', labels: { color: dv.ink2, font: { size: 12 }, boxWidth: 10, boxHeight: 10 } },
+              tooltip: { callbacks: { label: c => `${c.dataset.label} ${Number(c.raw).toFixed(1)}%` } },
+              flSegLabel: { format: v => `${Math.round(v)}%`, color: () => '#0b0f16' }
             }
           }
         });
@@ -2139,13 +2144,13 @@ function renderPlayerProfile(agg) {
       const descEl = document.getElementById('quadrantDescText');
 
       let xKey = 'obp', yKey = 'slg';
-      let xLabel = '上壘率 (OBP)', yLabel = '長打率 (SLG)';
+      let xLabel = '上壘率', yLabel = '長打率';
       let xAvg = agg.teamObp, yAvg = agg.teamSlg;
       let quadrantDesc = '十字虛線代表團隊平均基準線，點擊散佈圓點可切換該球員深度檔案';
 
       if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
-        xLabel = '長打力 (ISO)'; yLabel = '攻擊指數 (OPS+)';
+        xLabel = '長打力'; yLabel = '攻擊指數';
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
         quadrantDesc = '十字虛線是隊平均；右上＝兩項都高於隊平均。';
@@ -2153,42 +2158,54 @@ function renderPlayerProfile(agg) {
 
       if (descEl) descEl.textContent = quadrantDesc;
 
+      // WO-20 圖表段 DVZ-48 (A6): rates without the leading zero, the index as a whole number.
       const formatVal = (v, k) => {
         if (k.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
-        if (['ops_plus'].includes(k)) return Number(v).toFixed(1);
-        return Number(v).toFixed(3);
+        if (['ops_plus'].includes(k)) return String(Math.round(Number(v)));
+        return window.flDataViz ? flDataViz.rate(v) : Number(v).toFixed(3);
       };
+      const dvq = window.flDataViz ? flDataViz.colors() : {above: '#ff8a7a', neutral: '#c9d1dc', avg: '#8e98a6', ink3: '#8e98a6', font: 'system-ui'};
+      const phone = window.matchMedia('(max-width: 767px)').matches;
+      const topRight = d => d[yKey] >= yAvg && d[xKey] >= xAvg;
 
       points = points.filter(d => !statMissing(d[xKey]) && !statMissing(d[yKey])); // WO-22: no sample, no dot (not a dot at 0)
+      qCanvas.dataset.flSummary = `${xLabel}對${yLabel}，${points.length} 位球員；兩項都高於隊平均的有 ${points.filter(topRight).length} 位：${points.filter(topRight).map(d => d.name).join('、') || '無'}`;
+      // DVZ-96: the top-right dots are solid in the above colour, the rest hollow neutral rings (shape and colour, not
+      // colour alone). DVZ-85: the y title sits flat above the axis. DVZ-75: on a phone only the crosshair, no grid.
       quadrantChartInst = upsertChart(quadrantChartInst, ctx, {
         type: 'scatter',
         data: {
           datasets: [{
             data: points.map(d => ({ x: d[xKey], y: d[yKey], name: d.name, rawObj: d })),
-            backgroundColor: points.map(d => (d[yKey] >= yAvg && d[xKey] >= xAvg) ? '#34d399' : '#38bdf8'),
-            pointRadius: 7,
-            hoverRadius: 10
+            backgroundColor: points.map(d => topRight(d) ? dvq.above : 'rgba(0, 0, 0, 0)'),
+            borderColor: points.map(d => topRight(d) ? dvq.above : dvq.neutral),
+            borderWidth: 1.5,
+            pointRadius: 6,
+            hoverRadius: 9
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 22 } },
           plugins: {
             tooltip: {
               callbacks: {
-                label: c => `${c.raw.name}: (${xLabel}: ${formatVal(c.raw.x, xKey)}, ${yLabel}: ${formatVal(c.raw.y, yKey)})`
+                label: c => `${c.raw.name}：${xLabel} ${formatVal(c.raw.x, xKey)}、${yLabel} ${formatVal(c.raw.y, yKey)}`
               }
             },
             legend: { display: false }
           },
           scales: {
             x: {
-              title: { display: true, text: `${xLabel} - 均值: ${formatVal(xAvg, xKey)}`, color: '#64748b' },
-              grid: { color: 'rgba(255,255,255,0.05)' }
+              title: { display: true, text: xLabel, color: dvq.ink3 },
+              grid: { display: !phone, color: 'rgba(255,255,255,0.05)' },
+              ticks: phone ? { maxTicksLimit: 3 } : {}
             },
             y: {
-              title: { display: true, text: `${yLabel} - 均值: ${formatVal(yAvg, yKey)}`, color: '#64748b' },
-              grid: { color: 'rgba(255,255,255,0.05)' }
+              title: { display: false },
+              grid: { display: !phone, color: 'rgba(255,255,255,0.05)' },
+              ticks: phone ? { maxTicksLimit: 3 } : {}
             }
           },
           onClick: (evt, elements) => {
@@ -2210,29 +2227,28 @@ function renderPlayerProfile(agg) {
             const xPixel = scales.x.getPixelForValue(xAvg);
             const yPixel = scales.y.getPixelForValue(yAvg);
             ctx.save();
+            ctx.font = `500 12px ${dvq.font}`;
+            ctx.fillStyle = dvq.ink3;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+            ctx.fillText(yLabel, chartArea.left, chartArea.top - 6); // DVZ-85: flat title above the y axis
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = '#34d399';
-            ctx.setLineDash([4, 4]);
-
+            ctx.strokeStyle = dvq.avg;
+            ctx.setLineDash([3, 3]);
             if (xPixel >= chartArea.left && xPixel <= chartArea.right) {
               ctx.beginPath();
               ctx.moveTo(xPixel, chartArea.top);
               ctx.lineTo(xPixel, chartArea.bottom);
               ctx.stroke();
-              ctx.fillStyle = '#34d399';
-              ctx.font = 'bold 10px monospace';
-              ctx.textAlign = 'center';
-              ctx.fillText(`隊均: ${formatVal(xAvg, xKey)}`, xPixel, chartArea.top + 12);
+              ctx.textAlign = xPixel > chartArea.right - 80 ? 'right' : 'left'; ctx.textBaseline = 'top';
+              ctx.fillText(`隊平均 ${formatVal(xAvg, xKey)}`, xPixel + (ctx.textAlign === 'left' ? 4 : -4), chartArea.top + 2);
             }
             if (yPixel >= chartArea.top && yPixel <= chartArea.bottom) {
               ctx.beginPath();
               ctx.moveTo(chartArea.left, yPixel);
               ctx.lineTo(chartArea.right, yPixel);
               ctx.stroke();
-              ctx.fillStyle = '#34d399';
-              ctx.font = 'bold 10px monospace';
-              ctx.textAlign = 'left';
-              ctx.fillText(`隊均: ${formatVal(yAvg, yKey)}`, chartArea.left + 4, yPixel - 4);
+              ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+              ctx.fillText(`隊平均 ${formatVal(yAvg, yKey)}`, chartArea.right - 2, yPixel - 3);
             }
             ctx.restore();
           }
@@ -2387,17 +2403,18 @@ function renderCustomChart(agg) {
       const BATTED_BALL_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'oppo_pct'];
       const zSelect = document.getElementById('customZVar');
       zSelect.disabled = type !== 'bubble';
-      zSelect.title = type === 'bubble' ? '氣泡大小' : '僅氣泡圖使用';
+      zSelect.title = type === 'bubble' ? '點開看的第三項' : '僅「散布圖＋第三項」使用';
       const zLabel = document.querySelector('label[for="customZVar"]') || zSelect.previousElementSibling;
       if (zLabel) {
         if (!zLabel.dataset.originalText) zLabel.dataset.originalText = zLabel.textContent;
-        zLabel.textContent = type === 'bubble' ? zLabel.dataset.originalText : `${zLabel.dataset.originalText}（僅氣泡圖使用）`;
+        zLabel.textContent = type === 'bubble' ? zLabel.dataset.originalText : `${zLabel.dataset.originalText}（只在「散布圖＋第三項」）`;
       }
       const axisKeys = type === 'bubble' ? [xKey, yKey, zKey] : [xKey, yKey];
       const pList = agg.players.filter(p => (!axisKeys.some(k => BATTED_BALL_KEYS.includes(k)) || p.tracked) && (!axisKeys.some(k => ['pull_pct','cent_pct','oppo_pct'].includes(k)) || p.directionTracked));
       const cCanvas = document.getElementById('customChart'); if (!cCanvas || !cCanvas.getContext) return; const ctx = cCanvas.getContext('2d');
+      if (cCanvas.parentElement) cCanvas.parentElement.style.removeProperty('height'); // the bar form sets its own height per row
       // 軸與圖例用選單上的中文名稱（例如「攻擊指數 (OPS+)」），不再顯示 OPS_PLUS 這類內部代號。
-      const labelOf = key => (document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim();
+      const labelOf = key => ((document.querySelector(`#customXVar option[value="${key}"], #customYVar option[value="${key}"], #customZVar option[value="${key}"]`)?.textContent || key).trim().replace(/\s*\([^)]*\)\s*$/, '')); // WO-20 圖表段: no English code in brackets on the canvas
       const point = c => `${c.raw.name}：${labelOf(xKey)} ${customChartText(xKey, c.raw.x, c.raw.pa)}、${labelOf(yKey)} ${customChartText(yKey, c.raw.y, c.raw.pa)}`;
 
 
@@ -2434,24 +2451,22 @@ function renderCustomChart(agg) {
 
       if (type === 'bubble') {
         const zValue = d => { const v = customChartValue(d, zKey); return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null; };
-        const zVals = pList.map(zValue).filter(z => z !== null);
-        const minZ = zVals.length ? Math.min(...zVals) : 0;
-        const maxZ = zVals.length ? Math.max(...zVals) : 0;
 
 
+        // WO-20 圖表段 DVZ-13/24 (P-3: area is misread, and no second y axis): the third item no longer sizes the dot;
+        // every dot is the same size, the third item is read on tap, and a player under 40 plate appearances is faded.
+        const dvc = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc'};
+        const small = d => (Number(d.pa) || 0) < 40;
         customChartInst = upsertChart(customChartInst, ctx, {
-          type: 'bubble',
+          type: 'scatter',
           data: {
             datasets: [{
               label: '全隊球員分佈',
-              data: pList.map(d => {
-                const z = zValue(d);
-                const r = z === null || maxZ === minZ ? 5 : 5 + ((z - minZ) / (maxZ - minZ)) * 22;
-                return { x: customChartValue(d, xKey), y: customChartValue(d, yKey), r: Math.max(4, r), name: d.name, pa: d.pa, rawZ: z };
-              }),
-              backgroundColor: 'rgba(167, 139, 250, 0.45)',
-              borderColor: '#a78bfa',
-              borderWidth: 1.5
+              data: pList.map(d => ({ x: customChartValue(d, xKey), y: customChartValue(d, yKey), r: 5, name: d.name, pa: d.pa, rawZ: zValue(d) })),
+              backgroundColor: pList.map(d => small(d) ? 'rgba(201, 209, 220, .4)' : dvc.neutral),
+              borderWidth: 0,
+              pointRadius: 5,
+              pointHoverRadius: 7
             }]
           },
           options: {
@@ -2460,67 +2475,14 @@ function renderCustomChart(agg) {
             plugins: {
               tooltip: {
                 callbacks: {
-                  label: c => `${point(c)}、${labelOf(zKey)} ${customChartText(zKey, c.raw.rawZ, c.raw.pa)}`
+                  label: c => `${point(c)}、${labelOf(zKey)} ${customChartText(zKey, c.raw.rawZ, c.raw.pa)}${small(c.raw) ? '（樣本少）' : ''}`
                 }
               },
               legend: { display: false }
             },
             scales: {
-              x: { title: { display: true, text: `X 軸：${labelOf(xKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: true, text: `Y 軸：${labelOf(yKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
-            }
-          }
-        });
-      }
-      else if (type === 'dual_axis') {
-        customChartInst = upsertChart(customChartInst, ctx, {
-          type: 'bar',
-          data: {
-            labels: pList.map(d => customChartName(d, [xKey, yKey])),
-            datasets: [
-              {
-                type: 'bar',
-                label: `左軸（長條）：${labelOf(xKey)}`,
-                data: pList.map(d => customChartValue(d, xKey)),
-                backgroundColor: 'rgba(56, 189, 248, 0.5)',
-                borderColor: '#38bdf8',
-                borderWidth: 1,
-                yAxisID: 'y'
-              },
-              {
-                type: 'line',
-                label: `右軸（折線）：${labelOf(yKey)}`,
-                data: pList.map(d => customChartValue(d, yKey)),
-                borderColor: '#f59e0b',
-                backgroundColor: '#f59e0b',
-                borderWidth: 2,
-                pointRadius: 4,
-                yAxisID: 'y1'
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              y: {
-                type: 'linear',
-                display: true,
-                position: 'left',
-                title: { display: true, text: labelOf(xKey), color: '#38bdf8' },
-                grid: { color: 'rgba(255,255,255,0.05)' }
-              },
-              y1: {
-                type: 'linear',
-                display: true,
-                position: 'right',
-                title: { display: true, text: labelOf(yKey), color: '#f59e0b' },
-                grid: { drawOnChartArea: false }
-              },
-              x: { grid: { display: false } }
-            },
-            plugins: {
-              legend: { labels: { color: '#94a3b8', font: { size: 10 } } }
+              x: { title: { display: true, text: `橫軸：${labelOf(xKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { title: { display: false }, grid: { color: 'rgba(255,255,255,0.05)' } } // the line above the chart names both axes (no turned title, DVZ-85)
             }
           }
         });
@@ -2550,24 +2512,36 @@ function renderCustomChart(agg) {
         });
       }
       else {
+        // WO-20 圖表段 DVZ-24 (C9/C10): one bar per player, longest first, the value written at the bar end, one neutral colour.
+        const dvb = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', ink2: '#b4bcc8'};
+        const rows = pList.map(d => ({d, v: customChartValue(d, yKey)})).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity));
+        const box = cCanvas.parentElement;
+        if (box) box.style.setProperty('height', `${Math.max(240, rows.length * 24 + 30)}px`, 'important');
         customChartInst = upsertChart(customChartInst, ctx, {
           type: 'bar',
           data: {
-            labels: pList.map(d => customChartName(d, [yKey])),
+            labels: rows.map(r => customChartName(r.d, [yKey])),
             datasets: [{
               label: labelOf(yKey),
-              data: pList.map(d => customChartValue(d, yKey)),
-              backgroundColor: 'rgba(167, 139, 250, 0.6)',
-              borderColor: '#a78bfa',
-              borderWidth: 1
+              data: rows.map(r => r.v),
+              backgroundColor: dvb.neutral,
+              borderWidth: 0,
+              borderRadius: 3,
+              barThickness: 14
             }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { right: 56 } },
             scales: {
-              y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
-              x: { grid: { display: false } }
+              x: { beginAtZero: true, display: false },
+              y: { grid: { display: false }, border: { display: false }, ticks: { color: dvb.ink2, autoSkip: false, font: { size: 12 } } }
+            },
+            plugins: {
+              legend: { display: false },
+              flBarEnd: { format: (v, i) => customChartText(yKey, v, rows[i].d.pa) }
             }
           }
         });

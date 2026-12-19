@@ -1,4 +1,13 @@
-@layer fl { /* WO-20 G3: the shared glass and type upgrade (PO-260/261) and the fixes for the problems listed in
+@layer fl {
+/* WO-20 圖表段 (CHART_PLAN A1-A4, D-DATAVIZ 2/3): data colours. Red = above the team (good or hot), blue = below,
+   neutral where there is no better or worse; the team-average line is one grey dash; amber only marks a small sample.
+   Charts read these through flDataViz.colors() (ui-dataviz.js). */
+html.ui-flight {
+  --fl-d-above: #ff8a7a; --fl-d-below: #6fa8ff; --fl-d-neutral: #c9d1dc; --fl-d-avg: #8e98a6;
+  --fl-d-band: rgba(201, 209, 220, .22); --fl-d-track: rgba(255, 255, 255, .08);
+  --fl-d-s2: #7aa7ff; --fl-d-s3: #bca7ff; --fl-d-s4: #8a919c; --fl-d-small: #f2c36b;
+}
+ /* WO-20 G3: the shared glass and type upgrade (PO-260/261) and the fixes for the problems listed in
    out/WO-20/AUDIT_1215.md and KI-PO1215-* — nothing else (PO-268: the site's own design stays; direction A 「夜場星軌」 is
    only the reference for what a listed problem turns into). Every block names the item it answers. Same single layer as
    the other site stylesheets; loaded last, so at equal specificity it wins. Every rule is under html.g3n (index.html), so

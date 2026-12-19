@@ -1179,67 +1179,42 @@
       if (canvas && canvas.getContext) {
         const ctx = canvas.getContext('2d');
 
+        // WO-20 圖表段 DVZ-06/07/33/78 (P-1 one axis, P-4 no line across categories, D-DATAVIZ 3): one horizontal bar
+        // per batting slot in one neutral colour (the card says it does not judge), the team's 整體攻擊 as one grey dashed
+        // line with its value, and each bar ends in its 整體攻擊 with the 攻擊指數 in brackets (PO-273: both stay visible).
+        const dvl = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', ink2: '#b4bcc8'};
+        const r3 = window.flDataViz ? flDataViz.rate : v => Number(v).toFixed(3);
+        const flowNames = lineupPlayers.map((p, i) => `${i + 1}棒 ${p.name}${isDhEnabled && (i + 1) === customDhSlot ? '（指定打擊）' : ''}`);
+        canvas.dataset.flSummary = `各棒整體攻擊（攻擊指數）：${lineupPlayers.map((p, i) => `${flowNames[i]} ${r3(p.ops)}（${Math.round(p.ops_plus)}）`).join('、')}；隊平均 ${r3(agg.teamOps)}`;
+        const flowBox = canvas.parentElement;
+        if (flowBox) flowBox.style.setProperty('height', `${Math.max(200, lineupPlayers.length * 28 + 30)}px`, 'important'); // beats the phone 220 px rule (ui-comfort.css:327)
         lineupFlowChartInst = upsertChart(lineupFlowChartInst, ctx, {
           type: 'bar',
           data: {
-            labels: lineupPlayers.map((p, i) => `${i + 1}棒 ${p.name}${isDhEnabled && (i+1)===customDhSlot ? ' (DH)' : ''}`),
-            datasets: [
-              {
-                type: 'bar',
-                label: '個人整體攻擊 (OPS)',
-                data: lineupPlayers.map(p => p.ops),
-                backgroundColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? 'rgba(56, 189, 248, 0.45)' : 'rgba(244, 63, 94, 0.45)'),
-                borderColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? '#38bdf8' : '#f43f5e'),
-                borderWidth: 1.5,
-                yAxisID: 'y'
-              },
-              {
-                type: 'line',
-                label: '攻擊指數 (OPS+)',
-                data: lineupPlayers.map(p => p.ops_plus),
-                borderColor: '#f59e0b',
-                backgroundColor: '#f59e0b',
-                borderWidth: 2,
-                tension: 0.3,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                yAxisID: 'y1'
-              },
-              {
-                type: 'line',
-                label: `全隊平均 OPS (${agg.teamOps.toFixed(3)})`,
-                data: Array(targetSize).fill(agg.teamOps),
-                borderColor: '#34d399',
-                borderDash: [5, 5],
-                borderWidth: 1.5,
-                pointRadius: 0,
-                fill: false,
-                yAxisID: 'y'
-              }
-            ]
+            labels: flowNames,
+            datasets: [{
+              label: '整體攻擊',
+              data: lineupPlayers.map(p => p.ops),
+              backgroundColor: dvl.neutral,
+              borderWidth: 0,
+              borderRadius: 4,
+              barThickness: 16
+            }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { right: 78, top: 16 } },
             scales: {
-              y: {
-                title: { display: true, text: 'OPS (綠虛線: 隊均)', color: '#38bdf8' },
-                grid: { color: 'rgba(255,255,255,0.05)' }
-              },
-              y1: {
-                position: 'right',
-                title: { display: true, text: '攻擊指數', color: '#f59e0b' },
-                grid: { drawOnChartArea: false }
-              },
-              x: {
-                ticks: { color: '#94a3b8', font: { size: 10 } },
-                grid: { display: false }
-              }
+              x: { beginAtZero: true, display: false, suggestedMax: Math.max(agg.teamOps || 0, ...lineupPlayers.map(p => p.ops || 0)) },
+              y: { grid: { display: false }, border: { display: false }, ticks: { color: dvl.ink2, font: { size: 12 }, autoSkip: false } }
             },
             plugins: {
-              legend: {
-                labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
-              }
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `整體攻擊 ${r3(c.raw)}｜攻擊指數 ${Math.round(lineupPlayers[c.dataIndex].ops_plus)}` } },
+              flBarEnd: { format: (v, i) => `${r3(v)}（${Math.round(lineupPlayers[i].ops_plus)}）` },
+              flAvgLine: { value: agg.teamOps, label: `隊平均 ${r3(agg.teamOps)}` }
             }
           }
         });

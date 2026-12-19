@@ -568,8 +568,8 @@
         // cut-offs of 1.5 and 0.9. WO-28 item 8 (RENAME_TABLE, D10): the labels only describe this period's outs.
         const styleText = currentP.goPct === null ? '資料不足' : currentP.goPct >= 0.60 ? '本期滾地出局較多' : currentP.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
         goAoEl.innerHTML = `
-          <span>出局型態：<b class="text-teal-300">${styleText}</b></span>
-          <span>滾地出局占比：<b class="text-amber-400">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b>（只描述風格，不分好壞）</span>
+          <span>出局型態：<b class="text-slate-100">${styleText}</b></span>
+          <span>滾地出局占比：<b class="text-slate-100">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b>（只描述風格，不分好壞）</span>
         `;
       }
 
@@ -577,37 +577,38 @@
       if (!currentP.tracked && pitcherOutProfileChartInst) { pitcherOutProfileChartInst.destroy(); pitcherOutProfileChartInst = null; }
       if (currentP.tracked && outCanvas && outCanvas.getContext) {
         const ctx = outCanvas.getContext('2d');
+        // WO-20 圖表段 DVZ-05/32/77 (P-3: no doughnut; style, not good or bad, so one neutral colour): one bar per way the
+        // outs were made, the count and share at the bar end; a double play counts 2 outs (B29) and says so.
+        const dvp = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', ink2: '#b4bcc8'};
+        const outNames = ['內野滾地刺殺', '外野高飛接殺', '兩好球後界外三振', '揮空三振', '雙殺', '跑壘出局'];
+        const outVals = [currentP.go, currentP.fo, currentP.k_foul, currentP.k_swing, currentP.dp * 2, currentP.runner_out].map(v => Number(v) || 0);
+        const outTotal = outVals.reduce((t, v) => t + v, 0);
+        const outPct = v => outTotal > 0 ? `${Math.round(v / outTotal * 100)}%` : '';
+        outCanvas.dataset.flSummary = `共 ${outTotal} 個出局（雙殺算 2）：${outNames.map((n, i) => `${n} ${outVals[i]}`).join('、')}`;
+        const outNote = document.getElementById('pitcherOutTotalNote') || (() => {
+          const el = document.createElement('p'); el.id = 'pitcherOutTotalNote'; el.className = 'text-xs text-slate-400 mt-1';
+          outCanvas.parentElement.after(el); return el;
+        })();
+        outNote.textContent = `共 ${outTotal} 個出局（雙殺算 2 個）`;
         pitcherOutProfileChartInst = upsertChart(pitcherOutProfileChartInst, ctx, {
-          type: 'doughnut',
+          type: 'bar',
           data: {
-            labels: ['內野滾地刺殺 (GO)', '外野高飛接殺 (FO)', '兩好界外K (Foul-K)', '揮空三振 (K)', '雙殺守備 (DP)', '跑壘刺殺 (Out)'],
-            datasets: [{
-              // B29: slices are outs (a DP is 2), and the share is of their sum, so the slices add up to 100%.
-              data: [currentP.go, currentP.fo, currentP.k_foul, currentP.k_swing, currentP.dp * 2, currentP.runner_out],
-              backgroundColor: ['#22c55e', '#38bdf8', '#f59e0b', '#f43f5e', '#a855f7', '#64748b'],
-              borderWidth: 0
-            }]
+            labels: outNames,
+            datasets: [{ data: outVals, backgroundColor: dvp.neutral, borderWidth: 0, borderRadius: 4, barThickness: 14 }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '62%',
+            layout: { padding: { right: 64 } },
+            scales: {
+              x: { beginAtZero: true, display: false, suggestedMax: Math.max(1, ...outVals) },
+              y: { grid: { display: false }, border: { display: false }, ticks: { color: dvp.ink2, font: { size: 12 } } }
+            },
             plugins: {
-              legend: {
-                position: 'right',
-                labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
-              },
-              tooltip: {
-                callbacks: {
-                  label: c => {
-                    const total = (c.dataset.data || []).reduce((t, v) => t + (Number(v) || 0), 0);
-                    const val = c.raw;
-                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) + '%' : '無資料';
-                    const times = c.dataIndex === 4 ? `${currentP.dp} 次、${val} 出局` : `${val} 出局`;
-                    return ` ${c.label}: ${times} (${pct})`;
-                  }
-                }
-              }
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => c.dataIndex === 4 ? `${currentP.dp} 次、${c.raw} 個出局（${outPct(c.raw)}）` : `${c.raw} 個出局（${outPct(c.raw)}）` } },
+              flBarEnd: { format: v => `${v}（${outPct(v)}）` }
             }
           }
         });

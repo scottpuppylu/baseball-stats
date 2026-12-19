@@ -377,6 +377,7 @@
     const KIND = {radar: '雷達圖', doughnut: '圓環圖', pie: '圓餅圖', bar: '長條圖', line: '折線圖', scatter: '散布圖', bubble: '氣泡圖', polarArea: '極座標圖'};
     const describe = chart => {
       const canvas = chart.canvas, labels = (chart.data.labels || []).map(String);
+      if (canvas.dataset.flSummary) return canvas.dataset.flSummary.slice(0, 320); // WO-20 圖表段: the chart wrote its own sentence (values, team average)
       // The chart's name: the fallback label written in the page (「能力雷達圖（尚無資料）」), else the nearest card heading.
       if (canvas.dataset.flTitle == null) {
         let heading = null;
@@ -995,7 +996,7 @@
     const label = id => { const s = document.getElementById(id); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim() : ''; };
     const paintSum = () => {
       const parts = [['橫軸', 'customXVar'], ['縱軸', 'customYVar']];
-      if (document.getElementById('customChartType')?.value === 'bubble') parts.push(['大小', 'customZVar']);
+      if (document.getElementById('customChartType')?.value === 'bubble') parts.push(['第三項', 'customZVar']);
       const text = `${label('customChartType')}：` + parts.map(([t, id]) => `${t} ${label(id)}`).join('・');
       if (sum.textContent !== text) sum.textContent = text;
     };
