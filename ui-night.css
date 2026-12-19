@@ -50,6 +50,8 @@ html.ui-flight.g3n :is([data-weights-version-footer], [data-weights-footer-why])
 
 html.ui-flight.g3n :is(h1, h2, h3, .ui-page-heading h1, .fl-band-head h2) { font-family: var(--n-serif) !important; font-weight: 700 !important; letter-spacing: .01em !important; text-wrap: balance; }
 html.ui-flight.g3n :is(.tabular-nums, td, .fl-card-value, .fl-telemetry dd) { font-variant-numeric: lining-nums tabular-nums; }
+/* 審查 17: no lone character or mark left on a last line; punctuation never starts a line */
+html.ui-flight.g3n :is(main, #mainNavigation) :is(p, li, dd, figcaption, label, span) { text-wrap: pretty; line-break: strict; }
 
 /* 審查 03: the focus ring is for the keyboard only; a tap or click never leaves a ring behind */
 html.ui-flight.g3n :focus:not(:focus-visible) { outline: none !important; }
@@ -82,12 +84,17 @@ html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section
 @media (min-width: 768px) { html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div):not(#g3x) { padding: 22px 22px 20px !important; } }
 /* a grid section only lays out cards */
 html.ui-flight.g3n body[data-page] main section.grid:not(#g3x) { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; gap: var(--n-gap-card) !important; }
-/* no box in a box: nested sections and the dark wells inside a card become plain space with hairlines */
-html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main :is(section) :is(section, [class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"], [class*="bg-black"]):not(button):not(input):not(select):not(textarea):not(.g3-keep):not(#g3x) {
+/* no box in a box (審查 15): inside a card, blocks lose their frames and dark plates. The grouping stays (PO-268: the old
+   per-block cards made the profile and glossary easy to scan): a rounded block becomes a soft tonal well, a divider a
+   hairline. */
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is(section, [class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"], [class*="bg-black"]):not(button):not(input):not(select):not(textarea):not(#g3x) {
   background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main :is(section) :is([class*="border-slate"], [class*="border-gray"], [class*="border-white"]):not(button):not(input):not(select):not(textarea):not(table):not(tr):not(td):not(th):not(#g3x) {
-  border-color: transparent !important;
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is([class*="border-slate"], [class*="border-gray"], [class*="border-white"]):not(button):not(input):not(select):not(textarea):not(table):not(tr):not(td):not(th):not(#g3x) {
+  border-color: var(--n-hair) !important;
+}
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section [class*="rounded"]:is([class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"], [class*="bg-black"], [class*="border-slate"], [class*="border-gray"], [class*="border-white"]):not(button):not(img):not(input):not(select):not(textarea):not([class*="rounded-full"]):not(#g3x) {
+  background: rgba(255, 255, 255, .065) !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07) !important;
 }
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is([class*="rounded"]):not(button):not(img):not([class*="avatar"]):not(input):not(select):not(#g3x) { border-radius: 16px; }
 /* card titles: one style (審查 22); inner corners follow the card (KI-PO1215-SQUARE-TILES) */
@@ -103,6 +110,12 @@ html.ui-flight.g3n main table tbody tr { background: none !important; }
 html.ui-flight.g3n main table tbody tr + tr > td { box-shadow: inset 0 1px 0 var(--n-hair); }
 html.ui-flight.g3n main table tbody td { border-color: transparent !important; }
 html.ui-flight.g3n main table tbody tr:hover > td { background: rgba(255, 255, 255, .04); }
+/* PO-268 (the old page read better): on a phone the compare table's metric names keep at most two lines; the card's
+   side padding gives way a little rather than the words */
+@media (max-width: 767.98px) {
+  html.ui-flight.g3n #panelCompare section:not(#g3x) { padding-left: 14px !important; padding-right: 14px !important; }
+  html.ui-flight.g3n #panelCompare table tbody td:first-child { min-width: 7.5em; }
+}
 
 /* ───────── ① Controls: one segmented control everywhere (KI-PO1215-SEG-WEAK) ───────── */
 /* The pages of a group (.fl-subnav) and the sections of a page (.ui-section-bar): a glass track, the chosen one is a bright
@@ -126,6 +139,11 @@ html.ui-flight.g3n .fl-subnav .fl-subnav-thumb:not(#g3x) {
   border: 1px solid transparent !important; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
 }
 html.ui-flight.g3n .fl-subnav .fl-subnav-thumb:not(#g3x) { border-radius: 20px !important; top: 5px !important; bottom: 5px !important; height: auto !important; }
+/* PO-269 易懂直覺: the page switcher (.fl-subnav) and the section jump row under it looked the same; the section row is the
+   lighter second level: no track, smaller words, a smaller bubble */
+html.ui-flight.g3n .ui-section-bar:not(#g3x) { min-height: 0; padding: 2px 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.ui-flight.g3n .ui-section-bar > button:not(#g3x) { min-height: 36px; padding: 0 14px !important; font-size: .875rem !important; border-radius: 18px !important; }
+html.ui-flight.g3n .ui-section-bar > button:not([aria-current="true"]):not(#g3x) { color: var(--n-ink-3) !important; }
 
 /* ───────── ① Buttons: what can be pressed looks pressable (KI-PO1215-ACTION-WEAK, 審查 08) ───────── */
 /* KI-PO1215-HOME: the home's big button was white with blue text; it is white with dark text, one weight */
@@ -137,7 +155,7 @@ html.ui-flight.g3n .fl-cta:not(#g3x) {
 html.ui-flight.g3n .fl-cta:active { transform: scale(.97); }
 html.ui-flight.g3n .fl-cta:not(#g3x) { background: #fff !important; color: #0a1024 !important; border: 0 !important; box-shadow: 0 8px 24px -8px rgba(160, 210, 255, .6) !important; text-shadow: none !important; }
 /* plain text buttons that sit loose on a page (全選出席、清空、補登…) get a quiet glass pill so they read as buttons */
-html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main button:is([class*="text-sky-"], [class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"], [class*="text-slate-"]):not([class*="bg-"]):not([class*="border"]):not([role="tab"]):not(.fl-card):not(.fl-more-link):not(.g3-keep):not(#g3x) {
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main button:is([class*="text-sky-"], [class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"], [class*="text-slate-"]):not([class*="bg-"]):not([class*="border"]):not([role="tab"]):not([aria-pressed]):not(.fl-card):not(.fl-more-link):not(.g3-keep):not(#g3x) {
   min-height: 36px; padding: 0 14px !important; border-radius: 18px !important; background: rgba(255, 255, 255, .09) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important;
 }
 /* what cannot be pressed never wears a pill (審查 08): tags and notes are flat text */
@@ -151,10 +169,24 @@ html.ui-flight.g3n main :is(select, input[type="text"], input[type="search"], in
   min-height: 40px; border-radius: 14px !important; background-color: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .22) !important; color: var(--n-ink) !important;
 }
 
+/* 審查 02: the date filter's clear key is the words 「清除篩選」 (ui-app.js), a quiet pill that only shows with a filter on */
+html.ui-flight.g3n :is(.ui-page-heading, #flTopbar) .ui-date-clear:not(#g3x) { min-width: 0; padding: 0 12px; white-space: nowrap; font-size: .8125rem; }
+
+/* 審查 24: open-and-close rows lose the browser's small triangle; a quiet chevron follows the words and turns when open */
+html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary:not(#g3x) { list-style: none; cursor: pointer; min-height: 40px; }
+html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary::-webkit-details-marker { display: none; }
+html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary::after {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 10px; vertical-align: middle; opacity: .75;
+  border: solid currentColor; border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); transition: transform var(--n-t-seg) var(--n-ease);
+}
+html.ui-flight.g3n main details[open]:not(.ga-more):not(.lb-metric-more) > summary::after { transform: rotate(-135deg); margin-bottom: -1px; }
+html.ui-flight.g3n #panelChangelog details > summary::after { content: none !important; } /* its own caret stays */
+
 /* ───────── ① Footer (審查 01, 91): team name and version only ───────── */
-html.ui-flight.g3n .g3-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 0; margin: 44px auto 0; padding: 18px 16px 0; color: var(--n-ink-2); font-size: .8125rem; text-shadow: 0 1px 8px rgba(0, 0, 20, .7); }
+html.ui-flight.g3n .g3-foot { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 0; margin: 44px auto 0; padding: 18px 16px 0; color: var(--n-ink-2); font-size: .8125rem; text-shadow: 0 1px 8px rgba(0, 0, 20, .7); }
 html.ui-flight.g3n .g3-foot > * + *::before { content: "・"; margin: 0 6px; }
 html.ui-flight.g3n .g3-foot button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; min-height: 32px; }
+html.ui-flight.g3n body[data-page="Home"] .g3-foot { display: none; } /* the home's own foot line already carries the version */
 
 /* ───────── ② Navigation (KI-PO1215-SIDEBAR, 審查 29/30, PO-261 glass): sidebar ≥1280, drawer 768–1279 and tablets, tab bar on phones ───────── */
 /* One material for every bar: the lens (ui-theme.js) or frost, a 30 % night dim, the gradient rim. */

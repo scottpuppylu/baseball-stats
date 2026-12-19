@@ -26,8 +26,10 @@
     foot.className = 'g3-foot';
     foot.innerHTML = `<span>淡江航太系壘</span><button type="button" data-g3-changelog>版本 ${version}</button>`;
     foot.querySelector('button').addEventListener('click', () => window.uiNavigation?.openPage?.('Changelog') || window.switchMainTab?.('tabChangelog'));
-    const anchor = document.querySelector('[data-weights-version-footer]');
-    (anchor?.parentNode || document.body).insertBefore(foot, anchor || null);
+    // After <main>, not inside it: pages built later by script are appended to <main> (ui-comfort.js keeps the old
+    // weights line last there), so a line inside it could end up above a page's own content.
+    const main = document.querySelector('#appWorkspace > main');
+    if (main) main.after(foot); else document.body.append(foot);
   }
 
   // ───────── Glass weight (GLASS_RESEARCH S5): tall list cards are frosted, never refracted ─────────
@@ -70,7 +72,10 @@
   const TOKEN = new RegExp('(^|[^A-Za-z0-9])(' + Object.keys(WORDS).sort((a, b) => b.length - a.length)
     .map(w => w.replace(/[+%]/g, '\\$&')).join('|') + ')(?![A-Za-z0-9])', 'g');
   const SKIP = 'script, style, textarea, input, code, pre, [data-g3-raw], [contenteditable="true"]';
-  function zh(text) {
+  // On 場記 and 打線 the codes are fielding positions (softball: SF 自由手, RC 右中外野), not a sacrifice fly or runs created.
+  const POS = {SF: '自由手', RC: '右中外野', LC: '左中外野', EH: '指定打擊'};
+  const POS_SCOPE = '#panelScorebook, #panelLineup, [data-lineup], .v2u-dh';
+  function zh(text, pos) {
     if (!/[A-Za-z]/.test(text)) return text;
     const bare = text.trim();
     if (ALONE[bare]) return text.replace(bare, ALONE[bare]);
@@ -78,8 +83,10 @@
     PHRASES.forEach(([re, to]) => { out = out.replace(re, to); });
     if (CAPS.test(out.trim()) && !WORDS[out.trim()]) return '';
     out = out.replace(BRACKETED, '').replace(TAIL, '').replace(HEAD, '$1');
-    out = out.replace(TOKEN, (m, lead, word) => lead + WORDS[word]);
-    return out;
+    // 「SS 游擊」: a code followed by its own Chinese name keeps only the name
+    out = out.replace(/(^|[^A-Za-z0-9])(?:P|C|1B|2B|3B|SS|LF|CF|RF|SF|RC|LC|DH|EH)\s+(?=[\u3400-\u9fff])/g, '$1');
+    out = out.replace(TOKEN, (m, lead, word) => lead + ((pos && POS[word]) || WORDS[word]));
+    return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1');
   }
   function words(scope) {
     if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP)) return;
@@ -87,7 +94,10 @@
       acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) && /[A-Za-z]/.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
     });
     const change = [];
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const to = zh(n.nodeValue); if (to !== n.nodeValue) change.push([n, to]); }
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const to = zh(n.nodeValue, Boolean(n.parentElement.closest(POS_SCOPE)));
+      if (to !== n.nodeValue) change.push([n, to]);
+    }
     change.forEach(([n, to]) => {
       n.nodeValue = to;
       // a pill that held only an English label goes away with it

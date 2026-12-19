@@ -544,7 +544,7 @@
     clear.id = 'uiDateClear';
     clear.className = 'ui-date-pill ui-date-clear';
     clear.setAttribute('aria-label', '清除日期範圍，回到全部日期');
-    clear.textContent = '×';
+    clear.textContent = '清除篩選'; // 審查 02: a word, not a bare ×
     clear.hidden = true;
     pill.after(clear);
     clear.addEventListener('click', () => window.setDateRange('all'));

@@ -240,16 +240,17 @@
       </svg>
       <div class="flex gap-4 text-[11px] text-slate-400"><span><i class="ga-key" style="background:#38bdf8"></i>${TEAM}</span><span><i class="ga-key" style="background:#fb7185"></i>${esc(a.game.opponent || '對手')}</span><span>圓點：該半局得分</span></div>`;
   }
+  // WO-20 G3 (PO-269): with no score kept the table already counts hits, so a second 安打 column only repeated 合計.
   function lineScore(a) {
     const innings = [...new Set(a.halves.map(h => h.num))].sort((x, y) => x - y);
     const row = (ours, name) => {
       const cells = innings.map(n => { const h = a.halves.find(z => z.num === n && z.ours === ours); return `<td>${h ? esc(a.scored ? h.runs : h.hits) : '–'}</td>`; }).join('');
       const total = a.scored ? (ours ? a.score.us : a.score.opp) : a.halves.filter(h => h.ours === ours).reduce((s, h) => s + h.hits, 0);
       const hits = a.halves.filter(h => h.ours === ours).reduce((s, h) => s + h.hits, 0);
-      return `<tr class="${ours ? 'ga-us' : ''}"><th>${esc(name)}</th>${cells}<td class="ga-total">${esc(total)}</td><td>${esc(hits)}</td></tr>`;
+      return `<tr class="${ours ? 'ga-us' : ''}"><th>${esc(name)}</th>${cells}<td class="ga-total">${esc(total)}</td>${a.scored ? `<td>${esc(hits)}</td>` : ''}</tr>`;
     };
     const first = a.game.ourRole === '先攻';
-    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${esc(n)}</th>`).join('')}<th>${a.scored ? '得分' : '合計'}</th><th>安打</th></tr></thead>
+    return `<div class="overflow-x-auto"><table class="ga-line"><thead><tr><th>${a.scored ? '局' : '每局安打'}</th>${innings.map(n => `<th>${esc(n)}</th>`).join('')}<th>${a.scored ? '得分' : '合計'}</th>${a.scored ? '<th>安打</th>' : ''}</tr></thead>
       <tbody>${first ? row(true, TEAM) + row(false, a.game.opponent || '對手') : row(false, a.game.opponent || '對手') + row(true, TEAM)}</tbody></table></div>`;
   }
 
