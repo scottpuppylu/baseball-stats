@@ -51,13 +51,13 @@ test('R3: PO-108 before/after blocks only grow (>= 27), each closed with a versi
 });
 
 test('R4: renamed metrics carry a 顯示改前／改後 line', () => {
-  for (const k of ['woba-plus', 'rc3', 'contact', 'batted', 'spray', 'pr', 'ability-bars', 'mvp', 'pitch-per3', 'go-pct'])
+  for (const k of ['woba-plus', 'rc3', 'contact', 'batted', 'spray', /* R72 (WO-20 G3, 總監 12/19): PR card removed */ 'ability-bars', 'mvp', 'pitch-per3', 'go-pct'])
     assert.ok(card(k).html.includes('顯示改前／改後'), k);
 });
 
 test('R5: card numbers equal the code constants', () => {
   assert.equal(T.batter.rankPa, 20);
-  assert.ok(card('pr').text.includes(`滿 ${T.batter.rankPa} 打席`), 'PR pool = rankPa');
+  assert.ok(card('ability-bars').text.includes(`滿 ${T.batter.rankPa} 打席`), 'ranking pool = rankPa'); // R72 (WO-20 G3): PR card → 能力長條
   assert.ok(card('foul-k').text.includes(`滿 ${T.batter.kSplitK} 次`), 'K split from kSplitK');
   assert.ok(card('woba-plus').text.includes('wOBA+ = wOBA ÷ 全隊 wOBA × 100'));
   assert.ok(card('zcr').text.includes('1 − 保送率'), 'ZCR = 1 − BB rate');

@@ -67,7 +67,15 @@
   const PHRASES = [
     [/TEAM GAME LOG/g, '全隊逐場紀錄'], [/GAME LOG H2H/g, '對戰紀錄'], [/GAME LOG/g, '逐場紀錄'], [/HEAD TO HEAD/g, '對戰'],
     [/PLAYER STUDIO/g, ''], [/ATTENDANCE/g, '出席'], [/GLOSSARY/g, '名詞'], [/CLOUD AUTO-SYNC/g, ''],
-    [/RC\/3/g, '每三出局得分創造']
+    [/RC\/3/g, '每 3 出局估計得分'], [/壘打數\s*TB(?![A-Za-z])/g, '壘打數'],
+    // WO-20 G3 (總監 12/19, PO-264): the rest of the Latin left on screen — 3D, axis letters, zoom, video spec, a file
+    // name, a source title, placeholders written as n／N／x／X in the glossary, and the scorer's key that reads 失誤.
+    [/3D\s?(?=[\u4e00-\u9fff])/g, '立體'], [/3D(?![A-Za-z])/g, '立體'], [/X 軸/g, '橫軸'], [/Y 軸/g, '縱軸'], [/(\d)x(?![A-Za-z0-9])/g, '$1 倍'],
+    [/IG 限動/g, '限時動態'], [/(\d+)\s*fps/g, '每秒 $1 格'], [/含投手 P(?![A-Za-z])/g, '含投手'], [/data\/defense\.json/g, '守備資料檔'],
+    [/參考 FanGraphs〈[^〉]*〉/g, '參考美國棒球數據網站的球探量表說明'], [/Wilson 區間/g, '威爾森區間'], [/Slowpitch\s*/g, '慢壘'],
+    [/「E」鍵/g, '「失誤」鍵'], [/界外 n／揮空 n/g, '界外幾次／揮空幾次'], [/連續 N 人/g, '連續幾人'], [/（N＝\d+）/g, ''],
+    [/保送 n 次/g, '保送幾次'], [/全隊第 n(?![A-Za-z])/g, '全隊第幾'], [/（n／(\d+) 打席）/g, '（已打幾席／$1 打席）'],
+    [/落點 x /g, '落點橫向位置 '], [/約多 X 支/g, '約多幾支']
   ];
   // A short form in brackets after a name or a number: 「整體攻擊 (OPS)」→「整體攻擊」, 「.350 (AVG)」→「.350」.
   const BRACKETED = /\s*[（(]\s*[A-Za-z][A-Za-z0-9+%/\-–.,·・ ]*[)）]/g;
@@ -77,13 +85,23 @@
   // A label written only in capital English (LEADERBOARD, PITCHER ROSTER & METRICS) is decoration: it is taken away.
   const CAPS = /^[A-Z][A-Z0-9 &·/\-]{3,}$/;
   const WORDS = {
-    'OPS+': '攻擊指數', 'wOBA+': '加權攻擊指數', 'wRC+': '得分創造指數', 'BB%': '保送率', 'K%': '三振率',
+    'OPS+': '攻擊指數', 'wOBA+': '綜合打擊指數', 'wRC+': '得分創造指數', 'BB%': '保送率', 'K%': '三振率',
     OPS: '整體攻擊', wOBA: '加權上壘率', AVG: '打擊率', OBP: '上壘率', SLG: '長打率', ISO: '長打力', BABIP: '場內安打率',
-    RC: '得分創造', BB: '保送', SO: '三振', HR: '全壘打', RBI: '打點', PA: '打席', AB: '打數', SF: '高飛犧牲打', SH: '犧牲短打',
+    RC: '預估創造得分', BB: '保送', SO: '三振', HR: '全壘打', RBI: '打點', PA: '打席', AB: '打數', SF: '高飛犧牲打', SH: '犧牲短打',
     'GO%': '滾地出局比例', 'GO/AO': '滾飛比', DP: '雙殺', MVP: '最有價值球員', MLB: '美國職棒', XBH: '長打',
     DH: '指定打擊', ERA: '自責分率', WHIP: '每局被上壘', IP: '局數', FIP: '獨立防禦率', H2H: '對戰',
-    '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外野', CF: '中外野', RF: '右外野', vs: '對', VS: '對', K: '三振'
+    '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外野', CF: '中外野', RF: '右外野', vs: '對', VS: '對', K: '三振',
+    // WO-20 G3 (PO-264): formula and changelog short forms
+    '1H': '一安', '2H': '二安', '3H': '三安', GO: '滾地出局', FO: '飛球出局', AO: '飛球出局', TB: '壘打數', BF: '面對打者數',
+    BIP: '打進場球數', SecA: '次級打擊率', ZCR: '控球', FKR: '界外三振占比', Outs: '出局數', PR: '隊內名次比例',
+    'LD%': '平飛比例', 'GB%': '滾地比例', 'FB%': '高飛比例', 'PU%': '內野高飛比例', 'Pull%': '拉打比例', 'Center%': '中間比例',
+    App: '應用程式', GitHub: '雲端倉庫', Android: '安卓手機', iPhone: '蘋果手機', iPad: '蘋果平板', Safari: '蘋果瀏覽器',
+    'Oppo%': '推打比例', 'Contact%': '擊球掌握率'
   };
+  // In the glossary and the paper-record form a single letter inside a formula is a stat: 「H = 一安 + …」, 「R/3」.
+  const GLOSS = {H: '安打', R: '失分', E: '失誤', P: '投手', C: '捕手'};
+  const GLOSS_TOKEN = new RegExp('(^|[^A-Za-z0-9])(' + Object.keys(GLOSS).join('|') + ')(?![A-Za-z0-9])', 'g');
+  const GLOSS_SCOPE = '#panelGlossary, #addLogForm';
   // Single letters only when they are the whole label (a table head 「R」, a key 「H」).
   const ALONE = {R: '得分', H: '安打', E: '失誤', C: '捕手', P: '投手'};
   const TOKEN = new RegExp('(^|[^A-Za-z0-9])(' + Object.keys(WORDS).sort((a, b) => b.length - a.length)
@@ -96,31 +114,36 @@
   const OWN = {P: ['投手'], C: ['捕手'], '1B': ['一壘'], '2B': ['二壘'], '3B': ['三壘'], SS: ['游擊'], LF: ['左外野'], CF: ['中外野'], RF: ['右外野'],
     SF: ['自由手'], RC: ['右中外野'], LC: ['左中外野'], DH: ['指定打擊'], EH: ['指定打擊']};
   const POS_SCOPE = '#panelScorebook, #panelLineup, [data-lineup], .v2u-dh';
-  function zh(text, pos) {
+  function zh(text, pos, gloss) {
     if (!/[A-Za-z]/.test(text)) return text;
     const bare = text.trim();
     if (ALONE[bare]) return text.replace(bare, ALONE[bare]);
     let out = text;
     PHRASES.forEach(([re, to]) => { out = out.replace(re, to); });
     if (CAPS.test(out.trim()) && !WORDS[out.trim()]) return '';
-    out = out.replace(BRACKETED, '').replace(TAIL, '').replace(HEAD, '$1');
+    out = out.replace(BRACKETED, m => /\s[+\-−×÷*/]\s/.test(m) ? m : '') /* a formula's own brackets stay: 「(H + BB) × TB」 */.replace(TAIL, '').replace(HEAD, '$1');
     // 「SS 游擊」: a code followed by its own Chinese name keeps only the name
     // (only when the Chinese that follows is that code's own name: 「DH 制」 keeps its code and becomes 「指定打擊制」)
     out = out.replace(/(^|[^A-Za-z0-9])(P|C|1B|2B|3B|SS|LF|CF|RF|SF|RC|LC|DH|EH)\s+(?=[\u3400-\u9fff])/g, (m, lead, code, at, str) =>
       (OWN[code] || []).some(n => str.startsWith(n, at + m.length)) ? lead : m);
     out = out.replace(TOKEN, (m, lead, word) => lead + ((pos && POS[word]) || WORDS[word]));
+    if (gloss) out = out.replace(GLOSS_TOKEN, (m, lead, word) => lead + GLOSS[word]);
     // a translated code that was spaced off from the Chinese after it joins it: 「指定打擊 制」→「指定打擊制」
     Object.values(WORDS).concat(Object.values(POS)).forEach(w => { if (out.includes(w + ' ')) out = out.split(w + ' ').map((part, i, all) => i < all.length - 1 && /^[\u3400-\u9fff]/.test(all[i + 1]) ? part + w : part + (i < all.length - 1 ? w + ' ' : '')).join(''); });
     return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1');
   }
   function words(scope) {
     if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP)) return;
+    // WO-20 G3 (PO-264): the glossary's 「英文：」 and 「縮寫：」 lines only spell the English; they are not shown.
+    scope.querySelectorAll?.('.fl-more-body > p > span.text-slate-400:first-child').forEach(k => {
+      if (/^(英文|縮寫)：$/.test(k.textContent.trim())) k.parentElement.hidden = true;
+    });
     const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
       acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) && /[A-Za-z]/.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
     });
     const change = [];
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const to = zh(n.nodeValue, Boolean(n.parentElement.closest(POS_SCOPE)));
+      const to = zh(n.nodeValue, Boolean(n.parentElement.closest(POS_SCOPE)), Boolean(n.parentElement.closest(GLOSS_SCOPE)));
       if (to !== n.nodeValue) change.push([n, to]);
     }
     change.forEach(([n, to]) => {

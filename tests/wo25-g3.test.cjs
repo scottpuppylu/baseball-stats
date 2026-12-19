@@ -79,8 +79,8 @@ const blockOf = h => { const m = h.match(/<details class="fl-algo" data-algo-cha
 test('G3 item 5: every WO-25 changed card has one closed before/after block with the four parts and a version line', () => {
   // R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): raw OPS card renamed 整體攻擊 (OPS) so 攻擊指數 means only the 100-based OPS+.
   const changed = ['上壘率 (OBP)', '整體攻擊 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
-    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率', 'PR（贏過隊上幾成的人）'];
-  // R72 (WO-28 G2 item 15): the PR card was renamed to a plain title; same card, same block.
+    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率'];
+  // R72 (WO-20 G3, 總監 12/19, PO-255): the PR card is gone (no screen shows PR); its WO-25 block moved into 能力長條.
   for (const t of changed) {
     const h = card(t);
     const opens = h.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
@@ -98,8 +98,8 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
   const byPart = part => { const c = glossaryCards().find(x => x.title.includes(part)); assert.ok(c, part); return c.html; };
   assert.ok(byPart('BABIP').includes(`擊球滿 ${TH.batter.rateBip} 顆`), 'BABIP card: rateBip');
   assert.ok(byPart('界外K').includes(`三振滿 ${TH.batter.kSplitK} 次`), 'K split card: kSplitK');
-  const pr = byPart('PR（贏過隊上幾成的人）'); // R72 (WO-28 G2 item 15): renamed from 四維能力 PR 百分位
-  assert.ok(pr.includes(`滿 ${TH.batter.rankPa} 打席`), 'PR card: rankPa');
+  const pr = byPart('能力長條'); // R72 (WO-20 G3, 總監 12/19): the PR card's ranking rule moved into the ability bars card
+  assert.ok(pr.includes(`滿 ${TH.batter.rankPa} 打席`), 'ability bars card: rankPa');
   const pit = byPart('投手可控');
   assert.ok(pit.includes(`${TH.pitcher.rankTbf} 位`), 'pitcher card: rankTbf');
   assert.ok(pit.includes(`累積 ${TH.gates.errorGames} 場有失誤紀錄`), 'pitcher card: errorGames');
@@ -147,7 +147,11 @@ test('G3 director ruling: radar PR = diagnosis-bar PR (one shrunk-value source f
 });
 
 test('G3 director ruling: the PR glossary card says radar, compare radar and bars share the shrunk-value PR', () => {
-  const h = glossaryCards().find(c => c.title.includes('PR（贏過隊上幾成的人）')).html; // R72 (WO-28 G2 item 15): renamed card
+  // R72 (WO-20 G3, 總監 12/19, PO-255/264): the PR card was deleted; the ability bars card now carries the radar text and says no
+  // screen shows the rank share. The old WO-20 批 2 sentence below lives on in the moved before/after block.
+  assert.ok(!glossaryCards().some(c => c.title.includes('PR')), 'no PR card');
+  const h = glossaryCards().find(c => c.title.includes('能力長條')).html;
+  assert.ok(h.includes('網站畫面不顯示隊內名次比例'));
   // R72 (WO-20 批 2, PO-255): the radars left PR; the card now says the bars keep the shrunk-value PR and the radars draw
   // the actual values against the team average.
   // R72 (WO-20 批 2, ability card + diagnosis bars 12/19): no PR on screen anywhere; the card says so.

@@ -91,7 +91,8 @@ async function sit(page,...selectors){
     // R72 (WO-25 G3 item 5, director order): +2 live cards 學年度 and 能力卡分數 (A02 source) -> 43 drawn.
     // R72 (WO-28 G2 item 15): +2 live cards 綜合打擊 (wOBA+, PO-130) and 保送率（投手） (PO-116) -> 45 drawn.
     // R72 (WO-20 G3 pitcher stability): +1 live card 保送失控局 (gloss-pitch-walk-run) -> 46 drawn.
-    assert.equal(order.cards,46,'42 live glossary entries + 4 retired-metric cards');
+    // R72 (WO-20 G3, 總監 12/19, PO-255): the PR card was deleted (no screen shows PR) -> 45 drawn, 41 live.
+    assert.equal(order.cards,45,'41 live glossary entries + 4 retired-metric cards');
     assert.ok(await page.locator('#uiLineupDefense').count(),'lineup page has its own 守位設定 entry');
 
     // Every sidebar entry keeps the page title it opens as its full name (search reads it); WO-20 G2 (R9): what shows is
@@ -141,7 +142,8 @@ async function sit(page,...selectors){
     // R72 (WO-25 G3 item 5): header follows the 2 new live cards (37 -> 39).
     // R72 (WO-28 G2 item 15): +2 live cards (綜合打擊 wOBA+, 保送率（投手）) -> 共 41 項; old /共 39 項說明/.
     // R72 (WO-20 G3 pitcher stability): +1 live card 保送失控局 -> 共 42 項.
-    assert.match(board.glossary,/5 大分類・共 42 項說明・4 項已下架/);
+    // R72 (WO-20 G3, 總監 12/19): PR card deleted -> 共 41 項.
+    assert.match(board.glossary,/5 大分類・共 41 項說明・4 項已下架/);
     assert.doesNotMatch(board.glossary,/超級二棒/,'glossary no longer teaches the super #2 doctrine');
 
     // Pitching appearances count distinct games, not one per season (the fixture's pitcher is a guest, so use a team copy).

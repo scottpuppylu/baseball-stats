@@ -167,10 +167,11 @@ const BASELINE = {
     // gloss-pitch-walk-run. No stat formula changed; handlers unchanged.
     // WO-20 批 7 (12/19): neutral spray tiles, 樣本少 badge with the threshold under it, 「落點 n 球（有記方向的）」. Text only.
     // WO-20 批 7 (12/19, later): compare titles 「（藍方）／（金方）」 with full-width brackets (no Latin letters on screen). Text only.
+    // R72 WO-20 G3 (總監 12/19, PO-255/264): the PR glossary card gloss-pr is deleted (no screen shows PR); one id fewer.
     "script": "90a043d3244691aef9b52f76729e8827cc0a97ed698c529ef785f45ecc739693",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 275,
-  "ids": "c326a05630e57ba00903d139db42c638f5a204a3d02c6a211976357bef546dc1"
+  "idCount": 274,
+  "ids": "23aea52ce13107acd63e30a92eed5f9ef028b2c8e050d9497e1c6be57c7209ef"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

@@ -97,13 +97,15 @@ test('GO% card formula and thresholds = code', () => {
   assert.ok(t.includes(`${pct(mid)}～${pct(hi)} 標「滾地飛球差不多」`) && t.includes(`${pct(mid)} 以下標「本期飛球出局較多」`), `mid threshold ${mid}`);
 });
 
-test('PR card: 40 PA, pool of 6 (pitchers 5), no PR below', () => {
-  const t = card('PR（贏過隊上幾成的人）').text; // R72 (WO-25 G2a item 26): 5 axes → 4; R72 (WO-28 G2 item 15): plain title
+test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () => {
+  // R72 (WO-20 G3, 總監 12/19, PO-255/264): no screen shows PR any more, so the PR card is gone; its still-true rules (who is
+  // ranked, pool size, the four radar items) moved into the ability bars card, written without PR.
+  assert.ok(!cards.some(c => /PR|贏過隊上幾成/.test(c.title)), 'no PR card');
+  const t = card('能力長條（範圍帶與隊平均線）').text;
   // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`還沒排（n／${T.batter.rankPa} 打席）`));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
-  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不給 PR'));
-  assert.doesNotMatch(t, /往 50 收斂/, 'no shrink-to-50 claim (the code gives no PR instead)');
+  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不排名，只列數值'));
   // radar axes as drawn
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /選球 \(BB%\)/);
@@ -142,7 +144,7 @@ test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改�
     '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
     '加權上壘率 (wOBA)', '攻擊指數 (OPS+)', /* R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): 隊內 OPS 比 → 攻擊指數 (old name kept in the card text) */ '每 3 出局估計得分 (RC/3)', '保送三振比 (BB/K)', '沒被三振的打數比例', // R72 (WO-28 G2 item 15): plain titles
     '擊球型態（平飛、滾地、高飛、內野高飛）', '擊球方向（拉打、中間、推打）', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
-    'PR（贏過隊上幾成的人）', '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
+    /* R72 (WO-20 G3, 總監 12/19): PR card removed; its block moved to 能力長條 */ '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
     '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
     '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與登板期間每三出局失分', '投手滾地出局比例 (GO%)',
     '綜合打擊指數 (wOBA+)', '能力長條（範圍帶與隊平均線）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
