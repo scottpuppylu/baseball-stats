@@ -459,18 +459,22 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const summary = document.getElementById('viewSummary');
   const columnToolbar = document.createElement('div');
   columnToolbar.className = 'ui-column-toolbar';
-  columnToolbar.innerHTML = '<label for="uiSummaryColumns">顯示指標</label><select id="uiSummaryColumns"><option value="core">重點表現</option><option value="traditional">傳統成績</option><option value="discipline">紀律與擊球</option><option value="advanced">進階指標</option><option value="all">全部欄位</option></select>';
+  columnToolbar.innerHTML = '<label for="uiSummaryColumns">顯示指標</label><select id="uiSummaryColumns"><option value="core">重點表現</option><option value="main">常用欄位</option><option value="traditional">傳統成績</option><option value="discipline">紀律與擊球</option><option value="advanced">進階指標</option><option value="all">全部欄位</option></select>';
   summary.before(columnToolbar);
   new MutationObserver(() => { columnToolbar.hidden = summary.classList.contains('hidden'); }).observe(summary, { attributes: true, attributeFilter: ['class'] });
   const columnSelect = document.getElementById('uiSummaryColumns');
+  // WO-20 G3 (D-DATAVIZ DVZ-86): 重點表現 (the phone default) is three columns - name, 打席, 攻擊指數; a tap on a row opens
+  // that player's profile with every number (the row's existing tap), and 傳統成績／全部欄位 still list them all here.
   const columnGroups = {
-    core: [0, 1, 11, 14, 17],
+    core: [0, 1, 15],
+    // Tablets and desktops (DVZ-87): the 21 columns never fit, so the default is the common ten that do, 攻擊指數 included.
+    main: [0, 1, 7, 8, 10, 11, 12, 13, 14, 15],
     traditional: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
     discipline: [0, 1, 8, 9, 10, 12, 18, 19, 22],
     advanced: [0, 1, 14, 15, 16, 17, 18, 19, 20, 21, 22]
   };
   let customColumns = false;
-  columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'all';
+  columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'main';
   function applyColumns() {
     summary.dataset.uiColumns = columnSelect.value;
     const visible = columnGroups[columnSelect.value];
@@ -711,7 +715,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   markHolders();
   // Hidden pages are handled when they are shown (their tables have no size until then).
   onResize(() => {
-    if (!customColumns) { columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'all'; applyColumns(); }
+    if (!customColumns) { columnSelect.value = matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches ? 'core' : 'main'; applyColumns(); }
     updateTableHints();
     if (!matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)').matches) closeNavigation();
   });

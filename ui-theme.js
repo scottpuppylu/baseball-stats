@@ -490,6 +490,128 @@
     window.matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change', () => { if (wasV2) relens(); });
   }
 
+  // ---------- PO-291: the chosen item is a clear little lens (GLASS_RESEARCH_R2 §7-13) ----------
+  // The PO's favourite (out/WO-20/glass-ref-1216/PO291-favorite-photos-segment.jpg, iOS Photos 年／月／全部): the chosen
+  // segment is nearly colourless, a little larger than its slot, and its rim magnifies what lies under it. A bar with its
+  // own backdrop filter is a backdrop root (a lens inside it would only see the bar), so Chromium gets one body-level drop
+  // per chosen item: its backdrop is the R2 rim lens (flat middle, the label stays sharp), it follows a sliding thumb, and
+  // it hides when something covers the item. The item itself then drops its own fill (.g3-sel-lensed). Everywhere else the
+  // chosen item wears the clear glass itself (.12 white, bright rim, faint colour rim: ui-night.css).
+  if (chromium) (() => {
+    const GROUPS = [
+      {item: '.ui-mobile-nav > button:is([aria-current="page"], [aria-current="true"], .is-active)', bar: '.ui-mobile-nav', thumb: '.fl-tab-thumb'},
+      {item: '.fl-subnav > button:is([aria-current="page"], [aria-current="true"])', bar: '.fl-subnav', thumb: '.fl-subnav-thumb'},
+      {item: '.ui-section-bar > button[aria-current="true"]', bar: '.ui-section-bar'},
+      {item: '#mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand)', bar: '#mainNavigation'},
+      {item: 'main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"])', bar: '.fl-seg'}
+    ];
+    const EX = 2, EY = 3; // a little larger than its slot, as in the reference
+    const live = new Map(); // chosen item -> {lens, box, key, want, last}
+    const on = () => root.classList.contains('g3n') && !root.classList.contains('g3n-rt') && !contrastQuery.matches
+      && !document.body.classList.contains('v2-hc') && document.body.dataset.page !== 'Scorebook';
+    const mark = (el, v) => { if (el && el.classList.contains('g3-sel-lensed') !== v) el.classList.toggle('g3-sel-lensed', v); };
+    function drop(item) {
+      const s = live.get(item); if (!s) return;
+      s.lens.remove(); mark(item, false); mark(s.box, false); live.delete(item);
+    }
+    function place(item, bar, box) {
+      const r = box.getBoundingClientRect();
+      let s = live.get(item);
+      if (r.width < 16 || r.height < 16) { drop(item); return; } // on a page that is not showing
+      const gone = r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth;
+      // covered (a menu, the top bar, the drawer's shade): the drop hides and the item shows its own clear glass
+      // mid-scroll the last cover test is kept (a hit test every frame costs a layout); it runs again once the scroll settles
+      const top = gone || (scrolling && s) ? null : document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+      const seen = scrolling && s && !gone ? s.seen : Boolean(top && (bar.contains(top) || top === bar));
+      if (!s) {
+        if (!seen) return;
+        const lens = document.createElement('div');
+        lens.className = 'g3-sel-lens'; lens.setAttribute('aria-hidden', 'true');
+        document.body.append(lens);
+        s = {lens, box, key: '', want: '', last: '', pos: ''}; live.set(item, s);
+      }
+      s.seen = seen;
+      if (s.box !== box) { mark(s.box, false); s.box = box; }
+      if (!seen) { s.lens.classList.remove('is-on'); mark(item, false); mark(box, false); return; }
+      const cs = getComputedStyle(bar);
+      const stuck = cs.position === 'fixed' || (cs.position === 'sticky' && cs.top !== 'auto' && Math.abs(bar.getBoundingClientRect().top - parseFloat(cs.top)) < 1);
+      const z = (parseInt(cs.zIndex, 10) || 0) + 1;
+      // never past the screen's sides (a drop there would make the page scroll sideways)
+      const vw = document.documentElement.clientWidth, l = Math.max(0, r.left - EX), rt = Math.min(vw, r.right + EX);
+      const w = Math.round(rt - l), h = Math.round(r.height + 2 * EY);
+      const x = Math.round(l + (stuck ? 0 : scrollX)), y = Math.round(r.top - EY + (stuck ? 0 : scrollY));
+      const pos = `${stuck ? 'f' : 'a'}|${x},${y}|${w}x${h}|${z}`;
+      s.f = stuck; s.x = x; s.y = y;
+      if (pos !== s.pos) {
+        s.pos = pos;
+        Object.assign(s.lens.style, {position: stuck ? 'fixed' : 'absolute', width: `${w}px`, height: `${h}px`, zIndex: String(z), borderRadius: `${h / 2}px`, transform: `translate(${x}px, ${y}px)`});
+      }
+      s.lens.classList.add('is-on'); mark(item, true); mark(box, true);
+      // the lens is built for a size once it holds still for a frame (a sliding, growing thumb keeps the last one meanwhile)
+      const size = `${w}x${h}`;
+      if (size !== s.last) { s.last = size; kick(); return; }
+      if (size === s.key || size === s.want) return;
+      s.want = size;
+      // the R2 profile bends hardest in the outer third of the band: a wide band and a strong shift magnify the rim
+      // while the words in the middle stay flat
+      const bezel = Math.round(Math.max(8, Math.min(16, Math.min(w, h) * .26)));
+      const S = Math.round(bezel * 2), split = Math.max(1, Math.round(S * .08));
+      lensFilter(w, h, Math.round(h / 2), bezel, 0, split, S - split, {fx: false, r2: true}).then(id => {
+        if (!id || s.want !== size || !live.has(item)) return;
+        s.key = size;
+        s.lens.style.setProperty('backdrop-filter', `url(#${id}) saturate(125%) brightness(1.04)`);
+      });
+    }
+    function update() {
+      const keep = new Set();
+      if (on()) {
+        GROUPS.forEach(g => document.querySelectorAll(g.item).forEach(item => {
+          const bar = item.closest(g.bar); if (!bar) return;
+          keep.add(item);
+          place(item, bar, (g.thumb && bar.querySelector(g.thumb)) || item);
+        }));
+      }
+      [...live.keys()].forEach(item => { if (!keep.has(item) || !item.isConnected) drop(item); });
+    }
+    let raf = 0, until = 0;
+    function tick() { raf = 0; update(); if (performance.now() < until) raf = requestAnimationFrame(tick); }
+    function kick(ms = 0) { until = Math.max(until, performance.now() + ms); if (!raf) raf = requestAnimationFrame(tick); }
+    // While the page scrolls a fixed drop stays put and an absolute one rides with the page, so a frame only reads where
+    // each chosen item is now (no hit test, no style read) and does the full pass only when one has moved off its drop
+    // (a sticky bar catching or letting go); the full pass, with its cover test, runs once the scroll settles.
+    let still = 0, fastRaf = 0, scrolling = false;
+    function fast() {
+      fastRaf = 0;
+      for (const s of live.values()) {
+        if (!s.lens.classList.contains('is-on') || s.x === undefined) continue;
+        const r = s.box.getBoundingClientRect();
+        const vx = s.f ? s.x : s.x - scrollX, vy = s.f ? s.y : s.y - scrollY;
+        if (Math.abs(Math.max(0, r.left - EX) - vx) > 1 || Math.abs(r.top - EY - vy) > 1) { kick(); return; }
+      }
+    }
+    addEventListener('scroll', () => {
+      scrolling = true;
+      if (!fastRaf && !raf) fastRaf = requestAnimationFrame(fast);
+      clearTimeout(still); still = setTimeout(() => { scrolling = false; kick(); }, 140);
+    }, {capture: true, passive: true});
+    addEventListener('resize', () => kick(120), {passive: true});
+    addEventListener('click', () => kick(700), {capture: true, passive: true});
+    // attributes only: a list or chart that adds rows while the page scrolls must not wake this every frame (a new seg
+    // arrives with a page change or a tap, both of which kick)
+    // a chosen item changing in a bar with a sliding thumb follows the slide; anything else needs one frame
+    new MutationObserver(list => kick(list.some(m => m.target.closest && m.target.closest('.ui-mobile-nav, .fl-subnav')) ? 450 : 0)).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['aria-current', 'aria-pressed', 'data-page']});
+    new MutationObserver(() => kick()).observe(root, {attributes: true, attributeFilter: ['class']});
+    // a thumb slides after a tap (the click kick covers its slide); fonts or a late chart can move a bar without any
+    // attribute changing. No transition listener: bars run transitions while the page scrolls, which would keep this
+    // awake every frame.
+    const barsMoved = new ResizeObserver(() => kick(120));
+    ['.ui-mobile-nav', '.fl-subnav', '.ui-section-bar', '#mainNavigation', 'main'].forEach(sel => document.querySelectorAll(sel).forEach(el => barsMoved.observe(el)));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(300));
+    contrastQuery.addEventListener('change', () => kick());
+    kick(1500);
+    window.g3SelLens = { state: () => [...live.values()].map(s => ({on: s.lens.classList.contains('is-on'), size: s.key, pos: s.pos}))};
+  })();
+
   // ---------- Press lens on every glass button (WO-05B9, PO-61) ----------
   // A pressed glass button shows the view behind it bent and colour-split, with a bright rim, instead of a white haze.
   // Chromium: one shared overlay over the button, its backdrop-filter set to an SVG lens built ahead of time for that

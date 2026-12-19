@@ -75,7 +75,11 @@
     [/參考 FanGraphs〈[^〉]*〉/g, '參考美國棒球數據網站的球探量表說明'], [/Wilson 區間/g, '威爾森區間'], [/Slowpitch\s*/g, '慢壘'],
     [/「E」鍵/g, '「失誤」鍵'], [/界外 n／揮空 n/g, '界外幾次／揮空幾次'], [/連續 N 人/g, '連續幾人'], [/（N＝\d+）/g, ''],
     [/保送 n 次/g, '保送幾次'], [/全隊第 n(?![A-Za-z])/g, '全隊第幾'], [/（n／(\d+) 打席）/g, '（已打幾席／$1 打席）'],
-    [/落點 x /g, '落點橫向位置 '], [/約多 X 支/g, '約多幾支']
+    [/落點 x /g, '落點橫向位置 '], [/約多 X 支/g, '約多幾支'],
+    // the version history (changelog.js) names tools, fonts and file types: said in plain Chinese on screen
+    [/Ctrl\s*[＋+]\s*K/g, '快捷鍵'], [/SF Pro/g, '蘋果系統字'], [/Inter(?=\s*[＋+])/g, '無襯線西文字'], [/Source Serif 4\s*/g, ''],
+    [/思源宋體 Black/g, '思源宋體特粗'], [/\s*[（(]R\/3出局[)）]/g, ''],
+    [/「Flight」/g, '「飛行」'], [/(\d+)\s*px/g, '$1 像素']
   ];
   // A short form in brackets after a name or a number: 「整體攻擊 (OPS)」→「整體攻擊」, 「.350 (AVG)」→「.350」.
   const BRACKETED = /\s*[（(]\s*[A-Za-z][A-Za-z0-9+%/\-–.,·・ ]*[)）]/g;
@@ -96,7 +100,11 @@
     BIP: '打進場球數', SecA: '次級打擊率', ZCR: '控球', FKR: '界外三振占比', Outs: '出局數', PR: '隊內名次比例',
     'LD%': '平飛比例', 'GB%': '滾地比例', 'FB%': '高飛比例', 'PU%': '內野高飛比例', 'Pull%': '拉打比例', 'Center%': '中間比例',
     App: '應用程式', GitHub: '雲端倉庫', Android: '安卓手機', iPhone: '蘋果手機', iPad: '蘋果平板', Safari: '蘋果瀏覽器',
-    'Oppo%': '推打比例', 'Contact%': '沒被三振的打數比例'
+    'Oppo%': '推打比例', 'Contact%': '沒被三振的打數比例',
+    // (Retired metrics are written in Chinese in changelog.js itself: wo24-spec item 7 keeps their names out of page code.)
+    'Out%': '出局率',
+    LO: '平飛出局', Statcast: '擊球追蹤', IG: '社群', AE: '航太', Apple: '蘋果', Mac: '蘋果電腦', iOS: '蘋果系統', Chrome: '谷歌瀏覽器',
+    IndexedDB: '瀏覽器資料庫', CSV: '試算表檔', PNG: '圖檔', CPU: '處理器', Tailwind: '樣式框架'
   };
   // In the glossary and the paper-record form a single letter inside a formula is a stat: 「H = 一安 + …」, 「R/3」.
   const GLOSS = {H: '安打', R: '失分', E: '失誤', P: '投手', C: '捕手'};
@@ -151,6 +159,13 @@
       // a pill that held only an English label goes away with it
       const box = n.parentElement;
       if (!to.trim() && box && !box.textContent.trim() && !box.querySelector('img, svg, canvas, input, button')) box.hidden = true;
+      // PO-292: a bracketed note that now says the same as its label (「三振率（三振率）」) is dropped: one name, one place
+      const holder = box && (box.classList.contains('ui-note') ? box.parentElement : box.closest('.ui-note-holder'));
+      const note = holder && holder.querySelector(':scope > .ui-note');
+      if (note) {
+        const own = [...holder.childNodes].filter(c => c !== note).map(c => c.textContent).join('').trim();
+        if (own && note.textContent.replace(/[（）()\s]/g, '') === own) note.hidden = true;
+      }
     });
   }
   const pendingWords = new Set();

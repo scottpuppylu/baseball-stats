@@ -168,7 +168,9 @@ const BASELINE = {
     // WO-20 批 7 (12/19): neutral spray tiles, 樣本少 badge with the threshold under it, 「落點 n 球（有記方向的）」. Text only.
     // WO-20 批 7 (12/19, later): compare titles 「（藍方）／（金方）」 with full-width brackets (no Latin letters on screen). Text only.
     // R72 WO-20 G3 (總監 12/19, PO-255/264): the PR glossary card gloss-pr is deleted (no screen shows PR); one id fewer.
-    "script": "90a043d3244691aef9b52f76729e8827cc0a97ed698c529ef785f45ecc739693",
+    // WO-20 G3 (12/19 evening, D-DATAVIZ DVZ-70/71): the pitcher card keeps one line under each bar (range, rank and note open
+    // in the tap layer) and no longer repeats 保送率 (its rank moved to the overview tile's detail). Display only; handlers and ids unchanged.
+    "script": "f7541a970d7dfe5d787ab683de6b388561399a7ab7b33931cae33265b35259b6",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 274,
   "ids": "23aea52ce13107acd63e30a92eed5f9ef028b2c8e050d9497e1c6be57c7209ef"

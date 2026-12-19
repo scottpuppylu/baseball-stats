@@ -417,6 +417,39 @@ html.ui-flight.g3n #mainNavigation > .fl-side-brand:not(#g3x) { font-family: var
 html.ui-flight.g3n #appHeader .fl-top-title:not(#g3x) { font-family: var(--n-serif) !important; font-weight: 700 !important; color: var(--n-ink) !important; }
 html.ui-flight.g3n #appHeader :is(button, .ui-date-toggle):not(.fl-top-logo):not(#g3x) { color: var(--n-ink) !important; }
 
+/* ───────── PO-291: the chosen item is a clear little lens, not a solid white capsule (GLASS_RESEARCH_R2 §7-13) ─────────
+   Reference: glass-ref-1216/PO291-favorite-photos-segment.jpg (iOS Photos 年／月／全部). Nearly colourless (.12 white),
+   a bright inner rim, a faint colour rim (cool on the left, warm on the right), white bold words. Chromium adds a body-level
+   drop whose rim magnifies what lies under it (ui-theme.js, .g3-sel-lens); the item under it then drops its own fill
+   (.g3-sel-lensed). 減少透明度, 增加對比 and 場記's high contrast keep the solid capsules above. */
+html.ui-flight.g3n { --g3-sel-fill: rgba(255, 255, 255, .12);
+  --g3-sel-rim: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 1.5px 0 0 0 rgba(160, 210, 255, .5), inset -1.5px 0 0 0 rgba(255, 185, 230, .45),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, .3), 0 6px 16px -8px rgba(0, 0, 0, .5);
+  --g3-sel-conic: conic-gradient(from 200deg, rgba(255, 255, 255, .95), rgba(160, 210, 255, .65) 18%, rgba(255, 255, 255, .3) 36%, rgba(255, 255, 255, .26) 50%,
+    rgba(255, 185, 230, .6) 68%, rgba(255, 255, 255, .9) 86%, rgba(255, 255, 255, .95)); }
+@media (prefers-contrast: no-preference) {
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav .fl-tab-thumb, .fl-subnav .fl-subnav-thumb, .ui-section-bar > button[aria-current="true"], #mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand)):not(#g3x):not(#g3y),
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc):not([data-page="Scorebook"]) main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"]):not(#g3x):not(#g3y) {
+    background: var(--g3-sel-fill) !important; border: 0 !important; box-shadow: var(--g3-sel-rim) !important;
+  }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) .g3-sel-lensed:not(#g3x):not(#g3y):not(#g3z) { background: none !important; box-shadow: none !important; }
+  /* the words on it: white, bold, with the bar halo (the sidebar's current page was dark ink on white) */
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) #mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand):not(#g3x):not(#g3y) { color: #fff !important; text-shadow: var(--n-text-glow-bar) !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) #mainNavigation > button:is(.tab-active, [aria-current="page"]):not(#g3x):not(#g3y) > svg { color: #fff !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) #mainNavigation > button:is(.tab-active, [aria-current="page"]):not(#g3x):not(#g3y) * { text-shadow: var(--n-text-glow-bar) !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc):not([data-page="Scorebook"]) main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"]):not(#g3x):not(#g3y) { color: #fff !important; font-weight: 700 !important; }
+}
+html.ui-flight .g3-sel-lens { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; border-radius: 999px; box-sizing: border-box;
+  background: var(--g3-sel-fill); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .3), 0 6px 16px -8px rgba(0, 0, 0, .5); transition: opacity var(--n-t-seg, .2s) ease; }
+/* its rim: 1 px, brightest top-left, a cool tint on one side and a warm one on the other */
+html.ui-flight .g3-sel-lens::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--g3-sel-conic);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html.ui-flight .g3-sel-lens.is-on { opacity: 1; }
+html.ui-flight:is(.g3n-rt, :not(.g3n)) .g3-sel-lens, html.ui-flight body:is(.v2-hc, [data-page="Scorebook"]) .g3-sel-lens { display: none; }
+@media (prefers-contrast: more) { html.ui-flight .g3-sel-lens { display: none; } }
+@media (prefers-reduced-motion: reduce) { html.ui-flight .g3-sel-lens { transition: none; } }
+
 /* ───────── Home (PO-267: the page keeps its own layout and content; only clear errors are fixed) ───────── */
 /* PO-283/284 (a8291ad is the base): the hero holds only the title, one sentence and the two buttons; the four team
    numbers are their own row at the foot of the hero, over the planet, as before G2 b3 (5c78b67). No plate behind them
@@ -489,6 +522,12 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-meter-band { position: absolute; top: -2px; bottom: -2px; border-radius: 4px; background: var(--fl-d-band); }
 .fl-meter-band.is-dashed { background: transparent; border: 1.5px dashed var(--fl-d-neutral); }
 .fl-meter-bar[data-touch-detail] { cursor: pointer; }
+/* WO-20 G3 (DVZ-70): a pitcher bar keeps one line (本隊平均); the range, rank and note open in the tap layer. */
+.wo28p-row[data-touch-detail] { cursor: pointer; border-radius: 14px; }
+/* DVZ-87: the tablet / desktop default column set fits without a side scroll (tighter cell padding). */
+#viewSummary[data-ui-columns="main"] :is(th, td):not(#g3x) { padding-left: 8px !important; padding-right: 8px !important; }
+.wo28p-meta { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.wo28p-more-ico { color: var(--fl-c-7dd3fc, #7dd3fc); font-size: .92em; flex: none; }
 /* WO-20 pitcher stability: per-batter strips (walk orange, on base grey, out faint; consecutive walks boxed), the
    逐場保送 dot chart and the game page's pitching-change timeline. */
 .fl-strips { display: grid; gap: 6px; margin-top: 8px; }

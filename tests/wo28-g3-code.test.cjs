@@ -108,7 +108,7 @@ test('D-3: rc, h, hr are in NEUTRAL_METRICS and marked neutral; compareVerdict n
 // ---------- D-4: pitcher card six points (app-pitching.js) ----------
 const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const FNS = ['defaultOutsForDefenseEvent', 'getAggregatedPitcherStats', 'pitcherControllable', 'pitcherThresholds', 'pitcherErrorGate',
-  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
+  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
 function pitcherCtx() {
   const {snap} = snapshotContext();
   const ctx = appContext({games: snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat, escHtml: esc,
@@ -128,7 +128,10 @@ test('D-4 ①: the rank is written once - on the card 保送率 bar, not again u
   const ov = surface(ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: 'x'}}));
   assert.doesNotMatch(ov, /主力 \d+ 人中|先不排名|名次/);
   const card = ctx.pitcherCardHtml(p, {list});
-  const bbRow = card.slice(card.indexOf('data-pitcher-row="bbRate"'), card.indexOf('data-pitcher-row="bbPer3"'));
+  // WO-20 G3 (DVZ-71): the card no longer repeats 保送率; its rank moved to the overview tile's detail layer (still once).
+  const full = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: 'x'}});
+  const bbRow = full.slice(full.indexOf('data-pitcher-bb-rank'));
+  assert.doesNotMatch(card, /data-pitcher-row="bbRate"/);
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): a range covering both main pitchers reads 先不排名 (still written once, on the card).
   // WO-31 R-M03: the 保送率 ranks now use the batters' Bonferroni rule; P09 and P12 are apart, so it is one place.
   assert.match(bbRow, /主力 2 人中 第 1 名/);
@@ -177,7 +180,8 @@ test('D-4 ④: the overview bar ends say in plain words what they stand for; the
   assert.ok(conv.includes('借用、相對出局') && conv.includes(ctl.bbRun.toFixed(3)) && conv.includes('不是實際失分'), conv);
   assert.ok(full.indexOf('data-walk-conv') > full.indexOf('<template'), 'conversion only in the detail layer');
   // Card bars keep their formatted end values.
-  assert.match(ctx.pitcherCardHtml(p, {list}), /<span>0\.0%<\/span><span>60\.0%<\/span>/);
+  // (WO-20 G3 DVZ-71: the 0-60% walk-rate bar is the overview's; the card keeps the 0-30% strikeout bar.)
+  assert.match(ctx.pitcherCardHtml(p, {list}), /<span>0\.0%<\/span><span>30\.0%<\/span>/);
 });
 
 test('D-4 ⑤: one light 「可能範圍」 band per bar (the 68 % band is gone), same legend words as the batter card', () => {

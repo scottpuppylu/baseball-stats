@@ -17,7 +17,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 const FNS = ['defaultOutsForDefenseEvent', 'getAggregatedPitcherStats', 'pitcherControllable', 'pitcherThresholds', 'pitcherErrorGate',
-  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
+  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
 
 function pitcherCtx(games) {
   const {snap} = snapshotContext();
@@ -64,8 +64,10 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   const list = ctx.getAggregatedPitcherStats();
   const html = ctx.pitcherCardHtml(byName(list, 'P09'), {list, gate: {ready: false, waitText: 'x'}, team: null});
   const rows = [...html.matchAll(/data-pitcher-row="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(rows, ['bbRate', 'bbPer3', 'kRate', 'onBase', 'bipOut', 'rPer3', 'goFo']);
-  assert.match(html, /wo28p-row wo28p-row-main" data-pitcher-row="bbRate"/, 'first row is the large one');
+  // WO-20 G3 (D-DATAVIZ DVZ-71): 保送率 is shown once, as the overview's main number, so the card starts at 平均每局保送.
+  assert.deepEqual(rows, ['bbPer3', 'kRate', 'onBase', 'bipOut', 'rPer3', 'goFo']);
+  // DVZ-70: one line under each bar; the range and the rank open in the tap layer.
+  assert.match(html, /data-pitcher-row="kRate" data-touch-detail="三振率：大約 [^"]*（有 95% 把握）。主力 2 人/);
   // R72 WO-28 G3 director ruling 5: standard stats no longer carry 「越高／越低越好」 (PO-137); the hint row stays.
   assert.doesNotMatch(html, /保送率<small>越低越好|越高越好/);
   const more = html.indexOf('<details class="wo28p-more-box" data-pitcher-more>');
@@ -74,7 +76,7 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.match(html, /登板期間每三出局失分<small>結果，含守備與運氣<\/small>/);
   assert.match(html, /本隊平均，非外部標準/);
   // D4: the line sits at the real team average, not at the middle.
-  const fsP = byName(list, 'P09').fixedScale.metrics.bbRate;
+  const fsP = byName(list, 'P09').fixedScale.metrics.kRate;
   assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAvg.toFixed(4)}"`));
   assert.match(html, new RegExp(`left:${(fsP.teamAvg / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
@@ -85,12 +87,15 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule, so a clear gap gives one place, as for
   // batters (wo23-ability 「clear gaps give a single rank」). P09 5/55 vs P12 13/54 BB: apart -> 第 1 名; the K rate
   // above still overlaps and keeps 先不排名. Before WO-31 both read 1～2.
-  assert.match(html, /主力 2 人中 第 1 名/);
-  assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 1, 'only the separated 保送率 rank is a single place');
+  // WO-20 G3 (DVZ-71): the 保送率 rank now sits once in the overview tile's detail layer (the card no longer repeats it).
+  const p09 = byName(list, 'P09');
+  const ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list, gate: {ready: false, waitText: 'x'}});
+  assert.match(ov, /data-pitcher-bb-rank>保送率名次：主力 2 人中 第 1 名/);
+  assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 0, 'the card has no single-place rank left (K rate overlaps)');
   // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
-  assert.doesNotMatch(html, /樣本還不多/);
-  const p30 = {...byName(list, 'P09'), tbf: 30};
-  assert.match(ctx.pitcherCardHtml(p30, {list}), /樣本還不多（30 位打者）/);
+  assert.doesNotMatch(ov, /樣本還不多/);
+  const p30 = {...p09, tbf: 30};
+  assert.match(ctx.pitcherOverviewHtml(p30, ctx.pitcherControllable(p30), {list}), /樣本還不多：30 位打者/);
 });
 
 test('item 10: BF tiers - under 15 one line of counts, 15-19 bars without rank, 20+ ranked', () => {

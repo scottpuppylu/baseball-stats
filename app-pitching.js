@@ -83,12 +83,17 @@
     function pitcherMetricRowHtml(r) {
       const has = v => v !== null && v !== undefined && Number.isFinite(v);
       // shortText = too few to show the rate (PO-114): only the counts line, no big number.
-      const body = r.shortText ? `<p class="wo28p-note">${r.shortText}</p>`
-        : pitcherBarHtml(r) + (r.range ? `<p class="wo28p-range">${r.big ? `真正的數字大概在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間（有 95% 把握；樣本少所以範圍寬）` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}`}</p>` : '');
-      const meta = [has(r.teamAvg) && !r.shortText ? `本隊平均 ${r.fmt(r.teamAvg)}` : '', r.rankLine || '', r.note || ''].filter(Boolean);
-      return `<div class="wo28p-row${r.big ? ' wo28p-row-main' : ''}" data-pitcher-row="${r.key}">
+      // WO-20 G3 (D-DATAVIZ DVZ-70, PO-270): under each bar one line only (本隊平均); the 95% range, the rank and the note
+      // open in the tap layer ([data-touch-detail], ui-comfort.js) - the same words as before, moved, not changed.
+      const rangeText = r.range ? (r.big ? `真正的數字大概在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間（有 95% 把握；樣本少所以範圍寬）` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}（有 95% 把握）`) : '';
+      const body = r.shortText ? `<p class="wo28p-note">${r.shortText}</p>` : pitcherBarHtml(r);
+      const avg = has(r.teamAvg) && !r.shortText ? `本隊平均 ${r.fmt(r.teamAvg)}` : '';
+      const tap = r.shortText || r.noTap ? '' : [rangeText, r.rankLine || '', r.note || ''].filter(Boolean).join('。');
+      const line = avg;
+      const attrs = tap ? ` data-touch-detail="${escHtml(`${r.title}：${tap}`)}" tabindex="0" role="button" aria-label="${escHtml(`${r.title}，點開看範圍與名次`)}"` : '';
+      return `<div class="wo28p-row${r.big ? ' wo28p-row-main' : ''}" data-pitcher-row="${r.key}"${attrs}>
           <div class="wo28p-head"><span class="wo28p-title">${r.title}${r.hint ? `<small>${r.hint}</small>` : ''}</span>${r.shortText ? '' : `<b class="wo28p-val">${has(r.value) ? r.fmt(r.value) : '無資料'}${has(r.value) && r.valSuffix ? `<small class="wo28p-val-note">${r.valSuffix}</small>` : ''}</b>`}</div>
-          ${body}${meta.length ? `<p class="wo28p-meta">${meta.join('・')}</p>` : ''}
+          ${body}${line || tap ? `<p class="wo28p-meta">${line}${tap ? `<span class="wo28p-more-ico" aria-hidden="true">${line ? ' ' : ''}細項 ⓘ</span>` : ''}</p>` : ''}
         </div>`;
     }
 
@@ -101,12 +106,13 @@
       return {early: sum(lines.slice(0, cut)), late: sum(lines.slice(cut)), games: lines.length};
     }
 
+    function pitcherRankPlain(rank) { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi && !/分不出先後|先不排名/.test(t) ? `${t}，和同範圍的人還分不出先後` : t; }
+
     // ctx: {list (all pitcher rows), gate (pitcherErrorGate), team (StatsCore.defenseEfficiency)}.
     function pitcherCardHtml(p, ctx) {
       const T = pitcherThresholds();
       // WO-28 G3 fix1 (LAYMAN_R1 §8-2): a range that is not one place also says the pitchers cannot be told apart yet
       // (display only; pitcherRankText and the ranks are unchanged).
-      const pitcherRankPlain = rank => { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi && !/分不出先後|先不排名/.test(t) ? `${t}，和同範圍的人還分不出先後` : t; };
       const fs = p && p.fixedScale;
       const list = (ctx && ctx.list) || [];
       const pct = v => (v * 100).toFixed(1) + '%';
@@ -126,7 +132,6 @@
       }
       const M = fs.metrics;
       const ranked = p.tbf >= T.rankTbf;
-      const small = (p.tbf || 0) >= T.rankTbf && (p.tbf || 0) < T.solidBf; // PO-123a: 20-39 BF
       const rankLine = key => (ranked ? pitcherRankPlain(M[key].rank) : `未滿 ${T.rankTbf} 位打者，先不排名`);
       const per3Short = (key, label, count) => (M[key].insufficient ? `出局數 ${p.outs || 0}（未滿 ${T.rateOuts} 個，先不畫長條）：${label} ${count} 次` : '');
       const sumOf = (rows, f) => rows.reduce((a, x) => a + (Number(f(x)) || 0), 0);
@@ -136,9 +141,8 @@
       const goFo = (p.go || 0) + (p.fo || 0);
       const goStyle = p.goPct === null ? '' : p.goPct >= 0.60 ? '本期滾地出局較多' : p.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
       const rows = [
-        {key: 'bbRate', big: true, title: '保送率', fmt: pct, lo: M.bbRate.scaleLo, hi: M.bbRate.scaleHi,
-          value: M.bbRate.value, range: M.bbRate.range, teamAvg: M.bbRate.teamAvg, rankLine: rankLine('bbRate'),
-          note: small ? `樣本還不多（${p.tbf} 位打者）` : ''},
+        // WO-20 G3 (D-DATAVIZ DVZ-71): 保送率 is shown once, as the overview's main number; its rank and range open in
+        // that tile's tap layer (D-4 ①: still written once).
         {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
           value: M.bbPer3.value, range: M.bbPer3.range, teamAvg: M.bbPer3.teamAvg, shortText: per3Short('bbPer3', '保送', p.bb || 0)},
         {key: 'kRate', title: '三振率', hint: '三振 ÷ 面對打者', fmt: pct, lo: M.kRate.scaleLo, hi: M.kRate.scaleHi,
@@ -209,7 +213,10 @@
       // D-4 ④ (scale end in runs) left with the conversion in WO-31 R-M04: the bar is the walk rate on its fixed scale.
       const r = {key: 'bbRate', big: true, title: '保送率', hint: '保送 ÷ 面對打者', fmt: v => (v * 100).toFixed(1) + '%',
         lo: 0, hi: bb ? bb.scaleHi : 1, value: bb ? bb.value : ctl.bbRate, range: bb ? bb.range : ctl.bbRange,
-        teamAvg: bb && bb.teamAvg !== null ? bb.teamAvg : null};
+        teamAvg: bb && bb.teamAvg !== null ? bb.teamAvg : null, noTap: true};
+      // WO-20 G3 (DVZ-71): the card no longer repeats 保送率, so its rank (D-4 ①: written once) and the small-sample
+      // note (PO-123a: 20-39 BF) sit in this tile's detail layer, never on the surface.
+      const rankLi = fs && !fs.insufficient && bb ? `<li data-pitcher-bb-rank>保送率名次：${(p.tbf || 0) >= T.rankTbf ? pitcherRankPlain(bb.rank) : `未滿 ${T.rankTbf} 位打者，先不排名`}${(p.tbf || 0) >= T.rankTbf && (p.tbf || 0) < T.solidBf ? `（樣本還不多：${p.tbf} 位打者）` : ''}</li>` : '';
       // The conversion, detail layer only: 借用 (MLB weights version) and 相對出局 (a walk compared with an out), not runs.
       const walkConv = ctl.walkRunsPerBf !== null && ctl.walkRunsPerBf !== undefined && ctl.bbRun !== null
         ? `<li data-walk-conv>保送換算值（借用、相對出局）：每位打者 ${ctl.walkRunsPerBf.toFixed(3)}（保送率 × ${ctl.bbRun.toFixed(3)}；借用大聯盟權重，是跟出局比的相對值，不是實際失分）</li>` : '';
@@ -220,7 +227,7 @@
       const fkrLine = p.kSplit && p.kSplit.ratioEligible ? `界外K占比 ${pct(p.fkr)}（只描述，不排名）`
         : `界外K占比：資料累積中（目前 ${p.k_total || 0}／需要 ${kNeed} 次三振），先只列次數`;
       const detail = `<ul class="wo28p-list">
-          <li>保送率 ${pct(ctl.bbRate)}${about(ctl.bbRange)}</li>${walkConv}
+          <li>保送率 ${pct(ctl.bbRate)}${about(ctl.bbRange)}</li>${rankLi}${walkConv}
           <li>三振率 ${pct(ctl.kRate)}${about(ctl.kRange)}</li>
           <li>三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}</li>
           <li data-fkr-line>${fkrLine}</li>
