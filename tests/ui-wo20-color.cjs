@@ -55,19 +55,24 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       const nav = await page.evaluate(() => [...document.querySelectorAll('#mainNavigation > button[id^="btnTab"]')]
         .map(b => ({key: b.id.slice(6), tone: b.dataset.navTone, svg: b.querySelector('svg') ? getComputedStyle(b.querySelector('svg')).color : null, current: b.classList.contains('tab-active'), label: getComputedStyle(b).color})));
       assert.equal(nav.length, 14, `${tag}: 14 page buttons`);
+      // R72 (WO-20 G3 導覽, 審查 03): the current page sits on a white capsule with dark ink (icon and label), so it can never
+      // be read as hovered or focused; a pastel category colour on white would fall under 3:1. Every other item keeps its
+      // category colour. Old: the current icon kept its category colour and only the label got brighter.
       for (const n of nav) {
         assert.equal(n.tone, GROUP_OF[n.key], `${tag}: ${n.key} has data-nav-tone ${GROUP_OF[n.key]}`);
-        assert.equal(n.svg, CAT[GROUP_OF[n.key]], `${tag}: ${n.key} icon is its category colour`);
+        if (!n.current) assert.equal(n.svg, CAT[GROUP_OF[n.key]], `${tag}: ${n.key} icon is its category colour`);
       }
       const current = nav.find(n => n.current), other = nav.find(n => !n.current && n.tone === current.tone);
-      assert.equal(current.svg, other.svg, `${tag}: the current page's icon keeps its category colour (no accent hue swap)`);
-      assert.notEqual(current.label, other.label, `${tag}: the current page is told by a brighter label, not by hue`);
+      assert.equal(current.svg, 'rgb(11, 16, 34)', `${tag}: the current page's icon is dark ink on the white capsule`);
+      assert.notEqual(current.label, other.label, `${tag}: the current page's label differs from the others`);
       const distinct = new Set(Object.values(CAT));
       assert.equal(distinct.size, 5, `${tag}: five distinct category colours`);
 
       // CLR-03: bottom bar tones (phone; hidden on desktop but the cascade is the same).
       const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button[data-tone]')].map(b => [b.dataset.tone, getComputedStyle(b.querySelector('svg')).color, b.getAttribute('aria-current')]));
-      assert.deepEqual(bar.map(([t, c]) => [t, c]), ['home', 'player', 'game', 'data'].map(t => [t, CAT[t]]), `${tag}: bottom bar icons in category colours`);
+      // R72 (WO-20 G3 導覽): the current tab's icon is white on the glass thumb; the others keep their category colours.
+      assert.deepEqual(bar.filter(([, , cur]) => cur !== 'page').map(([t, c]) => [t, c]), ['home', 'player', 'game', 'data'].filter(t => bar.find(x => x[0] === t)[2] !== 'page').map(t => [t, CAT[t]]), `${tag}: bottom bar icons in category colours`);
+      if (width < 768) assert.ok(bar.filter(([, c, cur]) => cur === 'page').every(([, c]) => c === 'rgb(255, 255, 255)'), `${tag}: the current tab's icon is white`);
       if (width < 768) {
         // The glass thumb (.fl-tab-thumb) slides under the current item; its label is bolder (colour may still be easing).
         await page.waitForTimeout(800);
@@ -85,7 +90,8 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       // CLR-07 (profile log) via a probe row in the real section.
       const pHr = await probe(page, '#insightGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
       const pK = await probe(page, '#insightGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-rose-300" data-probe>1</td></tr></tbody>');
-      assert.deepEqual([pHr, pK], [AMBER, RED], `${tag}: profile GAME LOG 全壘打 gold, 三振 red`);
+      // R72 (WO-20 G3 圖表段 批 7, DVZ-37/41): game-log numbers are one neutral ink. Old: 全壘打 gold, 三振 red.
+      assert.deepEqual([pHr, pK], [INK, INK], `${tag}: profile game log numbers in the one ink`);
 
       // CLR-05/06/07 compare.
       await go(page, 'Compare');
@@ -102,14 +108,14 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       assert.ok(heads.a.length >= 2 && heads.a.every(c => c === BLUE), `${tag}: A side card titles blue ${JSON.stringify(heads.a)}`);
       assert.equal(heads.sprayB, AMBER, `${tag}: 落點對照 B name gold`);
       const hHr = await probe(page, '#insightCompareGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
-      assert.equal(hHr, AMBER, `${tag}: 逐場對決 全壘打 gold`);
+      assert.equal(hHr, INK, `${tag}: 逐場對決 numbers in the one ink (批 7 DVZ-37; old: 全壘打 gold)`);
 
       // CLR-07 / CLR-21 team game log.
       await go(page, 'Analytics');
       const tXbh = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
       const tOps = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-sky-300" data-probe>1</td></tr></tbody>');
       const tCum = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-emerald-300" data-probe>1</td></tr></tbody>');
-      assert.equal(tXbh, AMBER, `${tag}: TEAM GAME LOG 長打 gold`);
+      assert.equal(tXbh, INK, `${tag}: team game log 長打 in the one ink (批 7 DVZ-37; old: gold)`);
       assert.deepEqual([tOps, tCum], [INK, INK], `${tag}: 單場 OPS and 累計 OPS both plain ink (CLR-21)`);
       // A table number outside the logs still takes the one ink (B1 unchanged).
       const outside = await probe(page, '#panelAnalytics', 'table', '', '<tbody><tr><td class="font-mono text-amber-300" data-probe>1</td></tr></tbody>');

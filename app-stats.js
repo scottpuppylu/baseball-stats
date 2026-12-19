@@ -897,7 +897,7 @@
         document.getElementById('compareHeadB').textContent = '選手 B';
         document.getElementById('compareSprayTitleA').textContent = '選手 A 噴流落點';
         document.getElementById('compareSprayTitleB').textContent = '選手 B 噴流落點';
-        document.getElementById('compareSprayCountA').textContent = document.getElementById('compareSprayCountB').textContent = '0 球';
+        document.getElementById('compareSprayCountA').textContent = document.getElementById('compareSprayCountB').textContent = '落點 0 球';
         if (compareRadarChartInst) { compareRadarChartInst.destroy(); compareRadarChartInst = null; }
         return;
       }
@@ -1273,13 +1273,16 @@
 
     // WO-28 G3 (D-04, NUMBER_INVENTORY 111): the two-player spray boxes list counts; the shares open only past the
     // data-layer flags (direction: rateEligible, line drives: typeEligible), otherwise 「資料累積中（目前 n／需要 m）」.
+    // WO-20 圖表段 批 7 (DVZ-44): the four direction tiles are one neutral ink (colour means above / below the team average
+    // only), and no text under 11 px. Old: amber / sky / emerald / purple values, 9–10 px labels.
     function dualSprayTiles(p) {
-      const tile = (label, cls, body) => `<div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[9px]">${label}</span><b class="${cls}">${body}</b></div>`;
-      const dir = (n, pct) => !p.directionTracked ? NO_DATA : rateShort(p) ? `${Number(n) || 0} 球` : `${(pct * 100).toFixed(0)}%<span class="block text-[9px] text-slate-500 font-normal">${Number(n) || 0} 球</span>`;
-      const ld = !p.tracked ? NO_DATA : typeShort(p) ? `${Number(p.typeLd) || 0} 球` : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[9px] text-slate-500 font-normal">${Number(p.typeLd) || 0} 球</span>`;
-      return tile('拉打', 'text-amber-400', dir(p.pull, p.pull_pct)) + tile('中間', 'text-sky-400', dir(p.cent, p.cent_pct))
-        + tile('推打', 'text-emerald-400', dir(p.oppo, p.oppo_pct)) + tile('平飛', 'text-purple-300', ld)
-        + (p.directionTracked && rateShort(p) ? `<div class="col-span-full text-[10px] text-slate-500 font-sans" data-accum="dual-direction">比例：${rateAccum(p)}</div>` : '');
+      const tile = (label, cls, body) => `<div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[11px]">${label}</span><b class="${cls}">${body}</b></div>`;
+      const dir = (n, pct) => !p.directionTracked ? NO_DATA : rateShort(p) ? `${Number(n) || 0} 球` : `${(pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(n) || 0} 球</span>`;
+      const ld = !p.tracked ? NO_DATA : typeShort(p) ? `${Number(p.typeLd) || 0} 球` : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(p.typeLd) || 0} 球</span>`;
+      return tile('拉打', 'text-slate-100', dir(p.pull, p.pull_pct)) + tile('中間', 'text-slate-100', dir(p.cent, p.cent_pct))
+        + tile('推打', 'text-slate-100', dir(p.oppo, p.oppo_pct)) + tile('平飛', 'text-slate-100', ld)
+        // 批 7 (DVZ-67/68/100): the card shows one 樣本少 badge; the threshold sentence and its denominator open under it.
+        + (p.directionTracked && rateShort(p) ? `<details class="col-span-full text-[11px] text-slate-500 font-sans" data-accum="dual-direction"><summary class="cursor-pointer"><span class="fl-small-sample">樣本少</span></summary>比例：${rateAccum(p)}；分母是有記落點方向的擊球</details>` : '');
     }
     function dualSprayLine(p) {
       if (!p.directionTracked) return '打擊側或方向樣本待補';
@@ -1324,8 +1327,9 @@
       const ptsListA = extractPoints(pA.name);
       const ptsListB = extractPoints(pB.name);
 
-      if (countA) countA.textContent = `${ptsListA.length} 球`;
-      if (countB) countB.textContent = `${ptsListB.length} 球`;
+      // 批 7 (DVZ-100): say what the count is. Old: 「17 球」.
+      if (countA) countA.textContent = `落點 ${ptsListA.length} 球（有記方向的）`;
+      if (countB) countB.textContent = `落點 ${ptsListB.length} 球（有記方向的）`;
 
       const renderSvgDots = (pts) => {
         if (pts.length === 0) return '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="12">尚無場記落點</text>';

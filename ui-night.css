@@ -411,4 +411,13 @@ html.ui-flight.g3n :is(.ui-mobile-nav, .fl-subnav, .ui-section-bar, .ui-mobile-n
   html.ui-flight.g3n.g3n body:not(.v2-hc) #mainNavigation:not(#g3x) { corner-shape: superellipse(1.5); }
   @media (max-width: 767.98px) { html.ui-flight.g3n #appHeader:not(#g3x) { corner-shape: superellipse(1.5); } }
 }
+
+/* ───────── 批 7 (DVZ-37, 41, 45, 46, 53): game-log numbers are one neutral ink, right-aligned, tabular ───────── */
+/* Colour on the page means above / below the team average (D-DATAVIZ); a count of home runs or strikeouts is neither, so
+   the logs drop gold / red / green / blue numbers. 勝／敗 keep their colour (a result, not a number). */
+html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) tbody td:is(.font-mono, [data-to-date]):not(#g3x),
+html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) tbody td[data-to-date] span:not(#g3x) { color: var(--n-ink) !important; }
+html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) tbody td.text-center.font-mono:not(#g3x) { text-align: right !important; }
+html.ui-flight.g3n :is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) thead th.text-center:not(#g3x) { text-align: right !important; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main :is(.font-mono, td, .tabular-nums, [data-stat]):not(#g3x) { font-variant-numeric: tabular-nums; }
 } /* @layer fl */
