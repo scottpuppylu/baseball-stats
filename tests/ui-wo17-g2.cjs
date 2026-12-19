@@ -141,7 +141,7 @@ async function computedSnapshot(page) {
       const f3 = x => Number(x).toFixed(3);
       await page.evaluate(() => switchMainTab('tabProfile'));
       await page.waitForTimeout(1200);
-      const profileOps = await page.evaluate(() => (document.getElementById('playerProfileCard').innerText.match(/隊平均 OPS (\d+\.\d{3})/) || [])[1]);
+      const profileOps = await page.evaluate(() => (document.getElementById('playerProfileCard').innerText.match(/隊平均\s*(?:OPS|整體攻擊) (\d+\.\d{3})/) || [])[1]);
       await page.evaluate(() => switchMainTab('tabLineup'));
       await page.waitForTimeout(1200);
       const lineup = await page.evaluate(() => { const t = document.getElementById('lineupEvalMetrics').innerText; return {ops: (t.match(/\(隊平均 (\d+\.\d{3})\)/) || [])[1], obp: (t.match(/隊平均: (\d+\.\d{3})/) || [])[1]}; });

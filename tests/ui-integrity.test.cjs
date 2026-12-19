@@ -156,7 +156,11 @@ const BASELINE = {
     // bar-end values, team-average ticks and lines, neutral colours), the attack-index tile shows the index with a bar from
     // 100 instead of the 「成」 sentence (DVZ-66), no English abbreviations in labels. No calculation function changes;
     // handlers unchanged. One id added: #profileHitTypeTitle (the hit-type title now says what the bars show), 272 -> 273.
-    "script": "c506a2573f9a9bafe7061ad3b40551bd250e6ea051a483157f4f97e054b847ec",
+    // R72 (WO-20 G3 批 2/5b/7a, R1 corrected 12/19, PO-255/273/274): re-hashed. Radars draw actual values on a
+    // team-average scale (no PR): batterRadarModel / pitcherRadarModel / radarScaleHtml, a 3-axis pitcher radar, the pitcher
+    // card shows 局數/失分/保送/三振 (PO-273), getAggregatedPitcherStats takes an optional {range, noBaseline} (default
+    // unchanged), compare dumbbells and range bars, tile sub lines. No change to any stat formula; handlers and ids unchanged.
+    "script": "e7e78e6f138487bb1b1301da81be4ca26c746196eefeb57e56008ac88c60384f",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 273,
   "ids": "d1344367d3487ac311ac9c2e6e905a678c07d84dc8d48ab7600e0b4619b9d794"

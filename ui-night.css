@@ -33,8 +33,8 @@ html.ui-flight.g3n {
   --n-num: "Serif Flight", "TK Mincho", "Noto Serif TC", serif;
   --n-sans: "TK Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   /* colour (審查 18: one accent; colour only says above / below the team average): ink, secondary, tertiary, one pale blue */
-  --n-ink: #f4f7ff; --n-ink-2: rgba(236, 241, 255, .82); --n-ink-3: rgba(226, 234, 255, .7);
-  --n-accent: #a9dcff; --n-better: #5ff0c4; --n-worse: #ffa3a3; --n-us: #ff6f8a; --n-them: #9fb4ff;
+  --n-ink: var(--fl-ink); --n-ink-2: var(--fl-ink-2); --n-ink-3: var(--fl-ink-3);
+  --n-accent: var(--fl-accent); --n-better: #5ff0c4; --n-worse: #ffa3a3; --n-us: #ff6f8a; --n-them: #9fb4ff;
   --n-on-light: #0b1022;
   /* glass (PO-261, GLASS_RESEARCH S5): ① backdrop (lens or light frost) ② dim layer ③ gradient rim. 審查 15: no box in a box. */
   --n-dim: .26;
@@ -51,28 +51,26 @@ html.ui-flight.g3n {
   --n-ease: cubic-bezier(.2, 0, 0, 1);
   --n-t-press: calc(.11s * var(--fl-motion-scale)); --n-t-seg: calc(.24s * var(--fl-motion-scale));
   --n-t-in: calc(.3s * var(--fl-motion-scale)); --n-t-out: calc(.22s * var(--fl-motion-scale));
-  /* the site's own tokens follow the new palette, so every older rule that reads them changes with it */
-  --fl-ink: var(--n-ink); --fl-ink-2: #c9d1e3; --fl-ink-3: #aab4cb; --fl-ink-soft: #dfe5f3;
-  --fl-accent: var(--n-accent); --fl-accent-strong: #cdeaff;
-  --fl-green: var(--n-better); --fl-red: var(--n-worse);
-  --fl-line: var(--n-hair); --fl-line-2: rgba(255, 255, 255, .12); --fl-line-3: rgba(255, 255, 255, .2);
-  --fl-focus: 2px solid var(--n-accent);
+  /* PO-268: the site's own colours stay (ink #e8ebf0, accent #7cc0ff from ui-theme.css); only glass and type change, so
+     the --fl-* tokens are not overridden here and the 場記 scorer keeps its exact colours */
 }
 /* the system "reduce transparency" switch, or the site's own switch in 工具 (ui-night.js): frostier, darker glass */
 html.ui-flight.g3n.g3n-rt { --n-dim: .58; --n-frost: blur(18px) saturate(130%) brightness(.8); }
 @media (prefers-contrast: more) { html.ui-flight.g3n { --n-dim: .94; --n-frost: none; } }
 
 /* ───────── ① Type (PO-260 fonts) ───────── */
+/* 場記 (body[data-page="Scorebook"]) is left exactly as it was: the live scorer and its review are guarded by the parity
+   tests (ui-v2-*, ui-wo21a-scorer-parity) and PO keeps 場記 free of display-layer changes. */
 /* PO-266: the background stays the site's own (ui-theme.css: home's hero picture and the per-page star and planet
    scenes, unchanged). */
-html.ui-flight.g3n body { color: var(--n-ink); font-family: var(--n-sans); }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) { color: var(--n-ink); font-family: var(--n-sans); }
 /* the old two-line weights footer: the explanation lives in 名詞解釋; the footer is one quiet line (審查 01) */
 html.ui-flight.g3n :is([data-weights-version-footer], [data-weights-footer-why]) { display: none !important; }
 
-html.ui-flight.g3n :is(h1, h2, h3, .ui-page-heading h1, .fl-band-head h2) { font-family: var(--n-serif) !important; font-weight: 700 !important; letter-spacing: .01em !important; text-wrap: balance; }
-html.ui-flight.g3n :is(.tabular-nums, td, .fl-card-value, .fl-telemetry dd) { font-variant-numeric: lining-nums tabular-nums; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(h1, h2, h3, .ui-page-heading h1, .fl-band-head h2) { font-family: var(--n-serif) !important; font-weight: 700 !important; letter-spacing: .01em !important; text-wrap: balance; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(.tabular-nums, td, .fl-card-value, .fl-telemetry dd) { font-variant-numeric: lining-nums tabular-nums; }
 /* 審查 17: no lone character or mark left on a last line; punctuation never starts a line */
-html.ui-flight.g3n :is(main, #mainNavigation) :is(p, li, dd, figcaption, label, span) { text-wrap: pretty; line-break: strict; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) :is(main, #mainNavigation) :is(p, li, dd, figcaption, label, span) { text-wrap: pretty; line-break: strict; }
 
 /* 審查 03: the focus ring is for the keyboard only; a tap or click never leaves a ring behind */
 html.ui-flight.g3n :focus:not(:focus-visible) { outline: none !important; }
@@ -103,6 +101,9 @@ html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section
 }
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div, #teamSummaryCards > div):not(#g3x) { padding: 20px !important; }
 @media (min-width: 768px) { html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) :is(main section:not(.grid), main section.grid > div):not(#g3x) { padding: 22px 22px 20px !important; } }
+/* phones: the leaderboard heads may take two lines so its five columns fit at 390 without sideways scroll (the ranked
+   metric cell now carries a bar under its number, WO-20 圖表段) */
+@media (max-width: 767.98px) { html.ui-flight.g3n #panelLeaderboard thead th { white-space: normal !important; } }
 /* a grid section only lays out cards */
 html.ui-flight.g3n body[data-page] main section.grid:not(#g3x) { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; gap: var(--n-gap-card) !important; }
 /* no box in a box (審查 15): inside a card, blocks lose their frames and dark plates. The grouping stays (PO-268: the old
@@ -119,18 +120,18 @@ html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section [cl
 }
 html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is([class*="rounded"]):not(button):not(img):not([class*="avatar"]):not(input):not(select):not(#g3x) { border-radius: 16px; }
 /* card titles: one style (審查 22); inner corners follow the card (KI-PO1215-SQUARE-TILES) */
-html.ui-flight.g3n body[data-page] main section :is(h2, h3):not(.g3-keep) { font-size: 1.25rem !important; line-height: 1.3 !important; color: var(--n-ink) !important; }
-html.ui-flight.g3n body[data-page] main section :is(h4) { font-family: var(--n-sans) !important; font-size: .9375rem !important; font-weight: 600 !important; color: var(--n-ink-2) !important; }
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is(h2, h3):not(.g3-keep) { font-size: 1.25rem !important; line-height: 1.3 !important; color: var(--n-ink) !important; }
+html.ui-flight.g3n body[data-page]:not([data-page="Scorebook"]) main section :is(h4) { font-family: var(--n-sans) !important; font-size: .9375rem !important; font-weight: 600 !important; color: var(--n-ink-2) !important; }
 /* section spacing (審查 21): 16 between cards */
 html.ui-flight.g3n #appWorkspace main > div > :is(section, div) + :is(section, div) { margin-top: var(--n-gap-card); }
 
 /* ───────── ① Tables (審查 43, 15: no solid grey plates or boxes; hairlines, quiet header) ───────── */
-html.ui-flight.g3n main table { border-collapse: collapse; }
-html.ui-flight.g3n main table thead th { background: none !important; color: var(--n-ink-3) !important; font-family: var(--n-sans) !important; font-weight: 600 !important; font-size: .8125rem !important; border: 0 !important; border-bottom: 1px solid var(--n-hair) !important; white-space: nowrap; }
-html.ui-flight.g3n main table tbody tr { background: none !important; }
-html.ui-flight.g3n main table tbody tr + tr > td { box-shadow: inset 0 1px 0 var(--n-hair); }
-html.ui-flight.g3n main table tbody td { border-color: transparent !important; }
-html.ui-flight.g3n main table tbody tr:hover > td { background: rgba(255, 255, 255, .04); }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table { border-collapse: collapse; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table thead th { background: none !important; color: var(--n-ink-3) !important; font-family: var(--n-sans) !important; font-weight: 600 !important; font-size: .8125rem !important; border: 0 !important; border-bottom: 1px solid var(--n-hair) !important; white-space: nowrap; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody tr { background: none !important; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody tr + tr > td { box-shadow: inset 0 1px 0 var(--n-hair); }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody td { border-color: transparent !important; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main table tbody tr:hover > td { background: rgba(255, 255, 255, .04); }
 /* PO-268 (the old page read better): on a phone the compare table's metric names keep at most two lines; the card's
    side padding gives way a little rather than the words */
 @media (max-width: 767.98px) {
@@ -186,7 +187,7 @@ html.ui-flight.g3n .fl-tag:not(#g3x) { background: none !important; border: 0 !i
 html.ui-flight.g3n #teamSummaryCards > div:not(#g3x) { border-radius: var(--n-r-tile) !important; padding: 16px 16px 14px !important; }
 
 /* ───────── ① Inputs and selects: one quiet glass field (審查 06) ───────── */
-html.ui-flight.g3n main :is(select, input[type="text"], input[type="search"], input[type="number"], input[type="date"]):not(#g3x) {
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main :is(select, input[type="text"], input[type="search"], input[type="number"], input[type="date"]):not(.v2r-q):not(#g3x) { /* the review search keeps its own 44 px field */
   min-height: 40px; border-radius: 14px !important; background-color: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .22) !important; color: var(--n-ink) !important;
 }
 
@@ -194,13 +195,13 @@ html.ui-flight.g3n main :is(select, input[type="text"], input[type="search"], in
 html.ui-flight.g3n :is(.ui-page-heading, #flTopbar) .ui-date-clear:not(#g3x) { min-width: 0; padding: 0 12px; white-space: nowrap; font-size: .8125rem; }
 
 /* 審查 24: open-and-close rows lose the browser's small triangle; a quiet chevron follows the words and turns when open */
-html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary:not(#g3x) { list-style: none; cursor: pointer; min-height: 40px; }
-html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary::-webkit-details-marker { display: none; }
-html.ui-flight.g3n main details:not(.ga-more):not(.lb-metric-more) > summary::after {
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main details:not(.ga-more):not(.lb-metric-more) > summary:not(#g3x) { list-style: none; cursor: pointer; min-height: 40px; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main details:not(.ga-more):not(.lb-metric-more) > summary::-webkit-details-marker { display: none; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main details:not(.ga-more):not(.lb-metric-more) > summary::after {
   content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 10px; vertical-align: middle; opacity: .75;
   border: solid currentColor; border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); transition: transform var(--n-t-seg) var(--n-ease);
 }
-html.ui-flight.g3n main details[open]:not(.ga-more):not(.lb-metric-more) > summary::after { transform: rotate(-135deg); margin-bottom: -1px; }
+html.ui-flight.g3n body:not([data-page="Scorebook"]) main details[open]:not(.ga-more):not(.lb-metric-more) > summary::after { transform: rotate(-135deg); margin-bottom: -1px; }
 html.ui-flight.g3n #panelChangelog details > summary::after { content: none !important; } /* its own caret stays */
 
 /* ───────── ① Footer (審查 01, 91): team name and version only ───────── */
@@ -285,4 +286,30 @@ html.ui-flight.g3n .fl-hero .fl-telemetry:not(#g3x) {
   html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-rail { scroll-padding-left: 16px; }
 }
 
+/* WO-20 圖表段 (PO-270/274): the compare page's summary dumbbell above its table */
+.fl-db { padding: 12px 12px 6px; }
+.fl-db-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; font-size: 12px; color: var(--n-ink-2, #b4bcc8); }
+.fl-db-key .fl-db-dot { position: static; transform: none; margin-left: 6px; }
+.fl-db-key .fl-db-dot:first-child { margin-left: 0; }
+.fl-db-avg-key { display: inline-block; width: 0; height: 12px; margin-left: 8px; border-left: 1.5px dashed var(--fl-d-avg); }
+.fl-db-row { display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 8px; min-height: 30px; }
+.fl-db-label { font-size: 12px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
+.fl-db-track { position: relative; height: 14px; }
+.fl-db-track::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--fl-d-track); }
+.fl-db-link { position: absolute; top: 6px; height: 2px; background: rgba(255, 255, 255, .35); }
+.fl-db-avg { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--fl-d-avg); }
+.fl-db-dot { position: absolute; top: 7px; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); display: inline-block; }
+.fl-db-dot.is-a { background: #38bdf8; }
+.fl-db-dot.is-b { background: transparent; border: 2px solid #fbbf24; }
+.fl-db-vals { display: flex; gap: 8px; font-size: 12px; }
+.fl-db-vals b { font-weight: 600; min-width: 2.6em; text-align: right; }
+.fl-db-vals b.is-a { color: #7dd3fc; } .fl-db-vals b.is-b { color: #fcd34d; }
+
+/* DVZ-15: home's team numbers each get a quiet running-value line under them (layout unchanged, PO-267) */
+html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 90%); height: 22px; margin-top: 6px; overflow: visible; opacity: .8; }
+/* 批 7 (WO-33 s2): a range is one light band on the value bar; 1-2 home runs → a dashed outline instead (R10) */
+.fl-meter-bar.has-band .fl-meter-fill { height: 2px; top: 2px; opacity: .9; }
+.fl-meter-band { position: absolute; top: -2px; bottom: -2px; border-radius: 4px; background: var(--fl-d-band); }
+.fl-meter-band.is-dashed { background: transparent; border: 1.5px dashed var(--fl-d-neutral); }
+.fl-meter-bar[data-touch-detail] { cursor: pointer; }
 } /* @layer fl */

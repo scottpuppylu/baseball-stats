@@ -71,9 +71,13 @@
   const ALONE = {R: '得分', H: '安打', E: '失誤', C: '捕手', P: '投手'};
   const TOKEN = new RegExp('(^|[^A-Za-z0-9])(' + Object.keys(WORDS).sort((a, b) => b.length - a.length)
     .map(w => w.replace(/[+%]/g, '\\$&')).join('|') + ')(?![A-Za-z0-9])', 'g');
-  const SKIP = 'script, style, textarea, input, code, pre, [data-g3-raw], [contenteditable="true"]';
+  // The live scorer ([data-sb-v2]) is left exactly as it is: its labels are the values the scorer records and taps on
+  // (ui-v2-parity, ui-wo21a-scorer-parity guard them), and PO rules keep 場記 free of display-layer changes.
+  const SKIP = 'script, style, textarea, input, code, pre, [data-g3-raw], [contenteditable="true"], [data-sb-v2]';
   // On 場記 and 打線 the codes are fielding positions (softball: SF 自由手, RC 右中外野), not a sacrifice fly or runs created.
   const POS = {SF: '自由手', RC: '右中外野', LC: '左中外野', EH: '指定打擊'};
+  const OWN = {P: ['投手'], C: ['捕手'], '1B': ['一壘'], '2B': ['二壘'], '3B': ['三壘'], SS: ['游擊'], LF: ['左外野'], CF: ['中外野'], RF: ['右外野'],
+    SF: ['自由手'], RC: ['右中外野'], LC: ['左中外野'], DH: ['指定打擊'], EH: ['指定打擊']};
   const POS_SCOPE = '#panelScorebook, #panelLineup, [data-lineup], .v2u-dh';
   function zh(text, pos) {
     if (!/[A-Za-z]/.test(text)) return text;
@@ -84,8 +88,12 @@
     if (CAPS.test(out.trim()) && !WORDS[out.trim()]) return '';
     out = out.replace(BRACKETED, '').replace(TAIL, '').replace(HEAD, '$1');
     // 「SS 游擊」: a code followed by its own Chinese name keeps only the name
-    out = out.replace(/(^|[^A-Za-z0-9])(?:P|C|1B|2B|3B|SS|LF|CF|RF|SF|RC|LC|DH|EH)\s+(?=[\u3400-\u9fff])/g, '$1');
+    // (only when the Chinese that follows is that code's own name: 「DH 制」 keeps its code and becomes 「指定打擊制」)
+    out = out.replace(/(^|[^A-Za-z0-9])(P|C|1B|2B|3B|SS|LF|CF|RF|SF|RC|LC|DH|EH)\s+(?=[\u3400-\u9fff])/g, (m, lead, code, at, str) =>
+      (OWN[code] || []).some(n => str.startsWith(n, at + m.length)) ? lead : m);
     out = out.replace(TOKEN, (m, lead, word) => lead + ((pos && POS[word]) || WORDS[word]));
+    // a translated code that was spaced off from the Chinese after it joins it: 「指定打擊 制」→「指定打擊制」
+    Object.values(WORDS).concat(Object.values(POS)).forEach(w => { if (out.includes(w + ' ')) out = out.split(w + ' ').map((part, i, all) => i < all.length - 1 && /^[\u3400-\u9fff]/.test(all[i + 1]) ? part + w : part + (i < all.length - 1 ? w + ' ' : '')).join(''); });
     return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1');
   }
   function words(scope) {

@@ -4,7 +4,56 @@
 //   flAvgTick  — a grey dashed 隊平均 tick per category (one baseline style site-wide, D-DATAVIZ 3)
 //   flSegLabel — the share written inside each part of a 100 % stacked bar
 // Colours come from CSS tokens (--fl-d-*, ui-night.css), never hex in chart code (P-2).
-(() => {
+// WO-20 圖表段 批 2 (D-WO20-RADAR-R, R1 corrected 12/19, R3, R4; PO-254/255/256): the radar shows each person's actual
+// value against the team average, never a percentile. Display-layer arithmetic only (PO-99: no algorithm changes).
+//   R1  each axis is centred on the team average; half-width = max(avg − 5th percentile, 95th percentile − avg); the
+//       scale is avg ± half-width, one straight piece. Beyond the outer end → the outer ring. Below the inner end, or
+//       when the inner end is an impossible value (a rate under 0), the point keeps its real proportion (value ÷ avg on
+//       the inner half) instead of being pushed to the centre. Lower-is-better axes are turned around.
+//   R3  fewer than 5 qualified people → the history pool (player × season); still fewer than 5 → the current min / max;
+//       then the two ends are made symmetric by the half-width rule. Always drawn.
+//   R4  the team average includes the person and is weighted by plate appearances (batters faced for pitchers).
+(function (root) {
+  const fin = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+  function quantile(values, q) {
+    const a = values.filter(fin).map(Number).sort((x, y) => x - y);
+    if (!a.length) return null;
+    const i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
+    return a[lo] + (a[hi] - a[lo]) * (i - lo);
+  }
+  function weightedAvg(rows) {
+    let w = 0, t = 0;
+    for (const r of rows || []) if (fin(r.v) && Number(r.w) > 0) { w += Number(r.w); t += Number(r.w) * Number(r.v); }
+    return w > 0 ? t / w : null;
+  }
+  // pool: qualified people now; history: person × season values; all: everyone now with a value (R3 last step).
+  function axisScale(avg, pool, history, all) {
+    if (!fin(avg)) return null;
+    const P = (pool || []).filter(fin), H = (history || []).filter(fin), A = (all || []).filter(fin);
+    let source, lo, hi;
+    if (P.length >= 5) { source = 'pool'; lo = quantile(P, 0.05); hi = quantile(P, 0.95); }
+    else if (H.length >= 5) { source = 'history'; lo = quantile(H, 0.05); hi = quantile(H, 0.95); }
+    else { source = 'minmax'; const B = A.length ? A : P; lo = B.length ? Math.min(...B) : avg; hi = B.length ? Math.max(...B) : avg; }
+    let hw = Math.max(Number(avg) - lo, hi - Number(avg));
+    if (!(hw > 0)) { hw = Math.abs(Number(avg)) * 0.5 || 0.05; source += '-flat'; }
+    return {avg: Number(avg), hw, lo: Number(avg) - hw, hi: Number(avg) + hw, source, n: source.startsWith('pool') ? P.length : source.startsWith('history') ? H.length : A.length};
+  }
+  // One straight scale: 50 = the team average, 100 = avg + half-width (the outer ring, values beyond it stay there),
+  // 0 = avg − half-width. A value below that inner end is NOT pushed to the centre: it keeps going on the same scale
+  // (a negative radius) and the chart lowers its centre to fit it (radarMin). When the inner end is an impossible
+  // value (a rate under 0), every real value is already above it, so it keeps its real proportion by itself.
+  function radius(v, sc, lowerIsBetter) {
+    if (!fin(v) || !sc) return null;
+    const d = (lowerIsBetter ? sc.avg - Number(v) : Number(v) - sc.avg) / sc.hw;
+    return Math.min(100, 50 + 50 * d);
+  }
+  const radarMin = rs => Math.min(0, Math.floor(Math.min(...rs.filter(fin).map(Number), 0) / 10) * 10 - (rs.some(r => fin(r) && r < 0) ? 10 : 0));
+  const api = {quantile, weightedAvg, axisScale, radius, radarMin};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.flRadarScale = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+if (typeof window !== 'undefined') (() => {
   'use strict';
   const css = () => getComputedStyle(document.documentElement);
   const tok = (name, fallback) => (css().getPropertyValue(name).trim() || fallback);
@@ -117,4 +166,5 @@
       ctx.restore();
     }
   });
+
 })();

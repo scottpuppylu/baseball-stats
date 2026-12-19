@@ -356,7 +356,7 @@
                 <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">PLAYER STUDIO</span>
                 <h2 class="pf-studio-title text-base font-black text-white tracking-tight">球員個人深度能力檔案</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">四項能力雷達：長打力、打進場變安打、選球、避免三振；點旁的數字是 PR（贏過隊上幾成的人）</p>
+              <p class="text-xs text-slate-400 mt-1">四項能力雷達：長打力、打進場變安打、選球、避免三振；點旁是實際數字，虛線圈是隊平均</p>
             </div>
             <div id="playerSelectAvatarBadge" class="pf-badge-home shrink-0" hidden></div>
           </div>
@@ -367,7 +367,7 @@
             <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
               <div class="sm:col-span-7 h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between">
-                <span class="text-xs text-slate-400 font-medium">全隊百分位 (PR 0–100) 四維能力雷達</span>
+                <span class="text-xs text-slate-400 font-medium">四項能力：實際數字對隊平均</span>
                 <div class="h-56 sm:h-64 w-full relative">
                   <canvas id="radarChart" role="img" aria-label="能力雷達圖（尚無資料）"></canvas>
                 </div>
@@ -821,8 +821,8 @@
 
             <div class="lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
               <div class="w-full flex justify-between items-center mb-2">
-                <span class="text-xs font-bold text-slate-300">四維能力 PR 重疊雷達對決</span>
-                <span class="text-[10px] text-slate-500 ">0～100＝贏過隊上百分之幾的人</span>
+                <span class="text-xs font-bold text-slate-300">四項能力重疊雷達</span>
+                <span class="text-[10px] text-slate-500 ">點旁是實際數字</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
                 <canvas id="compareRadarChart" role="img" aria-label="兩人能力雷達圖（尚無資料）"></canvas>
@@ -1211,19 +1211,19 @@
               <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-[11px] text-slate-300 flex items-center justify-between font-mono" id="pitcherGoAoIndicator"></div>
             </div>
 
-            <!-- 右側：慢壘投手五維能力 PR 百分位雷達 (6 欄) -->
+            <!-- 右側：投手三項雷達，實際數字對隊平均（WO-20 批 2，R2）(6 欄) -->
             <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
-                  <span>🎯</span> 投手能力雷達（已停用）
+                  <span>🎯</span> 投手三項：保送率、三振率、被安打率
                 </span>
-                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">和全隊投手比 0–100 PR</span>
+                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">虛線圈＝隊平均，越外圈越好</span>
               </div>
               <div class="h-60 sm:h-64 relative w-full">
                 <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
               </div>
               <span class="text-[10px] text-slate-500 font-mono text-center block">
-                投手頁改看保送率、三振率和場內出局數比
+                每局保送、每三出局失分、被上壘率寫在上面的投手卡
               </span>
             </div>
           </div>
@@ -2002,9 +2002,9 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">雷達：</span>雷達每個點旁的數字就是 PR，原始數值點開才看得到。</p>
+                      <p><span class="text-slate-400">雷達：</span>雷達不用 PR：每個點旁是實際數字，中間虛線圈是隊平均（依打席加權、含本人），越外圈越好；每一軸的刻度和兩端從哪來，在雷達下方點開看。</p>
                       <p><span class="text-slate-400">算法：</span>PR = 贏過的隊友比例 × 100，同分算一半；只和滿 20 打席的隊友比較；未滿的人寫「還沒排（n／20 打席）」，不排名；20～39 打席另標樣本還不多。</p>
-                      <p><span class="text-slate-400">四項：</span>雷達上寫「長打力」(ISO)、「打進場變安打」(場內安打率 BABIP)、「選球」(BB%)、「避免三振」(沒被三振的打數比例＝(打數 − 三振) ÷ 打數)；四項彼此不是對方的公式組成。雷達、比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR（和能力卡同一套拉回方式），所以同一項在每一頁都是同一個數字。</p>
+                      <p><span class="text-slate-400">四項：</span>雷達上寫「長打力」(長打率減打擊率)、「打進場變安打」(場內安打率)、「選球」(保送率)、「避免三振」(三振率，越低越往外)；四項彼此不是對方的公式組成。個人診斷長條仍用「拉回全隊平均後的數值」排 PR（和能力卡同一套拉回方式）；雷達和比較頁的重疊雷達改畫實際數字對隊平均，不排 PR。</p>
                       <p><span class="text-slate-400">人數不夠：</span>合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）就不給 PR，只列數值。</p>
                     </div>
                   </details>
@@ -2024,6 +2024,9 @@
                       <div><b>數字怎麼變（較新的改版的收尾）：</b>快照 10 位有 PR 的打者、40 格：11 格改變，最多移動 15（例：一位打者長打 15 → 5）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261207.1749</div>
                       <div><b>顯示改前／改後：</b>雷達每個點旁加上 PR 數字（沒有 PR 的軸標「—」）；卡名由「四維能力 PR 百分位 (PR 0–100)」改成「PR（贏過隊上幾成的人）」；PR 的算法不變。</div>
+                      <div><b>改了什麼（本次改版）：</b>球員頁雷達和比較頁的重疊雷達不再畫 PR，改畫實際數字：每一軸以隊平均（依打席加權、含本人）為中間虛線圈，往外、往內一格一樣寬；半寬取「隊平均到後 5% 的距離」和「前 5% 到隊平均的距離」較大的那個；超過最外圈的貼在最外圈。滿 20 打席的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠就用目前最低到最高。投手頁加回三項雷達（保送率、三振率、被安打率），面對未滿 20 位打者不畫。</div>
+                      <div><b>為什麼（本次改版）：</b>隊員要看的是「我實際打多少、隊平均多少」，PR 只說名次、看不出差多少。</div>
+                      <div><b>數字怎麼變（本次改版）：</b>算法不變，只換畫法；點旁的數字由 PR 改成實際數字，雷達形狀會跟著變。個人診斷長條的 PR 不變。</div>
                     </div>
                   </details>
                 </div>

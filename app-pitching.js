@@ -87,7 +87,7 @@
         : pitcherBarHtml(r) + (r.range ? `<p class="wo28p-range">${r.big ? `真正的數字大概在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間（有 95% 把握；樣本少所以範圍寬）` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}`}</p>` : '');
       const meta = [has(r.teamAvg) && !r.shortText ? `本隊平均 ${r.fmt(r.teamAvg)}` : '', r.rankLine || '', r.note || ''].filter(Boolean);
       return `<div class="wo28p-row${r.big ? ' wo28p-row-main' : ''}" data-pitcher-row="${r.key}">
-          <div class="wo28p-head"><span class="wo28p-title">${r.title}${r.hint ? `<small>${r.hint}</small>` : ''}</span>${r.shortText ? '' : `<b class="wo28p-val">${has(r.value) ? r.fmt(r.value) : '無資料'}</b>`}</div>
+          <div class="wo28p-head"><span class="wo28p-title">${r.title}${r.hint ? `<small>${r.hint}</small>` : ''}</span>${r.shortText ? '' : `<b class="wo28p-val">${has(r.value) ? r.fmt(r.value) : '無資料'}${has(r.value) && r.valSuffix ? `<small class="wo28p-val-note">${r.valSuffix}</small>` : ''}</b>`}</div>
           ${body}${meta.length ? `<p class="wo28p-meta">${meta.join('・')}</p>` : ''}
         </div>`;
     }
@@ -151,8 +151,12 @@
         {key: 'bipOut', title: '打進場的球至少換到 1 個出局', hint: '雙殺只算 1 次・主要看守備', fmt: pct, lo: 0, hi: 1,
           value: p.bipOneOutPct, range: StatsCore.wilson(bipIn(p), bipN(p), 0.95),
           teamAvg: teamBipN > 0 ? sumOf(rankable, bipIn) / teamBipN : null, note: `打進場的球 ${bipN(p)} 顆，其中 ${bipIn(p)} 顆至少換到 1 個出局；雙殺 ${p.dp || 0} 次`},
-        {key: 'rPer3', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
-          value: M.rPer3.value, range: M.rPer3.range, teamAvg: M.rPer3.teamAvg, shortText: per3Short('rPer3', '失分', p.runs || 0)},
+        // WO-20 圖表段 批 7 (WO-33 ALGO-C16, CHART_PLAN): the dot is the shrunk value (pulled toward the team average,
+        // StatsCore rPer3Shrunk; data layer unchanged); the card says so, and the raw value stays written beside it.
+        (() => { const sh = M.rPer3.shrunk && Number.isFinite(M.rPer3.shrunk.value) ? M.rPer3.shrunk : null;
+          return {key: 'rPer3', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
+            value: sh ? sh.value : M.rPer3.value, valSuffix: sh ? '（拉向隊平均後）' : '', range: sh ? sh.range : M.rPer3.range, teamAvg: M.rPer3.teamAvg,
+            note: sh && Number.isFinite(M.rPer3.value) ? `實際 ${runs3(M.rPer3.value)}` : '', shortText: per3Short('rPer3', '失分', p.runs || 0)}; })(),
         {key: 'goFo', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
           value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95),
           teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 100)}%（${p.go || 0}／${goFo}）：${goStyle}` : ''}
@@ -164,6 +168,9 @@
         return `<li>${label}：前期 ${fmt(t.early.value)}（${t.early.games} 場）→ 後期 ${fmt(t.late.value)}（${t.late.games} 場）${t.separated ? '；前後期範圍沒有重疊' : '；範圍重疊，還看不出變化'}</li>`;
       };
       return `<div class="wo28p-card" data-pitcher-card data-tier="${ranked ? 'ranked' : 'bars'}">${head}
+          <dl class="wo28p-nums" data-pitcher-basic>${[['局數', p.ipDisplay], ['失分', p.runs || 0], ['保送', p.bb || 0], ['三振', p.k_total || 0],
+            ['每三出局失分', Number.isFinite(p.rPer3) ? p.rPer3.toFixed(2) : '無資料'], ['被上壘率', Number.isFinite(p.onBase) ? (p.onBase * 100).toFixed(1) + '%' : '無資料']]
+            .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
           <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>淡色帶＝可能範圍 <span class="wo28p-lg-avg"></span>本隊平均，非外部標準</p>
           ${rows.map(pitcherMetricRowHtml).join('')}
           <details class="wo28p-more-box" data-pitcher-more><summary>看更多（多半受守備影響，不排名）<span aria-hidden="true">›</span></summary>
@@ -280,7 +287,9 @@
       };
     }
 
-    function getAggregatedPitcherStats() {
+    // opts.range {s, e}: a date window instead of the header filter; opts.noBaseline: leave out the paper season totals
+    // (WO-20 批 2: the pitcher radar's player × season history pool; the default call is unchanged).
+    function getAggregatedPitcherStats(opts) {
       const UNKNOWN_PITCHER = '未知投手';
       // The recorded outs of one defensive event, else the type default (V-42: 0..3 only).
       const eventOutsOf = evt => {
@@ -289,14 +298,14 @@
       };
       // 1. 初始化聚合字典 (以基準數據打底)
       const pMap = {};
-      baselinePitchingStats.forEach(bp => {
+      if (!(opts && opts.noBaseline)) baselinePitchingStats.forEach(bp => {
         pMap[bp.name] = { ...bp, gameIds: new Set() };
       });
 
       // 2. 遍歷所有歷史賽事中的我方守備半局與防守事件
       const targetGames = (typeof window !== 'undefined' && Array.isArray(window.allGames)) ? window.allGames : (Array.isArray(allGames) ? allGames : []);
-      const s = document.getElementById('filterStartDate')?.value || '';
-      const e = document.getElementById('filterEndDate')?.value || '';
+      const s = opts && opts.range ? opts.range.s : (document.getElementById('filterStartDate')?.value || '');
+      const e = opts && opts.range ? opts.range.e : (document.getElementById('filterEndDate')?.value || '');
 
       (targetGames || []).forEach(g => {
         if (s && g.date < s) return;
@@ -467,6 +476,90 @@
     };
 
     window.renderPitchingStudio = renderPitchingStudio;
+    // WO-20 批 2 (R2): the three radar axes. All are per batter faced; lowerIsBetter turns the axis so outward = better.
+    const PITCHER_RADAR_AXES = Object.freeze([
+      {key: 'bb', label: '保送率', value: x => x.tbf > 0 ? (x.bb || 0) / x.tbf : null, lowerIsBetter: true, strong: true},
+      {key: 'k', label: ['三振率', '樣本少'], value: x => x.tbf > 0 ? (x.k_total || 0) / x.tbf : null, lowerIsBetter: false},
+      {key: 'h', label: ['被安打率', '含守備'], value: x => x.tbf > 0 ? (x.hits || 0) / x.tbf : null, lowerIsBetter: true, light: true}
+    ]);
+    // R3: fewer than 5 main pitchers → every pitcher × season (games only, no paper totals) who reached the threshold.
+    function pitcherSeasonPool(minTbf) {
+      const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
+      const games = Array.isArray(window.allGames) ? window.allGames : [];
+      if (!A) return [];
+      const seasons = {};
+      games.forEach(g => { const k = g && g.date && A.seasonOf(g.date); if (!k) return; const r = seasons[k] || (seasons[k] = {s: g.date, e: g.date}); if (g.date < r.s) r.s = g.date; if (g.date > r.e) r.e = g.date; });
+      return Object.values(seasons).flatMap(range => getAggregatedPitcherStats({range, noBaseline: true}))
+        .filter(x => x.tracked && !x.unknown && (x.tbf || 0) >= minTbf);
+    }
+    function pitcherRadarModel(pList) {
+      const R = window.flRadarScale, T = pitcherThresholds();
+      const live = pList.filter(x => x.tracked && !x.unknown && (x.tbf || 0) > 0);
+      const main = live.filter(x => x.tbf >= T.rankTbf);
+      let hist = null;
+      const axes = PITCHER_RADAR_AXES.map(axis => {
+        const vals = list => list.map(axis.value).filter(v => v !== null && Number.isFinite(v));
+        const avg = R.weightedAvg(live.map(x => ({v: axis.value(x), w: x.tbf})));
+        const P = vals(main);
+        if (P.length < 5 && !hist) hist = pitcherSeasonPool(T.rankTbf);
+        const H = P.length < 5 ? vals(hist) : [];
+        return {axis, sc: R.axisScale(avg, P, H, vals(live))};
+      });
+      return {axes, main, T};
+    }
+    function pitcherRadarScaleHtml(model) {
+      const pct = v => `${(Math.max(0, v) * 100).toFixed(1)}%`;
+      const src = sc => sc.source.startsWith('pool') ? `面對滿 ${model.T.rankTbf} 位打者的 ${sc.n} 位投手`
+        : sc.source.startsWith('history') ? `主力投手不到 5 位，改用歷年每人每季 ${sc.n} 筆`
+        : `人數太少，改用目前最低到最高（${sc.n} 位）`;
+      const rows = model.axes.map(({axis, sc}) => {
+        const name = [].concat(axis.label)[0];
+        if (!sc) return `<li>${name}：隊平均無資料</li>`;
+        const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
+        return `<li>${name}：中間虛線圈＝隊平均 ${pct(sc.avg)}，最外圈 ${pct(out)}，圓心 ${pct(inner)}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${src(sc)}</li>`;
+      }).join('');
+      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（依面對打者加權，含本人），往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
+    }
+    function drawPitcherRadar(p, pList) {
+      const canvas = document.getElementById('pitcherRadarChart');
+      const card = canvas && canvas.closest('.lg\\:col-span-6');
+      const R = window.flRadarScale;
+      if (pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
+      const T = pitcherThresholds();
+      const show = !!(canvas && card && R && p && p.tracked && !p.unknown && (p.tbf || 0) >= T.rankTbf);
+      if (card) { card.classList.toggle('wo28p-radar-off', !show); card.parentElement?.classList.toggle('wo28p-no-radar', !show); }
+      if (!show) return;
+      const model = pitcherRadarModel(pList);
+      const data = model.axes.map(({axis, sc}) => R.radius(axis.value(p), sc, axis.lowerIsBetter));
+      const pct = v => v === null || !Number.isFinite(v) ? '無資料' : `${(v * 100).toFixed(1)}%`;
+      const c = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink: '#e8ebf0', ink2: '#b4bcc8', ink3: '#8e98a6'};
+      const note = document.getElementById('pitcherRadarNote');
+      if (note) note.textContent = model.main.length <= 1 ? '目前只有一位投手，虛線圈＝隊平均' : '虛線圈＝隊平均，越外圈越好';
+      canvas.setAttribute('aria-label', `${p.name} 投手三項雷達：${model.axes.map(({axis}) => `${[].concat(axis.label)[0]} ${pct(axis.value(p))}`).join('、')}；虛線圈是隊平均`);
+      radarScaleBox(canvas, pitcherRadarScaleHtml(model));
+      pitcherRadarChartInst = upsertChart(pitcherRadarChartInst, canvas.getContext('2d'), {
+        type: 'radar',
+        data: {
+          labels: PITCHER_RADAR_AXES.map(a => a.label),
+          datasets: [{
+            label: `${p.name} 實際數字`, data,
+            valueTexts: model.axes.map(({axis}) => pct(axis.value(p))),
+            backgroundColor: 'rgba(201, 209, 220, 0.10)', borderColor: c.neutral, pointBackgroundColor: c.neutral,
+            pointRadius: ctx2 => ctx2.dataIndex === 0 ? 6 : 3, borderWidth: 2
+          }, radarAvgRing(c)].map((d, i) => i === 1 ? Object.assign(d, {data: PITCHER_RADAR_AXES.map(() => 50)}) : d)
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { r: Object.assign(radarScaleOpts(c, data), { pointLabels: {
+            color: ctx2 => ctx2.index === 0 ? (c.ink || '#e8ebf0') : ctx2.index === 2 ? (c.ink3 || '#8e98a6') : (c.ink2 || '#b4bcc8'),
+            font: ctx2 => ({size: ctx2.index === 0 ? 13 : 11, weight: ctx2.index === 0 ? '800' : '600'}) } }) },
+          layout: { padding: { bottom: 20 } },
+          plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        },
+        plugins: [radarPrLabelPlugin]
+      });
+    }
+
     function renderPitchingStudio() {
       const pList = getAggregatedPitcherStats();
       const heroCardsContainer = document.getElementById('pitchingHeroCards');
@@ -614,12 +707,11 @@
         });
       }
 
-      // 4. WO-28 item 10 (PO-115): the pitcher PR radar (and its IP axis) is gone; the fixed-scale bars in the pitcher card
-      //    replace it. Its card is hidden and the out-profile card takes the full row (CSS marker class, no :has()).
-      if (pitcherRadarChartInst) { pitcherRadarChartInst.destroy(); pitcherRadarChartInst = null; }
-      const radarCard = document.getElementById('pitcherRadarChart')?.closest('.lg\\:col-span-6');
-      if (radarCard) { radarCard.classList.add('wo28p-radar-off'); radarCard.parentElement?.classList.add('wo28p-no-radar'); }
-
+      // 4. WO-28 item 10 (PO-115) removed the pitcher PR radar; WO-20 批 2 (R2 second correction, PO-117/116, R1/R3/R4)
+      //    brings back a 3-axis radar of actual values against the team average: 保送率 at 12 o'clock (emphasised),
+      //    三振率 (「樣本少」: 4–6 strikeouts each), 被安打率 (「含守備」, light). A pitcher under the ranking batters-faced
+      //    threshold gets no radar; one main pitcher alone is still drawn with 「目前只有一位投手」.
+      drawPitcherRadar(currentP, pList);
       // 5. 渲染全隊投手數據總表（item 11：預設依保送率由低到高；未滿門檻的投手排在後面、不寫名次）
       if (tbody) {
         const T = pitcherThresholds();

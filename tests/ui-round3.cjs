@@ -106,12 +106,13 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       const keys = StatsCore.RADAR_AXES.map(a => a.key); const out = [];
       const rp = results.find(r => (agg.players.find(p => p.name === r.name) || {}).pa >= STATS_THRESHOLDS.batter.rankPa);
       selectedPlayerName = rp.name; switchMainTab('tabProfile'); renderPlayerProfile(agg);
-      const drawn = Chart.getChart('radarChart').data.datasets[0].data;
+      const drawn = Chart.getChart('radarChart').data.datasets[0].data; // R72 (WO-20 批 2): actual values on the team-average scale
       for (const r of results) { const p = agg.players.find(x => x.name === r.name); out.push(JSON.stringify(PlayerDiagnostics.radarPrs(p, agg.players)) === JSON.stringify(keys.map(k => r.scores[k]))); }
-      return {all: out.every(Boolean), n: out.length, drawn: JSON.stringify(drawn) === JSON.stringify(keys.map(k => rp.scores[k]))};
+      const p = agg.players.find(x => x.name === rp.name);
+      return {all: out.every(Boolean), n: out.length, drawn: JSON.stringify(drawn) === JSON.stringify(batterRadarModel(agg.players).radii(p))};
     });
     assert.ok(same.all && same.n > 0, 'radar PR == diagnosis-bar PR for every player');
-    assert.ok(same.drawn, 'the drawn profile radar shows the diagnosis-bar PR');
+    assert.ok(same.drawn, 'the drawn profile radar shows the actual values on the team-average scale (R72 WO-20 批 2)');
     checks.push('9-percentile');
 
     // ---------- 10. Thresholds, per-3-out rates, data-based wording ----------

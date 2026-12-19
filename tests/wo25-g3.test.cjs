@@ -139,13 +139,19 @@ test('G3 director ruling: radar PR = diagnosis-bar PR (one shrunk-value source f
     assert.deepEqual(D.radarPrs(p, list), keys.map(k => r.scores[k]), r.name);
   }
   const src = read('app-stats.js');
-  assert.equal((src.match(/PlayerDiagnostics\.radarPrs\(/g) || []).length, 2, 'profile radar and compare radar');
-  assert.doesNotMatch(src, /RADAR_AXES\.map\(a => getPercentile\(/, 'no raw-value radar left');
+  // R72 (WO-20 批 2, R1 corrected 12/19, PO-255): the two radars draw actual values against the team average, so they no
+  // longer call radarPrs; both read one model (batterRadarModel). radarPrs stays the diagnosis-bar source (above).
+  assert.equal((src.match(/PlayerDiagnostics\.radarPrs\(/g) || []).length, 0, 'no radar draws PR');
+  assert.ok((src.match(/const radarModel = batterRadarModel\(pList\)/g) || []).length >= 2, 'profile radar and compare radar share one model');
+  assert.doesNotMatch(src, /RADAR_AXES\.map\(a => getPercentile\(/, 'no percentile radar left');
 });
 
 test('G3 director ruling: the PR glossary card says radar, compare radar and bars share the shrunk-value PR', () => {
   const h = glossaryCards().find(c => c.title.includes('PR（贏過隊上幾成的人）')).html; // R72 (WO-28 G2 item 15): renamed card
-  assert.ok(h.includes('比較頁的重疊雷達和個人診斷長條都用「拉回全隊平均後的數值」排 PR'));
+  // R72 (WO-20 批 2, PO-255): the radars left PR; the card now says the bars keep the shrunk-value PR and the radars draw
+  // the actual values against the team average.
+  assert.ok(h.includes('個人診斷長條仍用「拉回全隊平均後的數值」排 PR'));
+  assert.ok(h.includes('雷達和比較頁的重疊雷達改畫實際數字對隊平均，不排 PR'));
 });
 
 test('G3 SWEEP A06: the runs-created invariant is bound to a data-gate row on complete-score games (spec item 51 stays expected-fail until then)', () => {

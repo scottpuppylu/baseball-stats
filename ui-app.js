@@ -65,6 +65,16 @@
     return `<button type="button" class="fl-card fl-leader" data-player="${esc(player.name)}">${avatar}<span class="fl-card-date">${label}</span>
       <span class="fl-card-value">${esc(value)}</span><span class="fl-card-meta">${esc(jersey + player.name)}・個人檔案 ›</span></button>`;
   }
+  function homeTrend(games, key, label) {
+    if (!games || games.length < 2) return '';
+    let total = 0;
+    const vals = games.map(g => key === 'pa' ? (total += Number(g.stats.pa) || 0) : Number(g.toDate[key]) || 0);
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1, W = 100, H = 22;
+    const pts = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${(H - 3 - (v - lo) / span * (H - 6)).toFixed(1)}`);
+    const last = pts[pts.length - 1].split(',');
+    const f = v => key === 'pa' ? String(v) : fmt3(v);
+    return `<svg class="fl-home-trend" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${label}逐場累計走勢，共 ${games.length} 場，第一場後 ${f(vals[0])}"><polyline points="${pts.join(' ')}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="var(--fl-d-neutral, #c9d1dc)" vector-effect="non-scaling-stroke"/></svg>`;
+  }
   function renderHome(panel) {
     let agg = null;
     try { agg = getAnalysisAgg(); } catch (error) { agg = null; }
@@ -77,9 +87,19 @@
     const live = window.activeGame && window.activeGame.status !== 'finished';
     const latest = games[0];
     const version = (window.CHANGELOG && window.CHANGELOG[0]) || null;
+    // WO-20 圖表段 DVZ-15 (PO-267 keeps home's layout; PO-270/274): a quiet line under each team number — the running
+    // value game by game (打席: the running total), oldest to newest, no axis. The game-log sum can differ a little from
+    // the season number above it (rows without a game id), so the label names only the first point, never a second total.
+    let teamRun = [];
+    try { teamRun = agg && window.teamInsights ? window.teamInsights.teamGames(new Set(agg.players.map(p => p.name))) : []; } catch (error) { teamRun = []; }
+    // Only when the game-by-game rows cover the season numbers (≥ 90% of the plate appearances): season-summary rows have
+    // no games, and a line drawn from a small part of the data would not be the number above it.
+    const runPa = teamRun.reduce((a, g) => a + (Number(g.stats.pa) || 0), 0);
+    if (!agg || !(runPa >= 0.9 * agg.totalPa)) teamRun = [];
     const telemetry = agg ? [
       // PO-264: words only on screen, no English abbreviations (WO-20 G3).
-      ['打擊率', fmt3(agg.teamAvg)], ['上壘率', fmt3(agg.teamObp)], ['整體攻擊', fmt3(agg.teamOps)], ['打席', String(agg.totalPa)]
+      ['打擊率', fmt3(agg.teamAvg), homeTrend(teamRun, 'avg', '打擊率')], ['上壘率', fmt3(agg.teamObp), homeTrend(teamRun, 'obp', '上壘率')],
+      ['整體攻擊', fmt3(agg.teamOps), homeTrend(teamRun, 'ops', '整體攻擊')], ['打席', String(agg.totalPa), homeTrend(teamRun, 'pa', '打席')]
     ] : [];
     const lead = (list, key, digits, positiveOnly) => (typeof summaryLeaders === 'function' ? summaryLeaders(list, p => p[key], digits, positiveOnly) : [top(list, key)].filter(Boolean));
     const avgL = lead(qualified, 'avg', 3), hrL = lead(players, 'hr', 0, true), wrcL = lead(qualified, 'ops_plus', 0);
@@ -90,7 +110,7 @@
           <p class="fl-eyebrow">淡江大學航太系・壘球隊</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
           <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `<button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">最近一場 ${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')} ›</button>` : '。'}` : '從第一場比賽開始記錄。'}</p>
-          ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+          ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v, line]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd>${line || ''}</div>`).join('')}</dl>` : ''}
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
             <button type="button" class="fl-more-link" data-go="me">查個人成績 ›</button>

@@ -551,8 +551,11 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 #panelGlossary .fl-algo-ver { color: var(--fl-c-94a3b8); }
 .ui-shelf-btn { display: none; } /* phone only (shown inside the phone block above) */
 /* B42: a radar card with a sample note grows with it, so the note stays inside the card instead of covering the next one. */
-main .radar-card-noted { height: auto !important; min-height: 220px; } /* beats the phone rule main :is(.h-72, .h-64) (same weight, later) */
-@media (min-width: 768px) { main .radar-card-noted { min-height: 20rem; } }
+main :is(.radar-card-noted, .radar-card-scaled) { height: auto !important; min-height: 220px; } /* beats the phone rule main :is(.h-72, .h-64) (same weight, later) */
+@media (min-width: 768px) { main :is(.radar-card-noted, .radar-card-scaled) { min-height: 20rem; } }
+.radar-card-scaled > .radar-scale-box { flex: none; }
+.radar-scale-box > summary { list-style: none; }
+.radar-scale-box > summary::-webkit-details-marker { display: none; }
 .radar-card-noted > .radar-sample-note { flex: none; }
 main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-start; gap: 8px; } /* no radar drawn: no tall blank box */
 .radar-sample-note .radar-raw summary { list-style: none; }
@@ -582,6 +585,12 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .wo28p-cardhead h3 { font-size: var(--fl-fs-13); font-weight: var(--fl-fw-700); color: var(--fl-ink, var(--fl-c-e8ebf0)); margin: 0; overflow-wrap: anywhere; }
 .wo28p-cardhead p { margin: 2px 0 0; font-size: var(--fl-fs-2); color: var(--fl-ink-2, var(--fl-c-b4bcc8)); }
 .wo28p-cardhead p span { display: block; font-size: var(--fl-fs-3); color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
+/* WO-20 批 2 (PO-273, R2): the basic pitcher numbers stay on the card, no tap needed; 3 per row on a phone, 6 wider. */
+.wo28p-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; }
+@media (min-width: 768px) { .wo28p-nums { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.wo28p-nums > div { min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.wo28p-nums dt { font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); }
+.wo28p-nums dd { margin: 0; font-size: var(--fl-fs-2); font-weight: 700; color: var(--fl-ink, var(--fl-c-e2e8f0)); font-variant-numeric: tabular-nums; }
 .wo28p-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fl-fs-5); color: var(--fl-ink-3, var(--fl-c-8e98a6)); margin: 0; }
 .wo28p-lg-dot, .wo28p-lg-band, .wo28p-lg-avg { display: inline-block; vertical-align: middle; margin-right: 3px; }
 .wo28p-lg-dot { width: 9px; height: 9px; border-radius: var(--fl-rad-50pct); background: var(--fl-ink, var(--fl-c-e8ebf0)); }

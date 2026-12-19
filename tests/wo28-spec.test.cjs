@@ -67,18 +67,18 @@ test('[spec] item 2: 來自實力 and batter rank ranges 第 a–b 名 are gone 
 test('[spec] item 3: radar axis labels are plain Chinese, no abbreviations', G2, () => {
   for (const a of S.RADAR_AXES) assert.doesNotMatch(a.label, /[A-Z]{2,}|\(|（/, a.key);
 });
-test('[spec] item 3 PO-129: radar PR labels: plugin draws "PR n" from radarPrs and "—" for null', PO129, () => {
+// R72 (WO-20 批 2, R1 corrected 12/19, PO-255/274): the radar points carry the actual values (no PR); the chart title
+// says what the dashed ring is. The PO-129 promise (a number next to every point) is kept with the real number.
+test('[spec] item 3 PO-129 → WO-20: radar point labels are the actual values, the title explains the team-average ring', PO129, () => {
   const src = read('app-stats.js');
-  assert.ok(/radarPrLabel|PR\s*\$\{/.test(src), 'a PR label drawer');
-  assert.ok(src.includes('PR＝贏過隊上幾成的人'), 'the chart states what PR means');
+  assert.ok(/valueTexts: radarModel\.texts\(p\)/.test(src), 'profile radar labels from the model');
+  assert.ok(/valueTexts: radarModel\.texts\(pA\)/.test(src) && /valueTexts: radarModel\.texts\(pB\)/.test(src), 'compare radar labels');
+  assert.ok(src.includes('虛線圈＝隊平均，越外圈越好'), 'the chart states what the ring is');
+  assert.ok(!/RADAR_TITLE = '[^']*PR/.test(src), 'no PR title on the radars');
 });
-test('[spec] item 3 PO-129: label text equals PlayerDiagnostics.radarPrs (synthetic team)', PO129, () => {
+test('[spec] item 3 PO-129 → WO-20: a point without a value reads 無資料 (R7)', PO129, () => {
   const src = read('app-stats.js');
-  const m = src.match(/function radarPrLabel\(([^)]*)\)\s*\{([\s\S]*?)\n    \}/);
-  assert.ok(m, 'radarPrLabel(v) exists');
-  const fn = new Function(m[1], m[2]);
-  assert.equal(fn(75), 'PR 75');
-  assert.equal(fn(null), '—');
+  assert.ok(src.includes("const text = (ds.valueTexts && ds.valueTexts[i]) || '無資料';"));
 });
 
 // ---------- item 3 PO-130: wOBA shows as wOBA+ (reads the existing hidden field p.woba_idx; no new formula) ----------

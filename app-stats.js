@@ -430,7 +430,46 @@
       const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
       return `<span class="fl-meter-bar" role="img" aria-label="${label || ''}"><span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
     }
+    // WO-20 圖表段 批 7 (WO-33 s2, CHART_PLAN A11, R10): the OPS and BABIP ranges (ability-card.js opsRange/babipRange,
+    // whole-game bootstrap; the data layer is untouched) drawn as one light band on the value bar. fewHr (1-2 home runs)
+    // draws the band as a dashed outline — computed, but its edge jumps with those few games — and the tap line says so.
+    function flRangeBar(kind, name, value, avg, max, label) {
+      const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
+      let r = null;
+      try { const rows = getFilteredLogs().filter(x => x.name === name); r = A && rows.length ? (kind === 'ops' ? A.opsRange(rows, StatsCore) : A.babipRange(rows, StatsCore)) : null; } catch (e) { r = null; }
+      if (statMissing(value) || !(max > 0)) return '';
+      const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
+      const lo = r && r.range ? r.range[0] : null, hi = r && r.range ? r.range[1] : null;
+      const band = lo === null ? '' : `<span class="fl-meter-band${r.fewHr ? ' is-dashed' : ''}" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span>`;
+      const f = v => Number(v).toFixed(3);
+      const detail = lo === null ? '' : `${label} ${f(value)}，95% 範圍 ${f(lo)}～${f(hi)}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。分不出運氣與實力' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
+      return `<span class="fl-meter-bar${lo === null ? '' : ' has-band'}"${detail ? ` role="button" tabindex="0" data-touch-detail="${detail}" data-touch-detail-label="關閉範圍說明"` : ''} aria-label="${detail || label + ' ' + f(value)}" data-range-bar="${kind}"${r && r.fewHr ? ' data-few-hr' : ''}>${band}<span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
+    }
     window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar;
+    // WO-20 圖表段 (PO-270/273/274, DVZ compare): the compare table gets one summary chart above it — a dumbbell per
+    // main batting number: A a solid sky dot, B a hollow gold dot, the team average a grey dashed tick, both numbers
+    // written at the row end (no tap needed). Scale from 0; the longest of A, B and the team sets the end.
+    function flDumbbell(rows, nameA, nameB) {
+      const ok = rows.filter(r => !statMissing(r.a) || !statMissing(r.b));
+      if (!ok.length) return '';
+      const row = r => {
+        const max = Math.max(Number(r.a) || 0, Number(r.b) || 0, Number(r.team) || 0) * 1.1 || 1;
+        const pct = v => (Math.max(0, Math.min(100, Number(v) / max * 100))).toFixed(1);
+        const dot = (v, cls) => statMissing(v) ? '' : `<span class="fl-db-dot ${cls}" style="left:${pct(v)}%"></span>`;
+        const lo = Math.min(...[r.a, r.b].filter(v => !statMissing(v)).map(Number)), hi = Math.max(...[r.a, r.b].filter(v => !statMissing(v)).map(Number));
+        const f = v => statMissing(v) ? '無資料' : r.fmt(Number(v));
+        return `<div class="fl-db-row" role="img" aria-label="${r.label}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}">
+          <span class="fl-db-label">${r.label}</span>
+          <span class="fl-db-track"><span class="fl-db-link" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span>${statMissing(r.team) ? '' : `<span class="fl-db-avg" style="left:${pct(r.team)}%"></span>`}${dot(r.a, 'is-a')}${dot(r.b, 'is-b')}</span>
+          <span class="fl-db-vals tabular-nums"><b class="is-a">${f(r.a)}</b><b class="is-b">${f(r.b)}</b></span>
+        </div>`;
+      };
+      return `<div class="fl-db" data-compare-dumbbell>
+        <p class="fl-db-key"><span class="fl-db-dot is-a"></span>${nameA}<span class="fl-db-dot is-b"></span>${nameB}<span class="fl-db-avg-key"></span>隊平均</p>
+        ${ok.map(row).join('')}
+      </div>`;
+    }
+    window.flDumbbell = flDumbbell;
     // WO-28 item 8 (B23, D10): r with its sample size and a 95% range (Fisher z); fewer than 10 people → no r at all.
     function correlationText(r, n) {
       if (!(n >= 10) || !Number.isFinite(r)) return `人數太少（${Number(n) || 0} 人），看不出關係`;
@@ -450,10 +489,6 @@
       return `${base}。r 越接近 ${r < 0 ? '−1，一項越高另一項越低' : '1，兩項越常一起高、一起低'}`;
     }
     // WO-28 PO-129: the label on every radar point; an axis with no PR reads 「—」.
-    function radarPrLabel(v) {
-      if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
-      return 'PR ' + Math.round(Number(v));
-    }
     // WO-28 item 6 (B19, NEUTRAL_METRICS.md): no 「X 較高」 badge on these rows; both numbers are listed side by side.
     // rc / h / hr are season totals (more games → bigger): direction-neutral by director ruling D-3 (WO-28 G3, 2026-12-08),
     // so the compare page gives them no 「較高」 badge and no better / worse colour.
@@ -649,13 +684,13 @@
         { label: '團隊打擊率', val: agg.teamAvg.toFixed(3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${agg.teamAvg.toFixed(3)}：安打 ${agg.totalH}`, player: null },
         { label: '團隊整體攻擊 (OPS)', val: agg.teamOps.toFixed(3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${agg.teamOps.toFixed(3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
-        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
+        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
           chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`) : '',
-          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色刻度）。滿 ${minPa} 打席才列入` : '' },
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色虛線刻度）` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
-        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
+        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`,
           chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
-          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100。滿 ${minPa} 打席才列入` : '', player: wrcLead.length === 1 ? topWrc.name : null }
+          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
 
@@ -769,6 +804,14 @@
       `).join('') + waitNote;
 
 
+      // WO-20 圖表段 (PO-270/274, DVZ-14/17/23): every ranked row's metric cell gets a bar from 0 (index metrics: from 100,
+      // ▲▼) with the team value as a grey dashed tick where the team has one; the number stays written beside it.
+      const LB_INDEX = ['ops_plus', 'woba_idx', 'rc3_idx'];
+      const LB_TEAM = {avg: agg.teamAvg, obp: agg.teamObp, slg: agg.teamSlg, ops: agg.teamOps, iso: agg.teamSlg - agg.teamAvg};
+      const lbMax = Math.max(0, ...filtered.map(p => Number(p[realKey])).filter(Number.isFinite), Number(LB_TEAM[realKey]) || 0);
+      const lbBar = p => statMissing(p[realKey]) ? '' : LB_INDEX.includes(realKey) ? flDivergeBar(p[realKey], info.title)
+        : flMeterBar(p[realKey], LB_TEAM[realKey], lbMax, `${info.title} ${formatVal(p[realKey], realKey)}${statMissing(LB_TEAM[realKey]) ? '' : `，隊平均 ${formatVal(LB_TEAM[realKey], realKey)}`}`);
+      if (filtered.length) document.getElementById('leaderboardMetricCard').insertAdjacentHTML('beforeend', `<p class="text-[10px] text-slate-400" data-leaderboard-bar-key>${LB_INDEX.includes(realKey) ? '長條從 100（隊平均）往右是高於、往左是低於' : statMissing(LB_TEAM[realKey]) ? '長條：數值（最長＝本榜最高）' : `長條：數值｜灰色虛線：隊平均 ${formatVal(LB_TEAM[realKey], realKey)}`}</p>`);
       const tbody = document.getElementById('leaderboardTableBody');
       tbody.innerHTML = '';
       [...filtered, ...waiting].forEach((p, idx) => {
@@ -804,7 +847,7 @@
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.slg, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
-          <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${zeroK ? `<span class="text-[11px] text-slate-400 font-sans font-normal whitespace-nowrap" data-no-k>沒被三振（保送 ${Number(p.bb) || 0} 次）</span>` : wait ? (waitKind === 'type' ? typeFixCell(p) : rateFixCell(p, realKey)) : formatVal(p[realKey], realKey)}</td>
+          <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${zeroK ? `<span class="text-[11px] text-slate-400 font-sans font-normal whitespace-nowrap" data-no-k>沒被三振（保送 ${Number(p.bb) || 0} 次）</span>` : wait ? (waitKind === 'type' ? typeFixCell(p) : rateFixCell(p, realKey)) : `${formatVal(p[realKey], realKey)}${lbBar(p).replace('class="fl-', 'data-lb-bar class="fl-')}`}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -979,6 +1022,17 @@
           note.dataset.compareNote = '';
           table.before(note);
         }
+        // the summary chart sits above the note and the table (PO-270: a table only with a chart that sums it up)
+        let db = table.parentElement.querySelector(':scope > [data-compare-dumbbell-box]');
+        if (!db) { db = document.createElement('div'); db.dataset.compareDumbbellBox = ''; note.before(db); }
+        const f3 = v => v.toFixed(3);
+        db.innerHTML = flDumbbell([
+          { label: '打擊率', a: pA.avg, b: pB.avg, team: agg.teamAvg, fmt: f3 },
+          { label: '上壘率', a: pA.obp, b: pB.obp, team: agg.teamObp, fmt: f3 },
+          { label: '長打率', a: pA.slg, b: pB.slg, team: agg.teamSlg, fmt: f3 },
+          { label: '整體攻擊', a: pA.ops, b: pB.ops, team: agg.teamOps, fmt: f3 },
+          { label: '攻擊指數', a: pA.ops_plus, b: pB.ops_plus, team: 100, fmt: v => String(Math.round(v)) }
+        ], pA.name, pB.name);
         note.innerHTML = `中間欄的意思：「某人較高」＝差得夠多，不像只是運氣；「還分不出」＝兩人打席都還少，這個差距可能只是運氣；「只列數字」＝這列不判斷誰好。`;
       }
       // R72 WO-28 G3 director ruling 2: ISO is per at-bat, so it follows the PA gate like AVG/SLG (no 50-ball wait). Display only.
@@ -1058,63 +1112,60 @@
 
 
       // WO-25 item 26: one axis list (StatsCore.RADAR_AXES) for both radars and the diagnosis bars.
-      // G3 (director ruling): the overlaid radar uses the same shrunk-value PR as the profile radar and the diagnosis bars.
-      const radarPrs = q => PlayerDiagnostics.radarPrs(q, pList);
-      const prsA = radarPrs(pA), prsB = radarPrs(pB);
+      // WO-20 批 2 (R1/R3/R4, PO-255): both players' actual values on the scale centred on the team average (no PR).
+      // DVZ: A = neutral solid line, B = second data colour dashed, no fill, no legend (the names sit above the chart).
+      const radarModel = batterRadarModel(pList);
+      const rA = radarModel.radii(pA), rB = radarModel.radii(pB);
 
 
       const radarCanvas = document.getElementById('compareRadarChart');
       if (radarCanvas && radarCanvas.getContext) {
         const radarCtx = radarCanvas.getContext('2d');
-        const shortA = prsA.some(v => v === null);
-        const shortB = prsB.some(v => v === null);
-        const emptyBoth = prsA.every(v => v === null) && prsB.every(v => v === null);
-        radarSampleNote(radarCanvas, emptyBoth ? '兩人四項都還沒有 PR，先不畫雷達（四項數值點下方看）'
-          : shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸不給 PR，數值點下方看。` : '',
+        const shortA = rA.some(v => v === null);
+        const shortB = rB.some(v => v === null);
+        const emptyBoth = rA.every(v => v === null) && rB.every(v => v === null);
+        radarSampleNote(radarCanvas, emptyBoth ? '兩人四項都還不能畫，先不畫雷達（四項數值點下方看）'
+          : shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸還沒有數字，數值點下方看。` : '',
           [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);
-
-
+        radarScaleBox(radarCanvas, emptyBoth ? '' : radarScaleHtml(radarModel));
+        const dvR = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', s2: '#7aa7ff', avg: '#8e98a6', ink2: '#b4bcc8'};
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
             labels: StatsCore.RADAR_AXES.map(a => a.label),
             datasets: [
               {
-                label: `${pA.name} (藍方)`,
-                data: prsA,
-                backgroundColor: 'rgba(56, 189, 248, 0.25)',
-                borderColor: '#38bdf8',
-                pointBackgroundColor: '#38bdf8',
+                label: pA.name,
+                data: rA,
+                valueTexts: radarModel.texts(pA),
+                fill: false,
+                borderColor: dvR.neutral,
+                pointBackgroundColor: dvR.neutral,
                 borderWidth: 2
               },
               {
-                label: `${pB.name} (金方)`,
-                data: prsB,
-                backgroundColor: 'rgba(245, 158, 11, 0.25)',
-                borderColor: '#f59e0b',
-                pointBackgroundColor: '#f59e0b',
+                label: pB.name,
+                data: rB,
+                valueTexts: radarModel.texts(pB),
+                fill: false,
+                borderColor: dvR.s2,
+                pointBackgroundColor: dvR.s2,
+                pointStyle: 'rectRot',
+                borderDash: [6, 4],
                 borderWidth: 2
-              }
+              },
+              radarAvgRing(dvR)
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: {
-              r: {
-                min: 0, max: 100, ticks: { stepSize: 20, display: false },
-                grid: { color: 'rgba(255, 255, 255, 0.08)' },
-                angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-                pointLabels: { color: '#94a3b8', font: { size: 10 } }
-              }
-            },
+            scales: { r: radarScaleOpts(dvR, rA, rB) },
             plugins: {
-              legend: {
-                display: true,
-                position: 'top',
-                labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 }
-              },
-              title: radarPrTitle()
+              legend: { display: false },
+              title: radarTitle(),
+              subtitle: { display: true, text: `${pA.name}：實線　${pB.name}：虛線`, color: '#cbd5e1', font: { size: 11, weight: '600' }, padding: { bottom: 4 } },
+              tooltip: { enabled: false }
             },
             layout: { padding: { bottom: 30 } }
           },
@@ -1311,6 +1362,87 @@
       const v = axis.lowerIsBetter && /_pct$/.test(axis.field) ? 1 - Number(raw) : Number(raw);
       return /_pct$/.test(axis.field) ? `${(v * 100).toFixed(0)}%` : v.toFixed(3).replace(/^0\./, '.');
     }
+    // WO-20 批 2 (R1 corrected 12/19, R3, R4; PO-254/255/256): both batter radars draw each person's actual value against
+    // the team average; no percentile anywhere. One axis = one straight scale centred on the PA-weighted team average
+    // (the person included), half-width = max(avg − 5th pct, 95th pct − avg) of the people who reached the ranking PA;
+    // fewer than 5 such people → every player × season in the history; still fewer → the current lowest / highest.
+    // The arithmetic is display-only (ui-dataviz.js flRadarScale); no stat formula changes (PO-99).
+    const radarModelCache = new WeakMap();
+    function radarSeasonPool() {
+      const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
+      if (!A) return [];
+      const bySeason = {};
+      getFilteredLogs({allDates: true}).forEach(r => { const k = A.seasonOf(r.date); if (k) (bySeason[k] = bySeason[k] || []).push(r); });
+      return Object.values(bySeason).flatMap(rows => getAggregatedStats(rows).players || []);
+    }
+    function batterRadarModel(pList) {
+      const hit = radarModelCache.get(pList); if (hit) return hit;
+      const R = window.flRadarScale, n = rankPaNow();
+      const vals = (list, axis) => list.map(x => StatsCore.radarValue(x, axis)).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v)));
+      const withPa = pList.filter(x => (Number(x.pa) || 0) > 0);
+      const pool = withPa.filter(x => Number(x.pa) >= n);
+      let hist = null;
+      const axes = StatsCore.RADAR_AXES.map(axis => {
+        const live = axis.key === 'babip' ? withPa.filter(x => (x.bip || 0) > 0) : withPa;
+        const avg = R.weightedAvg(live.map(x => ({v: StatsCore.radarValue(x, axis), w: x.pa})));
+        const P = vals(axis.key === 'babip' ? pool.filter(x => (x.bip || 0) > 0) : pool, axis);
+        if (P.length < 5 && !hist) hist = radarSeasonPool().filter(x => Number(x.pa) >= n);
+        const H = P.length < 5 ? vals(axis.key === 'babip' ? hist.filter(x => (x.bip || 0) > 0) : hist, axis) : [];
+        return {axis, sc: R.axisScale(avg, P, H, vals(live, axis))};
+      });
+      const model = {axes, n, radii: q => axes.map(({axis, sc}) => radarAxisReady(q, axis) ? R.radius(StatsCore.radarValue(q, axis), sc, axis.lowerIsBetter) : null),
+        texts: q => axes.map(({axis}) => radarAxisReady(q, axis) ? radarVertexText(q, axis) : '無資料')};
+      radarModelCache.set(pList, model);
+      return model;
+    }
+    // A person below the ranking PA gets no shape (R7 keeps 無資料 for the values); BABIP needs a ball in play.
+    function radarAxisReady(q, axis) {
+      if (!q || (Number(q.pa) || 0) < rankPaNow()) return false;
+      if (axis.key === 'babip' && !(q.bip > 0)) return false;
+      const v = StatsCore.radarValue(q, axis);
+      return v !== null && v !== undefined && Number.isFinite(Number(v));
+    }
+    const radarNum = (axis, v) => /_pct$/.test(axis.field) ? `${(Number(v) * 100).toFixed(0)}%` : (window.flDataViz ? flDataViz.rate(v) : Number(v).toFixed(3));
+    // the vertex text is the real number of the stat behind the axis (三振 reads the strikeout rate itself)
+    function radarVertexText(q, axis) {
+      const v = StatsCore.radarValue(q, axis);
+      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : axis.field === 'k_pct' ? `三振 ${radarNum(axis, v)}` : radarNum(axis, v);
+    }
+    function radarScaleSource(sc, n) {
+      return sc.source.startsWith('pool') ? `滿 ${n} 打席的 ${sc.n} 人`
+        : sc.source.startsWith('history') ? `滿 ${n} 打席的人不到 5 位，改用歷年每人每季 ${sc.n} 筆`
+        : `人數太少，改用目前最低到最高（${sc.n} 人）`;
+    }
+    // the tap layer: each axis's scale (centre ring = team average, outer ring, centre) and where the ends come from
+    function radarScaleHtml(model) {
+      const rows = model.axes.map(({axis, sc}) => {
+        if (!sc) return `<li>${escHtml(axis.label)}：隊平均無資料</li>`;
+        const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
+        const name = axis.field === 'k_pct' ? '三振率' : axis.field === 'bb_pct' ? '保送率' : axis.label;
+        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，最外圈 ${radarNum(axis, Math.max(0, out))}，圓心 ${radarNum(axis, Math.max(0, inner))}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${escHtml(radarScaleSource(sc, model.n))}</li>`;
+      }).join('');
+      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
+    }
+    // the team average is a grey dashed ring at 50 on every axis (D-DATAVIZ 3 baseline style); it carries no label
+    const radarAvgRing = c => ({label: '隊平均', data: StatsCore.RADAR_AXES.map(() => 50), fill: false, borderColor: c.avg, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, avgRing: true});
+    const radarScaleOpts = (c, ...sets) => ({
+      min: window.flRadarScale ? flRadarScale.radarMin(sets.flat()) : 0, max: 100, ticks: { stepSize: 25, display: false },
+      grid: { color: 'rgba(255, 255, 255, 0.08)' },
+      angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+      pointLabels: { color: c.ink2 || '#b4bcc8', font: { size: 11 } }
+    });
+    const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
+    const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#94a3b8', font: {size: 11, weight: '600'}, padding: {top: 0, bottom: 4}});
+    // 批 2: the scale of every axis sits one tap away under the radar (its own <details>, after the sample note).
+    function radarScaleBox(canvas, html) {
+      const host = canvas && canvas.parentElement, card = host && host.parentElement;
+      if (!card) return;
+      let box = card.querySelector(':scope > .radar-scale-box');
+      if (!box) { box = document.createElement('details'); box.className = 'radar-scale-box radar-raw text-[11px] text-slate-400 mt-2 leading-relaxed w-full'; card.appendChild(box); }
+      box.hidden = !html || host.hidden;
+      card.classList.toggle('radar-card-scaled', !box.hidden);
+      box.innerHTML = html ? `<summary class="cursor-pointer text-sky-300 font-bold">看每一軸的刻度和隊平均 ›</summary>${html}` : '';
+    }
     function radarSampleNote(canvas, text, people = [], empty = false) {
       const host = canvas && canvas.parentElement;
       const card = host && host.parentElement;
@@ -1331,18 +1463,16 @@
       const list = people.map(({p, who}) => `<li>${who ? `<b class="text-slate-300">${escHtml(who)}</b>　` : ''}${StatsCore.RADAR_AXES.map(axis => `${escHtml(axis.label)} ${radarRawText(p, axis)}`).join('・')}</li>`).join('');
       el.innerHTML = `<p>${escHtml(text)}</p>${list ? `<details class="radar-raw mt-1"><summary class="cursor-pointer text-sky-300 font-bold">看四項原始數字 ›</summary><ul class="mt-1 space-y-0.5 text-slate-300">${list}</ul></details>` : ''}`;
     }
-    // WO-28 PO-129: every radar point carries 「PR n」 (「—」 for an axis with no PR), drawn next to the point. On the
-    // compare radar the two players' labels sit on either side of the point in their own colours; when the two points
-    // are too close to tell apart (or an axis has no PR), the labels go under the axis name instead (D13). A player with
-    // no PR at all on the compare radar reads 「PR —」 on every axis and gets no shape. The chart title says what PR is.
-    const RADAR_PR_TITLE = 'PR＝贏過隊上幾成的人';
-    const radarPrTitle = () => ({display: true, text: RADAR_PR_TITLE, color: '#94a3b8', font: {size: 11, weight: '600'}, padding: {top: 0, bottom: 4}});
+    // WO-28 PO-129 → WO-20 批 2 (PO-255/274): every radar point carries its actual value (dataset.valueTexts; 「無資料」
+    // for an axis without one), drawn next to the point. On the compare radar the two players' labels sit on either side
+    // of the point in their own colours; when the two points are too close to tell apart (or an axis has no value), the
+    // labels go under the axis name instead (D13). The team-average ring (avgRing) carries no label.
     const radarPrLabelPlugin = {
       id: 'radarPrLabels',
       afterDatasetsDraw(chart) {
         const scale = chart.scales && chart.scales.r;
         if (!scale || typeof scale.getPointPositionForValue !== 'function') return;
-        const ctx = chart.ctx, sets = chart.data.datasets || [];
+        const ctx = chart.ctx, sets = (chart.data.datasets || []).filter(ds => !ds.avgRing);
         const n = (chart.data.labels || []).length;
         const fontPx = chart.width < 320 ? 10 : 11;
         const items = scale._pointLabelItems || [];
@@ -1361,15 +1491,15 @@
           const pts = sets.map(ds => {
             const raw = ds.data[i];
             const has = raw !== null && raw !== undefined && Number.isFinite(Number(raw));
-            const allNull = (ds.data || []).every(v => v === null || v === undefined);
             const pos = scale.getPointPositionForValue(i, has ? Number(raw) : 0);
-            const text = has ? radarPrLabel(raw) : (sets.length > 1 && allNull ? 'PR —' : radarPrLabel(raw));
+            const text = (ds.valueTexts && ds.valueTexts[i]) || '無資料';
             return {text, has, color: ds.prLabelColor || ds.borderColor || '#e2e8f0', x: pos.x, y: pos.y};
           });
           const angle = scale.getIndexAngle(i) - Math.PI / 2;
           const ux = Math.cos(angle), uy = Math.sin(angle);
           // near the centre the two labels would sit on other axes' labels, so they also go under the axis name
-          const nearCentre = pts.length > 1 && sets.some(ds => Number(ds.data[i]) < 25);
+          // (批 2) and next to the rim they would sit on the axis name, so they go under it too
+          const nearCentre = pts.length > 1 && sets.some(ds => Number(ds.data[i]) < 25 || Number(ds.data[i]) > 85);
           const close = pts.length > 1 && pts.every(pt => pt.has) && (nearCentre || Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) < fontPx * 2.4);
           const underName = close || pts.some(pt => !pt.has);
           if (underName) {
@@ -1777,8 +1907,8 @@ function renderPlayerProfile(agg) {
       }
 
       // WO-25 item 26: the radar axes come from StatsCore.RADAR_AXES (same list as the compare radar and the diagnosis bars).
-      // G3 (director ruling): the radar ranks the same shrunk values as the diagnosis bars (PlayerDiagnostics.radarPrs).
-      const radarPrs = PlayerDiagnostics.radarPrs(p, pList);
+      // WO-20 批 2 (R1/R3/R4, PO-255): the radar draws the actual values on a scale centred on the team average (no PR).
+      const radarModel = batterRadarModel(pList), radarR = radarModel.radii(p);
 
       renderAbilityCard(p.name); // WO-23 ability card (own container, below the five core cards)
       const currentTags = playerTags[p.name] || [];
@@ -1837,7 +1967,7 @@ function renderPlayerProfile(agg) {
         cardEl.innerHTML = `
           <!-- 全寬 5 大核心賽伯計量指標卡片 (手機 1 欄 / 小平板 2 欄 / 橫向平板 3 欄 / 電腦版 5 欄自適應) -->
           <div class="pf-metric-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
-            <!-- 卡片 1: 打擊三圍 (微網格排版，徹底解決電腦版單行過長溢出問題) -->
+            <!-- 卡片 1: 打擊三圍 (微網格排版，徹底解決電腦版單行過長溢出問題)；WO-20 圖表段 (PO-273/274): each number keeps its place, a bar with the team tick sits under it -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition">
               <div class="flex items-center justify-between">
                 <span class="text-slate-400 text-xs font-semibold">打擊率／上壘率／長打率</span>
@@ -1845,21 +1975,22 @@ function renderPlayerProfile(agg) {
               <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">打擊率</span>
-                  <span class="font-mono text-emerald-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>${flMeterBar(p.avg, agg.teamAvg, Math.max(0.6, Number(p.avg) || 0), `打擊率 ${statFix(p.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`)}
                 </div>
                 <div class="px-0.5 border-x border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">上壘率</span>
-                  <span class="font-mono text-sky-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>${flMeterBar(p.obp, agg.teamObp, Math.max(0.7, Number(p.obp) || 0), `上壘率 ${statFix(p.obp, 3)}，隊平均 ${agg.teamObp.toFixed(3)}`)}
                 </div>
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">長打率</span>
-                  <span class="font-mono text-amber-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>${flMeterBar(p.slg, agg.teamSlg, Math.max(1, Number(p.slg) || 0), `長打率 ${statFix(p.slg, 3)}，隊平均 ${agg.teamSlg.toFixed(3)}`)}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
                 <span>長打力: <b class="text-slate-300 font-bold">${statFix(p.iso, 3)}</b></span>
                 <span>打進場變安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
               </div>
+              ${rateShort(p) ? '' : `<div class="px-1" data-babip-range>${flRangeBar('babip', p.name, p.babip, null, 1, '打進場變安打率')}</div>`}
             </div>
 
             <!-- 卡片 2: 攻擊指數 (OPS / OPS+) -->
@@ -1870,16 +2001,16 @@ function renderPlayerProfile(agg) {
               <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div>
                   <span class="text-[10px] text-slate-400 block font-sans">整體攻擊 (OPS)</span>
-                  <span class="font-mono text-sky-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>${flRangeBar('ops', p.name, p.ops, agg.teamOps, Math.max(1.8, Number(p.ops) || 0), '整體攻擊')}
                 </div>
                 <div class="border-l border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">攻擊指數（隊平均 100）</span>
-                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>
+                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>${flDivergeBar(p.ops_plus, '攻擊指數')}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
-                <span>攻擊指數：用 OPS 跟隊平均比</span>
-                <span class="${p.ops >= agg.teamOps ? 'text-emerald-400' : 'text-rose-400'}">隊平均 OPS ${agg.teamOps.toFixed(3)}</span>
+                <span>攻擊指數：用整體攻擊跟隊平均比</span>
+                <span class="text-slate-400">隊平均整體攻擊 ${agg.teamOps.toFixed(3)}</span>
               </div>
             </div>
 
@@ -1891,7 +2022,7 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <span class="text-[10px] text-slate-400 block font-sans">綜合打擊指數</span>
-                <span class="font-mono text-purple-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block" data-woba-plus>${wobaPlusText(p)}</span>
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block" data-woba-plus>${wobaPlusText(p)}</span>${flDivergeBar(p.pa > 0 && Number.isFinite(Number(p.woba_idx)) ? Math.round(p.woba_idx) : null, '綜合打擊指數')}
                 <span class="text-[10px] text-slate-500 block font-sans leading-snug">${WOBA_PLUS_SUB}</span>
               </div>
               <details class="text-[10px] text-slate-500 px-1">
@@ -1908,7 +2039,7 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <span class="text-[10px] text-slate-400 block font-sans">保送率（保送 ${p.bb}／${p.pa} 打席）</span>
-                <span class="font-mono text-purple-400 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>${(() => { const tp = agg.players.reduce((a, q) => a + (q.pa || 0), 0), tb = agg.players.reduce((a, q) => a + (q.bb || 0), 0), t = tp > 0 ? tb / tp : null; return flMeterBar(p.bb_pct, t, Math.max(0.3, Number(p.bb_pct) || 0), `保送率 ${statPct(p.bb_pct, 1)}${t === null ? '' : `，隊平均 ${(t * 100).toFixed(1)}%`}`); })()}
               </div>
               <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
                 <span role="button" tabindex="0" class="cursor-pointer wo28-k-tap" data-touch-detail="三振 ${batterKSplit(p).full}" data-touch-detail-label="關閉三振細項">三振 ${p.k} 次 <span class="text-sky-300" aria-hidden="true">›</span><span class="wo28-sr-only" data-k-split>三振 ${batterKSplit(p).full}</span></span>
@@ -1924,7 +2055,7 @@ function renderPlayerProfile(agg) {
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; the outs open in the tap layer.
                    WO-31 R-M13 (PO-161 h): the number is the index (100 = team average); no absolute runs anywhere. -->
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分指數 ${statMissing(p.rc3_idx) ? '無資料' : Math.round(p.rc3_idx)}（100＝隊平均）：用 ${Number(p.rc_outs) || 0} 個出局換算，跟全隊同一個公式比" data-touch-detail-label="關閉細項" data-rc3-detail>
-                <span class="font-mono text-amber-300 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p)}</span>
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p)}</span>${flDivergeBar(statMissing(p.rc3_idx) ? null : Math.round(p.rc3_idx), '每 3 出局估計得分指數')}
               </div>
               <div class="text-[10px] text-slate-500 text-center px-1"><span class="block" data-rc3-base>100＝隊平均</span>點開看出局數 ›</div>
             </div>
@@ -1945,20 +2076,20 @@ function renderPlayerProfile(agg) {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">平飛球比例</span>
-                <span class="text-emerald-400 font-black text-base sm:text-lg block">${(p.ld_pct * 100).toFixed(1)}%</span>
+                <span class="text-slate-100 font-black text-base sm:text-lg block tabular-nums">${(p.ld_pct * 100).toFixed(1)}%</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">滾地球比例</span>
-                <span class="text-amber-400 font-black text-base sm:text-lg block">${(p.gb_pct * 100).toFixed(1)}%</span>
+                <span class="text-slate-100 font-black text-base sm:text-lg block tabular-nums">${(p.gb_pct * 100).toFixed(1)}%</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">高飛球比例</span>
-                <span class="text-sky-400 font-black text-base sm:text-lg block">${(p.fb_pct * 100).toFixed(1)}%</span>
+                <span class="text-slate-100 font-black text-base sm:text-lg block tabular-nums">${(p.fb_pct * 100).toFixed(1)}%</span>
                 <span class="text-[10px] text-slate-500 font-sans" data-fb-note>含全壘打</span>
               </div>
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">內野高飛比例</span>
-                <span class="text-purple-300 font-black text-base sm:text-lg block">${(p.pu_pct * 100).toFixed(1)}%</span>
+                <span class="text-slate-100 font-black text-base sm:text-lg block tabular-nums">${(p.pu_pct * 100).toFixed(1)}%</span>
               </div>
             </div>`}
 
@@ -1984,35 +2115,31 @@ function renderPlayerProfile(agg) {
       }
       
       const radarCanvas = document.getElementById('radarChart'); if (!radarCanvas || !radarCanvas.getContext) return; const radarCtx = radarCanvas.getContext('2d');
-      const radarEmpty = radarPrs.every(v => v === null);
+      const radarEmpty = radarR.every(v => v === null);
       radarSampleNote(radarCanvas, radarEmpty ? `${radarEmptyText(p)}。四項數值點下方看。`
-        : radarPrs.some(v => v === null) ? `${unrankedText(p)}：空白的軸不給 PR，數值點下方看。` : '', [{p}], radarEmpty);
+        : radarR.some(v => v === null) ? `${unrankedText(p)}：空白的軸還沒有數字，數值點下方看。` : '', [{p}], radarEmpty);
+      radarScaleBox(radarCanvas, radarEmpty ? '' : radarScaleHtml(radarModel));
+      const dvR = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink2: '#b4bcc8'};
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
           labels: StatsCore.RADAR_AXES.map(a => a.label),
           datasets: [{
-            label: `${p.name} 能力 PR 值`,
-            data: radarPrs,
-            backgroundColor: 'rgba(56, 189, 248, 0.25)',
-            borderColor: '#38bdf8',
-            pointBackgroundColor: '#38bdf8',
+            label: `${p.name} 實際數字`,
+            data: radarR,
+            valueTexts: radarModel.texts(p),
+            backgroundColor: 'rgba(201, 209, 220, 0.10)',
+            borderColor: dvR.neutral,
+            pointBackgroundColor: dvR.neutral,
             borderWidth: 2
-          }]
+          }, radarAvgRing(dvR)]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: {
-            r: {
-              min: 0, max: 100, ticks: { stepSize: 20, display: false },
-              grid: { color: 'rgba(255, 255, 255, 0.08)' },
-              angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-              pointLabels: { color: '#94a3b8', font: { size: 10 } }
-            }
-          },
+          scales: { r: radarScaleOpts(dvR, radarR) },
           layout: { padding: { bottom: 26 } },
-          plugins: { legend: { display: false }, title: radarPrTitle() }
+          plugins: { legend: { display: false }, title: radarTitle(), tooltip: { enabled: false } }
         },
         plugins: [radarPrLabelPlugin]
       });
@@ -2485,7 +2612,8 @@ function renderCustomChart(agg) {
             plugins: {
               tooltip: {
                 callbacks: {
-                  label: c => `${point(c)}、${labelOf(zKey)} ${customChartText(zKey, c.raw.rawZ, c.raw.pa)}${small(c.raw) ? '（樣本少）' : ''}`
+                  label: c => `${point(c)}、${labelOf(zKey)} ${customChartText(zKey, c.raw.rawZ, c.raw.pa)}`,
+                  afterLabel: c => small(c.raw) ? `樣本少（${c.raw.pa} 打席）` : ''
                 }
               },
               legend: { display: false }

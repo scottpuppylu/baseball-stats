@@ -20,13 +20,24 @@ const fn = (name, ...scope) => {
   return new Function(...scope.map(s => s[0]), `return function(${m[1]}) {${m[2]}\n}`)(...scope.map(s => s[1]));
 };
 
-test('radarPrLabel: PR n rounded, — for null / undefined / NaN', () => {
-  const f = fn('radarPrLabel');
-  assert.equal(f(74.6), 'PR 75');
-  assert.equal(f(0), 'PR 0');
-  assert.equal(f(null), '—');
-  assert.equal(f(undefined), '—');
-  assert.equal(f(NaN), '—');
+// R72 (WO-20 批 2, R1 corrected 12/19, R3, R4): radarPrLabel left with the PR labels; the radar scale is tested here.
+test('radar scale (R1/R3/R4): centred on the team average, symmetric half-width, outer ring clamp, history then min/max', () => {
+  const R = require('../ui-dataviz.js');
+  const pool = [.10, .20, .30, .40, .50, .60];
+  const sc = R.axisScale(.30, pool, [], pool);
+  assert.equal(sc.source, 'pool');
+  const q05 = R.quantile(pool, .05), q95 = R.quantile(pool, .95);
+  assert.ok(Math.abs(sc.hw - Math.max(.30 - q05, q95 - .30)) < 1e-12, 'half-width = max(avg - p5, p95 - avg)');
+  assert.equal(R.radius(.30, sc), 50, 'team average on the middle ring');
+  assert.equal(R.radius(5, sc), 100, 'beyond the outer end stays on the outer ring');
+  assert.ok(Math.abs((R.radius(.30 + sc.hw / 2, sc) - 50) - (50 - R.radius(.30 - sc.hw / 2, sc))) < 1e-9, 'one straight scale both sides');
+  assert.ok(Math.abs(R.radius(0, sc) - (50 + 50 * (0 - .30) / sc.hw)) < 1e-9, 'below the inner end keeps its proportion (not pulled to the centre)');
+  assert.equal(R.radius(.20, sc, true), 100 - R.radius(.20, sc), 'lower-is-better turns the axis round');
+  assert.equal(R.axisScale(.3, [.2, .4], [.1, .2, .3, .4, .5], []).source, 'history', 'under 5 qualified -> history pool');
+  const mm = R.axisScale(.3, [.2, .4], [.1], [.2, .25, .4]);
+  assert.equal(mm.source, 'minmax'); assert.ok(Math.abs(mm.hw - .1) < 1e-12, 'min / max made symmetric');
+  assert.ok(Math.abs(R.weightedAvg([{v: .5, w: 10}, {v: .2, w: 30}]) - .275) < 1e-12, 'PA-weighted team average');
+  assert.equal(R.radarMin([50, 80]), 0); assert.ok(R.radarMin([50, -4]) < -4, 'a point under the inner end lowers the centre');
 });
 
 test('wobaPlusText: integer of woba_idx; PA 0 or missing -> —', () => {

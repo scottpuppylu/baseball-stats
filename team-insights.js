@@ -688,7 +688,7 @@
           <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}<span class="block" data-team-bat-range>打擊數字用本期有打擊紀錄的全部 ${games.length} 場。</span>${scored.length ? `<span class="block" data-team-record>戰績（比分確認的 ${scored.length} 場）：${recordText(record)}</span>` : ''}${unconfirmed ? `<span class="block" data-team-unconfirmed>本期另有 ${unconfirmed} 場比分未確認，不算勝負、不選 MVP</span>` : ''}</div>
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">由舊到新 <span class="text-slate-300">▮ 單場 OPS</span><span class="text-emerald-300">● 累計 OPS</span></div>
+          <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">由舊到新 <span class="text-slate-400">▮ 單場整體攻擊</span><span class="text-slate-200">● 累計整體攻擊</span></div>
           ${teamTrendSvg(games) || '<div class="text-xs text-slate-500 mt-2">至少兩場才有走勢</div>'}
         </div>
       </div>

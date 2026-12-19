@@ -98,7 +98,9 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
       const agg=getFullAgg();selectedPlayerName='林楊大禎';comparePlayerAName=selectedPlayerName;comparePlayerBName='盧宣嘉';
       renderPlayerProfile(agg);renderComparison(agg);
       const p=agg.players.find(p=>p.name===selectedPlayerName);
-      return {profile:Chart.getChart('radarChart').data.datasets[0].data[2],compare:Chart.getChart('compareRadarChart').data.datasets[0].data[2],expected:getPercentile(p.bb_pct,'bb_pct',agg.players)};
+      // R72 (WO-20 批 2, PO-255): the radars draw the walk rate itself on the team-average scale, not its percentile.
+      const m=batterRadarModel(agg.players);
+      return {profile:Chart.getChart('radarChart').data.datasets[0].data[2],compare:Chart.getChart('compareRadarChart').data.datasets[0].data[2],expected:m.radii(p)[2]};
     });
     assert.equal(sdi.profile,sdi.expected);assert.equal(sdi.compare,sdi.expected);report.sdi=sdi;
     // 7: R72 (WO-24 G2): the luck scatter was removed (R51 #37); its axis-limit checks went with it. The stub keeps the
