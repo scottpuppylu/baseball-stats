@@ -1,6 +1,6 @@
 // Isolated preview only: WO-20 G2 control-layer glass v2 (PO-249; out\DESIGN-AUDIT\GLASS_PATCH_DRAFT.md; docs/DESIGN.md §5 §7).
-// The new recipe is behind ?demo=glass (tests/demo/wo20-demo.js adds html.fl-glass-v2) until the director turns it on by
-// default. Checks: off = nothing new on the page; on = one regular recipe with the lens kept, a rim on every glass, the
+// WO-20 G3 turned the recipe on by default (index.html carries html.fl-glass-v2; ?demo=glass still adds it). Checks:
+// default = v2 on with no overflow; on = one regular recipe with the lens kept, a rim on every glass, the
 // top scroll edge, overlay scrims that only dim, the back-to-top key hidden under an overlay, reduced transparency =
 // frost with the lens kept, and no sideways overflow.
 const assert = require('node:assert/strict');
@@ -45,13 +45,12 @@ const state = page => page.evaluate(() => {
   const results = [];
   try {
     for (const [name, width, height, touch] of SIZES) {
-      // Off: the current look, nothing from v2 on the page.
+      // Default: WO-20 G3 (direction A, PO-259/261) turned v2 on for everyone; the page carries it with no query.
       let {context, page, errors} = await openPage(browser, width, height, touch, '', false);
       let s = await state(page);
-      assert.equal(s.v2, false, `${name} off: no v2 class`);
-      assert.ok(!s.edge || !s.edge.shown, `${name} off: no scroll edge`);
-      assert.equal(s.overflow, 0, `${name} off: no sideways overflow`);
-      assert.deepEqual(errors, [], `${name} off: runtime errors`);
+      assert.equal(s.v2, true, `${name} default: v2 class on (G3)`);
+      assert.equal(s.overflow, 0, `${name} default: no sideways overflow`);
+      assert.deepEqual(errors, [], `${name} default: runtime errors`);
       await context.close();
 
       // On: regular recipe, lens kept, rim, scroll edge.

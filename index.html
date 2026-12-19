@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="zh-TW" class="ui-flight">
+<html lang="zh-TW" class="ui-flight fl-glass-v2 g3n">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -40,6 +40,8 @@
   <link rel="stylesheet" href="ui-theme.css">
   <!-- Prebuilt Tailwind (scripts/build-tailwind.cjs), after the site styles exactly where the Play compiler used to inject it. -->
   <link rel="stylesheet" href="vendor/tailwind-site.css">
+  <!-- WO-20 G3: the shared glass and type upgrade and the listed fixes (PO-260/261/268), last so it wins at equal specificity. -->
+  <link rel="stylesheet" href="ui-night.css">
 </head>
 <body class="bg-[#070a12] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white overflow-x-hidden">
 
@@ -3477,6 +3479,7 @@
   <script src="ui-theme.js"></script>
   <script src="ui-app.js"></script>
   <script src="ui-delight.js"></script>
+  <script src="ui-night.js"></script>
   <script>
     // WO-05 B8-3（PO-51）：只有新版場記與覆盤。舊網址 ?ui=v1／old／v2 和以前存的 rebas_ui_v2 設定一律進新版；舊設定順手清掉。
     // 新舊版本來就用同一份資料，這裡不搬資料。
