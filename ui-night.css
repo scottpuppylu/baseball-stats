@@ -675,3 +675,8 @@ table[data-g3-dup="10"] :is(th, td):nth-child(10), table[data-g3-dup="11"] :is(t
 }
 table[data-g3-dup] th[data-g3-metric]:last-child { font-size: 0 !important; }
 table[data-g3-dup] th[data-g3-metric]:last-child::after { content: attr(data-g3-metric); font-size: 12px; }
+/* WO-20 G3 (AUDIT_1215 13): on a wide screen the player card stays in view beside the long section (sticky under the top
+   bar and the chip row), so the left column is not a card over an empty strip. */
+@media (min-width: 1280px) {
+  #panelProfile > .pf-identity:not(#g3x) { position: sticky; top: calc(var(--fl-top-h, 56px) + 76px); align-self: start; }
+}
