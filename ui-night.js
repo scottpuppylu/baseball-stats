@@ -495,4 +495,26 @@ void main(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   addEventListener('load', pass);
   if (reduceMotion.matches) root.classList.add('g3n-still');
+
+  // WO-20 G3 (AUDIT_1215 58): the leaderboard's last column already shows the chosen metric, so its own fixed column (打席,
+  // 安打, 全壘打, 打擊率, 上壘率, 長打率, 整體攻擊 or 攻擊指數) hides while it is the one ranked. Display only.
+  const lbSelect = document.getElementById('leaderboardMetricSelect');
+  const lbBody = document.getElementById('leaderboardTableBody');
+  if (lbSelect && lbBody) {
+    const COL = {pa: 3, h: 5, hr: 6, avg: 7, obp: 8, slg: 9, ops: 10, ops_plus: 11};
+    const table = lbBody.closest('table');
+    // The last column's heading reads as the chosen metric (「攻擊指數」) instead of 「當前排行指標」; the heading's own text
+    // stays for the column-fold ranking in ui-comfort.js (it matches header text), only the shown words change (CSS).
+    const lbDup = () => {
+      const c = String(COL[lbSelect.value] || 0);
+      if (table.dataset.g3Dup !== c) table.dataset.g3Dup = c;
+      const th = table.tHead && table.tHead.rows[0] && table.tHead.rows[0].lastElementChild;
+      const opt = lbSelect.selectedOptions[0];
+      const name = opt ? opt.textContent.replace(/[（(].*$/, '').trim() : '';
+      if (th && name && th.dataset.g3Metric !== name) th.dataset.g3Metric = name;
+    };
+    lbSelect.addEventListener('change', lbDup);
+    new MutationObserver(lbDup).observe(lbBody, {childList: true});
+    lbDup();
+  }
 })();

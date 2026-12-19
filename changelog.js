@@ -497,10 +497,26 @@
   }
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-  function render(list) {
-    list.innerHTML = CHANGELOG.map((entry, i) => `<details class="changelog-version border-t border-slate-800 py-2"${i === 0 ? ' open' : ''}>
+  // WO-20 G3 (AUDIT_1215 88): the 5 newest versions are listed; older ones wait in one folded row per month
+  // (「2026 年 11 月・32 個版本」), so the page is a short list instead of 128 rows.
+  const RECENT = 5;
+  function versionHtml(entry, i) {
+    return `<details class="changelog-version border-t border-slate-800 py-2"${i === 0 ? ' open' : ''}>
         <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">▸</span><span class="font-mono font-bold text-slate-100">${esc(entry.v)}</span><span class="text-xs text-slate-500">${dateOf(entry.v)}</span>${i === 0 ? '<span class="text-[10px] px-1.5 rounded bg-sky-900/60 text-sky-200">目前版本</span>' : ''}</summary>
         <ul class="list-disc pl-5 mt-2 space-y-1 text-xs text-slate-300 leading-relaxed">${entry.items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
+      </details>`;
+  }
+  function render(list) {
+    const months = [];
+    CHANGELOG.slice(RECENT).forEach((entry, k) => {
+      const d = dateOf(entry.v), key = d ? d.slice(0, 7) : '';
+      let m = months[months.length - 1];
+      if (!m || m.key !== key) months.push(m = {key, rows: []});
+      m.rows.push(versionHtml(entry, RECENT + k));
+    });
+    list.innerHTML = CHANGELOG.slice(0, RECENT).map(versionHtml).join('') + months.map(m => `<details class="changelog-month border-t border-slate-800 py-2">
+        <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">▸</span><span class="font-bold text-slate-200">${m.key ? `${m.key.slice(0, 4)} 年 ${Number(m.key.slice(5, 7))} 月` : '更早'}</span><span class="text-xs text-slate-500">${m.rows.length} 個版本</span></summary>
+        <div class="changelog-month-list pl-4">${m.rows.join('')}</div>
       </details>`).join('');
   }
 

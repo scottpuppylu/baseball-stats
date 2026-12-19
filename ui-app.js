@@ -170,7 +170,7 @@
         <h2 id="flRoadmapTitle" class="fl-roadmap-title">接下來要做的事</h2>
         <ul class="fl-roadmap-list">${roadmap.map(item => `<li class="fl-roadmap-item"><span class="fl-roadmap-tag${item.status === '進行中' ? ' is-now' : ''}">${esc(item.status)}</span><span class="fl-roadmap-text">${esc(item.text)}</span></li>`).join('')}</ul>
       </section>` : '';
-    panel.innerHTML = `${plan}<div class="fl-panel"><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，最新在最上面；點版本號展開或收起。</p><div data-changelog-list></div></div>`;
+    panel.innerHTML = `${plan}<div class="fl-panel"><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本：最近 5 版列在上面，較早的依月份收起；點一下展開。</p><div data-changelog-list></div></div>`;
     if (typeof window.renderChangelog === 'function') window.renderChangelog(panel.querySelector('[data-changelog-list]'));
   });
 
