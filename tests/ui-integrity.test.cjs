@@ -170,7 +170,8 @@ const BASELINE = {
     // R72 WO-20 G3 (總監 12/19, PO-255/264): the PR glossary card gloss-pr is deleted (no screen shows PR); one id fewer.
     // WO-20 G3 (12/19 evening, D-DATAVIZ DVZ-70/71): the pitcher card keeps one line under each bar (range, rank and note open
     // in the tap layer) and no longer repeats 保送率 (its rank moved to the overview tile's detail). Display only; handlers and ids unchanged.
-    "script": "f7541a970d7dfe5d787ab683de6b388561399a7ab7b33931cae33265b35259b6",
+    // WO-20 G3 (12/19 night, AUDIT_1215 75): the analysis bubble chart x title is the bare metric name (no 「橫軸：」) in a brighter grey. Text only.
+    "script": "c5075835c8f65cceeebe05427b55d9ed2a89209770917ba4cf53a87b095d566f",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 274,
   "ids": "23aea52ce13107acd63e30a92eed5f9ef028b2c8e050d9497e1c6be57c7209ef"

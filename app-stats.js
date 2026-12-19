@@ -2699,8 +2699,8 @@ function renderCustomChart(agg) {
               legend: { display: false }
             },
             scales: {
-              x: { title: { display: true, text: `橫軸：${labelOf(xKey)}`, color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: false }, grid: { color: 'rgba(255,255,255,0.05)' } } // the line above the chart names both axes (no turned title, DVZ-85)
+              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { title: { display: false }, grid: { color: 'rgba(255,255,255,0.05)' } } // the line above the chart names both axes (no turned title, DVZ-85); the x title is the bare name, brighter (AUDIT_1215 75)
             }
           }
         });
