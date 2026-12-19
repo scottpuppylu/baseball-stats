@@ -862,7 +862,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const tabMemory = {}; // page -> label of the section last shown
   const pageKey = () => document.body.dataset.page || '';
   function tabsWanted() {
-    return appConfig.sectionTabs !== false && tabQuery.matches && pageKey() !== 'Scorebook'
+    // WO-20 G3 (方向甲, AUDIT_1215 12/48/78): the desktop shows one section at a time too, so a 1440 page is never a 6000 px
+    // column with an empty side; the chips are its segmented control. tabQuery still places the chip row (below).
+    return appConfig.sectionTabs !== false && pageKey() !== 'Scorebook'
       && sectionTargets.length >= 2 && sectionTargets.every(t => t.tagName === 'SECTION');
   }
   function showTab(index, how = '') {

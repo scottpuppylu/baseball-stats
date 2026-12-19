@@ -636,3 +636,24 @@ html.ui-flight.g3n main td span:is(.text-\[10px\], .text-\[9px\], .font-mono):no
   html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) #teamSummaryCards > div:not(#g3x) { padding: 14px !important; }
 }
 } /* @layer fl */
+
+/* WO-20 G3 (AUDIT_1215 20/62, 比較頁): the 「左右滑動」 hint inside a grid takes its own row instead of a grid cell (it pushed the
+   radar to a second row). From 1400 px the 指標對決 table and the radar share one row (table 8 : radar 4) and the table fits;
+   below that they stack: the radar first (no wider than 520 px), then the table full width. */
+.grid > .ui-table-hint { grid-column: 1 / -1; }
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+  #panelCompare .lg\:grid-cols-12 > .lg\:col-span-7.overflow-x-auto:not(#g3x),
+  #panelCompare .lg\:grid-cols-12 > .lg\:col-span-5:not(#g3x) { grid-column: 1 / -1 !important; }
+  #panelCompare .lg\:grid-cols-12 > .lg\:col-span-5:not(#g3x) { justify-self: center; width: 100%; max-width: 520px; order: -1; }
+}
+@media (min-width: 1400px) {
+  #panelCompare .lg\:grid-cols-12 > .lg\:col-span-7.overflow-x-auto:not(#g3x) { grid-column: span 8 / span 8 !important; }
+  #panelCompare .lg\:grid-cols-12 > .lg\:col-span-5:not(#g3x) { grid-column: span 4 / span 4 !important; }
+}
+/* WO-20 G3 (方向甲, AUDIT_1215 12/48/78): the desktop shows one section at a time too (ui-comfort.js tabsWanted), so it shows
+   the section chips as its segmented control, as tablets do. */
+@media (min-width: 1280px) {
+  html.ui-flight body.ui-tabbed .ui-section-bar:not([hidden]) { display: flex; gap: 8px; overflow-x: auto; position: sticky; z-index: 45; margin: 0 0 18px !important; padding: 8px 4px; scrollbar-width: none; }
+  html.ui-flight body.ui-tabbed .ui-section-bar::-webkit-scrollbar { display: none; }
+  html.ui-flight body.ui-tabbed .ui-section-bar button { flex: 0 0 auto; white-space: nowrap; }
+}

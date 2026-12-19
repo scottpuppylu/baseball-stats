@@ -1,5 +1,5 @@
 // Phones and tablets (2026/11/03): a long page shows one section at a time; the chip row is its tab bar (tap, or swipe the
-// page sideways); scrolling to something in another section brings that section forward; the desktop keeps the long page.
+// page sideways); scrolling to something in another section brings that section forward; the desktop also shows one section at a time (WO-20 G3).
 // 球員檔案's player switcher heads the page on compact screens. Scroll-in motion never leaves anything hidden.
 // The preview turns both off for every other test; this one opens ?tabs&motion.
 const assert = require('node:assert/strict');
@@ -68,11 +68,15 @@ const pickStart = () => {
       await page.evaluate(() => switchMainTab('tabProfile'));
       await page.waitForTimeout(900);
       // A slower machine (CI) builds the chip row a little later: wait for it instead of reading too early.
-      if (width < 1280) await page.waitForFunction(() => document.body.classList.contains('ui-tabbed') && document.querySelector('.ui-section-bar button[aria-selected="true"]'), null, {timeout: 15000}).catch(() => {});
+      await page.waitForFunction(() => document.body.classList.contains('ui-tabbed') && document.querySelector('.ui-section-bar button[aria-selected="true"]'), null, {timeout: 15000}).catch(() => {});
       let s = await state();
       if (width >= 1280) {
-        assert.equal(s.tabbed, false, 'desktop keeps the long page');
-        assert.equal(s.shown, s.total);
+        // WO-20 G3 (方向甲, AUDIT_1215 12/48/78): the desktop also shows one section at a time; the chips are its tabs.
+        assert.ok(s.tabbed && s.total >= 4 && s.shown === 1 && s.chips.indexOf(true) === 0, `desktop: one section, the first chip selected: ${JSON.stringify(s)}`);
+        await page.locator('.ui-section-bar button').nth(2).click();
+        await page.waitForFunction(() => document.querySelector('.ui-section-bar button:nth-child(3)[aria-selected="true"]'), null, {timeout: 5000}).catch(() => {});
+        s = await state();
+        assert.ok(s.shown === 1 && s.chips.indexOf(true) === 2, `desktop: third section after a click: ${JSON.stringify(s)}`);
         assert.equal(await page.locator('#panelProfile > .fl-player-row').count(), 0, 'switcher stays in its title row on the desktop');
         assert.deepEqual(errors, []);
         results.push({engine, width, passed: true});
