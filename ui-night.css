@@ -348,4 +348,6 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .ga-pt-name { font-size: 11px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
 .ga-pt-change { font-size: 10px; font-weight: 700; color: var(--fl-d-walk); margin-right: 6px; }
 .ga-pt-change::after { content: ' →'; }
+.fl-spray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 11px; color: var(--fl-d-neutral); }
+.fl-spray-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 } /* @layer fl */

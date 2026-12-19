@@ -279,7 +279,7 @@
       c.closePath(); c.fillStyle = 'rgba(8,24,17,0.92)'; c.fill();
       c.beginPath();
       for (let i = 0; i <= 64; i++) { const p = fenceAt(FENCE.a1 + (FENCE.a0 - FENCE.a1) * i / 64), q = ground(p.x, p.z, WALL_H); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }
-      c.strokeStyle = '#34d399'; c.lineWidth = 2 * k; c.shadowColor = 'rgba(52,211,153,0.6)'; c.shadowBlur = 8 * k; c.stroke(); c.shadowBlur = 0;
+      c.strokeStyle = '#34d399'; c.lineWidth = 2 * k; c.stroke(); // WO-20 批 6 (DVZ-27): flat line, no glow
       for (const p of [fenceAt(FENCE.a0), fenceAt(FENCE.a1)]) line({x: p.x, z: p.z, y: 0}, {x: p.x, z: p.z, y: 60}, '#fbbf24', 1.6 * k);
       // Bases and home plate.
       for (let i = 1; i < 4; i++) {
@@ -303,19 +303,14 @@
       const cx = w / 2, cy = h * 0.4, size = Math.min(w, h) * 0.34;
       c.save();
       c.globalAlpha = alpha * 0.55;
-      const glow = c.createRadialGradient(cx, cy, 0, cx, cy, size * 1.1);
-      glow.addColorStop(0, 'rgba(244,63,94,0.5)'); glow.addColorStop(1, 'rgba(244,63,94,0)');
-      c.fillStyle = glow; c.fillRect(cx - size * 1.2, cy - size * 1.2, size * 2.4, size * 2.4);
+      // WO-20 批 6 (DVZ-27): no glow behind the K; solid colour only.
       // The ring opens once, as the K arrives.
       if (u < 1) { c.globalAlpha = alpha * (1 - u); c.strokeStyle = '#fb7185'; c.lineWidth = 3 * k; c.beginPath(); c.arc(cx, cy, size * (0.45 + 0.55 * u), 0, 7); c.stroke(); }
       c.globalAlpha = alpha;
       c.translate(cx, cy); c.scale(scale, scale);
       c.font = `900 ${size}px ${MINCHO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const fill = c.createLinearGradient(0, -size / 2, 0, size / 2);
-      fill.addColorStop(0, '#ff7a8c'); fill.addColorStop(1, '#e11d48');
-      c.shadowColor = 'rgba(244,63,94,0.75)'; c.shadowBlur = 26 * k;
-      c.fillStyle = fill; c.fillText('K', 0, 0);
-      c.shadowBlur = 0; c.lineWidth = 1.5 * k; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.strokeText('K', 0, 0);
+      c.fillStyle = '#f43f5e'; c.fillText('K', 0, 0);
+      c.lineWidth = 1.5 * k; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.strokeText('K', 0, 0);
       c.font = `700 ${size * 0.13}px ${SANS}`; c.fillStyle = '#fecdd3';
       c.fillText(play.pa.result === 'K' ? '三振' : '界外三振', 0, size * 0.62);
       c.restore();
@@ -347,9 +342,7 @@
         const p = ballAt(plan, tt), s = ground(p.x, p.z), q = project(p);
         c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(s.x, s.y, Math.max(2, 3 * s.s), Math.max(1, 1.4 * s.s), 0, 0, 7); c.fill();
         const r = Math.max(3 * k, 2.4 * q.s);
-        const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3.2);
-        g.addColorStop(0, color + 'cc'); g.addColorStop(1, color + '00');
-        c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, r * 3.2, 0, 7); c.fill();
+        c.fillStyle = color + '55'; c.beginPath(); c.arc(q.x, q.y, r * 2, 0, 7); c.fill(); // flat halo, no gradient (DVZ-27)
         c.fillStyle = '#ffffff'; c.beginPath(); c.arc(q.x, q.y, r, 0, 7); c.fill();
       }
       c.globalAlpha = 1;
@@ -367,8 +360,8 @@
       const out = !play.bases && t > play.decided;
       c.globalAlpha = alpha;
       c.fillStyle = 'rgba(0,0,0,0.4)'; const s = ground(r.x, r.z); c.beginPath(); c.ellipse(s.x, s.y, 4 * k, 1.8 * k, 0, 0, 7); c.fill();
-      c.fillStyle = out ? '#f43f5e' : '#f8fafc'; c.shadowColor = out ? 'rgba(244,63,94,0.8)' : 'rgba(255,255,255,0.8)'; c.shadowBlur = 10 * k;
-      c.beginPath(); c.arc(q.x, q.y, 5 * k, 0, 7); c.fill(); c.shadowBlur = 0;
+      c.fillStyle = out ? '#f43f5e' : '#f8fafc'; 
+      c.beginPath(); c.arc(q.x, q.y, 5 * k, 0, 7); c.fill();
       c.font = `700 ${12 * k}px ${SANS}`; c.textAlign = 'center'; c.fillStyle = '#f8fafc';
       c.fillText(play.pa.batterName, q.x, q.y - 10 * k);
       c.globalAlpha = 1;

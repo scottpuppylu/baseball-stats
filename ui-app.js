@@ -397,7 +397,7 @@
     const KIND = {radar: '雷達圖', doughnut: '圓環圖', pie: '圓餅圖', bar: '長條圖', line: '折線圖', scatter: '散布圖', bubble: '氣泡圖', polarArea: '極座標圖'};
     const describe = chart => {
       const canvas = chart.canvas, labels = (chart.data.labels || []).map(String);
-      if (canvas.dataset.flSummary) return canvas.dataset.flSummary.slice(0, 320); // WO-20 圖表段: the chart wrote its own sentence (values, team average)
+      if (canvas.dataset.flSummary) return (window.g3Words && typeof g3Words.zh === 'function' ? g3Words.zh(canvas.dataset.flSummary) : canvas.dataset.flSummary).slice(0, 320); // WO-20 圖表段: the chart wrote its own sentence (values, team average)
       // The chart's name: the fallback label written in the page (「能力雷達圖（尚無資料）」), else the nearest card heading.
       if (canvas.dataset.flTitle == null) {
         let heading = null;
@@ -410,7 +410,9 @@
         const pairs = labels.length && data.every(x => typeof x !== 'object') ? data.map((x, i) => `${labels[i] ?? ''} ${fmt(x)}`) : [`${(d.data || []).length} 個點`];
         return `${d.label ? d.label + '：' : ''}${pairs.join('、')}`;
       });
-      return `${title || KIND[chart.config.type] || '圖表'}。${sets.join('；') || '目前沒有資料'}`.slice(0, 320);
+      const text = `${title || KIND[chart.config.type] || '圖表'}。${sets.join('；') || '目前沒有資料'}`;
+      // WO-20 批 6 (DVZ-57): the spoken label has no English abbreviations either (the same words as the screen, ui-night.js).
+      return (window.g3Words && typeof g3Words.zh === 'function' ? g3Words.zh(text) : text).slice(0, 320);
     };
     const label = chart => { const c = chart.canvas; if (!c) return; c.setAttribute('role', 'img'); const s = describe(chart); if (c.getAttribute('aria-label') !== s) c.setAttribute('aria-label', s); };
     Chart.register({id: 'flA11yLabel', afterUpdate: label});

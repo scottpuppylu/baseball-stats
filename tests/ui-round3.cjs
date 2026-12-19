@@ -199,7 +199,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       return {bases, dot, oldTooltips: ['showProfileSprayTooltip', 'showTeamSpatialTooltip', 'showSprayTooltip'].some(n => typeof window[n] === 'function')};
     });
     assert.ok(spray.bases.length === 5 && spray.bases.every(Boolean), 'five charts share the field background');
-    assert.match(spray.dot, /r="8.5" fill="#f59e0b"[^>]*showSprayPointTooltip/);
+    // WO-20 批 6 (DVZ-60/105): marks differ by shape (全壘打 ★), one light ink, no amber; the circle keeps the tooltip.
+    assert.match(spray.dot, /data-k="HR"[^>]*><circle [^>]*r="9"[^>]*showSprayPointTooltip[\s\S]*<polygon /);
     assert.equal(spray.oldTooltips, false);
     checks.push('14-spray');
 

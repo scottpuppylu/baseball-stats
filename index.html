@@ -412,12 +412,7 @@
                 <span class="text-xs font-bold text-white flex items-center gap-1.5" id="profileSprayTitle">
                   <span>🎯</span> 個人場上記錄落點
                 </span>
-                <div class="flex items-center space-x-2 text-[10px] font-mono text-slate-400">
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>1H</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>2H</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-400"></span>3H</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>HR</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>出局</span>
+                <div class="fl-spray-legend" data-spray-legend aria-label="記號說明">
                 </div>
               </div>
               <div class="relative w-full max-w-[380px] mx-auto aspect-square select-none">
@@ -748,6 +743,7 @@
                 </span>
                 <span class="text-[10px] font-mono text-emerald-400" id="teamSpatialSampleCount">樣本: 0 球</span>
               </div>
+              <div class="fl-spray-legend" data-spray-legend aria-label="記號說明"></div>
               <div class="relative w-full max-w-[380px] mx-auto aspect-square select-none">
                 <svg id="teamSpatialSvg" data-field-base data-field-labels viewBox="0 0 400 400" class="w-full h-full rounded-xl border border-slate-800/80 bg-[#0d1712]">
                   <!-- 三等分方向虛線 (x=160 拉打/中線界, x=240 中線/推打界) -->
@@ -840,6 +836,7 @@
               <span class="text-xs text-slate-400 font-mono">左: 選手 A (藍方) | 右: 選手 B (金方)</span>
             </div>
 
+            <div class="fl-spray-legend" data-spray-legend aria-label="記號說明"></div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- 選手 A 噴流圖 -->
               <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/30 space-y-3 shadow-lg">
@@ -1147,12 +1144,7 @@
                   <span class="text-xs font-bold text-white flex items-center gap-1.5">
                     <span>🎯</span> 球員球場擊球噴流圖 (Spray Chart)
                   </span>
-                  <div class="flex items-center space-x-3 text-[10px] font-mono text-slate-400">
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>一安</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>二安</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-400"></span>三安</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>全壘打</span>
-                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>出局</span>
+                  <div class="fl-spray-legend" data-spray-legend aria-label="記號說明">
                   </div>
                 </div>
                 <div class="relative w-full max-w-[420px] mx-auto aspect-square select-none">

@@ -1194,29 +1194,76 @@
       + '<path d="M 93.9 263.9 A 107.8 107.8 0 0 1 306.1 263.9 L 200 370 Z" fill="#2d1d17" stroke="#9a3412" stroke-width="1.5" />'
       + '<circle cx="200" cy="287.5" r="40" fill="#38241c" opacity="0.6" />'
       + '<polygon points="200,370 282.5,287.5 200,205 117.5,287.5" fill="none" stroke="#e2e8f0" stroke-width="2" />';
-    const FIELD_LABELS_SVG = '<g class="text-[9px] font-mono font-bold select-none pointer-events-none fill-slate-400">'
-      + '<text x="200" y="390" text-anchor="middle">C</text><text x="200" y="306" text-anchor="middle" fill="#f59e0b">P</text>'
-      + '<text x="297" y="291" text-anchor="start">1B</text><text x="245" y="215" text-anchor="start">2B</text>'
-      + '<text x="103" y="291" text-anchor="end">3B</text><text x="155" y="215" text-anchor="end">SS</text>'
-      + '<text x="85" y="165" text-anchor="middle" fill="#38bdf8">LF</text><text x="155" y="115" text-anchor="middle" fill="#34d399">SF</text>'
-      + '<text x="245" y="115" text-anchor="middle" fill="#34d399">RC</text><text x="315" y="165" text-anchor="middle" fill="#38bdf8">RF</text></g>';
+    // WO-20 批 6 (DVZ-99): positions in Chinese, one neutral ink (no colour per position), the outfield names just outside the arc.
+    const FIELD_LABELS_SVG = '<g class="fl-field-labels select-none pointer-events-none" font-size="11" font-weight="700" fill="#94a3b8">'
+      + '<text x="200" y="392" text-anchor="middle">捕手</text><text x="200" y="310" text-anchor="middle">投手</text>'
+      + '<text x="296" y="292" text-anchor="start">一壘</text><text x="246" y="212" text-anchor="start">二壘</text>'
+      + '<text x="104" y="292" text-anchor="end">三壘</text><text x="154" y="212" text-anchor="end">游擊</text>'
+      + '<text x="58" y="150" text-anchor="middle">左外</text><text x="150" y="62" text-anchor="middle">自由手</text>'
+      + '<text x="250" y="62" text-anchor="middle">右中</text><text x="342" y="150" text-anchor="middle">右外</text></g>';
     document.querySelectorAll('svg[data-field-base]').forEach(svg => {
       svg.insertAdjacentHTML('afterbegin', FIELD_BASE_SVG + (svg.hasAttribute('data-field-labels') ? FIELD_LABELS_SVG : ''));
     });
 
-    // 落點圓點：五個落點圖共用同一套顏色與大小（scale 依圖的大小微調）。給 tooltipId 時，滑過圓點會在該處顯示詳情；
+    // 落點圓點：五個落點圖共用同一套記號（scale 依圖的大小微調）。給 tooltipId 時，滑過圓點會在該處顯示詳情；
     // 觸控裝置則由 ui-comfort.js 依 <title> 顯示。
-    const SPRAY_DOT_STYLE = { HR: ['#f59e0b', 8.5], '3H': ['#a855f7', 7], '2H': ['#38bdf8', 6.5], '1H': ['#22c55e', 6] };
-    function sprayDotsSvg(points, { scale = 1, tooltipId = '', opacity = 0.9, withInning = false } = {}) {
-      return points.map(p => {
-        const [color, radius] = SPRAY_DOT_STYLE[p.result] || ['#f43f5e', 5.5];
-        const title = [p.batterName, withInning && p.inningNum ? `第${p.inningNum}局` : '', p.result, p.trajectory, p.location].filter(Boolean).join(' | ');
+    // WO-20 批 6 (DVZ-60/62/94/98/105): told apart by shape, not colour. Hits are one light ink (一壘 ●, 二壘 ◆, 三壘 ▲,
+    // 全壘打 ★), outs a grey ring drawn first and faint, so the hits sit on top. Every dot keeps one <circle> with the
+    // <title> (the touch tooltip and the counts read it); the other shapes are drawn over a clear circle of the same size.
+    const SPRAY_DOT_STYLE = {
+      HR: {shape: 'star', r: 9, label: '全壘打'}, '3H': {shape: 'triangle', r: 7.5, label: '三壘安打'},
+      '2H': {shape: 'diamond', r: 7, label: '二壘安打'}, '1H': {shape: 'circle', r: 5.5, label: '一壘安打'}
+    };
+    const SPRAY_OUT_STYLE = {shape: 'ring', r: 5, label: '出局'};
+    const SPRAY_HIT_INK = '#e8edf3', SPRAY_OUT_INK = '#94a3b8';
+    function sprayShapePoints(shape, cx, cy, r) {
+      const pt = (a, rad) => `${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`;
+      if (shape === 'diamond') return [0, 1, 2, 3].map(i => pt(-Math.PI / 2 + i * Math.PI / 2, r)).join(' ');
+      if (shape === 'triangle') return [0, 1, 2].map(i => pt(-Math.PI / 2 + i * 2 * Math.PI / 3, r)).join(' ');
+      return Array.from({length: 10}, (_, i) => pt(-Math.PI / 2 + i * Math.PI / 5, i % 2 ? r * 0.45 : r)).join(' ');
+    }
+    function sprayMarkSvg(style, size = 10) {
+      const c = size / 2, r = size / 2 - 1;
+      if (style.shape === 'ring') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="none" stroke="${SPRAY_OUT_INK}" stroke-width="1.5"/></svg>`;
+      if (style.shape === 'circle') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="${SPRAY_HIT_INK}"/></svg>`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><polygon points="${sprayShapePoints(style.shape, c, c, r + 0.5)}" fill="${SPRAY_HIT_INK}"/></svg>`;
+    }
+    // The key is drawn from the same table as the dots, so the two always match.
+    function sprayLegendHtml() {
+      return ['1H', '2H', '3H', 'HR'].map(k => SPRAY_DOT_STYLE[k]).concat([SPRAY_OUT_STYLE])
+        .map(s => `<span class="fl-spray-key">${sprayMarkSvg(s)}${s.label}</span>`).join('');
+    }
+    const SPRAY_RESULT_TEXT = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打'};
+    function sprayDotsSvg(points, { scale = 1, tooltipId = '', opacity = 0.9, withInning = false, outOpacity = 0.45 } = {}) {
+      const order = points.map((p, i) => ({p, i, hit: !!SPRAY_DOT_STYLE[p.result]})).sort((a, b) => (a.hit - b.hit) || (a.i - b.i));
+      return order.map(({p}) => {
+        const style = SPRAY_DOT_STYLE[p.result] || SPRAY_OUT_STYLE;
+        const radius = style.r;
+        const title = [p.batterName, withInning && p.inningNum ? `第${p.inningNum}局` : '', SPRAY_RESULT_TEXT[p.result] || p.result, p.trajectory, p.location].filter(Boolean).join(' | ');
         const hover = tooltipId
           ? ` class="hover:scale-150 transition cursor-pointer" onmouseenter="showSprayPointTooltip(${jsArg(tooltipId)}, ${jsArg(p.batterName)}, ${jsArg(p.gameDate)}, ${jsArg(p.opponent)}, ${jsArg(p.inningNum)}, ${jsArg(p.result)}, ${jsArg(p.trajectory)}, ${jsArg(p.location)})"`
           : '';
-        return `<circle cx="${p.x * 400}" cy="${p.y * 400}" r="${+(radius * scale).toFixed(2)}" fill="${color}" stroke="#ffffff" stroke-width="1.5" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle>`;
+        const cx = p.x * 400, cy = p.y * 400, r = +(radius * scale).toFixed(2);
+        if (style.shape === 'ring') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot is-out"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_OUT_INK}" fill-opacity="0.12" stroke="${SPRAY_OUT_INK}" stroke-width="1.5" opacity="${outOpacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
+        if (style.shape === 'circle') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_HIT_INK}" stroke="#0b1220" stroke-width="1" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
+        return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_HIT_INK}" fill-opacity="0" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle>`
+          + `<polygon points="${sprayShapePoints(style.shape, cx, cy, r * 1.15)}" fill="${SPRAY_HIT_INK}" stroke="#0b1220" stroke-width="1" opacity="${opacity}" pointer-events="none"/></g>`;
       }).join('');
     }
+    document.querySelectorAll('[data-spray-legend]').forEach(el => { el.innerHTML = sprayLegendHtml(); });
+    // WO-20 批 6 (DVZ-91): every spray chart is one image for screen readers, with its counts in words.
+    function sprayAriaText(keys) {
+      const n = k => keys.filter(x => x === k).length;
+      const parts = ['1H', '2H', '3H', 'HR'].filter(k => n(k)).map(k => `${SPRAY_DOT_STYLE[k].label} ${n(k)}`);
+      const outs = keys.filter(k => !SPRAY_DOT_STYLE[k]).length;
+      return keys.length ? `擊球落點圖：共 ${keys.length} 球，${parts.concat(outs ? [`出局 ${outs}`] : []).join('、') || '沒有安打'}` : '擊球落點圖：還沒有落點';
+    }
+    document.querySelectorAll('svg[data-field-base]').forEach(svg => {
+      svg.setAttribute('role', 'img');
+      const label = () => svg.setAttribute('aria-label', sprayAriaText([...svg.querySelectorAll('g.fl-dot')].map(g => g.dataset.k)));
+      label();
+      new MutationObserver(label).observe(svg, {childList: true, subtree: true});
+    });
     window.showSprayPointTooltip = function(tooltipId, name, date, opp, inn, res, traj, loc) {
       const tooltip = document.getElementById(tooltipId);
       if (tooltip) {
@@ -2486,7 +2533,7 @@ function renderTeamSpatialLab(agg) {
         return;
       }
 
-      ptsContainer.innerHTML = sprayDotsSvg(points, { scale: 0.92, opacity: 0.85, tooltipId: 'teamSpatialPointTooltip' });
+      ptsContainer.innerHTML = sprayDotsSvg(points, { scale: 0.92, opacity: 0.85, outOpacity: 0.35, tooltipId: 'teamSpatialPointTooltip' });
 
       const directionStats = PlayerHealth.summarize(points,PlayerHealthStore.data());
       let {pull,cent,oppo} = directionStats;

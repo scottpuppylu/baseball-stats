@@ -334,7 +334,7 @@
     const outs = {};
     for (const p of a.batting) if (!BATTER_REACHED.includes(p.result)) outs[p.result] = (outs[p.result] || 0) + 1;
     const field = typeof FIELD_BASE_SVG === 'string' && typeof sprayDotsSvg === 'function' && !archived && balls.length
-      ? `<div class="relative w-full max-w-[320px] mx-auto aspect-square"><svg viewBox="0 0 400 400" class="w-full h-full rounded-xl border border-slate-800/80">${FIELD_BASE_SVG}${typeof FIELD_LABELS_SVG === 'string' ? FIELD_LABELS_SVG : ''}${sprayDotsSvg(balls, {scale: 0.9, opacity: 0.9, withInning: true})}</svg></div>`
+      ? `<div class="relative w-full max-w-[320px] mx-auto aspect-square"><svg viewBox="0 0 400 400" class="w-full h-full rounded-xl border border-slate-800/80" role="img" aria-label="${esc(typeof sprayAriaText === 'function' ? sprayAriaText(balls.map(b => b.result)) : '擊球落點圖')}">${FIELD_BASE_SVG}${typeof FIELD_LABELS_SVG === 'string' ? FIELD_LABELS_SVG : ''}${sprayDotsSvg(balls, {scale: 0.9, opacity: 0.9, withInning: true})}</svg></div>`
       : empty(archived ? '這場的落點為估計值，已封存不顯示。' : '這場沒有落點紀錄。');
     return `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">${field}
         <div class="space-y-4">
