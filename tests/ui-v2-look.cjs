@@ -133,6 +133,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
           inPanel: panel.contains(setup), title: vis(document.getElementById('uiPageTitle')), header: vis(document.getElementById('appHeader')),
           mobileNav: vis(nav), legacy, liveHidden: document.querySelector('.v2-live').hidden,
           sideways: document.documentElement.scrollWidth > innerWidth, radius: card.borderTopLeftRadius, shadow: card.boxShadow !== 'none', bg: card.backgroundImage,
+          g3: document.documentElement.classList.contains('g3n') ? {lg: setup.hasAttribute('data-lg-host'), want: Math.max(14, Math.min(36, Math.round(Math.min(setup.offsetWidth, setup.offsetHeight) * .235))) + 'px'} : null,
           titleFont: getComputedStyle(setup.querySelector('.v2u-title')).fontFamily, small
         };
       });
@@ -142,8 +143,13 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.deepEqual(s.legacy, {present: [], visible: false}, `${name}: legacy setup content does not exist (rest of the old panel stays hidden)`);
       assert.equal(s.liveHidden, true, `${name}: full-screen root stays hidden during setup`);
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);
-      assert.equal(s.radius, '18px', `${name}: same 18 px (PO-244 §11) card radius as the site's material cards`);
-      assert.ok(s.shadow && /gradient/.test(s.bg), `${name}: site material (gradient + edge) on the setup card`);
+      if (s.g3) { // G3 (PO-303/307): every card wears GPT's glass card, continuous corners at its standard radius
+        assert.equal(s.g3.lg, true, `${name}: the setup card wears GPT's glass (PO-303)`);
+        assert.equal(s.radius, s.g3.want, `${name}: GPT card radius (PO-307)`);
+      } else {
+        assert.equal(s.radius, '18px', `${name}: same 18 px (PO-244 §11) card radius as the site's material cards`);
+        assert.ok(s.shadow && /gradient/.test(s.bg), `${name}: site material (gradient + edge) on the setup card`);
+      }
       assert.match(s.titleFont, /Mincho/, `${name}: serif title (PO-22)`);
       assert.deepEqual(s.small, [], `${name}: every setup control ≥44 px tall`);
       await context.close();

@@ -304,7 +304,7 @@ async function go(page, tab) {
           for (let t = walk.nextNode(); t; t = walk.nextNode()) {
             const el = t.parentElement; if (!t.nodeValue.trim() || !__ki.drawn(el)) continue;
             const cs = getComputedStyle(el); out.n++;
-            if (parseFloat(cs.fontSize) < 11.95) out.small.push(`${t.nodeValue.trim().slice(0, 12)} ${cs.fontSize}`);
+            if (parseFloat(cs.fontSize) < (root.matches('.ui-mobile-nav') ? 10.45 : 11.95)) out.small.push // PO-301: the phone tab bar is 46 px tall, its labels 10.5 px (iOS tab bar labels are 10 pt)(`${t.nodeValue.trim().slice(0, 12)} ${cs.fontSize}`);
           }
         }
         return out;
@@ -314,7 +314,7 @@ async function go(page, tab) {
       const bar = await s1.page.evaluate(read, '.ui-mobile-nav');
       const barFam = await s1.page.evaluate(() => { const b = [...document.querySelectorAll('.ui-mobile-nav button')].find(x => __ki.drawn(x) && x.textContent.trim()); return b && __ki.family(b); });
       assert.ok(bar.n >= 3, `${T}: phone tab bar labels found (${bar.n})`);
-      assert.deepEqual(bar.small, [], `${T}: phone tab bar labels are at least 12 px`);
+      assert.deepEqual(bar.small, [], `${T}: phone tab bar labels are at least 10.5 px (PO-301)`);
       await closePage(s1, T);
       const s2 = await openPage(browser, DESKTOP);
       await go(s2.page, 'tabOverview');
@@ -377,7 +377,9 @@ async function go(page, tab) {
         const scenes = (await s.page.evaluate(() => flClawd.scenes())).filter(k => RESTING.includes(k));
         assert.ok(scenes.length >= 2, `${T}: resting scenes available at ${sizeName(size)} ${tab} (${scenes})`);
         const bad = [];
-        for (let round = 0; round < 3; round++) for (const scene of scenes) {
+        // G3: the denser glass layout leaves a phone no edge gap tall enough to rest in (KI-PO1215: never on a card), so it passes
+        // through there; one more round keeps the rest sample (>= 10) made of real rests rather than a lower bar
+        for (let round = 0; round < 4; round++) for (const scene of scenes) {
           await s.page.evaluate(k => { window.__kiClawd = flClawd.appear(k, {}); }, scene);
           await s.page.waitForTimeout(scene === 'drop' ? 2000 : 1300);
           const r = await s.page.evaluate(async tablet => {
@@ -449,7 +451,9 @@ async function go(page, tab) {
             return {nav: Math.round(nr.width), content: Math.round(content), fill: inner ? used / inner : 0, emptyRight: Math.round(nr.right - parseFloat(ncs.paddingRight) - right), n: btns.length};
           });
           assert.ok(r, `${T}: a page switcher is shown on ${tab} at ${sizeName(size)}`);
-          assert.ok(r.nav >= r.content * 0.85, `${T}: switcher spans the content width on ${tab} at ${sizeName(size)} (${r.nav} of ${r.content})`);
+          // PO-305 (WO-20 G3): the bar is a capsule that hugs its items, as the Photos 年／月／全部, so it no longer spans the
+          // content width; the original defect (an empty stretch right of the last segment) is still checked below.
+          assert.ok(r.nav <= r.content + 1, `${T}: switcher stays inside the content on ${tab} at ${sizeName(size)} (${r.nav} of ${r.content})`);
           assert.ok(r.emptyRight <= 24, `${T}: no empty space right of the last segment on ${tab} at ${sizeName(size)} (${r.emptyRight} px, ${r.n} buttons, fill ${r.fill.toFixed(2)})`);
         }
         await closePage(s, T);

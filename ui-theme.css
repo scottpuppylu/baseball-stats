@@ -2361,6 +2361,9 @@ html.ui-flight :is(#comparePlayerA, #comparePlayerB) option { font-family: inher
 .ui-nobr { white-space: nowrap; }
 #uiOfflineBar > span { text-wrap: pretty; }
 html.ui-flight span.flex.items-center.gap-1 { white-space: nowrap; } /* chart legends: 一安 / 出局 never split */
+/* The lineup rules note is a sentence, not a legend: on a phone it wraps inside the card instead of pushing the page wider (320 px overflowed to 414). */
+html.ui-flight #panelLineup .fl-lineup-rules .shrink-0 { flex-shrink: 1; min-width: 0; }
+html.ui-flight #panelLineup .fl-lineup-rules .shrink-0 > span.flex.items-center.gap-1 { white-space: normal; min-width: 0; }
 /* A gloss inside a bold term in running text reads beside the term (「K%（三振率）：…」), not on its own line, so the colon
    after it never starts a line. */
 html.ui-flight :is(p, li) > :is(b, strong).ui-note-holder > .ui-note { display: inline; margin-left: .2em; }
@@ -2690,10 +2693,10 @@ html.ui-flight body:is([data-page="Pitching"], [data-page="Records"], [data-page
   html.ui-flight .lb-controls { flex-wrap: nowrap; gap: 8px; padding: 0; background: transparent; border: 0; }
   html.ui-flight .lb-controls > :first-child { width: auto; flex: 1 1 0; min-width: 0; }
   html.ui-flight .lb-controls > :first-child > select { width: 100%; min-width: 0; text-overflow: ellipsis; }
-  html.ui-flight .lb-controls > :last-child { flex: none; padding-inline-end: 12px; }
-  html.ui-flight .lb-controls > :last-child > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  html.ui-flight .lb-controls > :last-child::before { content: "\2265"; color: var(--fl-ink-2); font-size: var(--fl-fs-6); }
-  html.ui-flight .lb-controls > :last-child > :is(input, span) { margin-left: 6px; }
+  html.ui-flight .lb-controls > :nth-last-child(1 of :not([data-lg-layer])) { flex: none; padding-inline-end: 12px; }
+  html.ui-flight .lb-controls > :nth-last-child(1 of :not([data-lg-layer])) > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.ui-flight .lb-controls > :nth-last-child(1 of :not([data-lg-layer]))::before { content: "\2265"; color: var(--fl-ink-2); font-size: var(--fl-fs-6); }
+  html.ui-flight .lb-controls > :nth-last-child(1 of :not([data-lg-layer])) > :is(input, span) { margin-left: 6px; }
 }
 /* B1 (batch 4): card titles, metric tags and table group rows were coloured by category (選球 purple, RC/3出局 amber,
    pitching titles teal / amber, 比較 group rows sky): decoration, not meaning. They take the ink steps; colour stays for

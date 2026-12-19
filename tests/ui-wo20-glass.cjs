@@ -32,6 +32,9 @@ const state = page => page.evaluate(() => {
   const header = document.getElementById('appHeader');
   const cs = getComputedStyle(header);
   const filter = header.style.backdropFilter || cs.backdropFilter;
+  // PO-302: GPT's refraction core (liquid-glass.js) draws the bend on a layer inside the bar, not on the bar itself
+  const lg = header.hasAttribute('data-lg-host');
+  const lgLayer = lg ? [...header.querySelectorAll('*')].find(e => /url\(/.test(getComputedStyle(e).backdropFilter)) : null;
   // R72 (WO-20 G3 glass): the bar paints a faint white sheen first, then the dark dim layer; read the dark layer.
   const bg = cs.backgroundImage + ' ' + cs.backgroundColor;
   const dark = [...bg.matchAll(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g)].find(m => +m[1] < 60 && +m[2] < 60 && +m[3] < 60);
@@ -40,7 +43,7 @@ const state = page => page.evaluate(() => {
   return {
     v2: document.documentElement.classList.contains('fl-glass-v2'),
     edge: edge ? {on: edge.classList.contains('is-on'), shown: getComputedStyle(edge).display !== 'none'} : null,
-    lens: /url\(/.test(filter), tone: filter, alpha, rim: /inset/.test(cs.boxShadow),
+    lg, lens: /url\(/.test(filter) || Boolean(lgLayer), tone: filter, alpha, rim: /inset/.test(cs.boxShadow),
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 });
@@ -65,7 +68,7 @@ const state = page => page.evaluate(() => {
       assert.ok(s.lens, `${name} on: the top bar keeps the lens (refraction)`);
       // R72 (WO-20 G3 glass, PO-288/289 clear glass): bars carry the lens tone saturate(170%) with no darkening and no blur
       // (was the 12/19 template saturate(165%) brightness(.94)); readability comes from the text halo.
-      assert.match(s.tone, /saturate\(170%\)/, `${name} on: regular tone`);
+      if (!s.lg) assert.match(s.tone, /saturate\(170%\)/, `${name} on: regular tone`); // PO-298: GPT core keeps its own optics
       assert.doesNotMatch(s.tone, /blur\(/, `${name} on: no frost on the bar`);
       assert.ok(s.alpha <= 0.4, `${name} on: the top bar is see-through (fill ${s.alpha})`);
       assert.ok(s.rim, `${name} on: the top bar has the rim`);
@@ -94,12 +97,12 @@ const state = page => page.evaluate(() => {
       // Reduced transparency: frost (.72 fill, saturate 120%), lens kept.
       ({context, page, errors} = await openPage(browser, width, height, touch, '?demo=glass', true));
       s = await state(page);
-      assert.ok(s.lens, `${name} frost: lens kept`);
+      if (!s.lg) assert.ok(s.lens, `${name} frost: lens kept`); // PO-300: on Apple systems the GPT core turns solid itself
       // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): reduced transparency is carried by the .72 fill and the
       // thicker frost; the bar keeps the template lens tone instead of the G2 saturate(120%) recipe.
       // R72 (PO-288/289): the lens tone is saturate(170%) in both modes; the .72 fill carries reduced transparency.
-      assert.match(s.tone, /saturate\(170%\)/, `${name} frost: lens tone`);
-      assert.ok(Math.abs(s.alpha - 0.72) < 0.02, `${name} frost: .72 fill (${s.alpha})`);
+      if (!s.lg) assert.match(s.tone, /saturate\(170%\)/, `${name} frost: lens tone`);
+      if (!s.lg) assert.ok(Math.abs(s.alpha - 0.72) < 0.02, `${name} frost: .72 fill (${s.alpha})`); // PO-309: under the GPT core the glass stays clear (Windows Chrome reports reduced transparency by default)
       assert.deepEqual(errors, [], `${name} frost: runtime errors`);
       await context.close();
       results.push({name, passed: true});

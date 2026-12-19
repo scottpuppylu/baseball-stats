@@ -50,6 +50,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           return {small:targets.map(el=>`${el.tagName}:${(el.textContent||'').trim().slice(0,10)}`),zoom:fields.map(el=>el.id||el.tagName),tiny:tiny.slice(0,5),
             setupRows:setupRows.map(el=>el.getBoundingClientRect().height),
             overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
+            // On a failure, name the subtree that pushes the page wider: hide one child at a time and walk into the one whose removal ends it.
+            culprit:(()=>{const D=document.documentElement,out=[];if(D.scrollWidth<=D.clientWidth)return out;let scope=document.body;for(let d=0;d<14&&scope;d++){let next=null;for(const el of scope.children){const old=el.style.display;el.style.display='none';const sw=D.scrollWidth;el.style.display=old;if(sw<=D.clientWidth){next=el;break;}}if(!next)break;const q=next.getBoundingClientRect();out.push(`${next.tagName}.${String(next.className).slice(0,40)}#${next.id}:${Math.round(q.left)}-${Math.round(q.right)}w${next.scrollWidth}`);scope=next;}if(scope)out.push(...[...scope.querySelectorAll('*')].filter(e=>e.getClientRects().length).sort((x,y)=>y.getBoundingClientRect().right-x.getBoundingClientRect().right).slice(0,1).map(e=>e.closest(".ui-record-game")||e).map(e=>{const cs=getComputedStyle(e);return `${e.tagName}.${String(e.className).slice(0,30)} r${Math.round(e.getBoundingClientRect().right)} lg=${e.hasAttribute('data-lg-host')} pad=${cs.paddingLeft}/${cs.paddingRight} rad=${cs.borderTopLeftRadius} ws=${cs.whiteSpace} disp=${cs.display} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth} first=${e.firstElementChild?.tagName}.${e.firstElementChild?.className}`;}));return out;})(),
             chips:bar.hidden?[]:[...bar.querySelectorAll('button')].map(b=>b.textContent),
             // Sections added after the density baseline (the career records; WO-23 the ability card) are not part of that
             // comparison; the ability card is bounded on its own below.
@@ -74,8 +76,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
             row.click();
             if(row.nextElementSibling?.classList.contains('ui-row-detail'))missing.push('detail did not close');
           }
+          // PO-309: the chosen-item lens and the glass layer are decoration too.
           // R72 (WO-20 G3 PO-288): the bar's decorative edge band (span.g3-band, aria-hidden) is not content.
-          const chipsOnly=[...panel.querySelectorAll('.ui-section-bar')].flatMap(bar=>[...bar.children].filter(c=>c.tagName!=='BUTTON'&&!c.classList.contains('g3-band')).map(c=>c.tagName+'.'+c.className.toString().slice(0,20)));
+          const chipsOnly=[...panel.querySelectorAll('.ui-section-bar')].flatMap(bar=>[...bar.children].filter(c=>c.tagName!=='BUTTON'&&!c.classList.contains('g3-band')&&!c.classList.contains('g3-sel-lens')&&!(c.tagName==='SPAN'&&c.getAttribute('aria-hidden')==='true')).map(c=>c.tagName+'.'+c.className.toString().slice(0,20)));
           return {sideways,missing,chipsOnly};
         });
         assert.deepEqual(fold.sideways,[],`${width} ${name}: no sideways-scrolling content`);
@@ -84,7 +87,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         assert.deepEqual(r.small,[],`${width} ${name}: every control is at least 36×36`);
         assert.deepEqual(r.zoom,[],`${width} ${name}: no field under 16px (iOS would zoom)`);
         assert.deepEqual(r.tiny,[],`${width} ${name}: no text under 11px`);
-        assert.equal(r.overflow,false,`${width} ${name}: no sideways page scroll`);
+        assert.equal(r.overflow,false,`${width} ${name}: no sideways page scroll ${JSON.stringify(r.culprit)}`);
         if(LONG.includes(tab)) assert.ok(r.chips.length>=2,`${width} ${name}: section jump bar (${r.chips})`);
         assert.ok(r.chips.every(c=>c.length<=11),`${width} ${name}: short chip labels`);
         pages[name]=r.chips.length;
@@ -129,7 +132,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         assert.deepEqual([opened.open,opened.visible],['true','visible'],`expanded ability card: ${JSON.stringify(opened)}`);
         assert.ok(opened.height>closed.height+200,`the details add height: ${closed.height} -> ${opened.height}`);
         await abPage.click('#playerAbilityCard .ab-toggle');
-        await abPage.waitForTimeout(400);
+        // the fold is a 240 ms transition; a headless (software-drawn) frame under a G3 glass card can run long, so wait for the end state, not a fixed 400 ms
+        await abPage.waitForFunction(()=>getComputedStyle(document.querySelector('#playerAbilityCard .ab-details-inner')).visibility==='hidden',null,{timeout:1200}).catch(()=>{});
         assert.equal((await abState()).visible,'hidden','the details fold back');
         await abPage.close();
         // What a phone shows: one section at a time. The longest section of each page stays well under the old page.

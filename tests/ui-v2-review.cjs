@@ -478,13 +478,15 @@ function diffPaths(a, b, at = '') {
           for (const el of roots.flatMap(r => [...r.querySelectorAll('*')])) {
             const r = el.getBoundingClientRect();
             if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
+            if (el.closest('[data-lg-layer], .g3-sel-lens')) continue; // G3: GPT's glass layer and the chosen-tab lens are drawn decoration (aria-hidden, never scroll)
             const scrollX = /(auto|scroll)/.test(getComputedStyle(el).overflowX);
             const inScroller = el.closest('.v2r-table');
             if (!inScroller && (r.right > vw + 0.5 || r.left < -0.5)) over.push(el.className || el.tagName);
             if (!scrollX && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && getComputedStyle(el).overflowX !== 'hidden' && !inScroller) over.push('scroll:' + (el.className || el.tagName));
             if (el.matches('button, [data-r], select, input') && !el.disabled) {
               const on = r.bottom > 0 && r.top < innerHeight;
-              if (on && (r.height < 44 - 0.5 || r.width < 44 - 0.5)) small.push(`${el.className || el.tagName}:${Math.round(r.width)}x${Math.round(r.height)}`);
+              const min = document.documentElement.classList.contains('g3n') && el.closest('.v2r-tabs') ? 36 : 44; // PO-306: a G3 long capsule is 36 high, like every other segment bar
+              if (on && (r.height < min - 0.5 || r.width < min - 0.5)) small.push(`${el.className || el.tagName}:${Math.round(r.width)}x${Math.round(r.height)}`);
             }
           }
           return {page: document.scrollingElement.scrollWidth - vw, over: [...new Set(over)], small: [...new Set(small)]};

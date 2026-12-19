@@ -336,8 +336,7 @@
   // what kept the drawer animation fast (measured: p95 67 ms with a live lens, 11 ms with the stand-in).
   const coarsePointer = window.matchMedia('(pointer: coarse)');
   // PO-302: GPT's refraction core (liquid-glass.js) also runs on Safari (its own canvas engine), so glass is no longer Chromium-only
-  // Safari stays on its own glass: the core's canvas engine measured 1 frame/s while scrolling in WebKit (PO-302 check)
-  const lgCore = false, glassOn = chromium;
+  const lgCore = Boolean(window.LiquidGlass), glassOn = chromium || lgCore; // GPT 網站套用版：Safari 也用 GPT 核心
   const lensEnabled = () => glassOn && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)'); // content-panel lenses: mouse devices only
   const channel = k => [0, 1, 2].map(row => [0, 1, 2, 3, 4].map(col => (row === k && col === k ? 1 : 0)).join(' ')).join(' ') + ' 0 0 0 1 0';
@@ -536,7 +535,10 @@
     // Content panels only refract on pages with a space scene (CSS sets --fl-lens-gate there); very large panels keep
     // the depth-of-field glass without a lens, so scrolling stays smooth on phones.
     const gated = el.dataset.flGated !== undefined;
-    if (gated && ((!finePointer.matches && !lgCore) || getComputedStyle(el).getPropertyValue('--fl-lens-gate').trim() !== '1' || w * h > 650000 || h > 1500)) {
+    // PO-306: with GPT's core every card is its glass (the old space-scene gate left page sections as old frames);
+    // only the size cap stays, so a very long panel does not cost scrolling
+    const lgOn = root.classList.contains('g3n') && lgCore;
+    if (gated && ((!lgOn && (!finePointer.matches || getComputedStyle(el).getPropertyValue('--fl-lens-gate').trim() !== '1')) || (lgOn ? (w * h > 12e6 || h > 8000) : (w * h > 650000 || h > 1500)))) { // PO-308: with GPT's core a big page section is a GPT card too (the 1500 px cap left it as the old frame)
       clearLens(el); tracked.set(el, ''); return;
     }
     // PO-302: every glass surface (bars, header, chips, panels) is drawn by GPT's refraction core (liquid-glass.js),
@@ -546,13 +548,18 @@
       const r0 = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
       const pill = el.matches('.ui-mobile-nav, .fl-subnav') || r0 >= Math.min(w, h) / 2 - 1;
       const shape = pill ? (Math.abs(w - h) < 2 ? 'circle' : 'capsule') : 'card';
-      const want = `lg:${shape}:${pill ? '' : Math.round(r0)}`;
+      // PO-306: a card is GPT's sample card (無色玻璃.png): whole-face refraction with its light frost (photo) and the
+      // sample's corner, short side x .235 kept between 14 and 28 px (GPT's test cards: 23 at 98 high, 32 at 150), so a
+      // big card stays a rounded square, never an ellipse (PO-305) and never the old 10 px box. Its own corner follows.
+      const rad = pill ? 0 : Math.max(14, Math.min(36, Math.round(Math.min(w, h) * .235))); // PO-307: GPT 02-card.js 範例 radius 36
+      const want = `lg:${shape}:${rad}`;
       if (tracked.get(el) === want && lgHandles.has(el)) return;
       if (lgHandles.has(el)) { lgHandles.get(el).destroy(); lgHandles.delete(el); }
       tracked.set(el, want);
       el.style.removeProperty('backdrop-filter'); el.style.removeProperty('-webkit-backdrop-filter');
       el.setAttribute('data-lg-ignore', '');
-      lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, radius: Math.max(1, Math.round(r0))}));
+      if (!pill) el.style.setProperty('border-radius', `${rad}px`, 'important');
+      lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, photo:true, radius: rad}));
       el.classList.add('fl-lens-on');
       return;
     }
@@ -621,6 +628,80 @@
     window.matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change', () => { if (wasV2) relens(); });
   }
 
+  // ---------- PO-303/305: every standalone button and every card in the page wears GPT's glass, in GPT's standard shapes:
+  // a square or round icon button -> circle, any other button -> short capsule, a card -> continuous corner card.
+  // Items inside a glass bar follow the bar standard instead (plain text, the chosen one gets the lens; PO-291).
+  if (glassOn && window.LiquidGlass) {
+    const LG_BTN = 'main button, main select, main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
+    const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
+    const LG_CARD = 'main section, main div, main li, main article, main details, main aside';
+    const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, [data-lg-ignore]';
+    const alphaOf = c => { const m = c.match(/rgba?\(([^)]*)\)/); if (!m) return 0; const v = m[1].split(/[ ,/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
+    const seen = new WeakSet();
+    const glassPage = () => {
+      if (!root.classList.contains('g3n')) return;
+      tracked.forEach((v, el) => { if (!el.isConnected) { clearLens(el); tracked.delete(el); } });
+      // PO-308: every in-page bar (segmented tracks, section bars) is GPT glass, not only the first one of each kind
+      document.querySelectorAll('main .fl-seg, main .v2r-tabs, main .ui-section-bar, main .fl-subnav').forEach(b => { if (!tracked.has(b) && b.offsetParent !== null) window.flRefract(b); });
+      document.querySelectorAll(LG_BTN).forEach(btn => {
+        if (seen.has(btn) || btn.closest(LG_IN_BAR) || btn.hasAttribute('data-sync') || btn.offsetParent === null || (btn.tagName === 'BUTTON' && btn.closest('.pf-tags > span'))) return; // the 「×」 of a tag is part of its capsule
+        const cs = getComputedStyle(btn), r = btn.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) return;
+        seen.add(btn);
+        const bg = alphaOf(cs.backgroundColor), edge = parseFloat(cs.borderTopWidth) || 0;
+        if (((parseFloat(cs.borderTopLeftRadius) || 0) < 8 || ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) < 4 && /^(left|start)$/.test(cs.textAlign))) && bg < .03 && !edge && !btn.closest('.fl-actions, .fl-action-grid, .ui-review-bar')) return; // a text link stays a text link: no fill, no frame and either a small corner or no side padding with left-aligned text — a centred icon button stays a circle (G3 enlarges the corner tokens, so 隊史's game links read 12 px; PO-309: an action row is short capsules)
+        if (bg > .6) return; // a solid accent action
+        const par = btn.parentElement, pr = par.getBoundingClientRect();
+        if (par.tagName !== 'MAIN' && pr.height < r.height + 12 && alphaOf(getComputedStyle(par).backgroundColor) > .03 && !par.closest(LG_IN_BAR)) return; // a button inside a chip (the 「×」 of a tag) is part of the chip (首頁「開始比賽場記」) keeps its fill
+        let el = btn;
+        if (btn.tagName === 'SELECT') { // a select cannot hold the glass layer: it goes on a wrapper
+          el = btn.parentElement.classList.contains('g3-lg-wrap') ? btn.parentElement : null;
+          if (!el && par.hasAttribute('data-lg-host') && pr.height < r.height + 12) return; // PO-309: its frame (the profile picker) is already the glass
+          if (!el) { el = document.createElement('span'); el.className = 'g3-lg-wrap'; btn.before(el); el.append(btn); }
+          if (r.width > pr.width * .85) { el.style.setProperty('display', 'flex', 'important'); el.style.width = '100%'; btn.style.setProperty('flex', '1 1 auto', 'important'); } // a full-width picker stays full width
+        }
+        const tb = (() => { const rg = document.createRange(); rg.selectNodeContents(btn); return rg.getBoundingClientRect(); })();
+        // PO-309: a tall button (a home card, a leader tile) is a GPT 02 card with continuous corners, never a giant capsule
+        const card = r.height > 64;
+        const round = card ? Math.round(Math.min(36, Math.max(14, Math.min(r.width, r.height) * .235))) + 'px'
+          : Math.abs(r.width - r.height) < 6 && !(btn.textContent.trim().length > 1 && tb.width > r.width - 16) ? '50%' : '999px'; // a word in a square box is a capsule, not a circle
+        if (!card && (cs.display === 'block' || cs.display === 'inline-block')) { // PO-309: a capsule's label sits in its middle both ways
+          btn.style.setProperty('display', cs.display === 'block' ? 'flex' : 'inline-flex', 'important');
+          btn.style.setProperty('align-items', 'center', 'important'); btn.style.setProperty('justify-content', 'center', 'important');
+        }
+        if (round === '999px') { // PO-308: a capsule keeps its label off the rim (a text link given glass had none)
+          const rg = document.createRange(); rg.selectNodeContents(btn); const t = rg.getBoundingClientRect();
+          if (t.width && (t.left - r.left < 8 || r.right - t.right < 8)) { btn.style.setProperty('padding-left', '16px', 'important'); btn.style.setProperty('padding-right', '16px', 'important'); }
+        }
+        btn.style.setProperty('border-radius', round, 'important');
+        if (el !== btn) el.style.setProperty('border-radius', round, 'important');
+        window.flRefract(el);
+      });
+      let n = 0;
+      for (const el of document.querySelectorAll(LG_CARD)) {
+        if (seen.has(el) || tracked.has(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 120 || r.height < 40 || el.offsetParent === null) continue;
+        seen.add(el);
+        if (el.matches(LG_NOT_CARD) || el.closest('table, .fl-chart, .g3-sel-lens')) continue;
+        const cs = getComputedStyle(el);
+        if ((parseFloat(cs.borderTopLeftRadius) || 0) < 6) continue;
+        // a plain layout box is not a card; a box the site draws only with a ring or an inner rim line (the page sections)
+        // is one (PO-306: it was left as the old frame around glass rows)
+        if (alphaOf(cs.backgroundColor) < .03 && !(parseFloat(cs.borderTopWidth) > 0) && cs.boxShadow === 'none' && cs.backgroundImage === 'none') continue;
+        // PO-306: never glass on glass. A card inside a glass card is that card's content: it drops its own box
+        // (ui-glass-po.css .g3-lg-inner: a quiet fill, no ring, no shadow) and refracts nothing itself.
+        if (el.parentElement.closest('[data-lg-host]')) { el.classList.add('g3-lg-inner'); continue; }
+        if (++n > 60) break; // keep a page from carrying too many lenses
+        window.flRefract(el);
+      }
+    };
+    let lgQueued = false;
+    const queuePage = () => { if (lgQueued) return; lgQueued = true; requestAnimationFrame(() => { lgQueued = false; glassPage(); }); };
+    new MutationObserver(queuePage).observe(document.body, {childList: true, subtree: true});
+    queuePage();
+  }
+
   // ---------- PO-291: the chosen item is a clear little lens (GLASS_RESEARCH_R2 §7-13) ----------
   // The PO's favourite (out/WO-20/glass-ref-1216/PO291-favorite-photos-segment.jpg, iOS Photos 年／月／全部): the chosen
   // segment is nearly colourless, a little larger than its slot, and its rim magnifies what lies under it. A bar with its
@@ -634,7 +715,8 @@
       {item: '.fl-subnav > button:is([aria-current="page"], [aria-current="true"])', bar: '.fl-subnav', thumb: '.fl-subnav-thumb'},
       {item: '.ui-section-bar > button[aria-current="true"]', bar: '.ui-section-bar'},
       {item: '#mainNavigation > button:is(.tab-active, [aria-current="page"]):not(.fl-side-brand)', bar: '#mainNavigation'},
-      {item: 'main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"])', bar: '.fl-seg'}
+      {item: 'main .fl-seg > button:is([aria-pressed="true"], [class*="bg-sky-600"])', bar: '.fl-seg'},
+      {item: 'main .v2r-tabs > button[aria-selected="true"]', bar: '.v2r-tabs'} // PO-309: 比賽覆盤的 摘要／逐局／打者／投守 is a GPT 04 track too
     ];
     // PO-291 (director): as in the Photos 「月」 drop, the lens stands well past its slot (ui-glass-po.css sets the sizes)
     const cssNum = (n, d) => { const v = parseFloat(getComputedStyle(root).getPropertyValue(n)); return Number.isFinite(v) ? v : d; };
@@ -649,7 +731,7 @@
       if (s.lg) s.lg.destroy(); s.lens.remove(); mark(item, false); mark(s.box, false); live.delete(item);
     }
     function place(item, bar, box) {
-      const r = box.getBoundingClientRect();
+      let r = box.getBoundingClientRect();
       let s = live.get(item);
       if (r.width < 16 || r.height < 16) { drop(item); return; } // on a page that is not showing
       const gone = r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth;
@@ -678,23 +760,46 @@
       // in a one-row bar the drop is bigger than the bar, as the Photos 「月」: it stands past the bar's top and bottom by a
       // share of the bar's height (--g3-lens-over) and past the slot's sides by EX, so the bar's own rim lies in the drop's
       // bending band and shows bent inside it; in a list (the side rail) it stays inside its bar with an even inset
-      const IN = 3, row = br.height < r.height * 1.8, ov = row ? Math.round(br.height * LO) : 0;
-      const l = row ? Math.max(2, br.left - ov, r.left - EX) : Math.max(0, br.left + IN, r.left - EX);
-      const rt = row ? Math.min(vw - 2, br.right + ov, r.right + EX) : Math.min(vw, br.right - IN, r.right + EX);
-      let lx = l, w = Math.round(rt - l);
-      const ly = row ? br.top - ov : r.top - EY, h = Math.round(row ? br.height + 2 * ov : r.height + 2 * EY);
-      // a long flat capsule, as the Photos 「月」 (about 1.7 wide per 1 high), never wider than 1.6 slots so it leaves the
-      // neighbours' labels clear; grown evenly about the slot's centre and kept on screen
+      // PO-307: a one-row bar takes GPT's 04-segment.js geometry unchanged: the lens is 124/98 of the bar's height (it stands
+      // past the bar's top and bottom evenly), its width max(height, slot x 194/154), never wider than the bar, centred on
+      // the chosen slot and kept inside the bar's ends. In a list (the side rail) it stays inside its bar with an even inset.
+      const IN = 3, row = br.height < r.height * 1.8;
+      let lx, w, ly, h;
       if (row) {
-        const want = Math.min(h * LR, r.width * 1.6, vw - 4);
-        if (w < want) { const cx = r.left + r.width / 2; lx = Math.max(2, Math.min(vw - 2 - want, cx - want / 2)); w = Math.round(want); }
+        // a bar that scrolls sideways clips anything past its top and bottom, so there the lens keeps the bar's height
+        const scrolls = bar.scrollWidth > bar.clientWidth + 1;
+        if (!scrolls && bar.matches('.ui-mobile-nav, .fl-seg, .v2r-tabs')) { // PO-308: room for the end lenses = cell x 20/154 on each side
+          const n = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.getClientRects().length).length;
+          const pad = Math.round((bar.clientWidth) * 20 / (154 * n + 40));
+          if (n > 1 && Math.abs(parseFloat(getComputedStyle(bar).paddingLeft) - pad) > 1) {
+            bar.style.setProperty('padding-left', pad + 'px', 'important'); bar.style.setProperty('padding-right', pad + 'px', 'important');
+            r = box.getBoundingClientRect();
+          }
+        }
+        h = Math.round(scrolls ? br.height : br.height * 124 / 98); ly = br.top - (h - br.height) / 2;
+        w = Math.round(Math.min(br.width, Math.max(h, r.width * 194 / 154)));
+        const lim0 = Math.max(2, br.left), lim1 = Math.min(vw - 2, br.right);
+        lx = Math.max(lim0, Math.min(lim1 - w, r.left + r.width / 2 - w / 2));
+      } else {
+        lx = Math.max(0, br.left + IN, r.left - EX); w = Math.round(Math.min(vw, br.right - IN, r.right + EX) - lx);
+        ly = r.top - EY; h = Math.round(r.height + 2 * EY);
+      }
+      if (row) { // PO-308: GPT's size, always centred on the item's own label, inside the bar, never over a neighbour's label (6 px clear)
+        const textBox = el => { const rg = document.createRange(); rg.selectNodeContents(el); const q = rg.getBoundingClientRect(); return q.width ? q : el.getBoundingClientRect(); };
+        const own = textBox(item), cx = own.left + own.width / 2;
+        const sib = [...bar.children].filter(c => !c.contains(item) && c.tagName === 'BUTTON' && c.getClientRects().length).map(textBox);
+        const leftLim = Math.max(2, br.left, ...sib.filter(q => q.right <= own.left).map(q => q.right + 6));
+        const rightLim = Math.min(vw - 2, br.right, ...sib.filter(q => q.left >= own.right).map(q => q.left - 6));
+        const half = Math.max(h / 2, Math.min(w / 2, cx - leftLim, rightLim - cx));
+        w = Math.round(half * 2); lx = cx - half;
       }
       const x = Math.round(lx + (stuck ? 0 : scrollX)), y = Math.round(ly + (stuck ? 0 : scrollY));
       // 選中透鏡位於透明橫條內，排在折射層之後、所有按鈕文字之前。
-      const local = window.LiquidGlass && bar.matches('.ui-mobile-nav, #mainNavigation'); // 總監：子分頁列可橫向捲動會裁切，透鏡留在外層；側欄的長條也放在欄內、字的下面
+      const local = window.LiquidGlass && bar.matches('.ui-mobile-nav, .fl-subnav, #mainNavigation, .fl-seg, .v2r-tabs, .ui-section-bar'); // PO-307: 頁內分段鈕的透鏡也在字下面（照 GPT 04：玻璃層之後、標籤之前） // 總監：子分頁列可橫向捲動會裁切，透鏡留在外層；側欄的長條也放在欄內、字的下面
       const ox = local ? Math.round(lx - br.left - bar.clientLeft + bar.scrollLeft) : x;
       const oy = local ? Math.round(ly - br.top - bar.clientTop + bar.scrollTop) : y;
       if (local && s.lens.parentNode !== bar) bar.append(s.lens);
+      if (local) bar.classList.toggle('g3-fits', bar.scrollWidth <= bar.clientWidth + 1); // a bar that does not scroll lets the drop stand past its rim
       const pos = `${ox},${oy}|${stuck ? 'f' : 'a'}|${x},${y}|${w}x${h}|${z}`;
       s.f = stuck; s.x = x; s.y = y; s.dx = lx - r.left; s.dy = ly - r.top;
       if (pos !== s.pos) {
@@ -712,7 +817,7 @@
       const bezel = Math.round(Math.max(8, Math.min(32, Math.min(w, h) * LB)));
       const S = Math.round(bezel * LS), split = 0; // no colour split: it fringed the item's own icon and label
       if (window.LiquidGlass) { // PO-302: GPT's lens shape; it follows the drop's size by itself
-        if (!s.lg) { s.lens.setAttribute('data-lg-ignore', ''); s.lg = window.LiquidGlass.attach(s.lens, row ? {shape:'lens', photo:!!local} : {shape:'capsule', photo:false}); } // 長條（側欄選中）用 GPT 長膠囊，不用分頁透鏡
+        if (!s.lg) { s.lens.setAttribute('data-lg-ignore', ''); s.lg = window.LiquidGlass.attach(s.lens, row ? {shape:'lens', photo:true} : {shape:'capsule', photo:true}); } // 長條（側欄選中）用 GPT 長膠囊，不用分頁透鏡
         s.key = size; return;
       }
       lgFilter(w, h, 'lens').then(id => { // PO-296 drop

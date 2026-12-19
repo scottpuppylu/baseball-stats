@@ -44,10 +44,28 @@ const contexts = [];
           return true;
         }).map(el => el.id || el.textContent.trim().slice(0,40));
         // clientWidth excludes a classic (Windows) scrollbar, so compare against it rather than the viewport.
-        return {width: innerWidth, clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, clipped};
+        // When the page is wider than the screen, name the elements that stick out so a failure says what to fix.
+        const wide = [];
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
+          // Hide one subtree at a time, walking down into the one whose removal ends the overflow, to name the culprit.
+          let scope = document.body;
+          for (let depth = 0; depth < 12 && scope; depth++) {
+            let next = null;
+            for (const el of scope.children) {
+              const old = el.style.display; el.style.display = 'none';
+              const sw = document.documentElement.scrollWidth; el.style.display = old;
+              if (sw <= document.documentElement.clientWidth) { next = el; break; }
+            }
+            if (!next) break;
+            const r = next.getBoundingClientRect();
+            wide.push(`${next.tagName}.${String(next.className).slice(0, 30)}#${next.id}:${Math.round(r.left)}-${Math.round(r.right)}w${Math.round(next.scrollWidth)}`);
+            scope = next;
+          }
+        }
+        return {width: innerWidth, clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, clipped, wide};
       });
       results.push({width,height,page:name,...measure});
-      assert.ok(measure.scrollWidth <= measure.clientWidth, `${width}: ${name} page overflow (${measure.scrollWidth} > ${measure.clientWidth})`);
+      assert.ok(measure.scrollWidth <= measure.clientWidth, `${width}: ${name} page overflow (${measure.scrollWidth} > ${measure.clientWidth}) ${JSON.stringify(measure.wide)}`);
       assert.deepEqual(measure.clipped, [], `${width}: ${name} clipped controls`);
       if (name === 'Overview' || (width === 390 && ['Profile','Lineup','Scorebook'].includes(name))) await page.screenshot({path: path.join(output, `${width}-${height}-${name}.png`)});
     }

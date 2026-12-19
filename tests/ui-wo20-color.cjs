@@ -63,7 +63,8 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
         if (!n.current) assert.equal(n.svg, CAT[GROUP_OF[n.key]], `${tag}: ${n.key} icon is its category colour`);
       }
       const current = nav.find(n => n.current), other = nav.find(n => !n.current && n.tone === current.tone);
-      assert.equal(current.svg, 'rgb(11, 16, 34)', `${tag}: the current page's icon is dark ink on the white capsule`);
+      // PO-302/304 (WO-20 G3 glass): the white capsule became a clear glass capsule, so the current icon is white, as on the tab bar.
+      assert.equal(current.svg, 'rgb(255, 255, 255)', `${tag}: the current page's icon is white on the clear glass capsule`);
       assert.notEqual(current.label, other.label, `${tag}: the current page's label differs from the others`);
       const distinct = new Set(Object.values(CAT));
       assert.equal(distinct.size, 5, `${tag}: five distinct category colours`);
@@ -100,9 +101,10 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       const plain = await probe(page, '#compareTableBody', 'tr', '', '<td class="font-mono text-slate-300 tabular-nums" data-probe>1</td>');
       assert.deepEqual([winA, winB], [BLUE, AMBER], `${tag}: 比較 winner numbers A blue / B gold`);
       assert.notEqual(plain, AMBER, `${tag}: the non-winner number stays plain`);
+      // PO-309 (G3 glass): a glass card's first child is the aria-hidden glass layer, so the title row is the first div.
       const heads = await page.evaluate(() => ({
-        a: [...document.querySelectorAll('#panelCompare .border-sky-500\\/30 > div:first-child > span.text-sky-400')].map(s => getComputedStyle(s).color),
-        b: [...document.querySelectorAll('#panelCompare .border-amber-500\\/30 > div:first-child > span.text-amber-400')].map(s => getComputedStyle(s).color),
+        a: [...document.querySelectorAll('#panelCompare .border-sky-500\\/30 > div:first-of-type > span.text-sky-400')].map(s => getComputedStyle(s).color),
+        b: [...document.querySelectorAll('#panelCompare .border-amber-500\\/30 > div:first-of-type > span.text-amber-400')].map(s => getComputedStyle(s).color),
         sprayB: (s => s && getComputedStyle(s).color)(document.querySelector('#compareSprayTitleB'))}));
       assert.ok(heads.b.length >= 2 && heads.b.every(c => c === AMBER), `${tag}: B side card titles gold ${JSON.stringify(heads.b)}`);
       assert.ok(heads.a.length >= 2 && heads.a.every(c => c === BLUE), `${tag}: A side card titles blue ${JSON.stringify(heads.a)}`);
@@ -127,8 +129,9 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       const heroes = rec.filter(([k]) => k !== '最新里程碑'), milestone = rec.find(([k]) => k === '最新里程碑');
       assert.ok(heroes.length === 5 && heroes.every(([, c]) => c === AMBER), `${tag}: 隊史之最 numbers gold ${JSON.stringify(heroes)}`);
       if (milestone && milestone[1]) assert.notEqual(milestone[1], AMBER, `${tag}: 最新里程碑 stays neutral`);
-      const tint = await page.evaluate(() => getComputedStyle(document.querySelector('[data-record-hero]')).backgroundColor);
-      assert.notEqual(tint, 'rgba(0, 0, 0, 0)', `${tag}: 隊史之最 tile keeps a flat gold tint`);
+      // PO-305/309: under the GPT glass core the tile is colourless clear glass (the gold stays on the numbers); without the core it keeps the flat gold tint.
+      const [tint, glass] = await page.evaluate(() => { const h = document.querySelector('[data-record-hero]'); return [getComputedStyle(h).backgroundColor, h.hasAttribute('data-lg-host')]; });
+      if (!glass) assert.notEqual(tint, 'rgba(0, 0, 0, 0)', `${tag}: 隊史之最 tile keeps a flat gold tint`);
 
       // Contrast of every restored colour on the darkest ground and on --fl-raise.
       const grounds = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--fl-bg').trim(), s.getPropertyValue('--fl-raise').trim()]; });

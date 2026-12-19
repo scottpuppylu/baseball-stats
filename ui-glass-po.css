@@ -9,7 +9,7 @@
    減少透明度, 增加對比 and 場記's high contrast keep the solid fallback (every rule below is scoped away from them). */
 @layer fl {
   /* the lens size and bend (read by ui-theme.js, .g3-sel-lens) */
-  html.ui-flight.g3n { --g3-lens-ex: 14; --g3-lens-ey: 0; --g3-lens-over: .135; --g3-lens-ratio: 1.56; --g3-lens-mag: 0; --g3-lens-band: .2; --g3-lens-shift: 3; }
+  html.ui-flight.g3n { --g3-lens-ex: 14; --g3-lens-ey: 0; --g3-lens-over: .11; --g3-lens-ratio: 1.56; --g3-lens-mag: 0; --g3-lens-band: .2; --g3-lens-shift: 3; }
 
   @media (prefers-contrast: no-preference) {
     /* bars: drop most of the dark tint, keep a clear body with a bright top rim and a soft bottom rim */
@@ -93,9 +93,9 @@
    no tint, no drawn rims of their own, only a soft drop shadow */
 @layer fl {
   html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, .fl-subnav).fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) {
-    background: transparent !important; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .5) !important; border-color: transparent !important;
+    background: transparent !important; box-shadow: none !important; border-color: transparent !important; /* PO-308：GPT 標準無陰影 */
   }
-  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z) { background: transparent !important; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .45) !important; border: 0 !important; }
+  html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
   html.ui-flight.g3n:not(.g3n-rt) .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z)::before { content: none !important; }
   /* the old drawn gradient rim of the bars: the filter draws the rim now */
   html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(.ui-mobile-nav, .fl-subnav).fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u)::before { content: none !important; background: none !important; }
@@ -122,4 +122,127 @@
 @layer fl {
   /* PO-302: while a sheet or menu is open, the glass under it stops refracting (the bottom bar and its drop stay live) */
   html.fl-overlay-open [data-lg-host]:not(.ui-mobile-nav):not(.g3-sel-lens) > span[aria-hidden] > span { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+@layer fl {
+  /* PO-303: a select wears the glass through its wrapper; the select itself stays clear */
+  html.ui-flight .g3-lg-wrap { display: inline-flex; position: relative; vertical-align: middle; }
+  html.ui-flight.g3n .g3-lg-wrap[data-lg-host] > select { background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+@layer fl {
+  /* PO-305: a bar is a capsule that hugs its items, as the Photos 年／月／全部; a bar that overflows still scrolls */
+  html.ui-flight.g3n .ui-section-bar, html.ui-flight.g3n .fl-subnav { width: fit-content !important; max-width: 100% !important; }
+}
+
+
+@layer fl {
+  /* PO-305: a page bar that fits needs no scrolling, so the chosen drop may stand past its top and bottom rim (Photos 年／月／全部) */
+  html.ui-flight.g3n :is(.fl-subnav, .ui-section-bar).g3-fits:not(#g3x):not(#g3y) { overflow: visible !important; }
+  /* the in-page segment bar never bleeds past the screen edge, so its first drop stays whole */
+  html.ui-flight.g3n .ui-section-bar:not(#g3x):not(#g3y) { margin-left: 0 !important; margin-right: 0 !important; }
+}
+
+@layer fl {
+  /* PO-305: an in-page segment leaves room each side so its drop is a lying capsule that clears the next label */
+  html.ui-flight.g3n .fl-seg > button:not(#g3x):not(#g3y) { padding: 0 18px !important; min-height: 36px !important; height: 36px !important; }
+}
+
+@layer fl {
+  /* PO-306: a glass surface shows GPT's core alone. The site's own fill, rim lines, rings, borders and drop shadows
+     (they drew the thick white edge over GPT's thin bright rim) come off every glass surface and every chosen drop.
+     Five id-nots: older bar rules above carry four. */
+  html.ui-flight.g3n body .fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v),
+  html.ui-flight.g3n body .g3-sel-lens:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; }
+  html.ui-flight.g3n body .ui-date-pill.fl-lens-on:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v)::before { background: none !important; box-shadow: none !important; }
+  /* a select in a glass capsule is the capsule's text, not a second capsule */
+  html.ui-flight.g3n body .g3-lg-wrap > select:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  /* a field inside a glass card: a quiet filled capsule, no white ring (iOS field on glass) */
+  html.ui-flight.g3n body main [data-lg-host] input:not([type="checkbox"]):not([type="radio"]):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: rgba(255, 255, 255, .07) !important; border-color: transparent !important; box-shadow: none !important; border-radius: 999px !important; }
+  /* PO-306: the long capsules are slim (40 high); their chosen drop stands only a little past them (Photos 年／月／全部) */
+  html.ui-flight.g3n body :is(.fl-subnav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { padding: 2px !important; min-height: 0 !important; height: auto !important; gap: 0 !important; }
+  html.ui-flight.g3n body :is(.fl-subnav, .fl-seg) > button:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { min-height: 36px !important; height: 36px !important; padding: 0 16px !important; }
+  /* on a phone the leaderboard keeps ONE row (G2 R6: the first number stays in the top quarter):
+     the two switches take their own width, 8 px apart so the chosen drops never touch, the metric box takes the rest */
+  @media (max-width: 767.98px) {
+    html.ui-flight.g3n body[data-page] #flLbBar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex-wrap: wrap !important; gap: 10px 8px !important; }
+    html.ui-flight.g3n body[data-page] #flLbBar :is(.fl-lb-what, .fl-lb-span):not([hidden]):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; display: flex !important; }
+    /* the pitchers' 保送率／三振率 switch is a third group: it stays on the first row when there is room, else wraps to the second */
+    html.ui-flight.g3n body[data-page] #flLbBar .fl-lb-pkey:not([hidden]):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; display: flex !important; }
+    html.ui-flight.g3n body[data-page] #flLbBar .fl-lb-pkey button:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex: 0 0 auto !important; padding: 0 10px !important; }
+    html.ui-flight.g3n body[data-page] #flLbBar :is(.fl-lb-what, .fl-lb-span) button:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex: 0 0 auto !important; padding: 0 10px !important; }
+    html.ui-flight.g3n body[data-page] #flLbBar > div:last-child:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { flex: 1 1 0 !important; min-width: 0 !important; }
+  }
+  /* the in-page segment bar on a phone: 13 px side padding, so 排打線's three tabs fit beside 建議打線 with the 8 px gap */
+  @media (max-width: 767.98px) {
+    html.ui-flight.g3n body .ui-section-bar > button:not(#g3x):not(#g3y):not(#g3z) { padding-left: 13px !important; padding-right: 13px !important; }
+  }
+  /* PO-306: a card inside a glass card is its content, as rows in an iOS glass panel: a quiet fill, no ring, no shadow */
+  html.ui-flight.g3n body .g3-lg-inner:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: rgba(255, 255, 255, .045) !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; border-radius: 16px !important; }
+}
+
+/* PO-307: GPT 04-segment.js 的長膠囊：各格等寬（透鏡以格中心定位），橫條不裁切透鏡 */
+@layer fl {
+  html.ui-flight.g3n body :is(.ui-mobile-nav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) > button { flex: 1 1 0 !important; min-width: 0 !important; }
+  html.ui-flight.g3n body :is(.ui-mobile-nav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { overflow: visible !important; }
+}
+@layer fl {
+  /* PO-308：.ui-section-bar 原本是 sticky（top 56px），不可改成 relative，否則整條被往下推 56px 壓到卡片；sticky 本身就是定位元素，透鏡照樣以它為準 */
+  html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { position: relative; isolation: isolate; margin-bottom: 8px; }
+  html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { isolation: isolate; }
+}
+
+/* PO-308：深色星空背景上，GPT 核心的亮光層整圈都看得到，變成白邊。圓形、膠囊、卡片的亮光層減到 .22、選中透鏡減到 .5（折射層不動）。 */
+@layer fl {
+  html.ui-flight.g3n [data-lg-host]:not(.g3-sel-lens) > span[data-lg-layer] > canvas:nth-child(2) { opacity: .22 !important; }
+  html.ui-flight.g3n .g3-sel-lens[data-lg-host] > span[data-lg-layer] > canvas:nth-child(2) { opacity: .5 !important; }
+}
+/* PO-308：首頁主按鈕與球員標籤原本是白色／琥珀色實心，改成 GPT 短膠囊玻璃（字留亮色），和全站按鈕一致 */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) .fl-cta:not(#g3x):not(#g3y) { background: transparent !important; color: var(--n-ink, #f4f6fb) !important; box-shadow: none !important; border: 0 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .55) !important; }
+  html.ui-flight.g3n:not(.g3n-rt) .fl-cta.fl-star-border > :is(.fl-orbit-ring, .fl-orbit-glow) { display: none !important; }
+  html.ui-flight.g3n:not(.g3n-rt) .pf-tags > span:not(#g3x) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: #fcd99a !important; }
+}
+/* PO-308：平板上頁首分頁列與頁內分段軌道上下相貼，兩顆選中透鏡各凸出 5 像素互相壓到；分段軌道往下留 14 像素 */
+@layer fl {
+  @media (min-width: 640px) {
+    html.ui-flight.g3n body .ui-section-bar:not([hidden]):not(#g3x):not(#g3y) { margin-top: 14px !important; }
+  }
+}
+/* PO-308：動作鈕（登記賽事日誌／新增球隊球員／下載備份等）原本被格線撐成等寬長條，改成 GPT 短膠囊：寬度貼字、一排靠左、放不下就換行 */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body :is(.fl-actions, .fl-action-grid, .ui-review-bar):not(#g3x):not(#g3y) { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; align-items: center !important; gap: 8px !important; width: auto !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body :is(.fl-actions, .fl-action-grid, .ui-review-bar):not(#g3x):not(#g3y) > button { width: auto !important; flex: 0 0 auto !important; flex-direction: row !important; min-height: 44px !important; height: 44px !important; padding: 0 18px !important; gap: 6px !important; grid-column: auto !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* PO-309：比賽覆盤的分頁（摘要／逐局／打者／投守）照 GPT 04 長膠囊＋選中透鏡，和其他頁內分段一致 */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body .v2r-tabs:not(#g3x):not(#g3y):not(#g3z) { display: flex !important; padding: 2px !important; gap: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; position: relative; isolation: isolate; overflow: visible !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body .v2r-tabs:not(#g3x):not(#g3y):not(#g3z) > button { flex: 1 1 0 !important; min-width: 0 !important; min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* PO-309：全站自檢修正
+   - 球員檔案的選人框是 GPT 長膠囊，裡面的下拉不另畫框
+   - 隊史紀錄的名字膠囊縮成緊湊膠囊；並列人多時名字換到頭像下面一行，數值不拆行
+   - 首頁底部「目前版本…看看更新了什麼 ›」手機上一行放得下
+   - 膠囊裡的字和小箭頭不換行；標籤和「＋標籤」一樣高；「比較 ›」和「☆ 設為我」同字級 */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body .pf-pick-label[data-lg-host]:not(#g3x):not(#g3y) > select { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  html.ui-flight.g3n body [data-record-hero] > .flex.items-start { flex-wrap: wrap; }
+  html.ui-flight.g3n body [data-record-hero] > .flex.items-start > .min-w-0 { flex: 1 1 96px; }
+  html.ui-flight.g3n body [data-record-hero] .font-mono { white-space: nowrap; }
+  html.ui-flight.g3n:not(.g3n-rt) body main button[data-record-player]:not(#g3x):not(#g3y) { min-height: 36px !important; height: 36px !important; padding: 0 12px !important; font-size: 13px !important; margin: 0;  display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important; vertical-align: middle; }
+  html.ui-flight.g3n body [data-record-hero] .min-w-0 > .text-sm.font-black:first-child { display: flex; flex-wrap: wrap; gap: 6px; }
+  html.ui-flight.g3n body [data-record-hero] .ui-nobr > button + .text-slate-600 { display: none; }
+  html.ui-flight.g3n body main [data-lg-host]:is(button, .pf-tags > span) { white-space: nowrap; }
+  html.ui-flight.g3n:not(.g3n-rt) body main .pf-tags > span:not(#g3x):not(#g3y) { min-height: 44px !important; }
+  html.ui-flight.g3n body .fl-profile-modes .fl-more-link:not(#g3x):not(#g3y) { font-size: 13px !important; }
+  html.ui-flight.g3n body .fl-cmp-tile:not(#g3x) { padding: 10px 14px 12px; gap: 6px; } /* PO-309: the number does not touch the card edge */
+  html.ui-flight.g3n body .pf-pick-label[data-lg-host] > select.pf-pick-select:not(#g3x):not(#g3y):not(#g3z) { border-width: 0 !important; }
+  @media (min-width: 768px) { /* PO-309: a lone summary card (no MVP card in an unscored game) fills the row instead of leaving half empty */
+    html.ui-flight body .v2r-panel[aria-labelledby="v2r-tab-summary"] > .v2r-card:first-child:nth-last-child(2):not(.v2r-trend):not(#g3x),
+    html.ui-flight body .v2r-panel[aria-labelledby="v2r-tab-summary"] > .v2r-mvp + .v2r-card:nth-last-child(2):not(.v2r-trend):not(#g3x) { grid-column: 1 / -1; }
+  }
+  html.ui-flight.g3n body [data-record-hero] .truncate { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 480px) { html.ui-flight.g3n body .fl-home-foot .fl-more-link:not(#g3x) { white-space: nowrap; font-size: 13px !important; max-width: 100%; } }
 }

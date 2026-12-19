@@ -780,7 +780,7 @@ span.g3-keep { white-space: nowrap; }
 @layer fl {
   /* G3 round 2 (AUDIT_1215 56): on phones the threshold box read 「≥ [20] 打席」 with the sign outside any name; it reads
      「至少 [20] 打席」 now (the label stays for screen readers). */
-  @media (max-width: 767.98px) { html.ui-flight .lb-controls > :last-child:not(#g3x)::before { content: "至少" !important; font-size: var(--fl-fs-5) !important; white-space: nowrap; } }
+  @media (max-width: 767.98px) { html.ui-flight .lb-controls > :nth-last-child(1 of :not([data-lg-layer])):not(#g3x)::before { content: "至少" !important; font-size: var(--fl-fs-5) !important; white-space: nowrap; } }
 }
 @layer fl {
   /* G3 round 2 (AUDIT_1215 54, KI-PO1215-PITCH-RANK): 本季／生涯 and the 投球 metric are segmented switches in the
@@ -831,7 +831,7 @@ span.g3-keep { white-space: nowrap; }
   html.ui-flight .fl-pf-totals > div:first-child > span:not(#g3x) { font-size: var(--fl-fs-5) !important; }
   html.ui-flight .fl-pf-totals > .grid:not(#g3x) { padding-top: 8px !important; }
   html.ui-flight .fl-pf-totals > .grid span.block:not(#g3x) { font-size: var(--fl-fs-3) !important; color: var(--n-ink-3) !important; margin-bottom: 2px; }
-  html.ui-flight .fl-pf-totals > .grid b:not(#g3x) { font-size: 1.5rem !important; line-height: 1.2; color: var(--n-ink) !important; font-weight: 700 !important; }
+  html.ui-flight .fl-pf-totals > .grid b:not(#g3x) { font-size: 1.5rem !important; line-height: 1.2; font-weight: 700 !important; }
 }
 @layer fl {
   /* KI-PO1215-COMPARE-NUM: the number and its name sit on one baseline. */

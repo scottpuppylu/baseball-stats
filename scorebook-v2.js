@@ -1709,7 +1709,7 @@
     gapStyle.id = 'v2lu-more-gap';
     document.head.append(gapStyle);
     const setGap = px => {
-      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x) { margin-right: ${px}px !important; } }` : '';  // G5: same layer as the site CSS
+      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z) { margin-right: ${px}px !important; } }` : '';  // G5: same layer as the site CSS
       if (gapStyle.textContent !== text) gapStyle.textContent = text;
     };
     // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
@@ -1797,6 +1797,12 @@
         const width = Math.round(entries[entries.length - 1].contentRect.width);
         if (width !== barWidth) { barWidth = width; queuePlace(); }
       }).observe(sectionBar);
+      // G3: the button's own width can change after placing (GPT glass pads its capsule) -> re-reserve the room.
+      let moreWidth = -1;
+      new ResizeObserver(() => {
+        const width = Math.round(more.offsetWidth);
+        if (more.isConnected && width && width !== moreWidth) { moreWidth = width; queuePlace(); }
+      }).observe(more, {box: 'border-box'}); // padding changes do not move the content box
     }
     placeMore();
 

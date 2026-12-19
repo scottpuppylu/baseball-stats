@@ -21,6 +21,7 @@ test('the prebuilt CSS covers the common utilities the source uses (rebuild with
   const missing = new Set();
   for (const file of sources) for (const t of read(file).split(/[\s"'`<>=;{}\\]+/)) if (re.test(t) && !css.includes('.' + esc(t) + '{') && !css.includes('.' + esc(t) + ':')) missing.add(t);
   // Tokens that look like utilities but are not classes (e.g. inside text) are tolerated if Tailwind itself has no such utility.
-  const known = [...missing].filter(t => !/^(?:text|bg|border)-(?:\d|\[)/.test(t) || /\]$/.test(t));
+  const known = [...missing].filter(t => !/^(?:text|bg|border)-(?:\d|\[)/.test(t) || /\]$/.test(t))
+    .filter(t => !/^border-(?:box|radius)$/.test(t)); // CSS property names / keywords in script (style.setProperty, ResizeObserver box), not Tailwind classes
   assert.ok(known.length < 25, `utilities missing from vendor/tailwind-site.css: ${known.slice(0, 20).join(' ')}`);
 });

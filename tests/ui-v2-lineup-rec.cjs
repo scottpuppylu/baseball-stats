@@ -252,7 +252,8 @@ function countModelCalls(names) {
         const w0 = await where();
         assert.ok(w0.tag === 'BUTTON' && !w0.inTablist && w0.place !== 'other', `${name}: 更多 is a real button outside the tablist (${JSON.stringify(w0)})`);
         if (w0.place === 'bar') {
-          assert.ok(Math.abs(w0.reserve - w0.need) <= 0.5 && w0.gap >= 7.5 && !w0.scrollable, `${name}: the chip row leaves button width + 8 px; chips never under 更多 (${JSON.stringify(w0)})`);
+          const fit = await page.evaluate(() => document.documentElement.classList.contains('g3n')); // G3: the chip row is as wide as its chips, so it may end short of the reserve
+          assert.ok((fit ? w0.reserve >= w0.need - 0.5 : Math.abs(w0.reserve - w0.need) <= 0.5) && w0.gap >= 7.5 && !w0.scrollable, `${name}: the chip row leaves button width + 8 px; chips never under 更多 (${JSON.stringify(w0)})`);
           assert.ok(w0.dy <= 1, `${name}: 更多 sits centred on the chip row (${w0.dy})`);
           const tab = await page.evaluate(() => { const chips = [...document.querySelectorAll('.ui-section-bar button')]; chips[chips.length - 1].focus(); return chips.length; });
           await page.keyboard.press('Tab');

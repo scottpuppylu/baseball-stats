@@ -10,6 +10,14 @@
 - **高對比全實心**：`prefers-contrast: more` 和場記的高對比（`body.v2-hc`）都不加任何折射或透明效果。
 - **減少動態**：`prefers-reduced-motion` 下照樣有折射和按下形變（折射是靜態畫面，不算動態），只是不播動畫：按下當格直接是縮小／壓扁的終點值，放開直接回原狀，透鏡直接出現、直接消失。換頁只保留很短的淡入，讓頁面不會憑空跳出來。
 
+## 2026-12-20 起的玻璃（WO-20 G3，先讀這段）
+
+- 折射改由 GPT 交件的核心 `liquid-glass.js`（`window.LiquidGlass.attach(el,{shape,photo,radius})`）畫，原封不改光學數值（PO-298／302）。規格、五種形狀、哪些東西套玻璃，以 `docs/DESIGN.md` §5 為準。
+- `ui-theme.js` 的 `applyLens` 在有核心時改呼叫核心：依圓角與尺寸自動選 circle／capsule／card；選中透鏡（GROUPS）一排分頁用 `lens`、側欄清單用長 `capsule`；內容區每個獨立按鈕由「PO-303」段自動套（MutationObserver 接新按鈕）。
+- 核心接手的元素有 `data-lg-host`，`ui-glass-po.css` 末段把它們原本的底色與 backdrop 清掉；疊層開啟時只留底欄和選中透鏡在折射。
+- 減少透明度只在蘋果系統跟隨（PO-300）；高對比仍全實心。
+- 下面「玻璃折射」段是 G3 以前的 SVG 透鏡做法，核心不存在時才會走到，留作退路與歷史。
+
 ## 玻璃折射
 
 程式在 `ui-theme.js` 的「Refraction」和「Press lens」兩段，樣式在 `ui-theme.css` 檔尾的「WO-05B9」段。

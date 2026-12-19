@@ -144,6 +144,8 @@ const diskBefore = hashes();
     await page.waitForFunction(() => document.querySelector('.v2r[data-v2r]'));
     await page.evaluate(() => { window.reviewV2.ui.id = 'wo22_r63'; window.reviewV2.redraw(); });
     await page.waitForFunction(() => document.querySelector('.v2r-score-missing'));
+    // ui-night.js spells the codes out on the next animation frame (queueWords); under a loaded full run that frame comes late
+    await page.waitForFunction(() => !/MVP/.test(document.querySelector('.v2r-score-missing').innerText), null, {timeout: 3000}).catch(() => {});
     const v2note = await page.locator('.v2r-score-missing').first().innerText();
     // WO-20 G3 round 2 (G3_VERIFY 9, PO-264 no English on screen): ui-night.js spells MVP out as 最有價值球員 with no stray space.
     assert.match(v2note, /不判勝負、不選最有價值球員/);

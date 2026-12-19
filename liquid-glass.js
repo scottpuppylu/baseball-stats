@@ -157,13 +157,13 @@ function optics(w,h,opt,native,ratio){
     }
   }
   c.putImageData(lights,0,0);
-  let id='';
+  let id='',url='';
   if(native){
     if(!defs)defs=tag(tag(D.body,'svg',{'aria-hidden':true,width:0,height:0,style:'position:absolute;left:0;top:0;pointer-events:none'}),'defs');
     q.putImageData(map,0,0);
     id='lg-refraction-'+(++serial);
     const f=tag(defs,'filter',{id,filterUnits:'userSpaceOnUse',x:0,y:0,width:W,height:H,'color-interpolation-filters':'sRGB'});
-    tag(f,'feImage',{x:0,y:0,width:W,height:H,href:texture.toDataURL(),preserveAspectRatio:'none',result:'offset'});
+    tag(f,'feImage',{x:0,y:0,width:W,height:H,href:(url=(d=>{const b=atob(d.slice(d.indexOf(',')+1)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'image/png'}))})(texture.toDataURL())),preserveAspectRatio:'none',result:'offset'});
     // 照片材質依尺寸柔化光源，文字與圖表保留原本解析度。
     if(photo)tag(f,'feGaussianBlur',{in:'SourceGraphic',stdDeviation:Math.max(.65,Math.min(4.15,r*(card?.052:round?.017:.076))),edgeMode:'duplicate',result:'incident'});
     tag(f,'feDisplacementMap',{in:photo?'incident':'SourceGraphic',in2:'offset',
@@ -188,11 +188,11 @@ function optics(w,h,opt,native,ratio){
     }
     coarse=temp.slice(0,n);
   }
-  const spec={w,h,pad,id,key,refs:0,coarse,secondary:Int32Array.from(secondary),field:field?.slice(0,used),overlay,clip:shapePath(pad),outline:shapePath(0)};
+  const spec={w,h,pad,id,url,key,refs:0,coarse,secondary:Int32Array.from(secondary),field:field?.slice(0,used),overlay,clip:shapePath(pad),outline:shapePath(0)};
   maps.set(key,spec);return spec;
 }
 function release(a){
-  if(a&&--a.refs===0){if(a.id)D.getElementById(a.id)?.remove();maps.delete(a.key);if(defs&&!defs.childElementCount){defs.parentNode.remove();defs=null}}
+  if(a&&--a.refs===0){if(a.id)D.getElementById(a.id)?.remove();if(a.url)URL.revokeObjectURL(a.url);maps.delete(a.key);if(defs&&!defs.childElementCount){defs.parentNode.remove();defs=null}}
 }
 
 
@@ -458,7 +458,12 @@ function render(){
   }
   if(batch)batch.ctx.putImageData(batch.frame,0,0);
 }
-const resize=new ResizeObserver(entries=>{for(const e of entries)handles.get(e.target)?.layout()});
+// Site integration (PO-309 self-check): a host whose size animates (a card folding open) would rebuild its optics every frame
+// (one 1.3 s frame measured). The first layout runs at once; a later size change lays out once the size has held for 140 ms.
+const resizeWait=new Map();
+const resize=new ResizeObserver(entries=>{for(const e of entries){const el=e.target,h=handles.get(el);if(!h)continue;
+  if(!h.map){h.layout();continue}
+  clearTimeout(resizeWait.get(el));resizeWait.set(el,setTimeout(()=>{resizeWait.delete(el);handles.get(el)?.layout()},140))}});
 function attach(target,options={}){
   const el=typeof target==='string'?D.querySelector(target):target;
   if(!el)throw Error('找不到玻璃容器');
@@ -484,8 +489,10 @@ function attach(target,options={}){
   if(style.zIndex==='auto')el.style.zIndex='0';
   el.setAttribute('data-lg-host','');
   const layer=create('span'),fx=create(native?'span':'canvas',layer),light=create('canvas',layer);
-  el.prepend(layer);layer.setAttribute('aria-hidden','true');
-  layer.style.cssText='position:absolute;display:block;inset:0;pointer-events:none;z-index:-1;user-select:none;overflow:visible';
+  // Site integration (PO-309 self-check): the layer goes LAST, not first. It paints at z-index -1 either way, but as the first child it
+  // shifted every :first-child / :nth-child / space-y rule of the host (headings pushed down, a folded card's title hidden).
+  el.append(layer);layer.setAttribute('aria-hidden','true');layer.setAttribute('data-lg-layer','');
+  layer.style.cssText='position:absolute;display:block;inset:0;margin:0;border:0;padding:0;pointer-events:none;z-index:-1;user-select:none;overflow:visible';
   fx.style.cssText=light.style.cssText='display:block;position:absolute;inset:0;pointer-events:none;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;background:none';
   const fixedCard=!native&&!opt.photo&&opt.shape==='card'&&el.parentElement===D.body&&style.position==='fixed'&&style.transform==='none'&&style.opacity==='1';
   const h={el,opt,native,layer,fx,light,map:null,fixedCard,z:style.zIndex,scene:native?null:sourceScene(source,ratio,opt.photo,opt.shape==='circle'&&opt.photo)};
