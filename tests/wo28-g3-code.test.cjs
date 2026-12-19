@@ -226,7 +226,8 @@ test('PA 0: renderCustomChart reads every plotted value through customChartValue
   const src = read('app-stats.js');
   const body = src.slice(src.indexOf('function renderCustomChart(agg) {'), src.indexOf('function renderSummaryTable(agg)'));
   assert.doesNotMatch(body, /: d\[[xyz]Key\]|=> d\[[xyz]Key\]\)/, 'no raw d[key] in plotted data');
-  assert.ok((body.match(/customChartValue\(d, [xyz]Key\)/g) || []).length >= 7);
+  // WO-20 圖表段 (DVZ dual-axis removal): the double-axis branch is gone, so the six remaining reads cover every plotted value.
+  assert.ok((body.match(/customChartValue\(d, [xyz]Key\)/g) || []).length >= 6);
   assert.match(src, /p\.woba_idx = teamWoba > 0 \? \(p\.woba \/ teamWoba\) \* 100 : 100;/, 'calculation unchanged');
 });
 
@@ -264,7 +265,7 @@ test('B: the recent-form opponent line has no trailing 「・」', () => {
 
 test('D-02 / D-03 / D-09 / D-13: leaderboard and summary helpers exist; RC/3 sub-numbers live in the tap layer', () => {
   const st = read('app-stats.js');
-  for (const n of ['leaderboardPlaces', 'leaderboardMinPaText', 'aboveTeamText', 'typeFixCell', 'hitTypeLabels', 'chartAccumNote', 'dualSprayTiles', 'dualSprayLine']) assert.match(st, new RegExp(`function ${n}\\(`), n);
+  for (const n of ['leaderboardPlaces', 'leaderboardMinPaText', 'flDivergeBar', 'flMeterBar', 'typeFixCell', 'hitTypeLabels', 'chartAccumNote', 'dualSprayTiles', 'dualSprayLine']) assert.match(st, new RegExp(`function ${n}\\(`), n);
   assert.match(st, /data-rc3-detail/);
   assert.match(st, /data-touch-detail="每 3 出局估計得分/);
   const ctx = vm.createContext({});
@@ -377,35 +378,23 @@ test('E (perf): the 「樣本還不多」 hint sits beside the title on the same
   const css = read('ui-comfort.css');
   assert.match(css.slice(css.lastIndexOf('WO-28 G3 code 第 2 輪')), /\.ability-card \[data-ability-hint\] \{ white-space: nowrap; font-family: inherit; \}/);
 });
-test('D-01 tile 6: 「攻擊指數最高」 reads 「比隊平均／高 x 成」 on two lines, never cut off', () => {
+test('WO-20 圖表段 DVZ-66 (supersedes D-01 tile 6): 「攻擊指數最高」 shows the index itself with a bar from 100, no 「成」 sentence', () => {
   const st = read('app-stats.js');
-  assert.ok(st.includes("label: '攻擊指數最高', val: topWrc ? aboveTeamText(topWrc.ops_plus).replace(/^(.*?隊平均的?)\\s*(.+)$/, '$1<br>$2')"));
-  assert.match(st, /c\.small \? 'text-lg sm:text-xl leading-tight' : 'text-xl sm:text-2xl truncate'/);
-  const css = read('ui-comfort.css');
-  assert.match(css, /#teamSummaryCards span\.font-black\.block\.leading-tight \{[^}]*white-space: normal !important;[^}]*text-overflow: clip !important;/);
-  const split = s => s.replace(/^(.*?隊平均的?)\s*(.+)$/, '$1<br>$2');
-  assert.equal(split('比隊平均高 9 成'), '比隊平均<br>高 9 成');
-  assert.equal(split('是隊平均的 2.1 倍'), '是隊平均的<br>2.1 倍');
-  assert.equal(split('和隊平均差不多'), '和隊平均<br>差不多');
+  assert.ok(st.includes("label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA"));
+  assert.ok(st.includes("chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : ''"));
+  assert.ok(!/比隊平均高 \$\{|隊平均的 \$\{/.test(st), 'no conversion sentence left (PO-153)');
+  const src = st.slice(st.indexOf('function flDivergeBar('), st.indexOf('// A value bar from 0'));
+  const fn = new Function('statMissing', `${src}; return flDivergeBar;`)(v => v == null || !Number.isFinite(Number(v)));
+  assert.match(fn(130, '攻擊指數'), /is-above[\s\S]*left:50%;width:15%[\s\S]*▲/);
+  assert.match(fn(80, '攻擊指數'), /is-below[\s\S]*left:40%;width:10%[\s\S]*▼/);
+  assert.match(fn(100), /等於隊平均 100/);
+  assert.equal(fn(null), '');
 });
 
 test('D-02/D-10: the leaderboard waiting note names whose count it shows, without a second bracket', () => {
   const st = read('app-stats.js');
   assert.ok(st.includes("data-leaderboard-waiting>還沒有人可以排名。擊球最多的人：${waitKind === 'type' ? typeAccum(waiting[0]) : rateAccum(waiting[0])}</div>"));
   assert.ok(!st.includes('（目前最多的人）'));
-});
-
-test('D-01 sweep fix: aboveTeamText never says 「高 10 成」 (195-199 switch to 「x 倍」)', () => {
-  const st = read('app-stats.js');
-  const src = st.slice(st.indexOf('function aboveTeamText('), st.indexOf('// WO-28 item 8 (B23, D10)'));
-  const fn = new Function('statMissing', 'NO_DATA', `${src}; return aboveTeamText;`)(v => v == null || !Number.isFinite(Number(v)), '無資料');
-  assert.equal(fn(196), '是隊平均的 2.0 倍');
-  assert.equal(fn(194), '比隊平均高 9 成');
-  assert.equal(fn(250), '是隊平均的 2.5 倍');
-  assert.equal(fn(100), '和隊平均差不多');
-  assert.equal(fn(70), '比隊平均低 3 成');
-  assert.equal(fn(2), '比隊平均低 9 成以上');
-  for (let v = 0; v < 400; v += 0.5) assert.doesNotMatch(fn(v), /1\d 成/);
 });
 
 // ---------- WO-28 G3 fix1: layman round 1 fixes (LAYMAN_R1_COMPARE.md section A + 盤點表以外). Display only. ----------
@@ -598,7 +587,8 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   }
   // Kept: A-41's 「其餘出局是三振等」 layer, the A-04/07 index line, and the σ sentence without 「(OPS)」.
   assert.match(read('app-pitching.js'), /另外 \$\{rest\} 個是三振、雙殺、跑壘出局等，不算在這個比例。/);
-  assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 \(OPS\) ÷ 全隊 OPS × 100/);
+  // WO-20 G3 order red line (no English abbreviation on screen): the index line keeps its meaning without 「OPS」.
+  assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100/);
   assert.match(read('app-lineup.js'), /各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多/);
   assert.match(read('ability-card.js'), /bbk: '保送比三振多多少'/);
   // A-24 (PO-137 不改): the team recent card keeps the slash-line header.

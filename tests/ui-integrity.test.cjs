@@ -152,10 +152,14 @@ const BASELINE = {
     // the field at 12px, 場數不足 nowrap. Handlers and ids unchanged.
     // R72 (WO-19 G3, 總監核准僅文字): re-hashed. app-scorebook.js user-facing 「GitHub」 → 「雲端」 in four UI strings (sync button,
     // failure toast, progress toast, success toast). Function names, commit messages, handlers and ids unchanged.
-    "script": "246b12388cdb746b33f548a51e899788f540053bbab5dee546e495c26773448f",
+    // R72 (WO-20 G3 圖表段, PO-270/271/274, DVZ_ISSUES): re-hashed. Display only: chart configs (pies and polar become bars,
+    // bar-end values, team-average ticks and lines, neutral colours), the attack-index tile shows the index with a bar from
+    // 100 instead of the 「成」 sentence (DVZ-66), no English abbreviations in labels. No calculation function changes;
+    // handlers unchanged. One id added: #profileHitTypeTitle (the hit-type title now says what the bars show), 272 -> 273.
+    "script": "c506a2573f9a9bafe7061ad3b40551bd250e6ea051a483157f4f97e054b847ec",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 272,
-  "ids": "47dce9b862cecf861e05d70985af78b17a73f7e5860078d321abb74d9ea262dc"
+  "idCount": 273,
+  "ids": "d1344367d3487ac311ac9c2e6e905a678c07d84dc8d48ab7600e0b4619b9d794"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

@@ -169,12 +169,17 @@
     // WO-25 item 5b: the same running total as playerGames().toDate (single games only).
     const values = games.filter(g => !g.summary).map(g => (g.toDate ? g.toDate.ops : null) ?? 0);
     if (values.length < 2) return '';
+    // WO-20 圖表段 DVZ-08/09/81/92 (PO-274): one neutral line, the last point larger with its value written beside it,
+    // the first value at the start, and the spoken label carries both. The running total itself is unchanged (R6).
     const max = Math.max(1, ...values);
-    const step = 300 / (values.length - 1);
-    const points = values.map((v, i) => `${(i * step).toFixed(1)},${(56 - (v / max) * 52).toFixed(1)}`).join(' ');
-    return `<svg viewBox="-4 0 308 60" class="w-full h-16" role="img" aria-label="累計 OPS 走勢">
-      <polyline points="${points}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      ${values.map((v, i) => `<circle cx="${(i * step).toFixed(1)}" cy="${(56 - (v / max) * 52).toFixed(1)}" r="3" fill="#38bdf8"/>`).join('')}
+    const step = 270 / (values.length - 1);
+    const X = i => (i * step).toFixed(1), Y = v => (56 - (v / max) * 48).toFixed(1);
+    const points = values.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
+    const last = values.length - 1;
+    return `<svg viewBox="-4 0 308 60" class="w-full h-16" role="img" aria-label="累計整體攻擊走勢：${values.length} 場，從 ${rate(values[0])} 到 ${rate(values[last])}">
+      <polyline points="${points}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${values.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === last ? 4 : 2.2}" fill="var(--fl-d-neutral, #c9d1dc)"><title>第 ${i + 1} 場後 ${rate(v)}</title></circle>`).join('')}
+      <text x="${(last * step + 7).toFixed(1)}" y="${(Number(Y(values[last])) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="var(--fl-ink, #e8ebf0)">${rate(values[last])}</text>
     </svg>`;
   }
 
@@ -352,7 +357,7 @@
   }
 
   // ---------- 2b. Head-to-head game log and recent form (compare page) ----------
-  const COLORS = {a: '#38bdf8', b: '#fbbf24'};
+  const COLORS = {a: '#7aa7ff', b: '#bca7ff'}; // WO-20 圖表段 (A3): amber only marks a small sample, so 乙 is the second series colour s3
 
   // Both players' cumulative OPS on one timeline of every game either of them played.
   function dualSparkline(timeline, byKeyA, byKeyB) {
@@ -369,10 +374,14 @@
     const max = Math.max(1, ...series.flat().map(p => p.v));
     const step = 300 / (timeline.length - 1);
     const xy = p => `${(p.i * step).toFixed(1)},${(56 - (p.v / max) * 52).toFixed(1)}`;
-    const draw = (points, color) => points.length ? `
-      <polyline points="${points.map(xy).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      ${points.map(p => `<circle cx="${xy(p).split(',')[0]}" cy="${xy(p).split(',')[1]}" r="3" fill="${color}"/>`).join('')}` : '';
-    return `<svg viewBox="-4 0 308 60" class="w-full h-16" role="img" aria-label="雙人累計 OPS 走勢">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b)}</svg>`;
+    // WO-20 圖表段 DVZ-10/81 (PO-274): each line's last value is written at its end; 乙 dots are hollow so the two read
+    // apart without colour.
+    const draw = (points, color, hollow) => points.length ? `
+      <polyline points="${points.map(xy).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${points.map(p => `<circle cx="${xy(p).split(',')[0]}" cy="${xy(p).split(',')[1]}" r="2.6" fill="${hollow ? 'none' : color}" stroke="${color}" stroke-width="1.4"/>`).join('')}
+      <text x="${(Number(xy(points[points.length - 1]).split(',')[0]) + 6).toFixed(1)}" y="${(Number(xy(points[points.length - 1]).split(',')[1]) + 4).toFixed(1)}" font-size="10" font-weight="700" fill="${color}">${rate(points[points.length - 1].v)}</text>` : '';
+    const endText = (sr, who) => sr.length ? `${who}到 ${rate(sr[sr.length - 1].v)}` : `${who}沒有紀錄`;
+    return `<svg viewBox="-4 0 336 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}</svg>`;
   }
 
   // R72 WO-28 G3 audit (B2): since WO-25 item 5a the period line is single games only (form().season, the same baseline
@@ -546,10 +555,14 @@
     const W = 300, H = 80, step = W / games.length, bar = Math.max(4, step * 0.6);
     const y = v => (H - 4 - (v / max) * (H - 10)).toFixed(1);
     const cx = i => (i * step + step / 2).toFixed(1);
-    return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-24" role="img" aria-label="全隊單場與累計 OPS">
-      ${games.map((g, i) => `<rect x="${(i * step + (step - bar) / 2).toFixed(1)}" y="${y(g.stats.ops)}" width="${bar.toFixed(1)}" height="${(H - 4 - y(g.stats.ops)).toFixed(1)}" rx="2" fill="#334155"><title>${esc(g.date)} 單場 OPS ${rate(g.stats.ops)}</title></rect>`).join('')}
-      <polyline points="${games.map((g, i) => `${cx(i)},${y(g.toDate.ops)}`).join(' ')}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      ${games.map((g, i) => `<circle cx="${cx(i)}" cy="${y(g.toDate.ops)}" r="2.5" fill="#34d399"/>`).join('')}
+    // WO-20 圖表段 DVZ-10/81/92 (PO-274): single-game bars on the quiet track colour, the running line in neutral ink, and
+    // the latest running value written at the line's end; every bar's own value is in its tap title.
+    const lastG = games[games.length - 1];
+    return `<svg viewBox="0 0 ${W + 34} ${H}" class="w-full h-24" role="img" aria-label="全隊單場與累計整體攻擊：${games.length} 場，累計到 ${rate(lastG.toDate.ops)}">
+      ${games.map((g, i) => `<rect x="${(i * step + (step - bar) / 2).toFixed(1)}" y="${y(g.stats.ops)}" width="${bar.toFixed(1)}" height="${(H - 4 - y(g.stats.ops)).toFixed(1)}" rx="2" fill="rgba(255,255,255,.14)"><title>${esc(g.date)} 單場整體攻擊 ${rate(g.stats.ops)}</title></rect>`).join('')}
+      <polyline points="${games.map((g, i) => `${cx(i)},${y(g.toDate.ops)}`).join(' ')}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${games.map((g, i) => `<circle cx="${cx(i)}" cy="${y(g.toDate.ops)}" r="${i === games.length - 1 ? 3.6 : 2}" fill="var(--fl-d-neutral, #c9d1dc)"/>`).join('')}
+      <text x="${(Number(cx(games.length - 1)) + 6).toFixed(1)}" y="${(Number(y(lastG.toDate.ops)) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="var(--fl-ink, #e8ebf0)">${rate(lastG.toDate.ops)}</text>
     </svg>`;
   }
 
@@ -756,7 +769,6 @@
     const a = attendance();
     const range = a.range[0] || a.range[1] ? `${a.range[0] || '最早'} ～ ${a.range[1] || '最新'}` : '全部日期';
     const head = `<div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-        <span class="bg-teal-500/10 text-teal-400 border border-teal-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">ATTENDANCE</span>
         <h3 class="text-base sm:text-lg font-black text-teal-200">出賽率</h3>
         <span class="text-xs text-slate-400">${esc(range)}・共 ${a.games} 場比賽（場記上每一場都算，含只記比分的）${a.games ? `・平均每場 ${a.perGame.toFixed(1)} 位隊員上場` : ''}</span>
       </div>`;
@@ -766,7 +778,7 @@
     }
     const rows = a.rows.map(r => {
       const pct = Math.round(r.rate * 100);
-      const color = pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-sky-500' : pct > 0 ? 'bg-amber-500' : 'bg-slate-700';
+      const color = 'fl-d-neutral-bg'; // WO-20 圖表段 DVZ-39: one neutral colour (three unexplained colours before); the share is at the bar end
       return `<tr class="hover:bg-slate-800/50" data-attendance-row>
         <td class="p-2 whitespace-nowrap"><span class="text-slate-500 font-mono">${r.jersey !== undefined ? `#${esc(r.jersey)}` : ''}</span> <b class="text-slate-100">${esc(r.name)}</b></td>
         <td class="p-2 text-center font-mono font-bold text-white">${r.played}／${a.games}</td>
@@ -774,7 +786,7 @@
         <td class="p-2 text-center font-mono">${r.start}</td>
         <td class="p-2 text-center font-mono">${r.sub}</td>
         <td class="p-2 text-center font-mono text-slate-300 whitespace-nowrap">${r.last ? esc(r.last) : '未出賽'}</td>
-        <td class="p-2 text-center font-mono ${r.since >= 3 ? 'text-rose-300 font-bold' : 'text-slate-400'}">${r.since}</td>
+        <td class="p-2 text-center font-mono tabular-nums ${r.since >= 3 ? 'text-slate-100 font-bold' : 'text-slate-400'}">${r.since}</td>
       </tr>`;
     }).join('');
     section.innerHTML = `${head}

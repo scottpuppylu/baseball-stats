@@ -415,16 +415,22 @@
       if (!p || !(Number(p.pa) > 0) || !Number.isFinite(Number(p.woba_idx))) return '—';
       return String(Math.round(p.woba_idx));
     }
-    // WO-28 G3 (D-01, NUMBER_INVENTORY 49): the attack index (100 = team average) said as 「比隊平均高 x 成」; 200 and up
-    // reads 「是隊平均的 x 倍」. Rounded to whole 成 (10 index points); the index itself stays in the tap layer.
-    function aboveTeamText(opsPlus) {
-      if (statMissing(opsPlus)) return NO_DATA;
-      const v = Number(opsPlus);
-      const t = Math.round((v - 100) / 10);
-      if (t >= 10) return `是隊平均的 ${(v / 100).toFixed(1)} 倍`; // G3 sweep: 195-199 used to read "高 10 成"
-      if (t <= -10) return '比隊平均低 9 成以上';
-      return t > 0 ? `比隊平均高 ${t} 成` : t < 0 ? `比隊平均低 ${-t} 成` : '和隊平均差不多';
+    // WO-20 圖表段 (PO-270, DVZ-14/16/17/66, PO-153/255): the attack index is shown as itself (a whole number, 100 = team
+    // average) with a bar that grows from 100 — right and red with ▲ above the team, left and blue with ▼ below. The
+    // old 「比隊平均高 x 成」 sentence is gone everywhere (DVZ-66: a conversion sentence, which PO-153 bans).
+    function flDivergeBar(index, label) {
+      if (statMissing(index)) return '';
+      const v = Number(index), d = Math.max(-100, Math.min(100, v - 100));
+      const side = d >= 0 ? 'above' : 'below', w = Math.abs(d) / 2; // 100 points of distance fill one half
+      return `<span class="fl-diverge" role="img" aria-label="${label || '指數'} ${Math.round(v)}，${d > 0 ? '高於' : d < 0 ? '低於' : '等於'}隊平均 100"><span class="fl-diverge-track"><span class="fl-diverge-mid"></span><span class="fl-diverge-fill is-${side}" style="${d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></span></span><span class="fl-diverge-mark is-${side}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}</span></span>`;
     }
+    // A value bar from 0 with the team average as a grey tick (A4/A11): max is the bar's full length.
+    function flMeterBar(value, avg, max, label) {
+      if (statMissing(value) || !(max > 0)) return '';
+      const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
+      return `<span class="fl-meter-bar" role="img" aria-label="${label || ''}"><span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
+    }
+    window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar;
     // WO-28 item 8 (B23, D10): r with its sample size and a 95% range (Fisher z); fewer than 10 people → no r at all.
     function correlationText(r, n) {
       if (!(n >= 10) || !Number.isFinite(r)) return `人數太少（${Number(n) || 0} 人），看不出關係`;
@@ -643,10 +649,13 @@
         { label: '團隊打擊率', val: agg.teamAvg.toFixed(3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${agg.teamAvg.toFixed(3)}：安打 ${agg.totalH}`, player: null },
         { label: '團隊整體攻擊 (OPS)', val: agg.teamOps.toFixed(3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${agg.teamOps.toFixed(3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
-        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null },
+        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
+          chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`) : '',
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色刻度）。滿 ${minPa} 打席才列入` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
-        { label: '攻擊指數最高', val: topWrc ? aboveTeamText(topWrc.ops_plus).replace(/^(.*?隊平均的?)\s*(.+)$/, '$1<br>$2') : NO_DATA, sub: topWrc ? leadSub(wrcLead, `・用 OPS 跟隊平均比・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`,
-          detail: topWrc ? `攻擊指數（隊平均＝100）${statFix(topWrc.ops_plus, 1)}：${aboveTeamText(topWrc.ops_plus)}。攻擊指數＝自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null, small: true }
+        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
+          chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
+          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100。滿 ${minPa} 打席才列入` : '', player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
 
@@ -655,6 +664,7 @@
           <div class="flex-1 min-w-0${c.detail ? ' cursor-pointer' : ''}"${c.detail ? ` role="button" tabindex="0" data-touch-detail="${escHtml(c.detail)}" data-touch-detail-label="關閉細項" data-summary-detail` : ''}>
             <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 block truncate">${c.label}</span>
             <span class="${c.small ? 'text-lg sm:text-xl leading-tight' : 'text-xl sm:text-2xl truncate'} font-black text-sky-400 my-0.5 block tracking-tight tabular-nums" data-summary-val>${c.val}</span>
+            ${c.chart || ''}
             <span class="text-[9px] sm:text-[10px] text-slate-500 block leading-tight" style="overflow-wrap:anywhere">${c.sub}</span>
           </div>
           ${c.player ? `<div class="shrink-0 cursor-pointer" onclick="selectedPlayerName=${jsArg(c.player)}; switchMainTab('tabProfile');" title="點擊檢視 ${c.player} 檔案">${renderAvatarElement(c.player, 'w-12 h-12 sm:w-16 sm:h-16 text-base sm:text-xl ring-2 ring-sky-400/80 shadow-md hover:scale-105 transition')}</div>` : ''}
