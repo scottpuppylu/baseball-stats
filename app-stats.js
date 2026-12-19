@@ -1482,9 +1482,10 @@
           ctx.textAlign = align;
           ctx.lineWidth = 3;
           ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-          ctx.strokeText(text, x, y);
           ctx.fillStyle = color;
-          ctx.fillText(text, x, y);
+          // a label may have two lines ('\n'), centred on the same point
+          const lines = String(text).split('\n');
+          lines.forEach((line, k) => { const ly = y + (k - (lines.length - 1) / 2) * (fontPx + 2); ctx.strokeText(line, x, ly); ctx.fillText(line, x, ly); });
         };
         ctx.save();
         ctx.font = `700 ${fontPx}px ui-sans-serif, system-ui, sans-serif`;
@@ -1494,7 +1495,7 @@
             const raw = ds.data[i];
             const has = raw !== null && raw !== undefined && Number.isFinite(Number(raw));
             const pos = scale.getPointPositionForValue(i, has ? Number(raw) : 0);
-            const text = (ds.valueTexts && ds.valueTexts[i]) || '無資料';
+            const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; // '' = an axis left empty on purpose
             return {text, has, color: ds.prLabelColor || ds.borderColor || '#e2e8f0', x: pos.x, y: pos.y};
           });
           const angle = scale.getIndexAngle(i) - Math.PI / 2;
@@ -1513,7 +1514,7 @@
               // top axis: below its name is inside the web, so the labels follow the name on the same line
               let x = it.right + fontPx * 0.5;
               const y = (it.top + it.bottom) / 2;
-              pts.forEach(pt => { draw(pt.text, pt.color, x, y, 'left'); x += ctx.measureText(pt.text).width + fontPx * 0.6; });
+              pts.forEach(pt => { draw(pt.text, pt.color, x, y, 'left'); x += Math.max(...String(pt.text).split('\n').map(s => ctx.measureText(s).width)) + fontPx * 0.6; });
               continue;
             }
             const top = it ? it.bottom + fontPx * 0.7 : edge.y + uy * fontPx * 2 + fontPx;

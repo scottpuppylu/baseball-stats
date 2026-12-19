@@ -1211,11 +1211,11 @@
               <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-[11px] text-slate-300 flex items-center justify-between font-mono" id="pitcherGoAoIndicator"></div>
             </div>
 
-            <!-- 右側：投手三項雷達，實際數字對隊平均（WO-20 批 2，R2）(6 欄) -->
+            <!-- 右側：投手四項雷達，實際數字對隊平均（WO-20 批 2，R2；12/19 加連續保送）(6 欄) -->
             <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
-                  <span>🎯</span> 投手三項：保送率、三振率、被安打率
+                  <span>🎯</span> 投手四項：保送率、連續保送、三振率、被安打率
                 </span>
                 <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">虛線圈＝隊平均，越外圈越好</span>
               </div>
@@ -1227,6 +1227,8 @@
               </span>
             </div>
           </div>
+          <!-- WO-20 逐場保送 (PITCHER_STABILITY.md §6): per-game walks, 失控局 per 12 half-innings, per-batter strips -->
+          <div id="pitcherWalkGamesCard" class="bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80" hidden></div>
         </section>
 
         <!-- 全隊投手賽伯計量排行榜與詳細數據總表 -->
@@ -1293,7 +1295,7 @@
               <p class="text-xs text-slate-400 mt-1">每張卡第一句說看什麼、越高或越低代表什麼；公式、縮寫和算法收在卡片下方「公式與算法」裡。</p>
             </div>
             <div class="flex items-center space-x-2 text-xs font-mono text-slate-400">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-sky-400 font-bold">5 大分類・共 41 項說明・4 項已下架</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-sky-400 font-bold">5 大分類・共 42 項說明・4 項已下架</span>
             </div>
           </div>
 
@@ -1998,7 +2000,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">PR（贏過隊上幾成的人）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>贏過隊上幾成的人。網站畫面已不再顯示 PR，雷達、能力卡和診斷長條都改成實際數字對隊平均；這張卡留著說明以前的算法。</p>
+                  <p class="text-slate-100" data-fl-lead>贏過隊上幾成的人。網站畫面已不再顯示這個百分比，雷達、能力卡和診斷長條都改成實際數字對隊平均；這張卡留著說明以前的算法。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -2156,6 +2158,32 @@
                       <div><b>數字怎麼變：</b>快照：主數字 .052 → 9.1%（換算值仍在細項）；兩位主力的保送率名次由「都是第 1～2 名」變成第 1 名、第 2 名（差距大過誤差）；隊平均例 23.9% → 34.2%、23.9% → 23.8%。</div>
                       <div><b>顯示改前／改後：</b>主數字名稱由「保送估計讓對手多得幾分」改成「保送率」，長條兩端改成 0%～60%。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261208.2052</div>
+                    </div>
+                  </details>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-pitch-walk-run" data-gloss-key="pitch-walk-run">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="font-bold text-white text-sm">失控局、連續保送（本站自訂）</span>
+                  </div>
+                  <p class="text-slate-100" data-fl-lead>失控局是同一個半局裡，這位投手送出 3 個以上保送；連續保送是保送之後，下一位打者又被保送（或馬上換投）的次數。</p>
+                  <p class="text-slate-300">兩個都從現有的逐打者紀錄算，不用記錄員多記任何東西；練習賽不算。</p>
+                  <details class="fl-more">
+                    <summary>公式與算法</summary>
+                    <div class="fl-more-body">
+                      <p><span class="text-slate-400">失控局：</span>同一個半局、同一位投手保送 3 次以上算一次。投手頁「逐場保送」卡的數字是每 12 個半局有幾次失控局（失控局 ÷ 他投過的半局 × 12），旁邊是全隊同樣算法的平均（含他自己）。</p>
+                      <p><span class="text-slate-400">連續保送：</span>每次保送看下一位打者：又保送，或已經換成別的投手，都算一次連續保送（沒止住）；保送後半局或比賽就結束的那次不列入。雷達上這一軸＝保送後再保送的比例 − 他平常的保送率（百分點），比平常多就表示保送容易接連發生；保送滿 5 次才畫。</p>
+                      <p><span class="text-slate-400">換投怎麼判斷：</span>看每位打者紀錄上的投手欄位，不看換人紀錄。</p>
+                      <p><span class="text-slate-400">逐場那一行字：</span>未滿 4 場或未滿 60 位打者寫「場數還少」；4～7 場只比起伏和隊上其他人差不多或較大；8 場以上而且算進「連送 3 個就被換下」以後，偶然機率仍小於 5%，才寫「有幾場明顯失控」。</p>
+                    </div>
+                  </details>
+                  <details class="fl-algo" data-algo-change>
+                    <summary>算法改前／改後</summary>
+                    <div class="fl-algo-body">
+                      <div class="fl-algo-lead">新增兩個投手數字：失控局和連續保送。</div>
+                      <div><b>改了什麼：</b>投手頁加「逐場保送」卡和雷達第四軸「連續保送」；比賽頁加換投時間軸。</div>
+                      <div><b>為什麼：</b>投手穩定度研究顯示，看保送集中在哪一場、哪一局，比單一個穩定度分數有用。</div>
+                      <div><b>數字怎麼變：</b>原本的數字都沒變；無保送半局比例和前後期比較照舊。</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261219.0000</div>
                     </div>
                   </details>
                 </div>

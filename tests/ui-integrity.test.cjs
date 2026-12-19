@@ -162,10 +162,13 @@ const BASELINE = {
     // unchanged), compare dumbbells and range bars, tile sub lines, scale ends below 0 read as text, ability-card rows are
     // actual-value meters on the radar scale (no PR). No change to any stat
     // formula; handlers and ids unchanged.
-    "script": "88c6f8f434ddacd5e87844ff86449d1962858fd1f63e20b1e8086f0da92eebec",
+    // WO-20 pitcher stability (12/19): a 4-axis pitcher radar (連續保送 drawn at 5+ counted walks, else empty), the
+    // 逐場保送 card and the 換投時間軸 on the game page. Two additive ids: pitcherWalkGamesCard and the glossary card
+    // gloss-pitch-walk-run. No stat formula changed; handlers unchanged.
+    "script": "1de54b1176e3fd5922acc15da425fbff13d81871c6d85ec0c84ba8bbd864fc9a",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 273,
-  "ids": "d1344367d3487ac311ac9c2e6e905a678c07d84dc8d48ab7600e0b4619b9d794"
+  "idCount": 275,
+  "ids": "c326a05630e57ba00903d139db42c638f5a204a3d02c6a211976357bef546dc1"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

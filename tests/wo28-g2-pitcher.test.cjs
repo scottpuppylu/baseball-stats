@@ -149,7 +149,10 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
 
 test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; below-threshold rows carry no rank', () => {
   const src = read('app-pitching.js');
-  assert.doesNotMatch(src, /type: 'radar'|吃局耐力|這不是投手排名|警戒/);
+  // WO-20 (PO-259/273, R2 radar rules): the pitcher page has a radar again, on actual values against the team average
+  // (保送率／連續保送／三振率／被安打率; no PR, no 投球局 axis), so only the radar ban is lifted.
+  assert.doesNotMatch(src, /吃局耐力|這不是投手排名|警戒/);
+  assert.doesNotMatch(src, /label: '(?:投球局|局數|吃局)/);
   assert.match(src, /pList\.filter\(isRanked\)\.sort\(\(a, b\) => a\.fixedScale\.metrics\.bbRate\.value - b\.fixedScale\.metrics\.bbRate\.value\)/);
   // The rank text in the table comes only from isRanked rows.
   assert.match(src, /const rank = isRanked\(p\) \? p\.fixedScale\.metrics\.bbRate\.rank : null;/);

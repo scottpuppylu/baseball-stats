@@ -717,6 +717,9 @@
     ['pitchingHeroCards', 'pitcherAbilityCard'].forEach(id => { const el = document.getElementById(id); if (el) pitchSection.append(el); });
     const charts = document.getElementById('pitcherOutProfileChart')?.closest('.grid');
     if (charts && pitchFirst.contains(charts)) pitchSection.append(charts);
+    // WO-20 逐場保送 (12/19) follows the charts into the profile
+    const walkGames = document.getElementById('pitcherWalkGamesCard');
+    if (walkGames) pitchSection.append(walkGames);
     profilePanel.append(pitchSection);
   }
   // R5 (PF-08): 擊球落點 and 擊球方向 are one section, 擊球分布 (the spray section keeps its filter; the batted-ball charts join it).

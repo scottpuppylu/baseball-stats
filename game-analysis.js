@@ -345,6 +345,27 @@
         </div></div>`;
   }
 
+  // WO-20 換投時間軸 (PITCHER_STABILITY.md §6 推薦二): every batter our defence faced, in order, one strip per pitcher
+  // joined in appearance order. Changes come from the per-batter pitcher field (StatsCore.defensePaSequence), never from
+  // the positionChanges 換投 records (only 6 of 17 were real changes). Walk orange, on base grey, out faint.
+  function pitchingTimeline(game) {
+    if (typeof StatsCore === 'undefined' || !StatsCore.defensePaSequence || typeof isInningOurBat !== 'function') return '';
+    const seq = game ? StatsCore.defensePaSequence(game, isInningOurBat) : [];
+    if (!seq.length) return '';
+    const segs = [];
+    seq.forEach(pa => { const last = segs[segs.length - 1]; if (last && last.pitcher === pa.pitcher) last.pas.push(pa); else segs.push({pitcher: pa.pitcher, pas: [pa]}); });
+    const what = t => (t === 'BB' ? '保送' : t === 'HIT' ? '安打' : t === 'E' ? '失誤上壘' : '出局');
+    const cell = (pa, k, pas) => `<i class="fl-pa ${pa.type === 'BB' ? 'is-bb' : (pa.type === 'HIT' || pa.type === 'E') ? 'is-on' : 'is-out'}${k > 0 && pas[k - 1].key !== pa.key ? ' is-new-inning' : ''}" title="${esc(pa.inning)} 局${pa.half === 'top' ? '上' : '下'}：${what(pa.type)}"></i>`;
+    const body = segs.map((s, i) => {
+      const bb = s.pas.filter(pa => pa.type === 'BB').length;
+      const change = i > 0 ? `<span class="ga-pt-change">${segs[i - 1].pas[segs[i - 1].pas.length - 1].key === s.pas[0].key ? '局中換投' : '換投'}</span>` : '';
+      return `<div class="ga-pt-seg"><span class="ga-pt-name">${change}${esc(s.pitcher)}・${s.pas[0].inning} 局起・保送 ${bb}／${s.pas.length}</span><span class="fl-strip">${s.pas.map(cell).join('')}</span></div>`;
+    }).join('');
+    return `<div class="space-y-2" data-pitch-timeline><p class="text-xs font-bold text-slate-300">換投時間軸（每格一位打者，依出場順序）</p>
+        <div class="ga-pt">${body}</div>
+        <p class="fl-strip-key"><i class="fl-pa is-bb"></i>保送 <i class="fl-pa is-on"></i>安打／失誤上壘 <i class="fl-pa is-out"></i>出局</p></div>`;
+  }
+
   function pitching(a) {
     if (!a.pitchers.length) return empty('這場沒有防守事件紀錄。');
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
@@ -352,6 +373,7 @@
     return `<div class="overflow-x-auto"><table class="ga-table"><thead><tr><th>投手</th><th>局數</th><th>面對打者</th><th>被安打</th><th>保送</th><th>三振</th><th>失分</th></tr></thead>
         <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}<small class="ga-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false) : '')}</small></td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
       <div class="flex flex-wrap gap-1.5">${oppHalves.map(h => chip(`${h.num} 局${a.scored ? ` 失 ${h.runs}` : ''}・被 ${h.defs.filter(d => d.type === 'HIT').length} 安`, h.runs ? '#fb7185' : '#34d399')).join('')}</div>
+      ${pitchingTimeline(a.game)}
       <p class="text-[11px] text-slate-500">依場記的防守事件計算；面對打者不算跑壘出局和單獨記錄的失分事件。</p>`;
   }
 
@@ -595,5 +617,5 @@
   });
   window.siteHooks.after('renderAll', 'game-analysis', () => { if (!document.getElementById(PAGE_ID)?.classList.contains('hidden')) render(); });
 
-  window.gameAnalysis = {analyse, keyMoments, finishedGames, render, open, choose, current: () => currentId};
+  window.gameAnalysis = {analyse, keyMoments, finishedGames, render, open, choose, pitchingTimeline, current: () => currentId};
 })();

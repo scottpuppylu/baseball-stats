@@ -78,7 +78,8 @@ test('[spec] item 3 PO-129 → WO-20: radar point labels are the actual values, 
 });
 test('[spec] item 3 PO-129 → WO-20: a point without a value reads 無資料 (R7)', PO129, () => {
   const src = read('app-stats.js');
-  assert.ok(src.includes("const text = (ds.valueTexts && ds.valueTexts[i]) || '無資料';"));
+  // WO-20 (12/19): '' marks an axis left empty on purpose (連續保送 under 5 walks, PO); null/undefined still read 無資料.
+  assert.ok(src.includes("const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料';"));
 });
 
 // ---------- item 3 PO-130: wOBA shows as wOBA+ (reads the existing hidden field p.woba_idx; no new formula) ----------

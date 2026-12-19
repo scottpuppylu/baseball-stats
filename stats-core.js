@@ -889,6 +889,96 @@
     return saa && sbb ? sab / Math.sqrt(saa * sbb) : null;
   }
 
+  // ---------- WO-20 pitcher stability (PITCHER_STABILITY.md §6; coordinator additions 12/19) ----------
+  // The batters our defence faced in one game, in play order: innings by number, top before bottom, events in record
+  // order. The pitcher is the per-event field (else the game pitcher); the positionChanges 換投 records are never read
+  // (only 6 of 17 were real changes). Guests stay in the sequence so a change to a guest still ends the stint.
+  const SEQ_FACED = ['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT', 'E'];
+  function defensePaSequence(game, isOurBat) {
+    const half = inn => (inn.topBottom === 'top' ? 0 : 1);
+    const out = [];
+    (game && game.innings || []).slice().sort((a, b) => (Number(a.inningNum) - Number(b.inningNum)) || half(a) - half(b)).forEach(inn => {
+      if (isOurBat(game.ourRole, inn.topBottom)) return;
+      const key = `${inn.inningNum}${inn.topBottom}`;
+      (inn.defensiveEvents || []).forEach(evt => {
+        if (SEQ_FACED.includes(evt.type)) out.push({pitcher: evt.pitcher || game.pitcherName || '未知投手', type: evt.type, inning: Number(inn.inningNum), half: inn.topBottom, key});
+      });
+    });
+    return out;
+  }
+  // Seeded generator (mulberry32) so a page shows the same chance on every visit.
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  // Between-game spread of walk counts: chi-square of walks per game against one fixed walk rate (Tarone 1979).
+  function walkChi2(bbs, ns) {
+    const B = bbs.reduce((t, x) => t + x, 0), N = ns.reduce((t, x) => t + x, 0), p = N > 0 ? B / N : 0;
+    if (p <= 0 || p >= 1) return 0;
+    return bbs.reduce((t, b, i) => t + (ns[i] ? (b - ns[i] * p) ** 2 / (ns[i] * p * (1 - p)) : 0), 0);
+  }
+  // Chance of a spread this large by luck alone when the pitcher is pulled after 3 walks in his last 5 batters
+  // (analyze.py pull_aware_sim): plan = batters he would have faced had he not been pulled.
+  function pullAwareChance(plan, bbs, ns, sims = 2000, seed = 20261219) {
+    const B = bbs.reduce((t, x) => t + x, 0), N = ns.reduce((t, x) => t + x, 0);
+    if (!N || !B || B === N) return null;
+    const p = B / N, obs = walkChi2(bbs, ns), rnd = seeded(seed);
+    let hit = 0;
+    for (let s = 0; s < sims; s++) {
+      const sb = [], sn = [];
+      plan.forEach(L => {
+        const seq = [];
+        for (let i = 0; i < L; i++) {
+          seq.push(rnd() < p ? 1 : 0);
+          if (i < L - 1 && seq.slice(-5).reduce((t, x) => t + x, 0) >= 3) break;
+        }
+        sb.push(seq.reduce((t, x) => t + x, 0)); sn.push(seq.length);
+      });
+      if (walkChi2(sb, sn) >= obs - 1e-12) hit++;
+    }
+    return hit / sims;
+  }
+  // One pitcher over a list of game sequences ([{seq, id, date, start}], play order):
+  //  連續保送: a walk whose next batter (same half) walks again or is faced by another pitcher; a walk that ends the half
+  //  or the game is not counted. near3: the batters he faced within 3 after any of his walks (same half), walks among them.
+  //  失控局: a half in which he walked 3 or more. apps: one per game with his cells, stints and whether he was pulled.
+  function pitcherSequenceStats(games, name) {
+    let bf = 0, bb = 0, walks = 0, consec = 0, halves = 0;
+    const near = new Set(), wild = [], apps = [];
+    games.forEach((gm, gi) => {
+      const seq = gm.seq, cells = [], halfBb = {}, seen = new Set();
+      seq.forEach((pa, i) => {
+        if (pa.pitcher !== name) return;
+        bf++;
+        if (!seen.has(pa.key)) { seen.add(pa.key); halves++; }
+        const cell = {i, type: pa.type, inning: pa.inning, half: pa.half, boxed: false, pulledAfter: false};
+        cells.push(cell);
+        if (pa.type !== 'BB') return;
+        bb++;
+        halfBb[pa.key] = (halfBb[pa.key] || 0) + 1;
+        for (let j = i + 1; j <= i + 3 && j < seq.length && seq[j].key === pa.key && seq[j].pitcher === name; j++) near.add(`${gi}:${j}`);
+        const next = seq[i + 1];
+        if (!next || next.key !== pa.key) return;
+        walks++;
+        if (next.type === 'BB' || next.pitcher !== name) { consec++; cell.boxed = true; cell.run = true; }
+      });
+      if (!cells.length) return;
+      // a consecutive walk boxes the next cell too when he faced that batter himself
+      cells.forEach((c, k) => { if (c.run && cells[k + 1] && cells[k + 1].i === c.i + 1) cells[k + 1].boxed = true; });
+      cells.forEach(c => { const nx = seq[c.i + 1]; c.pulledAfter = !!(nx && nx.pitcher !== name); c.midHalf = !!(nx && nx.pitcher !== name && nx.key === seq[c.i].key); });
+      Object.entries(halfBb).forEach(([key, n]) => { if (n >= 3) { const c = cells.find(x => seq[x.i].key === key); wild.push({gi, date: gm.date, id: gm.id, inning: c.inning, half: c.half, bb: n}); } });
+      const last = cells[cells.length - 1];
+      apps.push({gi, id: gm.id, date: gm.date, start: gm.start, cells, bf: cells.length, bb: cells.filter(c => c.type === 'BB').length,
+        pulled: last.pulledAfter, plan: last.pulledAfter ? seq.length - cells[0].i : cells.length});
+    });
+    let nearN = 0, nearBb = 0;
+    near.forEach(k => { const [gi, j] = k.split(':').map(Number); nearN++; if (games[gi].seq[j].type === 'BB') nearBb++; });
+    const usual = bf > 0 ? bb / bf : null;
+    const runRate = walks > 0 ? consec / walks : null;
+    return {name, bf, bb, walks, consec, runRate, usual, runValue: runRate === null || usual === null ? null : runRate - usual,
+      nearN, nearBb, halves, wild, apps};
+  }
+
   // WO-25 item 26 (PO-117/PO-121, B35): the one list of batter radar axes, read by both radars (app-stats.js) and the
   // diagnosis bars (player-diagnostics.js). No axis is a formula part of another: AVG (≈ (1−K%)·BABIP), wOBA, SLG, OBP
   // are left out (RADAR_AXES.md §3). A 5th axis was tested (spray spread / entropy / coverage) and failed PO-121 (a)/(b);
@@ -906,7 +996,8 @@
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
     wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
     inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, baseRuns, baseRunsMultiplier, BASERUNS_MULT, METRIC_VERSION, METRIC_DEFINITIONS, metricVersionText, dpRisk, walkFreeShare, pitcherFixedScale, rPer3Spread, rPer3Shrunk, FIXED_SCALE, kappa,
-    sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage};
+    sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage,
+    defensePaSequence, walkChi2, pullAwareChance, pitcherSequenceStats};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StatsCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

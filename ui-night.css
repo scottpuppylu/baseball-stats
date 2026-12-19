@@ -6,6 +6,7 @@ html.ui-flight {
   --fl-d-above: #ff8a7a; --fl-d-below: #6fa8ff; --fl-d-neutral: #c9d1dc; --fl-d-avg: #8e98a6;
   --fl-d-band: rgba(201, 209, 220, .22); --fl-d-track: rgba(255, 255, 255, .08);
   --fl-d-s2: #7aa7ff; --fl-d-s3: #bca7ff; --fl-d-s4: #8a919c; --fl-d-small: #f2c36b;
+  --fl-d-walk: #ff9f43; --fl-d-on: #7d8794; --fl-d-out: #475060; /* WO-20 per-batter strips: walk orange, on base dark grey, out light */
 }
 .fl-d-neutral-bg { background: var(--fl-d-neutral); }
 .fl-diverge { display: flex; align-items: center; gap: 6px; margin: 6px 0 4px; }
@@ -312,4 +313,39 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-meter-band { position: absolute; top: -2px; bottom: -2px; border-radius: 4px; background: var(--fl-d-band); }
 .fl-meter-band.is-dashed { background: transparent; border: 1.5px dashed var(--fl-d-neutral); }
 .fl-meter-bar[data-touch-detail] { cursor: pointer; }
+/* WO-20 pitcher stability: per-batter strips (walk orange, on base grey, out faint; consecutive walks boxed), the
+   逐場保送 dot chart and the game page's pitching-change timeline. */
+.fl-strips { display: grid; gap: 6px; margin-top: 8px; }
+.fl-strip-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.fl-strip-label { font-size: 11px; color: var(--fl-d-neutral); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fl-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.fl-pa { display: inline-block; width: 12px; height: 16px; border-radius: 2px; background: var(--fl-d-out); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); flex: 0 0 auto; box-sizing: border-box; }
+.fl-pa.is-on { background: var(--fl-d-on); }
+.fl-pa.is-bb { background: var(--fl-d-walk); }
+.fl-pa.is-run { outline: 2px solid var(--fl-d-neutral); outline-offset: 1px; }
+.fl-pa.is-new-inning { margin-left: 5px; }
+.fl-pa-pull { font-size: 10px; font-weight: 700; color: var(--fl-d-walk); margin: 0 4px 0 3px; white-space: nowrap; }
+.fl-strip-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 11px; color: var(--fl-d-avg); }
+.fl-strip-key .fl-pa { width: 10px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+.fl-wg-card { display: grid; gap: 10px; }
+.fl-wg-num { font-size: 12px; color: var(--fl-d-neutral); font-variant-numeric: tabular-nums; }
+.fl-wg-num b { font-size: 22px; font-weight: 800; color: var(--fl-d-neutral); margin-right: 4px; }
+.fl-wg-vs { margin-left: 8px; color: var(--fl-d-avg); }
+.fl-wg-line { font-size: 12px; color: var(--fl-d-neutral); margin: 0; }
+.fl-wg { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; overflow: visible; }
+.fl-wg text { font-size: 10px; font-variant-numeric: tabular-nums; }
+.fl-wg-grid { stroke: var(--fl-d-track); stroke-width: 1; }
+.fl-wg-tick, .fl-wg-date { fill: var(--fl-d-avg); }
+.fl-wg-val { fill: var(--fl-d-neutral); font-weight: 700; }
+.fl-wg-range { stroke: var(--fl-d-neutral); stroke-width: 1.2; opacity: .45; }
+.fl-wg-dot { fill: var(--fl-d-walk); fill-opacity: .85; stroke: var(--fl-d-walk); stroke-width: 1; }
+.fl-wg-own { stroke: var(--fl-d-neutral); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.fl-wg-own-t { fill: var(--fl-d-neutral); }
+.fl-wg-team { stroke: var(--fl-d-avg); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.fl-wg-team-t { fill: var(--fl-d-avg); }
+.ga-pt { display: grid; gap: 10px; }
+.ga-pt-seg { display: grid; gap: 3px; min-width: 0; }
+.ga-pt-name { font-size: 11px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
+.ga-pt-change { font-size: 10px; font-weight: 700; color: var(--fl-d-walk); margin-right: 6px; }
+.ga-pt-change::after { content: ' →'; }
 } /* @layer fl */

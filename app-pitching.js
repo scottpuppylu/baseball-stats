@@ -476,12 +476,46 @@
     };
 
     window.renderPitchingStudio = renderPitchingStudio;
-    // WO-20 批 2 (R2): the three radar axes. All are per batter faced; lowerIsBetter turns the axis so outward = better.
+    // WO-20 pitcher stability (coordinator additions 12/19, PITCHER_STABILITY.md §6): the games getAggregatedPitcherStats
+    // reads (same date window, practice and simulated games left out), as play-order sequences of the batters faced.
+    // Pitching changes come from the per-batter pitcher field (StatsCore.defensePaSequence), never from positionChanges.
+    function pitcherSeqGames(opts) {
+      const games = Array.isArray(window.allGames) ? window.allGames : [];
+      const s = opts && opts.range ? opts.range.s : (document.getElementById('filterStartDate')?.value || '');
+      const e = opts && opts.range ? opts.range.e : (document.getElementById('filterEndDate')?.value || '');
+      return games.filter(g => g && !(s && g.date < s) && !(e && g.date > e) && !g.excludedFromLogs && !(typeof isSimulatedGame === 'function' && isSimulatedGame(g)))
+        .map(g => ({seq: StatsCore.defensePaSequence(g, isInningOurBat), id: g.id, date: g.date || '', start: StatsCore.gameStartMs(g), opponent: g.opponent || ''}))
+        .filter(x => x.seq.length)
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.start || 0) - (b.start || 0));
+    }
+    // Every named pitcher (guests and 未知投手 left out, as in the pitcher table) plus the team totals: 連續保送 weighted
+    // by the counted walks, 失控局 per 12 half-innings over all halves pitched (both include the pitcher himself, R4).
+    function pitcherStabilityAll(opts) {
+      const games = pitcherSeqGames(opts);
+      const by = {};
+      new Set(games.flatMap(g => g.seq.map(pa => pa.pitcher))).forEach(n => {
+        if (n === '未知投手' || isGuestPlayerName(n)) return;
+        by[n] = StatsCore.pitcherSequenceStats(games, n);
+      });
+      const all = Object.values(by), sum = f => all.reduce((t, x) => t + f(x), 0);
+      const wild = sum(x => x.wild.length), halves = sum(x => x.halves);
+      const drawn = all.filter(x => x.walks >= WALK_RUN_MIN);
+      const runW = drawn.reduce((t, x) => t + x.walks, 0);
+      return {games, by, team: {wild, halves, wildPer12: halves ? wild / halves * 12 : null,
+        runValue: runW ? drawn.reduce((t, x) => t + x.runValue * x.walks, 0) / runW : null}};
+    }
+    const WALK_RUN_MIN = 5; // PO (12/19): the 連續保送 axis is drawn from 5 counted walks, with no 「樣本少」 mark; under 5 it stays empty
+    // WO-20 批 2 (R2) + 12/19: four radar axes. 保送率 at 12 o'clock (emphasised), 連續保送 (lower is better: walks right
+    // after a walk minus his usual walk rate, in percentage points), 三振率 (樣本少), 被安打率 (含守備, light).
     const PITCHER_RADAR_AXES = Object.freeze([
       {key: 'bb', label: '保送率', value: x => x.tbf > 0 ? (x.bb || 0) / x.tbf : null, lowerIsBetter: true, strong: true},
+      {key: 'run', label: '連續保送', value: x => x.walkRun && x.walkRun.walks >= WALK_RUN_MIN ? x.walkRun.runValue : null,
+        weight: x => (x.walkRun && x.walkRun.walks) || 0, lowerIsBetter: true, points: true},
       {key: 'k', label: ['三振率', '樣本少'], value: x => x.tbf > 0 ? (x.k_total || 0) / x.tbf : null, lowerIsBetter: false},
       {key: 'h', label: ['被安打率', '含守備'], value: x => x.tbf > 0 ? (x.hits || 0) / x.tbf : null, lowerIsBetter: true, light: true}
     ]);
+    const pctText = v => v === null || v === undefined || !Number.isFinite(v) ? '無資料' : `${(v * 100).toFixed(1)}%`;
+    const ppText = v => `${v < 0 ? '−' : '＋'}${Math.abs(v * 100).toFixed(0)} 個百分點`;
     // R3: fewer than 5 main pitchers → every pitcher × season (games only, no paper totals) who reached the threshold.
     function pitcherSeasonPool(minTbf) {
       const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
@@ -489,17 +523,20 @@
       if (!A) return [];
       const seasons = {};
       games.forEach(g => { const k = g && g.date && A.seasonOf(g.date); if (!k) return; const r = seasons[k] || (seasons[k] = {s: g.date, e: g.date}); if (g.date < r.s) r.s = g.date; if (g.date > r.e) r.e = g.date; });
-      return Object.values(seasons).flatMap(range => getAggregatedPitcherStats({range, noBaseline: true}))
-        .filter(x => x.tracked && !x.unknown && (x.tbf || 0) >= minTbf);
+      return Object.values(seasons).flatMap(range => {
+        const stab = pitcherStabilityAll({range});
+        return getAggregatedPitcherStats({range, noBaseline: true}).map(x => Object.assign(x, {walkRun: stab.by[x.name] || null}));
+      }).filter(x => x.tracked && !x.unknown && (x.tbf || 0) >= minTbf);
     }
-    function pitcherRadarModel(pList) {
+    function pitcherRadarModel(pList, stab) {
       const R = window.flRadarScale, T = pitcherThresholds();
       const live = pList.filter(x => x.tracked && !x.unknown && (x.tbf || 0) > 0);
+      live.forEach(x => { x.walkRun = (stab && stab.by[x.name]) || null; });
       const main = live.filter(x => x.tbf >= T.rankTbf);
       let hist = null;
       const axes = PITCHER_RADAR_AXES.map(axis => {
         const vals = list => list.map(axis.value).filter(v => v !== null && Number.isFinite(v));
-        const avg = R.weightedAvg(live.map(x => ({v: axis.value(x), w: x.tbf})));
+        const avg = R.weightedAvg(live.map(x => ({v: axis.value(x), w: axis.weight ? axis.weight(x) : x.tbf})));
         const P = vals(main);
         if (P.length < 5 && !hist) hist = pitcherSeasonPool(T.rankTbf);
         const H = P.length < 5 ? vals(hist) : [];
@@ -516,13 +553,117 @@
         const name = [].concat(axis.label)[0];
         if (!sc) return `<li>${name}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
+        if (axis.points) return `<li>${name}：中間虛線圈＝隊平均 ${ppText(sc.avg)}，最外圈 ${ppText(out)}，圓心 ${ppText(inner)}（越低越往外）；兩端取自${src(sc)}；保送滿 ${WALK_RUN_MIN} 次才畫</li>`;
         // a symmetric end below 0 is not a real rate: say so instead of printing a negative percentage
         const end = (v, what) => v < 0 ? `${what}在 0% 以外（比率不會低於 0，沒有人到得了${what}）` : `${what} ${pct(v)}`;
         return `<li>${name}：中間虛線圈＝隊平均 ${pct(sc.avg)}，${end(out, '最外圈')}，${end(inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${src(sc)}</li>`;
       }).join('');
-      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（依面對打者加權，含本人），往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
+      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（含本人；保送率、三振率、被安打率依面對打者加權，連續保送依保送次數加權），往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
-    function drawPitcherRadar(p, pList) {
+    // 連續保送 in the radar's tap layer: the count over the walks, the walk rate within 3 batters after a walk, and the
+    // per-batter strips with the consecutive walks boxed.
+    function walkRunDetailHtml(st) {
+      if (!st || !st.bb) return '<p class="mt-2 text-slate-400" data-walk-run>連續保送：這段期間沒有保送。</p>';
+      const near = st.nearN ? `${st.nearBb}／${st.nearN}＝${Math.round(st.nearBb / st.nearN * 100)}%` : '無資料';
+      return `<div class="mt-2 space-y-1" data-walk-run>
+          <p class="text-slate-200 font-bold">連續保送 ${st.consec}／${st.walks} 次${st.walks ? `（保送後再保送 ${Math.round(st.runRate * 100)}%，平常 ${Math.round(st.usual * 100)}%）` : ''}</p>
+          <p class="text-slate-400">保送後 3 位打者內再保送：${near}</p>
+          <p class="text-slate-400">保送後下一位就換投也算一次（沒止住）；保送後半局或比賽結束的那次不列入。</p>
+          ${walkStripsHtml(st)}</div>`;
+    }
+    // One per-batter strip per appearance: walks orange, hits and our errors dark grey, outs light grey; consecutive
+    // walks boxed; 「換下」 where another pitcher took over (from the per-batter pitcher field).
+    function walkStripsHtml(st) {
+      const md = d => String(d || '').slice(5).replace('-', '/');
+      const sameDay = {};
+      st.apps.forEach(a => { sameDay[a.date] = (sameDay[a.date] || 0) + 1; });
+      const nth = {};
+      const rows = st.apps.map(a => {
+        const n = sameDay[a.date] > 1 ? `第${(nth[a.date] = (nth[a.date] || 0) + 1)}場` : '';
+        const cells = a.cells.map((c, k) => {
+          const kind = c.type === 'BB' ? 'is-bb' : (c.type === 'HIT' || c.type === 'E') ? 'is-on' : 'is-out';
+          const gap = k > 0 && a.cells[k - 1].inning !== c.inning ? ' is-new-inning' : '';
+          const what = c.type === 'BB' ? '保送' : c.type === 'HIT' ? '安打' : c.type === 'E' ? '失誤上壘' : '出局';
+          return `<i class="fl-pa ${kind}${c.boxed ? ' is-run' : ''}${gap}" title="${c.inning} 局${c.half === 'top' ? '上' : '下'}：${what}"></i>${c.pulledAfter ? '<b class="fl-pa-pull">換下</b>' : ''}`;
+        }).join('');
+        return `<div class="fl-strip-row"><span class="fl-strip-label">${md(a.date)}${n ? ` ${n}` : ''}・${a.bb}／${a.bf}</span><span class="fl-strip">${cells}</span></div>`;
+      }).join('');
+      return `<div class="fl-strips" data-walk-strips>${rows}</div>
+        <p class="fl-strip-key"><i class="fl-pa is-bb"></i>保送 <i class="fl-pa is-on"></i>安打／失誤上壘 <i class="fl-pa is-out"></i>出局 <i class="fl-pa is-bb is-run"></i>連續保送</p>`;
+    }
+    // WO-20 「逐場保送」 card (PITCHER_STABILITY.md §6 推薦一): one dot per game (walks ÷ batters, 95% range, size =
+    // batters), his own and the team average lines; the number is 失控局 per 12 half-innings against the team; one fixed
+    // line chosen by sample size (never 「很穩」). The existing 無保送半局比例 and 前後期比較 stay where they are.
+    function walkSpreadLine(st, stab) {
+      const apps = st.apps, k = apps.length;
+      if (k < 4 || st.bf < 60) return '場數還少，起伏是手感還是運氣還分不出來';
+      const disp = list => { const df = list.reduce((t, x) => t + x.apps.length - 1, 0);
+        return df > 0 ? list.reduce((t, x) => t + StatsCore.walkChi2(x.apps.map(a => a.bb), x.apps.map(a => a.bf)), 0) / df : null; };
+      const own = disp([st]), others = Object.values(stab.by).filter(x => x.name !== st.name && x.apps.length >= 2);
+      const team = disp(others);
+      const bigger = own !== null && own > (team === null ? 1 : Math.max(team, 1));
+      if (k >= 8) {
+        const chance = StatsCore.pullAwareChance(apps.map(a => a.plan), apps.map(a => a.bb), apps.map(a => a.bf));
+        if (chance !== null && chance < 0.05) return '有幾場明顯失控';
+        return bigger ? '起伏比隊上其他人大' : '起伏和隊上其他人差不多';
+      }
+      return bigger ? '起伏比隊上其他人大（還在累積）' : '起伏和隊上其他人差不多（還在累積）';
+    }
+    function walkGamesSvg(st, teamRate) {
+      const apps = st.apps, W = 360, H = 196, L = 34, Rt = 14, T = 12, B = 150;
+      const md = d => String(d || '').slice(5).replace('-', '/');
+      const wil = a => (StatsCore.wilson ? StatsCore.wilson(a.bb, a.bf) : null);
+      const tops = apps.map(a => { const w = wil(a); return w ? w[1] : a.bb / a.bf; });
+      const yMax = Math.min(1, Math.max(0.5, Math.ceil(Math.max(...tops, teamRate || 0) * 4) / 4));
+      const y = v => B - (v / yMax) * (B - T);
+      const x0 = L + 18, x1 = W - Rt - 18;
+      const x = i => apps.length > 1 ? x0 + i * (x1 - x0) / (apps.length - 1) : (L + W - Rt) / 2;
+      const maxBf = Math.max(...apps.map(a => a.bf));
+      const grid = [0, yMax / 2, yMax].map(v => `<line class="fl-wg-grid" x1="${L}" x2="${W - Rt}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="fl-wg-tick" x="${L - 4}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${Math.round(v * 100)}%</text>`).join('');
+      const own = st.bf ? st.bb / st.bf : null;
+      const line = (v, cls, label, anchor) => v === null ? '' : `<line class="${cls}" x1="${L}" x2="${W - Rt}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="${cls}-t" x="${anchor === 'start' ? L + 2 : W - Rt}" y="${(y(v) - 4).toFixed(1)}" text-anchor="${anchor}">${label} ${Math.round(v * 100)}%</text>`;
+      const sameDay = {}; apps.forEach(a => { sameDay[a.date] = (sameDay[a.date] || 0) + 1; });
+      const nth = {};
+      const dots = apps.map((a, i) => {
+        const v = a.bb / a.bf, w = wil(a), r = 3.5 + 6.5 * Math.sqrt(a.bf / maxBf), cx = x(i).toFixed(1);
+        const n = sameDay[a.date] > 1 ? '①②③④'.charAt((nth[a.date] = (nth[a.date] || 0) + 1) - 1) : '';
+        return `${w ? `<line class="fl-wg-range" x1="${cx}" x2="${cx}" y1="${y(Math.min(yMax, w[1])).toFixed(1)}" y2="${y(Math.max(0, w[0])).toFixed(1)}"/>` : ''}
+          <circle class="fl-wg-dot" cx="${cx}" cy="${y(v).toFixed(1)}" r="${r.toFixed(1)}"><title>${md(a.date)} 保送 ${a.bb}／打者 ${a.bf}</title></circle>
+          <text class="fl-wg-val" x="${cx}" y="${B + 16}" text-anchor="middle">${a.bb}／${a.bf}</text>
+          <text class="fl-wg-date" x="${cx}" y="${B + 31}" text-anchor="middle">${md(a.date)}${n}</text>`;
+      }).join('');
+      const ownHigher = own !== null && teamRate !== null && own >= teamRate;
+      return `<svg class="fl-wg" viewBox="0 0 ${W} ${H}" role="img" aria-label="逐場保送率：${apps.map(a => `${md(a.date)} ${a.bb}／${a.bf}`).join('、')}；自己平均 ${own === null ? '無資料' : Math.round(own * 100) + '%'}，隊平均 ${teamRate === null ? '無資料' : Math.round(teamRate * 100) + '%'}">
+        ${grid}${line(teamRate, 'fl-wg-team', '隊平均', ownHigher ? 'end' : 'start')}${line(own, 'fl-wg-own', '自己', ownHigher ? 'start' : 'end')}${dots}</svg>`;
+    }
+    function renderPitcherWalkGames(p, stab) {
+      const host = document.getElementById('pitcherWalkGamesCard');
+      if (!host) return;
+      const st = p && stab && stab.by[p.name];
+      if (!st || !st.apps.length) { host.hidden = true; host.innerHTML = ''; return; }
+      host.hidden = false;
+      const all = Object.values(stab.by), tb = all.reduce((t, x) => t + x.bb, 0), tf = all.reduce((t, x) => t + x.bf, 0);
+      const per12 = st.halves ? st.wild.length / st.halves * 12 : null;
+      const f1 = v => v === null || !Number.isFinite(v) ? '無資料' : v.toFixed(1);
+      const md = d => String(d || '').slice(5).replace('-', '/');
+      const wildList = st.wild.length ? `<ul class="mt-1 space-y-0.5 text-slate-300">${st.wild.map(w => `<li>${md(w.date)} ${w.inning} 局${w.half === 'top' ? '上' : '下'}：保送 ${w.bb} 次</li>`).join('')}</ul>`
+        : '<p class="mt-1 text-slate-400">這段期間沒有失控局。</p>';
+      host.innerHTML = `<div class="fl-wg-card" data-walk-games>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-slate-800 pb-2">
+            <span class="text-xs font-bold text-amber-300">逐場保送</span>
+            <span class="fl-wg-num" data-wild-per12><b>${f1(per12)}</b> 失控局／每 12 個半局<span class="fl-wg-vs">隊平均 ${f1(stab.team.wildPer12)}</span></span>
+          </div>
+          ${walkGamesSvg(st, tf ? tb / tf : null)}
+          <p class="fl-wg-line" data-walk-line>${walkSpreadLine(st, stab)}</p>
+          <details class="radar-raw text-[11px] text-slate-400 leading-relaxed" data-walk-more><summary class="cursor-pointer text-sky-300 font-bold">看每一場逐打者 ›</summary>
+            ${walkStripsHtml(st)}
+            <p class="mt-2 text-slate-200 font-bold">失控局 ${st.wild.length} 次（投了 ${st.halves} 個半局）</p>${wildList}
+            <p class="mt-1 text-slate-400">失控局＝同一個半局裡，這位投手送出 3 個以上保送。</p>
+            <p class="mt-1 text-slate-400">連續保送 ${st.consec}／${st.walks} 次（保送後下一位又保送或直接換投；保送後半局或比賽結束的那次不列入）</p>
+            <p class="mt-1 text-slate-400">點上下的細線是 95% 可能範圍：面對的打者越少，線越長。</p>
+          </details></div>`;
+    }
+    function drawPitcherRadar(p, pList, stab) {
       const canvas = document.getElementById('pitcherRadarChart');
       const card = canvas && canvas.closest('.lg\\:col-span-6');
       const R = window.flRadarScale;
@@ -531,29 +672,32 @@
       const show = !!(canvas && card && R && p && p.tracked && !p.unknown && (p.tbf || 0) >= T.rankTbf);
       if (card) { card.classList.toggle('wo28p-radar-off', !show); card.parentElement?.classList.toggle('wo28p-no-radar', !show); }
       if (!show) return;
-      const model = pitcherRadarModel(pList);
+      const model = pitcherRadarModel(pList, stab);
       const data = model.axes.map(({axis, sc}) => R.radius(axis.value(p), sc, axis.lowerIsBetter));
-      const pct = v => v === null || !Number.isFinite(v) ? '無資料' : `${(v * 100).toFixed(1)}%`;
+      const st = p.walkRun;
+      // 連續保送 vertex: 「保送後再保送 X%（平常 Y%）」; under 5 counted walks the axis stays empty (no point, no text)
+      const text = axis => axis.points ? (axis.value(p) === null ? '' : `保送後再保送 ${Math.round(st.runRate * 100)}%\n（平常 ${Math.round(st.usual * 100)}%）`) : pctText(axis.value(p));
       const c = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink: '#e8ebf0', ink2: '#b4bcc8', ink3: '#8e98a6'};
       const note = document.getElementById('pitcherRadarNote');
       if (note) note.textContent = model.main.length <= 1 ? '目前只有一位投手，虛線圈＝隊平均' : '虛線圈＝隊平均，越外圈越好';
-      canvas.setAttribute('aria-label', `${p.name} 投手三項雷達：${model.axes.map(({axis}) => `${[].concat(axis.label)[0]} ${pct(axis.value(p))}`).join('、')}；虛線圈是隊平均`);
-      radarScaleBox(canvas, pitcherRadarScaleHtml(model));
+      canvas.setAttribute('aria-label', `${p.name} 投手四項雷達：${model.axes.map(({axis}) => `${[].concat(axis.label)[0]} ${text(axis) || `保送未滿 ${WALK_RUN_MIN} 次，不畫`}`).join('、')}；虛線圈是隊平均`);
+      radarScaleBox(canvas, pitcherRadarScaleHtml(model) + walkRunDetailHtml(st));
+      const idx = k => PITCHER_RADAR_AXES.findIndex(a => a[k]);
       pitcherRadarChartInst = upsertChart(pitcherRadarChartInst, canvas.getContext('2d'), {
         type: 'radar',
         data: {
           labels: PITCHER_RADAR_AXES.map(a => a.label),
           datasets: [{
             label: `${p.name} 實際數字`, data,
-            valueTexts: model.axes.map(({axis}) => pct(axis.value(p))),
+            valueTexts: model.axes.map(({axis}) => text(axis)),
             backgroundColor: 'rgba(201, 209, 220, 0.10)', borderColor: c.neutral, pointBackgroundColor: c.neutral,
-            pointRadius: ctx2 => ctx2.dataIndex === 0 ? 6 : 3, borderWidth: 2
+            pointRadius: ctx2 => ctx2.dataIndex === 0 ? 6 : 3, borderWidth: 2, spanGaps: true
           }, radarAvgRing(c)].map((d, i) => i === 1 ? Object.assign(d, {data: PITCHER_RADAR_AXES.map(() => 50)}) : d)
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           scales: { r: Object.assign(radarScaleOpts(c, data), { pointLabels: {
-            color: ctx2 => ctx2.index === 0 ? (c.ink || '#e8ebf0') : ctx2.index === 2 ? (c.ink3 || '#8e98a6') : (c.ink2 || '#b4bcc8'),
+            color: ctx2 => ctx2.index === idx('strong') ? (c.ink || '#e8ebf0') : ctx2.index === idx('light') ? (c.ink3 || '#8e98a6') : (c.ink2 || '#b4bcc8'),
             font: ctx2 => ({size: ctx2.index === 0 ? 13 : 11, weight: ctx2.index === 0 ? '800' : '600'}) } }) },
           layout: { padding: { bottom: 20 } },
           plugins: { legend: { display: false }, tooltip: { enabled: false } }
@@ -713,7 +857,9 @@
       //    brings back a 3-axis radar of actual values against the team average: 保送率 at 12 o'clock (emphasised),
       //    三振率 (「樣本少」: 4–6 strikeouts each), 被安打率 (「含守備」, light). A pitcher under the ranking batters-faced
       //    threshold gets no radar; one main pitcher alone is still drawn with 「目前只有一位投手」.
-      drawPitcherRadar(currentP, pList);
+      const stab = pitcherStabilityAll();
+      drawPitcherRadar(currentP, pList, stab);
+      renderPitcherWalkGames(currentP, stab);
       // 5. 渲染全隊投手數據總表（item 11：預設依保送率由低到高；未滿門檻的投手排在後面、不寫名次）
       if (tbody) {
         const T = pitcherThresholds();
