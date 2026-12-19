@@ -594,10 +594,11 @@
       });
     }
     // WO-28 G3 (D-02, PANEL_SPEC 09): the threshold line in plain words.
+    // G3 round 2 (AUDIT_1215 56): the box beside it already reads 「至少 [20] 打席」, so this line no longer repeats the number.
     function leaderboardMinPaText(minPa, edited, counting) {
-      if (edited) return `至少 ${minPa} 打席才排名（自訂）`;
+      if (edited) return '門檻是你自己設的；打席不夠的人不排名';
       if (counting) return '累積數字，不設門檻';
-      return `至少 ${minPa} 打席才排名（可自己調）`;
+      return '打席不夠的人不排名，門檻可以自己調';
     }
     // G112 D4: RC/3 is always shown once there is a plate appearance; under 6 outs it carries 「樣本少（出局 n）」.
     // WO-28 G3 fix2 (LAYMAN_R2 §3-7/§4-9): a yardstick for 每 3 出局估計得分 = the middle value among the players at the
@@ -680,17 +681,19 @@
       // (.ui-touch-detail via [data-touch-detail], B39). D-01: the sixth tile says how far above the team average the
       // best attack index is (100 = team average), in 成; the index itself is in the tap layer. Its words may wrap to a
       // second line instead of being cut at 390 px beside the avatar (never truncated).
+      // G3 round 2 (G3_VERIFY 7, AUDIT 14, PO-124): the leader tiles show the number and who; 「滿 20 打席才列入」 moved to the
+      // tap layer (it broke as 「滿 20／打席才列入」 beside the avatar and crowded the tile).
       const cards = [
         { label: '團隊打擊率', val: agg.teamAvg.toFixed(3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${agg.teamAvg.toFixed(3)}：安打 ${agg.totalH}`, player: null },
         { label: '團隊整體攻擊 (OPS)', val: agg.teamOps.toFixed(3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${agg.teamOps.toFixed(3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
-        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
+        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
           chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`) : '',
-          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色虛線刻度）` : '' },
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色虛線刻度）；滿 ${minPa} 打席才列入` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
-        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, `・滿 ${minPa} 打席才列入`) : `無人滿 ${minPa} 打席`,
+        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
           chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
-          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
+          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）；滿 ${minPa} 打席才列入。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
 
@@ -1132,7 +1135,7 @@
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
-            labels: StatsCore.RADAR_AXES.map(a => (window.g3Codes ? window.g3Codes(a.label) : a.label)), // G3 round 2: ISO／BABIP codes on the canvas too
+            labels: radarAxisLabels([{valueTexts: radarModel.texts(pA)}, {valueTexts: radarModel.texts(pB)}]), // name + each player's number (G3 round 2)
             datasets: [
               {
                 label: pA.name,
@@ -1472,7 +1475,7 @@
         if (!sc) return `<li>${escHtml(axis.label)}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
         const name = axis.field === 'k_pct' ? '三振率' : axis.field === 'bb_pct' ? '保送率' : axis.label;
-        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${escHtml(radarScaleSource(sc, model.n))}</li>`;
+        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；<span class="ui-nobr">兩端取自${escHtml(radarScaleSource(sc, model.n))}</span></li>`; // G3_VERIFY 7: no 「9／人」 widow
       }).join('');
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
@@ -1482,8 +1485,9 @@
       min: window.flRadarScale ? flRadarScale.radarMin(sets.flat()) : 0, max: 100, ticks: { stepSize: 25, display: false },
       grid: { color: 'rgba(255, 255, 255, 0.08)' },
       angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-      pointLabels: { color: c.ink2 || '#b4bcc8', font: { size: 11 } }
+      pointLabels: { color: 'rgba(0, 0, 0, 0)', font: { size: 12, lineHeight: 1.25 }, padding: 6 } // drawn by radarPrLabelPlugin
     });
+    const RADAR_NAME_INK = '#cbd5e1';
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
     const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#94a3b8', font: {size: 11, weight: '600'}, padding: {top: 0, bottom: 4}});
     // 批 2: the scale of every axis sits one tap away under the radar (its own <details>, after the sample note).
@@ -1520,81 +1524,36 @@
     // for an axis without one), drawn next to the point. On the compare radar the two players' labels sit on either side
     // of the point in their own colours; when the two points are too close to tell apart (or an axis has no value), the
     // labels go under the axis name instead (D13). The team-average ring (avgRing) carries no label.
+    // G3 round 2 (G3_VERIFY 3): the numbers sat beside the points, so 「三振 13%」 ran into 「避免三振」 and 「保送 8%」 sat on a
+    // line. Each axis label is now the name plus one line per player (radarAxisLabels), so Chart.js fits the whole block
+    // outside the web; the scale draws nothing visible (pointLabels colour is clear) and this plugin writes the lines in
+    // their colours inside the boxes Chart.js reserved: never on a line, never on another label.
+    const radarAxisLabels = sets => StatsCore.RADAR_AXES.map((a, i) => [window.g3Codes ? window.g3Codes(a.label) : a.label,
+      ...sets.map(ds => { const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; return String(text).replace(/\n/g, ' '); })]);
     const radarPrLabelPlugin = {
       id: 'radarPrLabels',
       afterDatasetsDraw(chart) {
         const scale = chart.scales && chart.scales.r;
-        if (!scale || typeof scale.getPointPositionForValue !== 'function') return;
+        if (!scale) return;
         const ctx = chart.ctx, sets = (chart.data.datasets || []).filter(ds => !ds.avgRing);
-        const n = (chart.data.labels || []).length;
-        const fontPx = chart.width < 320 ? 10 : 11;
-        const items = scale._pointLabelItems || [];
-        const draw = (text, color, x, y, align) => {
-          ctx.textAlign = align;
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-          ctx.fillStyle = color;
-          // a label may have two lines ('\n'), centred on the same point
-          const lines = String(text).split('\n');
-          lines.forEach((line, k) => { const ly = y + (k - (lines.length - 1) / 2) * (fontPx + 2); ctx.strokeText(line, x, ly); ctx.fillText(line, x, ly); });
-        };
+        const items = scale._pointLabelItems || [], labels = chart.data.labels || [];
+        const size = (scale.options.pointLabels.font && scale.options.pointLabels.font.size) || 12;
         ctx.save();
-        ctx.font = `700 ${fontPx}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textBaseline = 'middle';
-        for (let i = 0; i < n; i++) {
-          const pts = sets.map(ds => {
-            const raw = ds.data[i];
-            const has = raw !== null && raw !== undefined && Number.isFinite(Number(raw));
-            const pos = scale.getPointPositionForValue(i, has ? Number(raw) : 0);
-            const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; // '' = an axis left empty on purpose
-            return {text, has, color: ds.prLabelColor || ds.borderColor || '#e2e8f0', x: pos.x, y: pos.y};
+        items.forEach((it, i) => {
+          if (!it || it.visible === false) return;
+          const lines = [].concat(labels[i]);
+          const lh = (it.bottom - it.top) / lines.length;
+          const align = it.textAlign || 'center';
+          const x = align === 'left' ? it.left : align === 'right' ? it.right : (it.left + it.right) / 2;
+          ctx.textAlign = align;
+          lines.forEach((line, k) => {
+            const ds = k ? sets[k - 1] : null;
+            ctx.font = `${k ? 700 : 600} ${size}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.fillStyle = k ? ((ds && (ds.prLabelColor || ds.borderColor)) || '#e2e8f0') : RADAR_NAME_INK;
+            ctx.fillText(line, x, it.top + lh * (k + 0.5));
           });
-          const angle = scale.getIndexAngle(i) - Math.PI / 2;
-          const ux = Math.cos(angle), uy = Math.sin(angle);
-          // near the centre the two labels would sit on other axes' labels, so they also go under the axis name
-          // (批 2) and next to the rim they would sit on the axis name, so they go under it too
-          const nearCentre = pts.length > 1 && sets.some(ds => Number(ds.data[i]) < 25 || Number(ds.data[i]) > 85);
-          const close = pts.length > 1 && pts.every(pt => pt.has) && (nearCentre || Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) < fontPx * 2.4);
-          const underName = close || pts.some(pt => !pt.has);
-          if (underName) {
-            // D13: under the axis name; the name box comes from the scale when Chart.js exposes it
-            const it = items[i];
-            const edge = scale.getPointPositionForValue(i, scale.max);
-            const cx = it ? (it.left + it.right) / 2 : edge.x + ux * fontPx * 2;
-            if (uy < -0.7 && it) {
-              // top axis: below its name is inside the web, so the labels follow the name on the same line
-              let x = it.right + fontPx * 0.5;
-              const y = (it.top + it.bottom) / 2;
-              pts.forEach(pt => { draw(pt.text, pt.color, x, y, 'left'); x += Math.max(...String(pt.text).split('\n').map(s => ctx.measureText(s).width)) + fontPx * 0.6; });
-              continue;
-            }
-            const top = it ? it.bottom + fontPx * 0.7 : edge.y + uy * fontPx * 2 + fontPx;
-            pts.forEach((pt, k) => draw(pt.text, pt.color, cx, top + k * (fontPx + 2), 'center'));
-            continue;
-          }
-          pts.forEach((pt, k) => {
-            // one player: outside the point along the axis; near the rim (where the axis name is) it moves to the side
-            // of the point instead. Two players: either side of the axis line.
-            const nx = -uy, ny = ux;
-            const v = Number(sets[k].data[i]);
-            let x, y, dir;
-            if (pts.length > 1) {
-              const side = k === 0 ? -1 : 1;
-              x = pt.x + ux * fontPx * 0.6 + nx * side * fontPx * 1.8;
-              y = pt.y + uy * fontPx * 0.6 + ny * side * fontPx * 1.1;
-              dir = nx * side;
-            } else if (v > 55) {
-              x = pt.x + nx * fontPx * 0.9;
-              y = pt.y + ny * fontPx * 1.2;
-              dir = nx;
-            } else {
-              x = pt.x + ux * fontPx * 1.1;
-              y = pt.y + uy * fontPx * 1.1;
-              dir = ux;
-            }
-            draw(pt.text, pt.color, x, y, Math.abs(dir) < 0.3 ? 'center' : (dir > 0 ? 'left' : 'right'));
-          });
-        }
+        });
         ctx.restore();
       }
     };
@@ -1930,7 +1889,7 @@
       el.innerHTML = `
         <div class="ability-card bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between gap-3">
-            <div class="flex flex-wrap items-baseline gap-x-2 min-w-0"><h3 class="text-sm font-bold text-white">能力卡 <span class="text-[11px] text-slate-500 font-normal font-mono tabular-nums" data-ability-pa>${card.pa} 打席</span></h3>${hint}</div>
+            <div class="flex flex-wrap items-baseline gap-x-2 min-w-0"><h3 class="text-sm font-bold text-white">能力長條 <span class="text-[11px] text-slate-500 font-normal font-mono tabular-nums" data-ability-pa>${card.pa} 打席</span></h3>${hint}</div>
             <button type="button" class="ab-toggle text-xs text-sky-300 px-3 min-h-[40px] min-w-[44px] -my-2 -mr-2 rounded-lg" aria-expanded="false" aria-controls="playerAbilityDetails"><span data-ability-toggle-label>詳細</span> <span class="ab-chev inline-block" aria-hidden="true">▾</span></button>
           </div>
           ${note}
@@ -2096,12 +2055,11 @@ function renderPlayerProfile(agg) {
 
             <!-- 卡片 3: 綜合打擊 wOBA+（WO-28 PO-130：表面只放 wOBA+ 一個數字，原始 wOBA 在點開層） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-2 hover:border-slate-700 transition" data-woba-plus-card>
+              <!-- G3 round 2 (G3_VERIFY 2): the title, a chip and the body label all said 綜合打擊; the name is said once, in the title -->
               <div class="flex items-center justify-between">
-                <span class="text-slate-400 text-xs font-semibold">綜合打擊</span>
-                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">wOBA+</span>
+                <span class="text-slate-400 text-xs font-semibold">綜合打擊指數</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <span class="text-[10px] text-slate-400 block font-sans">綜合打擊指數</span>
                 <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block" data-woba-plus>${wobaPlusText(p)}</span>${flDivergeBar(p.pa > 0 && Number.isFinite(Number(p.woba_idx)) ? Math.round(p.woba_idx) : null, '綜合打擊指數')}
                 <span class="text-[10px] text-slate-500 block font-sans leading-snug">${WOBA_PLUS_SUB}</span>
               </div>
@@ -2113,12 +2071,12 @@ function renderPlayerProfile(agg) {
 
             <!-- 卡片 4: 選球 BB%（WO-24：舊紀律指數下架，R51 #12） -->
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-purple-900/50 shadow-md flex flex-col justify-between space-y-2 hover:border-purple-700/60 transition">
+              <!-- G3 round 2 (G3_VERIFY 2): 選球／保送率／保送率 said one thing three times; the title names the number -->
               <div class="flex items-center justify-between">
-                <span class="text-purple-300 text-xs font-semibold">選球</span>
-                <span class="text-[10px] text-purple-400 font-mono font-bold bg-purple-950/80 px-1.5 py-0.5 rounded border border-purple-800/50">BB%</span>
+                <span class="text-purple-300 text-xs font-semibold">保送率</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <span class="text-[10px] text-slate-400 block font-sans">保送率（保送 ${p.bb}／${p.pa} 打席）</span>
+                <span class="text-[10px] text-slate-400 block font-sans">保送 ${p.bb}／${p.pa} 打席</span>
                 <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>${(() => { const tp = agg.players.reduce((a, q) => a + (q.pa || 0), 0), tb = agg.players.reduce((a, q) => a + (q.bb || 0), 0), t = tp > 0 ? tb / tp : null; return flMeterBar(p.bb_pct, t, Math.max(0.3, Number(p.bb_pct) || 0), `保送率 ${statPct(p.bb_pct, 1)}${t === null ? '' : `，隊平均 ${(t * 100).toFixed(1)}%`}`); })()}
               </div>
               <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
@@ -2130,7 +2088,6 @@ function renderPlayerProfile(agg) {
             <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-amber-500/40 shadow-md flex flex-col justify-between space-y-2 hover:border-amber-400/60 transition">
               <div class="flex items-center justify-between">
                 <span class="text-amber-300 text-xs font-semibold">每 3 出局估計得分指數</span>
-                <span class="text-[10px] text-amber-400 font-mono font-bold bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800/50">RC/3出局</span>
               </div>
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; the outs open in the tap layer.
                    WO-31 R-M13 (PO-161 h): the number is the index (100 = team average); no absolute runs anywhere. -->
@@ -2203,7 +2160,7 @@ function renderPlayerProfile(agg) {
       radarChartInst = upsertChart(radarChartInst, radarCtx, {
         type: 'radar',
         data: {
-          labels: StatsCore.RADAR_AXES.map(a => (window.g3Codes ? window.g3Codes(a.label) : a.label)), // G3 round 2: ISO／BABIP codes on the canvas too
+          labels: radarAxisLabels([{valueTexts: radarModel.texts(p)}]), // name + the number (G3 round 2)
           datasets: [{
             label: `${p.name} 實際數字`,
             data: radarR,
@@ -2232,9 +2189,10 @@ function renderPlayerProfile(agg) {
       const hitCounts = [p.h1, p.h2, p.h3, p.hr].map(v => Number(v) || 0);
       const hitTitle = document.getElementById('profileHitTypeTitle');
       if (hitTitle) {
-        const xbh = [['二壘安打', hitCounts[1]], ['三壘安打', hitCounts[2]], ['全壘打', hitCounts[3]]].sort((a, b) => b[1] - a[1]);
+        // G3 round 2 (G3_VERIFY 11): 「長打多靠二壘安打」 read as the biggest bar while 一壘安打 was; the title names the biggest
+        const most = [['一壘安打', hitCounts[0]], ['二壘安打', hitCounts[1]], ['三壘安打', hitCounts[2]], ['全壘打', hitCounts[3]]].sort((a, b) => b[1] - a[1]);
         const total = hitCounts.reduce((a, b) => a + b, 0);
-        hitTitle.textContent = !total ? '區間內還沒有安打' : !xbh[0][1] ? `安打 ${total} 支，都是一壘安打` : `長打多靠${xbh[0][0]}（安打 ${total} 支）`;
+        hitTitle.textContent = !total ? '區間內還沒有安打' : most[0][1] === total ? `安打 ${total} 支，都是${most[0][0]}` : `安打 ${total} 支，${most[0][0]}最多`;
       }
       donutCanvas.dataset.flSummary = `安打類型：${hitTypeLabels(p).join('、')}`;
       donutChartInst = upsertChart(donutChartInst, donutCtx, {
@@ -2404,7 +2362,7 @@ function renderPlayerProfile(agg) {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: { padding: { top: 22 } },
+          layout: { padding: { top: 26 } },
           plugins: {
             tooltip: {
               callbacks: {
@@ -2456,16 +2414,35 @@ function renderPlayerProfile(agg) {
               ctx.moveTo(xPixel, chartArea.top);
               ctx.lineTo(xPixel, chartArea.bottom);
               ctx.stroke();
-              ctx.textAlign = xPixel > chartArea.right - 80 ? 'right' : 'left'; ctx.textBaseline = 'top';
-              ctx.fillText(`隊平均 ${formatVal(xAvg, xKey)}`, xPixel + (ctx.textAlign === 'left' ? 4 : -4), chartArea.top + 2);
             }
             if (yPixel >= chartArea.top && yPixel <= chartArea.bottom) {
               ctx.beginPath();
               ctx.moveTo(chartArea.left, yPixel);
               ctx.lineTo(chartArea.right, yPixel);
               ctx.stroke();
-              ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-              ctx.fillText(`隊平均 ${formatVal(yAvg, yKey)}`, chartArea.right - 2, yPixel - 3);
+            }
+            // G3 round 2 (G3_VERIFY 4): the 「隊平均」 labels sat under the dots. Each goes to the first of its candidate spots
+            // that no dot covers (the x one may also sit above the plot, beside the y title), written over a stroke of the
+            // page colour so a line under it does not cut the letters.
+            const dots = (chart.getDatasetMeta(0).data || []).map(el => ({x: el.x, y: el.y}));
+            const free = (x, y, w, h) => dots.every(d => d.x < x - 8 || d.x > x + w + 8 || d.y < y - 8 || d.y > y + h + 8);
+            const put = (text, spots) => {
+              const w = ctx.measureText(text).width, h = 13;
+              const at = spots.find(([x, y]) => free(x, y, w, h)) || spots[0];
+              ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+              ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+              ctx.strokeText(text, at[0], at[1]); ctx.fillText(text, at[0], at[1]);
+            };
+            if (xPixel >= chartArea.left && xPixel <= chartArea.right) {
+              const text = `隊平均 ${formatVal(xAvg, xKey)}`, w = ctx.measureText(text).width;
+              const yTitleEnd = chartArea.left + ctx.measureText(yLabel).width + 10;
+              put(text, [[Math.max(yTitleEnd, Math.min(chartArea.right - w, xPixel - w / 2)), chartArea.top - 19],
+                [Math.min(chartArea.right - w - 2, xPixel + 4), chartArea.top + 2], [Math.max(chartArea.left + 2, xPixel - w - 4), chartArea.top + 2],
+                [Math.min(chartArea.right - w - 2, xPixel + 4), chartArea.bottom - 16], [Math.max(chartArea.left + 2, xPixel - w - 4), chartArea.bottom - 16]]);
+            }
+            if (yPixel >= chartArea.top && yPixel <= chartArea.bottom) {
+              const text = `隊平均 ${formatVal(yAvg, yKey)}`, w = ctx.measureText(text).width;
+              put(text, [[chartArea.right - w - 2, yPixel - 16], [chartArea.right - w - 2, yPixel + 3], [chartArea.left + 4, yPixel - 16], [chartArea.left + 4, yPixel + 3]]);
             }
             ctx.restore();
           }
@@ -2620,7 +2597,7 @@ function renderCustomChart(agg) {
       const BATTED_BALL_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'oppo_pct'];
       const zSelect = document.getElementById('customZVar');
       zSelect.disabled = type !== 'bubble';
-      zSelect.title = type === 'bubble' ? '點開看的第三項' : '僅「散布圖＋第三項」使用';
+      zSelect.title = type === 'bubble' ? '第三項畫成點的大小' : '僅「散布圖＋第三項」使用';
       const zLabel = document.querySelector('label[for="customZVar"]') || zSelect.previousElementSibling;
       if (zLabel) {
         if (!zLabel.dataset.originalText) zLabel.dataset.originalText = zLabel.textContent;
@@ -2666,24 +2643,35 @@ function renderCustomChart(agg) {
       document.getElementById('correlationIndicator').textContent = rText;
 
 
+      // G3 round 2 (G3_VERIFY 4): the y axis is named too — written flat above the axis like the quadrant chart (DVZ-85: no
+      // turned title), in the same brighter grey as the x title (AUDIT_1215 75).
+      const yTitleFlat = text => ({ id: 'yTitleFlat', afterDraw(chart) {
+        const { ctx: c, chartArea } = chart; if (!chartArea) return;
+        c.save(); c.font = `500 12px ${window.flDataViz ? flDataViz.colors().font : 'sans-serif'}`; c.fillStyle = '#cbd5e1';
+        c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(text, chartArea.left, chartArea.top - 6); c.restore(); } });
       if (type === 'bubble') {
+        document.getElementById('correlationIndicator').textContent = `${rText}　點越大＝${labelOf(zKey)}越多`;
         const zValue = d => { const v = customChartValue(d, zKey); return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null; };
 
 
-        // WO-20 圖表段 DVZ-13/24 (P-3: area is misread, and no second y axis): the third item no longer sizes the dot;
-        // every dot is the same size, the third item is read on tap, and a player under 40 plate appearances is faded.
+        // WO-20 圖表段 DVZ-13/24: a player under 40 plate appearances is faded. G3 round 2 (G3_VERIFY 4): the third item could
+        // not be seen at all, so it sizes the dot again — the AREA follows the value (radius by square root, 4 to 13 px), which
+        // is the reading DVZ-13 worried about; the line under the chart says 「點越大＝…越多」 and a tap gives the number.
         const dvc = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc'};
         const small = d => (Number(d.pa) || 0) < 40;
+        const zs = pList.map(zValue).filter(v => v !== null && v >= 0), zMax = zs.length ? Math.max(...zs) : 0;
+        const zRadius = d => { const v = zValue(d); return v === null || v < 0 || !zMax ? 4 : 4 + 9 * Math.sqrt(v / zMax); };
         customChartInst = upsertChart(customChartInst, ctx, {
           type: 'scatter',
           data: {
             datasets: [{
               label: '全隊球員分佈',
-              data: pList.map(d => ({ x: customChartValue(d, xKey), y: customChartValue(d, yKey), r: 5, name: d.name, pa: d.pa, rawZ: zValue(d) })),
-              backgroundColor: pList.map(d => small(d) ? 'rgba(201, 209, 220, .4)' : dvc.neutral),
-              borderWidth: 0,
-              pointRadius: 5,
-              pointHoverRadius: 7
+              data: pList.map(d => ({ x: customChartValue(d, xKey), y: customChartValue(d, yKey), r: zRadius(d), name: d.name, pa: d.pa, rawZ: zValue(d) })),
+              backgroundColor: pList.map(d => small(d) ? 'rgba(201, 209, 220, .3)' : 'rgba(201, 209, 220, .55)'),
+              borderColor: pList.map(d => small(d) ? 'rgba(201, 209, 220, .5)' : dvc.neutral),
+              borderWidth: 1,
+              pointRadius: pList.map(zRadius),
+              pointHoverRadius: pList.map(d => zRadius(d) + 2)
             }]
           },
           options: {
@@ -2700,9 +2688,11 @@ function renderCustomChart(agg) {
             },
             scales: {
               x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: false }, grid: { color: 'rgba(255,255,255,0.05)' } } // the line above the chart names both axes (no turned title, DVZ-85); the x title is the bare name, brighter (AUDIT_1215 75)
-            }
-          }
+              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            },
+            layout: { padding: { top: 22 } }
+          },
+          plugins: [yTitleFlat(labelOf(yKey))]
         });
       }
       else if (type === 'scatter') {
@@ -2723,10 +2713,12 @@ function renderCustomChart(agg) {
               legend: { display: false }
             },
             scales: {
-              x: { title: { display: true, text: labelOf(xKey), color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: true, text: labelOf(yKey), color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
-            }
-          }
+              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            },
+            layout: { padding: { top: 22 } }
+          },
+          plugins: [yTitleFlat(labelOf(yKey))]
         });
       }
       else {

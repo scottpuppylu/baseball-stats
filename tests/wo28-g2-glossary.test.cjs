@@ -24,7 +24,8 @@ const outsideDetails = h => h.replace(/<details class="fl-(?:more|algo)"[\s\S]*?
 const shell = read('app-shell.js');
 
 test('R1: every card has exactly one plain first sentence without abbreviations, formulas or Latin letters', () => {
-  assert.ok(cards.length >= 45, `cards ${cards.length}`);
+  // G3 round 2 戊: card count baseline changed because the glossary keeps only our own metrics (r, fielding, dh, runner-out removed; 45 -> 41)
+  assert.ok(cards.length >= 41, `cards ${cards.length}`);
   for (const c of cards) {
     assert.equal((c.html.match(/data-fl-lead/g) || []).length, 1, c.key);
     const l = lead(c);

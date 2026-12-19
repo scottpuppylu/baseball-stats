@@ -139,12 +139,14 @@
       const total = s.scored ? (ours ? s.score.us : s.score.opp) : halves.reduce((t, h) => t + h.hits, 0);
       // 這一隊完全沒有逐局紀錄時，安打數是「沒記」而不是 0。
       const hits = halves.length ? halves.reduce((t, h) => t + h.hits, 0) : '–';
-      return `<tr class="${ours ? 'v2r-us' : ''}"><th scope="row">${esc(name)}</th>${cells}<td class="v2r-tot">${total}</td><td>${hits}</td></tr>`;
+      // G3 round 2 (G3_VERIFY 2): without a score the cells are hits, so 「計」 already is the hit total; the 安打 column
+      // repeated it (「計 12 安打 12」) and is left out.
+      return `<tr class="${ours ? 'v2r-us' : ''}"><th scope="row">${esc(name)}</th>${cells}<td class="v2r-tot">${s.scored ? total : hits}</td>${s.scored ? `<td>${hits}</td>` : ''}</tr>`;
     };
     const first = g.ourRole === '先攻';
     const opp = String(g.opponent || '對手');
     const body = first ? row(true, US) + row(false, opp) : row(false, opp) + row(true, US);
-    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th><th scope="col">H</th></tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}${s.scored ? INNING_NOTE : ''}`;
+    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th>${s.scored ? '<th scope="col">H</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}${s.scored ? INNING_NOTE : ''}`;
   }
   function hero(g, s) {
     const r = s.result;

@@ -56,7 +56,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       const minPa = rateQualifyingPa(agg.players);
       const expectedKing = agg.players.filter(p => p.pa >= minPa).sort((a, b) => b.avg - a.avg)[0];
       switchMainTab('tabOverview'); // the summary cards are drawn when the page is shown
-      const cards = [...teamSummaryCards.children].map(c => c.innerText.replace(/\s+/g, ' '));
+      // G3 round 2 (AUDIT 14, PO-124): the leader tile shows number and name; 「滿 N 打席才列入」 is in its tap layer, read here too
+      const cards = [...teamSummaryCards.children].map(c => (c.innerText + ' ' + (c.querySelector('[data-touch-detail]')?.dataset.touchDetail || '')).replace(/\s+/g, ' '));
       switchMainTab('tabLeaderboard');
       const metric = leaderboardMetricSelect;
       const pick = value => { metric.value = value; metric.dispatchEvent(new Event('change')); return {min: Number(leaderboardMinPa.value), rows: leaderboardTableBody.rows.length}; };

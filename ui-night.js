@@ -140,7 +140,9 @@
     if (gloss) out = out.replace(GLOSS_TOKEN, (m, lead, word) => lead + GLOSS[word]);
     // a translated code that was spaced off from the Chinese after it joins it: 「指定打擊 制」→「指定打擊制」
     Object.values(WORDS).concat(Object.values(POS)).forEach(w => { if (out.includes(w + ' ')) out = out.split(w + ' ').map((part, i, all) => i < all.length - 1 && /^[\u3400-\u9fff]/.test(all[i + 1]) ? part + w : part + (i < all.length - 1 ? w + ' ' : '')).join(''); });
-    return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1');
+    // G3 round 2 (G3_VERIFY 9): a code dropped from between two Chinese words leaves its space (「不選 MVP」→「不選 最有價值球員」,
+    // 「打席 (PA) 與 打數」→「打席 與 打數」); Chinese words do not take a space between them.
+    return out.replace(/([\u3400-\u9fff]{2,5})\s+\1(?![\u3400-\u9fff])/g, '$1').replace(/([\u3400-\u9fff])[ \u00a0]+(?=[\u3400-\u9fff])/g, '$1');
   }
   // WO-20 G3 round 2 (總監 on PO-292, 12/19): the advanced numbers keep their codes on screen — teammates know 「OPS」, not a
   // made-up Chinese name. The page scripts write the Chinese names; this layer shows the code instead, and every code becomes
@@ -192,6 +194,28 @@
       n.replaceWith(frag);
     });
   }
+  // G3 round 2 (G3_VERIFY 7): a few phrases read wrong when a line ends inside them (「打擊／率」「滿 20 打席才／列入」
+  // 「名次／先不排」「4 項已／下架」「估計得／分指數」); each is wrapped whole in a no-break span. The text stays the same.
+  const KEEP_RE = /估計得分指數|估計得分|打席才列入|名次先不排|項已下架|得分指數|打擊率|上壘率|長打率|打席數|清空選取/g;
+  function keepTogether(scope) {
+    if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP)) return;
+    const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => { const el = n.parentElement; KEEP_RE.lastIndex = 0;
+        return el && n.nodeValue.length > 3 && KEEP_RE.test(n.nodeValue) && !el.closest(SKIP) && !el.closest('.ui-nobr, .g3-keep, abbr, svg, option, select, title') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }
+    });
+    const list = [];
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) list.push(n);
+    list.forEach(n => {
+      const frag = document.createDocumentFragment(); let last = 0; const v = n.nodeValue;
+      v.replace(KEEP_RE, (m, at) => {
+        frag.append(v.slice(last, at));
+        const keep = document.createElement('span'); keep.className = 'g3-keep'; keep.textContent = m;
+        frag.append(keep); last = at + m.length; return m;
+      });
+      frag.append(v.slice(last));
+      n.replaceWith(frag);
+    });
+  }
   // G3 round 2 (G3_VERIFY 2): once a code is translated, 「界外三振 (界外K)」 reads 「界外三振 (界外三振)」; a bracket that
   // only repeats the words just before it is dropped.
   function sameNote(text) {
@@ -235,6 +259,7 @@
       if (own && note.textContent.replace(/[（）()\s]/g, '') === own) note.hidden = true;
     });
     codeTaps(scope);
+    keepTogether(scope);
   }
   const pendingWords = new Set();
   let wordsQueued = false;
@@ -498,9 +523,9 @@ void main(){
       let rr = bar ? undefined : GL.rad.get(el);
       if (rr === undefined) { rr = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; if (!bar) GL.rad.set(el, rr); }
       const rad = Math.min(rr, r.width / 2, r.height / 2), m = Math.min(r.width, r.height);
-      // the rim band: cards min(half, radius·.85 + 4, 24 phone / 32 wider); tiles at most 16; bars min(half height, 34)
+      // the rim band: cards min(half, radius·.85 + 4, 24 phone / 32 wider); tiles at most 10; bars min(half height, 34)
       let bez = bar ? Math.min(m / 2, 34) : Math.min(m / 2, rad * .85 + 4, W < 768 ? 24 : 32);
-      if (!bar && el.parentElement && el.parentElement.id === 'teamSummaryCards') bez = Math.min(bez, 16);
+      if (!bar && el.parentElement && el.parentElement.id === 'teamSummaryCards') bez = Math.min(bez, 10); // G3_VERIFY 5: thinner rim on the number tiles (16 read as a thick bevel on phones)
       bez = Math.max(4, bez);
       // the light: top left (−125°), turned ±30° by where the glass sits on the screen, so the highlight slides round
       // the rim while scrolling; fixed with reduced motion
@@ -580,6 +605,11 @@ void main(){
       const opt = lbSelect.selectedOptions[0];
       const name = opt ? opt.textContent.replace(/[（(].*$/, '').trim() : '';
       if (th && name && th.dataset.g3Metric !== name) th.dataset.g3Metric = name;
+      // G3 round 2: the heading's own words sit in a hidden span (a 0 px font read as tiny text to the size checks)
+      if (th && !th.querySelector('.g3-th-orig')) {
+        const t = [...th.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+        if (t) { const s = document.createElement('span'); s.className = 'g3-th-orig'; t.replaceWith(s); s.append(t); }
+      }
     };
     lbSelect.addEventListener('change', lbDup);
     new MutationObserver(lbDup).observe(lbBody, {childList: true});

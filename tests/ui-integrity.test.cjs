@@ -173,10 +173,20 @@ const BASELINE = {
     // WO-20 G3 (12/19 night, AUDIT_1215 75): the analysis bubble chart x title is the bare metric name (no 「橫軸：」) in a brighter grey. Text only.
     // WO-20 G3 round 2 (總監 on PO-292, 12/19 night): the radar axis names and the quadrant chart titles pass through the
     // code layer (ISO, BABIP, OPS+ on the canvas), and so do the custom chart axis titles. Label text only; handlers and ids unchanged.
-    "script": "560fee4304cfe8ec49c0a81cf1374975673962eaf9648bd4ea0123ab129b3e8b",
+    // G3 round 2 (G3_VERIFY 3, 11): radar axis labels carry the numbers under the name (drawn inside the label boxes, off the
+    // web), and the hit-type title names the biggest bar. Chart drawing only.
+    // G3 round 2 (G3_VERIFY 4, 9): the quadrant 「隊平均」 labels move off the dots; the custom chart sizes dots by the third
+    // item and titles its y axis (flat, above the axis); the profile card is titled 能力長條; the 綜合打擊指數, 保送率 and
+    // 每 3 出局 cards say their name once (G3_VERIFY 2). Chart drawing and text only; handlers and ids unchanged.
+    // G3 round 2 (G3_VERIFY 7, 2): 滿 N 打席才列入 kept on one line; the unscored line score drops its repeated 安打 column
+    // G3 round 2 戊 (總監 round-2 order 三): glossary keeps only our own metrics; ids gloss-r, gloss-fielding, gloss-dh, gloss-runner-out removed
+    // G3 round 2 (G3_VERIFY 7, 10; AUDIT_1215 14, 56): the leader tiles move 「滿 N 打席才列入」 into their tap layer, the radar
+    // source note stays on one line, the custom chart keeps its y-axis name in the config, the leaderboard threshold line
+    // no longer repeats the number. Text only; handlers and ids unchanged.
+    "script": "56ca5b29b70dc371ba3699029f97d6d91635cea65a7c06e0296b396b2b6edf6c",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 274,
-  "ids": "23aea52ce13107acd63e30a92eed5f9ef028b2c8e050d9497e1c6be57c7209ef"
+  "idCount": 270,
+  "ids": "0fd7cec9b0561589d27c69bac29394c8c4e6363cf4e0f76a1c76ed1002a195ac"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

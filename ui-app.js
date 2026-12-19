@@ -1023,9 +1023,16 @@
       const parts = [['橫軸', 'customXVar'], ['縱軸', 'customYVar']];
       if (document.getElementById('customChartType')?.value === 'bubble') parts.push(['第三項', 'customZVar']);
       const text = `${label('customChartType')}：` + parts.map(([t, id]) => `${t} ${label(id)}`).join('・');
-      if (sum.textContent !== text) sum.textContent = text;
+      if (sum.dataset.text === text) return;
+      sum.dataset.text = text;
+      // G3 round 2 (G3_VERIFY 7): each 「軸 名稱」 pair stays on one line (no 「第三項／打席數」 break).
+      sum.replaceChildren(`${label('customChartType')}：`, ...parts.flatMap(([t, id], i) => {
+        const pair = document.createElement('span'); pair.className = 'ui-nobr'; pair.textContent = `${t} ${label(id)}`;
+        return i ? ['・', pair] : [pair];
+      }));
     };
     head?.append(toggle);
+    head?.classList.add('fl-cc-head');
     ccGrid.before(sum);
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') !== 'true';

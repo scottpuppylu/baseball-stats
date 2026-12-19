@@ -494,6 +494,13 @@ html.ui-flight.g3n .fl-home .fl-band-head p:not(#g3x) { margin: 14px 0 6px; font
 }
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-rail { scroll-padding-left: 16px; }
+  /* G3 round 2 (G3_VERIFY 14): side by side, the 區間焦點 rail had room for two of its three cards and cut the third at the
+     screen edge. The two bands stack as on the desktop: 近期比賽 shows three cards and the edge of the next (it has six),
+     區間焦點 shows all three side by side, nothing cut. */
+  html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all):not(#g3x) { grid-column: 1 / -1; }
+  html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-band-head:not(#g3x) { padding: 0 24px; }
+  html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-rail:not(.fl-rail-3):not(#g3x) { grid-auto-columns: calc((100% - 48px) / 3.25); padding-left: 24px; padding-right: 24px; scroll-padding-left: 24px; }
+  html.ui-flight.g3n .fl-home > .fl-band:not(.fl-band-all) .fl-rail-3:not(#g3x) { grid-auto-columns: calc((100% - 32px) / 3); padding-left: 24px; padding-right: 24px; -webkit-mask-image: none; mask-image: none; }
 }
 
 /* WO-20 圖表段 (PO-270/274): the compare page's summary dumbbell above its table */
@@ -629,6 +636,11 @@ html.ui-flight.g3n body:not([data-page="Scorebook"]) main :is(.font-mono, td, .t
 /* PO-285's roomier cards leave table cells a little narrower: small tags (小樣本、年度彙總、第 1 優先守位) and position words
    move to the next line as a whole instead of leaving one character behind */
 html.ui-flight.g3n main td span:is(.text-\[10px\], .text-\[9px\], .font-mono):not(#g3x) { white-space: nowrap !important; display: inline-block; }
+/* G3 round 2 (G3_VERIFY 6): a note set as its own line under a row name (.block, e.g. 「100＝隊平均」 under 綜合打擊指數) keeps
+   its own line; the rule above had run it into the name */
+html.ui-flight.g3n main td span.block:is(.text-\[10px\], .text-\[9px\]):not(#g3x) { display: block; }
+/* the note above the comparison table explains the middle column, which a phone folds into the tap layer */
+@media (max-width: 767.98px) { html.ui-flight.g3n [data-compare-note]:not(#g3x) { display: none !important; } }
 /* the smallest phones (360): cards give back some side padding so tables keep their columns without sideways scroll
    and number tiles keep their whole label (「區間全壘打王」) */
 @media (max-width: 374.98px) {
@@ -673,8 +685,12 @@ table[data-g3-dup="10"] :is(th, td):nth-child(10), table[data-g3-dup="11"] :is(t
   #panelLeaderboard table[data-g3-dup] :is(th, td):nth-child(4) { display: none; }
   #panelLeaderboard table[data-g3-dup] :is(th, td):not(#g3x):not(#g3y) { padding-left: 5px !important; padding-right: 5px !important; }
 }
-table[data-g3-dup] th[data-g3-metric]:last-child { font-size: 0 !important; }
-table[data-g3-dup] th[data-g3-metric]:last-child::after { content: attr(data-g3-metric); font-size: 12px; }
+/* G3 round 2 (G3_VERIFY 12): inside layer fl — unlayered, the font-size 0 lost to the site's own important cell size and
+   the heading read 「當前排行指標攻擊指數」 */
+@layer fl {
+  table[data-g3-dup] th[data-g3-metric]:last-child > .g3-th-orig:not(#g3x):not(#g3y) { display: none !important; }
+  table[data-g3-dup] th[data-g3-metric]:last-child:not(#g3x)::after { content: attr(data-g3-metric); }
+}
 /* WO-20 G3 (AUDIT_1215 13): on a wide screen the player card stays in view beside the long section (sticky under the top
    bar and the chip row), so the left column is not a card over an empty strip. */
 @media (min-width: 1280px) {
@@ -686,8 +702,83 @@ table[data-g3-dup] th[data-g3-metric]:last-child::after { content: attr(data-g3-
 /* WO-20 G3 round 2 (總監 on PO-292): an advanced-number code (OPS, OPS+, wOBA+, ISO, BABIP…) is a tap target: its detail
    starts with the Chinese name. A dotted underline says "tap me" without a box. */
 abbr.g3-code { text-decoration: underline dotted rgba(203, 213, 225, .55); text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; font-variant-ligatures: none; }
+/* G3 round 2: a code is a tap target — its hit box is at least 36 px tall and about 36 px wide (padding the layout takes
+   back with an equal negative margin, so the line and the words around it do not move) */
+abbr.g3-code[role="button"] { display: inline-block; padding: max(0px, calc((36px - 1lh) / 2 + .5px)) 7px; margin: calc(-1 * max(0px, calc((36px - 1lh) / 2 + .5px))) -7px; }
 abbr.g3-code:focus-visible { outline: 2px solid rgba(125, 211, 252, .8); outline-offset: 2px; border-radius: 3px; }
 
 /* G3 round 2 (G3_VERIFY 2): a note that only repeats its label is marked hidden by ui-night.js words(); the shared note rules
    (display: block／inline) would otherwise keep it on screen. */
-.ui-note[hidden]:not(#g3x) { display: none !important; }
+@layer fl { .ui-note[hidden]:not(#g3x):not(#g3y) { display: none !important; } }
+
+/* G3 round 2 (G3_VERIFY 3): the radar was small (190px box on a phone) once the numbers moved under the axis names; the
+   box grows so the web keeps a readable radius at every width.
+   Inside layer fl: an important rule there outranks every unlayered one, and the phone box heights are set there. */
+@layer fl {
+  .g3-radar-box:not(#g3x) { height: 300px !important; }
+  @media (min-width: 768px) { .g3-radar-box:not(#g3x) { height: 330px !important; } }
+  @media (min-width: 1280px) { .g3-radar-box:not(#g3x) { height: 360px !important; } }
+}
+
+/* G3 round 2 (G3_VERIFY 7): phrases ui-night.js keepTogether() wraps so a line never ends inside them */
+span.g3-keep { white-space: nowrap; }
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 7): on phones 「設定」 sat alone on its own row under the chart's correlation note, and 「清空選取」
+     alone under the other two attendance buttons. 「設定」 now shares the title's row (the note goes under both), and the
+     attendance count takes its own row so the three buttons sit together. */
+  @media (max-width: 767.98px) {
+    html.ui-flight.g3n .fl-cc-head > .fl-cc-toggle:not(#g3x) { order: 1; margin-left: auto; }
+    html.ui-flight.g3n .fl-cc-head > div:not(#g3x) { order: 2; }
+    html.ui-flight.g3n .g3-att-tools:not(#g3x) { display: grid; grid-template-columns: repeat(3, max-content); justify-content: start; }
+    html.ui-flight.g3n .g3-att-tools > #attendanceCountBadge:not(#g3x) { grid-column: 1 / -1; justify-self: start; white-space: nowrap; }
+  }
+}
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 5, PO-289 clear glass, no grey plates): the reviewer saw thick grey number tiles, a dark band
+     behind the section chips, opaque grey panels inside cards and dark grey home cards.
+     - the card edge loses its dark inner bottom shade (it read as a thick bevel); a thin light rim stays;
+     - the section-chip bar has no band of its own (the selected chip's lens is the only glass there);
+     - a well inside a well is clear with a hairline (it stacked to a grey plate);
+     - the player card on 個人頁 and its info chips are glass like the other cards, not the old solid #121419;
+     - the home 「近期比賽」「區間焦點」 cards are a light clear tint, not the solid #1d2128.
+     The reduce-transparency mode keeps its frosted fallback (that is its purpose). */
+  html.ui-flight.g3n.g3n { --r2-thick: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 10px rgba(255, 255, 255, .04); }
+  html.ui-flight.g3n.g3n body[data-page] #teamSummaryCards > div:not(#g3x):not(#g3y)::after { opacity: .5; }
+  html.ui-flight.g3n.g3n body:not(.v2-hc) .ui-section-bar.fl-lens-on:not(#g3x):not(#g3y) { background: none !important; box-shadow: none !important; }
+  html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) main section [class*="rounded"]:is([class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"], [class*="bg-black"]) [class*="rounded"]:is([class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-gray-9"], [class*="bg-black"]):not(button):not(input):not(select):not(textarea):not(#g3x):not(#g3y) { background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) !important; }
+  html.ui-flight.g3n.g3n body[data-page] #panelProfile > .pf-identity:not(#g3x):not(#g3y) { background: var(--r2-lift) !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10), var(--r2-drop) !important; }
+  html.ui-flight.g3n.g3n body[data-page] #panelProfile > .pf-identity [class*="bg-slate-950"]:not(#g3x):not(#g3y) { background: rgba(255, 255, 255, .06) !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10) !important; }
+  html.ui-flight.g3n.g3n .fl-home .fl-band .fl-card:not(#g3x):not(#g3y) { background: linear-gradient(165deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .04)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10), var(--r2-drop) !important; }
+}
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 8): 隊史紀錄's tie cards. The names are pills now, so the 「、」 between them stood outside the
+     pills and the pills piled up unevenly; the pills sit in a wrapping row with an even gap and no 「、」 (screen readers
+     still read the list as buttons one by one). On phones the card spans both columns instead of leaving an empty cell
+     on its right. */
+  html.ui-flight.g3n #panelRecords .ui-record-group span.basis-full:not(#g3x) { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  html.ui-flight.g3n #panelRecords .ui-record-group span.basis-full > .ui-nobr > .text-slate-600:not(#g3x) { display: none; }
+  @media (max-width: 767.98px) { html.ui-flight.g3n #panelRecords .grid > .ui-record-group:not(#g3x) { grid-column: 1 / -1; } }
+}
+@layer fl {
+  /* G3 round 2 (總監 order 四): the small 「隊平均 .530」 beside a value bar measured 1.55 at its worst; the words are the
+     light secondary ink now (no frost, no dark plate behind them) */
+  html.ui-flight.g3n :is(.pr-plain, .fl-meter-row .pr-plain):not(#g3x) { color: var(--n-ink-2); }
+}
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 10): since 編輯球員資料 became its own tab, the list sat in the left column with the right one
+     empty (ui-theme.css 2338 is unlayered, so these need !important). With the editor tab hidden the list takes the whole row and the roster runs three or four across. */
+  html.ui-flight #panelHealth:not(.hidden) > .fl-health-list:not(#g3x) { grid-column: 1 / -1 !important; }
+  html.ui-flight #panelHealth:not(.hidden) > .fl-health-edit:not(.ui-tab-hidden):not(#g3x) { grid-column: 1 / -1 !important; grid-row: auto !important; position: static !important; max-height: none !important; max-width: 760px; }
+  @media (min-width: 1024px) { html.ui-flight #panelHealth [data-health-roster]:not(#g3x) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+  @media (min-width: 1360px) { html.ui-flight #panelHealth [data-health-roster]:not(#g3x) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+}
+@layer fl {
+  /* G3 round 2 (G3_VERIFY 10): in the two-column summary the 比分走勢 card was stretched to the 關鍵時刻 card's height and
+     its lower half sat empty; each card is as tall as its content now. */
+  .v2r-panel[aria-labelledby="v2r-tab-summary"]:not(#g3x) { align-items: start; }
+}
+@layer fl {
+  /* G3 round 2 (AUDIT_1215 56): on phones the threshold box read 「≥ [20] 打席」 with the sign outside any name; it reads
+     「至少 [20] 打席」 now (the label stays for screen readers). */
+  @media (max-width: 767.98px) { html.ui-flight .lb-controls > :last-child:not(#g3x)::before { content: "至少" !important; font-size: var(--fl-fs-5) !important; white-space: nowrap; } }
+}

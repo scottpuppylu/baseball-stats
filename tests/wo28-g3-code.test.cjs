@@ -378,7 +378,8 @@ test('E (perf): the 「樣本還不多」 hint sits beside the title on the same
   const st = read('app-stats.js');
   assert.match(st, /<span class="ab-hint" data-ability-hint>樣本還不多（\$\{card\.pa\} 打席）<\/span>/);
   assert.match(st, /<\/h3>\$\{hint\}<\/div>/);
-  const h3 = st.match(/<h3 class="text-sm font-bold text-white">能力卡[^\n]*<\/h3>/)[0];
+  // G3 round 2 (G3_VERIFY 9): the card is titled 能力長條, the same name the glossary card uses.
+  const h3 = st.match(/<h3 class="text-sm font-bold text-white">能力長條[^\n]*<\/h3>/)[0];
   assert.doesNotMatch(h3, /hint|樣本還不多/);
   const css = read('ui-comfort.css');
   assert.match(css.slice(css.lastIndexOf('WO-28 G3 code 第 2 輪')), /\.ability-card \[data-ability-hint\] \{ white-space: nowrap; font-family: inherit; \}/);
