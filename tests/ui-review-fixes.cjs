@@ -345,8 +345,12 @@ async function sit(page,...selectors){
       const lineupSize=[...document.querySelectorAll('.v2l-setup, .v2-live')].reduce((sum,el)=>sum+el.outerHTML.length,0);
       // App shell (2026/10/26): top bar, tools panel, tab bar, segmented control and sidebar badge have their own budget too.
       const shellSize=[...document.querySelectorAll('#flTopbar, #flTools, .ui-mobile-nav, .fl-subnav, .fl-side-brand, #panelHome, #panelChangelog, svg:has(> filter[id^="flLens"])')].reduce((sum,el)=>sum+el.outerHTML.length,0);
+      // WO-20 G3 (PO: GPT glass on every control and card): each glass control carries one decorative refraction layer
+      // (span[data-lg-layer], aria-hidden). Those layers have their own budget: at most 2.5K characters each.
+      const glass=[...document.querySelectorAll('[data-lg-layer]')].filter(el=>!el.closest('.v2l-setup, .v2-live, #flTopbar, #flTools, .ui-mobile-nav, .fl-subnav, .fl-side-brand, #panelHome, #panelChangelog'));
+      const glassSize=glass.reduce((sum,el)=>sum+el.outerHTML.length,0);
       return {count:imgs.length,blob:imgs.every(i=>i.src.startsWith('blob:')),loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,
-        dataUris:(html.match(/data:image\/[a-z]+;base64/g)||[]).length,size:html.length,lineupSize,shellSize};
+        dataUris:(html.match(/data:image\/[a-z]+;base64/g)||[]).length,size:html.length,lineupSize,shellSize,glassSize,glassCount:glass.length};
     });
     assert.ok(avatars.count>0,'fixture avatars are shown');
     assert.ok(avatars.blob,'avatar images use blob: URLs');
@@ -356,7 +360,8 @@ async function sit(page,...selectors){
     // The original pages retain their 1M-character ceiling; no avatar may embed base64.
     assert.ok(avatars.lineupSize<100000,`lineup markup stays below 100K characters (${avatars.lineupSize})`);
     assert.ok(avatars.shellSize<60000,`app shell markup (incl. refraction lens filters) stays below 60K characters (${avatars.shellSize})`);
-    assert.ok(avatars.size-avatars.lineupSize-avatars.shellSize<1000000,`existing page HTML stays small (${avatars.size-avatars.lineupSize-avatars.shellSize})`);
+    assert.ok(avatars.glassSize<=avatars.glassCount*2500,`each glass layer stays under 2.5K characters (${avatars.glassSize} for ${avatars.glassCount})`);
+    assert.ok(avatars.size-avatars.lineupSize-avatars.shellSize-avatars.glassSize<1000000,`existing page HTML stays small (${avatars.size-avatars.lineupSize-avatars.shellSize-avatars.glassSize})`);
     assert.deepEqual(errors,[],'runtime errors');
     await context.close();
 

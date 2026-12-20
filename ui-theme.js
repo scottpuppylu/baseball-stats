@@ -564,6 +564,7 @@
       // 60 px and smears a bright band across both edges. A tall frame keeps GPT's edge bend without the face magnifier.
       const tall = !pill && h > 800;
       lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, photo:!tall, radius: rad}));
+      el.classList.toggle('g3-lg-tall', tall); // G3 self-check 5: GPT's light frost without the face magnifier (ui-glass-po.css)
       el.classList.add('fl-lens-on');
       return;
     }
@@ -707,6 +708,14 @@
     queuePage();
   }
 
+  // G3 self-check 5: a sideways-scrolled table marks its scroller, so its frozen column turns solid only while
+  // numbers slide under it (ui-glass-po.css). One passive capture listener; scroll events of other elements cost a check.
+  document.addEventListener('scroll', e => {
+    const t = e.target;
+    if (!t || t.nodeType !== 1 || !t.closest('main')) return;
+    const on = t.scrollLeft > 0;
+    if (t.classList.contains('g3-xs') !== on) t.classList.toggle('g3-xs', on);
+  }, {capture: true, passive: true});
   // ---------- PO-291: the chosen item is a clear little lens (GLASS_RESEARCH_R2 §7-13) ----------
   // The PO's favourite (out/WO-20/glass-ref-1216/PO291-favorite-photos-segment.jpg, iOS Photos 年／月／全部): the chosen
   // segment is nearly colourless, a little larger than its slot, and its rim magnifies what lies under it. A bar with its
@@ -759,7 +768,7 @@
       const z = (parseInt(cs.zIndex, 10) || 0) + 1;
       // never past the screen's sides (a drop there would make the page scroll sideways)
       // nor past its own bar's ends (the first and last item keep the capsule inside the bar, as in the Photos segment)
-      const br = bar.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      let br = bar.getBoundingClientRect(); const vw = document.documentElement.clientWidth;
       // the capsule sits inside its bar with an even inset on every side (no edge touching the bar's rim, no ring inside a ring);
       // in a one-row bar it takes the bar's height, centred, so it never reaches the row above or below
       // in a one-row bar the drop is bigger than the bar, as the Photos 「月」: it stands past the bar's top and bottom by a
@@ -772,16 +781,39 @@
       let lx, w, ly, h;
       if (row) {
         // a bar that scrolls sideways clips anything past its top and bottom, so there the lens keeps the bar's height
-        const scrolls = bar.scrollWidth > bar.clientWidth + 1;
-        if (!scrolls && bar.matches('.ui-mobile-nav, .fl-seg, .v2r-tabs')) { // PO-308: room for the end lenses = cell x 20/154 on each side
-          const n = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.getClientRects().length).length;
-          const pad = Math.round((bar.clientWidth) * 20 / (154 * n + 40));
+        let scrolls = bar.scrollWidth > bar.clientWidth + 1;
+        if (scrolls && bar.style.paddingLeft) { // our end-lens padding no longer fits (the bar got narrower: a page with the date pill beside it)
+          bar.style.removeProperty('padding-left'); bar.style.removeProperty('padding-right'); bar.dataset.g3PadOff = String(innerWidth);
+          scrolls = bar.scrollWidth > bar.clientWidth + 1; r = box.getBoundingClientRect(); br = bar.getBoundingClientRect();
+        }
+        if (!scrolls && bar.matches('.ui-mobile-nav, .fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar') && !(innerWidth < 768 && bar.closest('#flLbBar')) && bar.dataset.g3PadOff !== String(innerWidth)) {
+          // PO-308: room for the end lenses. G3 self-check 5 (PO 12/20 「這個修了沒」): the end lens stood past the bar's round
+          // end (its taller arc bulged out of the bar's corners: two capsules fighting). Each side now leaves the lens
+          // overhang plus half the bar's height, so every lens, the first and the last too, ends on the bar's straight edge
+          // as GPT's middle lens does. Equal cells (.ui-mobile-nav, .fl-seg, .v2r-tabs) share the bar's width; the page
+          // and section rows size each item to its label, so there the overhang comes from the end items themselves.
+          const btns = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.getClientRects().length), n = btns.length, k = 20 / 154;
+          let pad;
+          if (bar.matches('.fl-subnav, .ui-section-bar')) {
+            const hh = br.height * 124 / 98, ov = w0 => (Math.max(hh, w0 * 194 / 154) - w0) / 2;
+            pad = n ? Math.round(Math.max(ov(btns[0].offsetWidth), ov(btns[n - 1].offsetWidth)) + br.height / 2) : 0;
+          } else pad = Math.round((k * bar.clientWidth / n + br.height / 2) / (1 + 2 * k / n));
           if (n > 1 && Math.abs(parseFloat(getComputedStyle(bar).paddingLeft) - pad) > 1) {
             bar.style.setProperty('padding-left', pad + 'px', 'important'); bar.style.setProperty('padding-right', pad + 'px', 'important');
-            r = box.getBoundingClientRect();
           }
+          // checked on every pass, not only when the padding changes: a padding set at a wider screen may no longer fit here
+          // also when the padded bar runs under the button beside it (陣容 「更多」) or squeezes a neighbour below the 44 px tap size (排行 指標)
+          const nx = bar.nextElementSibling, nr = nx && nx.getClientRects().length && nx.getBoundingClientRect();
+          const squeezed = nr && (bar.parentElement.contains(nx) && (nr.left < bar.getBoundingClientRect().right + 7.5 && nr.top < bar.getBoundingClientRect().bottom && nr.bottom > bar.getBoundingClientRect().top || (nx.matches('div, span') && nr.width < 43.5 && nx.querySelector('select'))));
+          if (bar.style.paddingLeft && (squeezed || bar.scrollWidth > bar.clientWidth + 1 || btns.some(b => b.scrollWidth > b.clientWidth + 1))) {
+            bar.style.removeProperty('padding-left'); bar.style.removeProperty('padding-right'); bar.dataset.g3PadOff = String(innerWidth);
+          }
+          r = box.getBoundingClientRect(); br = bar.getBoundingClientRect();
         }
-        h = Math.round(scrolls ? br.height : br.height * 124 / 98); ly = br.top - (h - br.height) / 2;
+        // a row with no room for the end lenses (the 390 page heading shares its row with the date pill) keeps the lens at the
+        // bar's own height there, so its round ends sit exactly in the bar's round ends instead of bulging past them
+        const tight = scrolls || bar.dataset.g3PadOff === String(innerWidth);
+        h = Math.round(tight ? br.height : br.height * 124 / 98); ly = br.top - (h - br.height) / 2;
         w = Math.round(Math.min(br.width, Math.max(h, r.width * 194 / 154)));
         const lim0 = Math.max(2, br.left), lim1 = Math.min(vw - 2, br.right);
         lx = Math.max(lim0, Math.min(lim1 - w, r.left + r.width / 2 - w / 2));
