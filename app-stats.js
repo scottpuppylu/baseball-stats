@@ -1852,10 +1852,10 @@
       const head = `<span class="text-xs font-bold text-slate-300">${escHtml(abilityRawLabel(it.key, it.label))}${it.key === 'woba' ? '（原始值）' : ''}</span>`;
       if (it.noData) return `<div class="ab-item p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">${head}<div class="text-sm text-slate-500 mt-1">無資料</div></div>`;
       // WO-28 item 1/2: the tap-open layer shows the raw number, its sample and the 95% range; no score, no reliability sentence.
-      // WO-28 G3 fix2 (LAYMAN_R2 §3-17): one plain line where the layman got stuck (OD-33 A-12: raw vs 100-index). R72 WO-28 G3 audit: the bbk formula line is gone (not an OD-33 item).
-      const ITEM_NOTE = {woba: '上面的綜合打擊指數是同一項換成「100＝隊平均」'};
+      // WO-17a R8 (PO-153): the woba note that restated the 100-index in other words is gone; the page already
+      // gives the one baseline line.
       return `<div class="ab-item min-w-0 p-3 rounded-xl bg-slate-950/70 border border-slate-800" data-ability-item="${it.key}">
-        <div class="flex items-start justify-between gap-2">${head}</div>${ITEM_NOTE[it.key] ? `<div class="text-[10px] text-slate-500 leading-snug" data-ability-item-note>${ITEM_NOTE[it.key]}</div>` : ''}
+        <div class="flex items-start justify-between gap-2">${head}</div>
         <div class="font-mono tabular-nums text-white text-base font-bold mt-0.5">${escHtml(it.rawText)} <span class="text-[10px] text-slate-500 font-normal">${it.n} ${it.unit === 'AB' ? '打數' : '打席'}</span></div>
         <div class="text-[10px] text-slate-400 font-mono tabular-nums">95% 範圍 ${escHtml(it.rangeText || '無資料')}</div>
       </div>`;

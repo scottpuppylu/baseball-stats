@@ -988,7 +988,7 @@
     Object.freeze({key: 'power', field: 'iso', label: '長打力', short: '長打力', hint: 'ISO', lowerIsBetter: false}),
     Object.freeze({key: 'babip', field: 'babip', label: '打進場變安打', short: '打進場變安打', hint: 'BABIP', lowerIsBetter: false}),
     Object.freeze({key: 'discipline', field: 'bb_pct', label: '選球', short: '選球', hint: 'BB%', lowerIsBetter: false}),
-    Object.freeze({key: 'contact', field: 'k_pct', label: '避免三振', short: '避免三振', hint: 'K% 越低越好', lowerIsBetter: true})
+    Object.freeze({key: 'contact', field: 'k_pct', label: '避免三振', short: '避免三振', hint: 'K%', lowerIsBetter: true})
   ]);
   const radarValue = (p, axis) => axis.field === 'k_pct' ? (p.pa > 0 ? (p.k || 0) / p.pa : (p.k_pct ?? null)) : p[axis.field];
 

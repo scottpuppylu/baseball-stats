@@ -212,7 +212,7 @@
     // tip opens that card. Fixed "good player" cut-offs are gone: compare with the team-average line instead.
     const leaderboardGlossary = {
       ops: { card: "ops", title: "整體攻擊 (OPS)", formula: "整體攻擊 (OPS) = 上壘率 + 長打率", desc: "上壘率加長打率，一個數字看整體攻擊力。和「攻擊指數」不同：攻擊指數是拿這個數字和隊平均比，100＝隊平均。和本隊平均比較，看長條上的隊平均線。" },
-      ops_plus: { card: "ops-plus", title: "攻擊指數（隊平均＝100）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100", desc: "拿自己的整體攻擊 (OPS) 和全隊平均比：100＝全隊平均，100 以下＝低於隊平均。例如 35 代表只有隊平均的三成五左右。全隊平均有算進他自己。" },
+      ops_plus: { card: "ops-plus", title: "攻擊指數（隊平均＝100）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100", desc: "拿自己的整體攻擊 (OPS) 和全隊平均比：100＝全隊平均，100 以下＝低於隊平均。全隊平均有算進他自己。" },
       woba_idx: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       woba: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       rc: { card: "rc", title: "創造分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },

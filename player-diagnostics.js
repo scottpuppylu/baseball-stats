@@ -245,10 +245,10 @@
     // WO-23 item 3: judged on 隊內 OPS 比 (OPS / team OPS x 100, team includes the player).
     // WO-24 item 9: the low-value issue also needs the shrunk wOBA range to sit below the team.
     if (p.pa >= MIN_PA && Number.isFinite(p.ops_plus)) {
-      // WO-28 G3 (D-05, NUMBER_INVENTORY 126): in 成 against the team average (攻擊指數 100 = team average).
-      const tenths = Math.round(Math.abs(p.ops_plus - 100) / 10);
-      if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `攻擊指數比隊平均高 ${tenths} 成（隊平均有算進他自己）。`});
-      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：攻擊指數比隊平均低 ${tenths} 成`, evidence: '單項指標沒有明顯缺口，但綜合打擊拉回隊平均後仍整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
+      // WO-17a (PO-153): show the index itself beside the one baseline line, no 成 conversion. Triggers unchanged.
+      const idx = Math.round(p.ops_plus);
+      if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `攻擊指數 ${idx}（100＝隊平均，隊平均有算進他自己）。`});
+      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：攻擊指數 ${idx}（100＝隊平均）`, evidence: '單項指標沒有明顯缺口，但綜合打擊拉回隊平均後仍整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
     }
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
@@ -297,7 +297,7 @@
     '滾地型': '滾地球比隊平均多',
     '選球上壘型': '保送比例明顯比隊平均高',
     '短打安打型': '打擊率不低於隊平均，但長打比隊平均少',
-    '全能穩定型': '沒有特別突出或偏低的單項，攻擊指數在 110 以上（比隊平均高約 1 成）',
+    '全能穩定型': '沒有特別突出或偏低的單項，攻擊指數在 110 以上',
     '均衡發展型': '沒有特別突出或偏低的單項'
   };
   const TONES = {
@@ -383,7 +383,7 @@
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>
       <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，只做描述。型態是看到結果後才標記的，不拿來估算「應該有幾支安打」。</li>
       <li><b class="text-slate-200">方向</b>：拉打／中間／反方向比例；過度集中會讓守備可以偏站。</li>
-      <li><b class="text-slate-200">攻擊指數</b>：自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100，100 = 全隊平均（隊平均有算進他自己）；「比隊平均低 3 成」就是 70 左右。綜合產值長條用 wOBA 的隊內排名。</li>
+      <li><b class="text-slate-200">攻擊指數</b>：自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100，100 = 全隊平均（隊平均有算進他自己）。綜合產值長條用 wOBA 的隊內排名。</li>
       <li><b class="text-slate-200">限制</b>：場記沒有球路、球數、揮棒速度，因此不判斷「追打壞球」或動作細節；改善方針是依結果推定的訓練方向，請搭配教練實際觀察。</li>
     </ul>
   </details>`;

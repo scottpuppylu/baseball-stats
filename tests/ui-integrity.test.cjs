@@ -187,7 +187,9 @@ const BASELINE = {
     // line names its threshold. Text and empty states only; handlers and ids unchanged.
     // G3 self-check (12/20, R8 and compare cards): the lineup attendance status becomes one capsule line
     // (已出席 N 人・陣容充足) and the compare cards wrap each figure whole. Text and classes only; handlers and ids unchanged.
-    "script": "a1060338d38dd53f28efc2b2c87a9f2ddf83394faf33b018c0e7ef67bbbb1192",
+    // R72 WO-17a leftovers (WO-20, PO-153): the ops_plus glossary example sentence and the ability tap-layer woba note
+    // line are gone (the ITEM_NOTE table goes with it). Text only; handlers and ids unchanged.
+    "script": "779107eea755a9b55ab46c227b6f66e0ccb7550b49a82e6ab911ba41516d1aba",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 270,
   "ids": "0fd7cec9b0561589d27c69bac29394c8c4e6363cf4e0f76a1c76ed1002a195ac"
