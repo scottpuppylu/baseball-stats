@@ -143,7 +143,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
           stats: [...live.querySelectorAll('.v2l-card .v2l-stat')].map(s => ({bg: cs(s).backgroundColor, tone: [...s.classList].find(c => c.startsWith('tone-'))})),
           tagBg: [...live.querySelectorAll('.v2l-recent .v2l-tag')].map(t => cs(t).backgroundColor),
           field: {h: fr.height, bg: cs(field).backgroundColor, dirs: [...field.querySelectorAll('.v2f-dir')].map(t => t.textContent)},
-          liveBlur: [...live.querySelectorAll('*')].filter(e => !['none', ''].includes(cs(e).backdropFilter || 'none')).map(e => e.className.baseVal ?? e.className).sort(),
+          liveBlur: [...live.querySelectorAll('*')].filter(e => !['none', ''].includes(cs(e).backdropFilter || 'none')).map(e => String(e.className.baseVal ?? e.className).split(/\s+/).filter(c => !/^v2-(fade|flash)$/.test(c)).join(' ')).sort(), // 記分板閃一下的 120 ms 動畫狀態不算另一個元素
           overflowX: document.documentElement.scrollWidth > innerWidth || live.scrollWidth > live.clientWidth + 1
         };
       });

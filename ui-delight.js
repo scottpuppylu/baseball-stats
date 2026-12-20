@@ -748,7 +748,9 @@
       // 版面已經髒了，每按一下都要整頁重算樣式＋重排版，按下的回饋就晚一拍。
       // WO-05B9（PO-64）：rAF 其實跑在按下的同一格（事件之後、畫之前），火花和它觸發的 MutationObserver 會把按鍵回饋擠到
       // 下一格。改成畫完那一格才放（web.dev「Optimize INP」：requestAnimationFrame → setTimeout），火花晚一格出現，樣子不變。
-      requestAnimationFrame(() => setTimeout(() => spark(clientX, clientY, nav, turn), 0));
+      // WO-20 CI5: on a touch screen the sparks wait until the touch is a tap (ui-theme.js flPressIntent): none for a swipe.
+      const go = () => requestAnimationFrame(() => setTimeout(() => spark(clientX, clientY, nav, turn), 0));
+      if (window.flPressIntent) window.flPressIntent(event, go); else go();
     }, {passive: true, capture: true});
     function spark(clientX, clientY, nav, turn) {
       for (let i = 0; i < 8; i++) {

@@ -76,7 +76,12 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       if (width < 768) assert.ok(bar.filter(([, c, cur]) => cur === 'page').every(([, c]) => c === 'rgb(255, 255, 255)'), `${tag}: the current tab's icon is white`);
       if (width < 768) {
         // The glass thumb (.fl-tab-thumb) slides under the current item; its label is bolder (colour may still be easing).
-        await page.waitForTimeout(800);
+        // G3 CI fix: the first page opened cold builds its first glass maps (about 1 s of work on a machine without a graphics
+        // chip, before and after this release alike), so the thumb's 250 ms glide can start late. Wait for it to arrive
+        // (at most 3 s) instead of a fixed 800 ms; the check below is unchanged. Tracked for WO-18 (cold first frame).
+        await page.waitForFunction(() => { const c = document.querySelector('.ui-mobile-nav > button[aria-current="page"]'), t = document.querySelector('.ui-mobile-nav > .fl-tab-thumb');
+          if (!c || !t) return false; const tr = t.getBoundingClientRect(), cr = c.getBoundingClientRect(); return tr.width > 0 && Math.abs((tr.left + tr.width / 2) - (cr.left + cr.width / 2)) < cr.width / 2; }, null, {timeout: 3000}).catch(() => {});
+        await page.waitForTimeout(300);
         const sel = await page.evaluate(() => { const c = document.querySelector('.ui-mobile-nav > button[aria-current="page"]'), o = document.querySelector('.ui-mobile-nav > button[data-tone]:not([aria-current])');
           const t = document.querySelector('.ui-mobile-nav > .fl-tab-thumb'), tr = t && t.getBoundingClientRect(), cr = c.getBoundingClientRect();
           return {cw: getComputedStyle(c.querySelector('span') || c).fontWeight, ow: getComputedStyle(o.querySelector('span') || o).fontWeight, thumb: !!tr && tr.width > 0 && Math.abs((tr.left + tr.width / 2) - (cr.left + cr.width / 2)) < cr.width / 2}; });

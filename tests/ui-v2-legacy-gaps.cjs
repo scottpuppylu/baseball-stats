@@ -133,9 +133,13 @@ const DONE = {id: 'game_gaps_done', date: '2026-11-03', opponent: '缺口測試�
       assert.deepEqual({type: saved.type, outsAdded: saved.outsAdded}, {type: 'BB', outsAdded: 0}, `G2 ${w}: saved type and outs`);
 
       // G3：改一筆的 sheet 開著 → 圖鈕被蓋住，按那個位置不會打開賽後圖。
+      // 存檔後覆盤頁會整頁重畫一次，時間不固定（已上線版也會遇到）；重畫中拿到的按鈕會被換掉，所以換掉了就重找一次，最多三次。檢查內容不變。
       const image = page.locator('.v2r [data-r="image"]').first();
-      await image.scrollIntoViewIfNeeded();
-      const box = await image.boundingBox();
+      let box = null;
+      for (let tries = 0; tries < 3 && !box; tries++) {
+        try { await image.scrollIntoViewIfNeeded({timeout: 2000}); await page.waitForTimeout(150); box = await image.boundingBox(); }
+        catch (error) { if (!/not attached|detached/i.test(String(error && error.message))) throw error; await page.waitForTimeout(300); }
+      }
       assert.ok(box && box.width > 0, `G3 ${w}: the image button exists before editing`);
       await openEdit();
       assert.equal(await has(page, '.v2r-sheet [data-r="image"]'), false, `G3 ${w}: the edit sheet has no image action`);

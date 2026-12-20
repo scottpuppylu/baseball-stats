@@ -107,15 +107,18 @@ const pickStart = () => {
         });
         const cdp = await context.newCDPSession(page);
         const wall = Date.now();
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: start.x, y}]});
-        for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: start.x - width * .7 * i / 6, y}]});
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        // Each step's round trip (ms), touchStart first, then the six moves and touchEnd: which step the time went to.
+        const steps = [];
+        const step = async params => { const t = Date.now(); await cdp.send('Input.dispatchTouchEvent', params); steps.push(Date.now() - t); };
+        await step({type: 'touchStart', touchPoints: [{x: start.x, y}]});
+        for (let i = 1; i <= 6; i++) await step({type: 'touchMove', touchPoints: [{x: start.x - width * .7 * i / 6, y}]});
+        await step({type: 'touchEnd', touchPoints: []});
         const gestureMs = Date.now() - wall;
         await page.waitForFunction(() => document.querySelector('.ui-section-bar button:nth-child(4)[aria-selected="true"]'), null, {timeout: 5000}).catch(() => {});
         s = await state();
         // Evidence for CI: where the finger landed, what it hit, how long the gesture took, which Chrome — pass or fail.
         const loopMs = await page.evaluate(() => { const t = performance.now(); let x = 0; for (let i = 0; i < 2e7; i++) x += i % 7; return Math.round(performance.now() - t) + (x < 0 ? 1 : 0); });
-        const diag = {engine, width, chrome: browser.version(), cpuThrottle: +process.env.UI_CPU_THROTTLE || 1, loopMs, settled, start, gestureMs, events: await page.evaluate(() => window.__swipeLog), state: s};
+        const diag = {engine, width, chrome: browser.version(), cpuThrottle: +process.env.UI_CPU_THROTTLE || 1, loopMs, settled, start, gestureMs, steps, events: await page.evaluate(() => window.__swipeLog), state: s};
         try { const dir = process.env.UI_QA_OUTPUT; if (dir) { fs.mkdirSync(dir, {recursive: true}); fs.writeFileSync(path.join(dir, `section-tabs-swipe-${engine}-${width}.json`), JSON.stringify(diag, null, 2)); } } catch {}
         assert.equal(s.chips.indexOf(true), 3, `swipe moves to the next section: ${JSON.stringify(diag)}`);
       }

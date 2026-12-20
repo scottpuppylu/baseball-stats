@@ -63,10 +63,42 @@
   let pressLens = null, pressLensOff = null; // set by the refraction section
   // 下方導覽列果凍跟手：按下那一格就壓扁（ui-theme.css），手指左右移動時鍵跟著偏一點（只動 transform 用的變數，不觸發 layout）。
   let jelly = null;
+  // WO-20 CI5 (platform tap timeout): on a touch screen the press look waits until the touch is a tap, as iOS
+  // (UIScrollView delaysContentTouches) and Android (ViewConfiguration tap timeout 100 ms, touch slop) do. A finger that
+  // moves more than 10 px within 100 ms is a swipe or a scroll and gets no ripple, sparks or press-in: on a screen drawn
+  // without a GPU those three repainted the glass under the finger and stalled the swipe itself (820 px: 1.0-1.5 s ->
+  // 0.45-0.5 s with them off). A quick tap still gets them, on lift, held for one tap timeout. Mouse, pen, the bottom bar and 比賽場記: at once.
+  const TAP_MS = 100, TAP_SLOP = 10;
+  let intent = null, lateTap = false;
+  const fireIntent = late => {
+    if (!intent) return;
+    clearTimeout(intent.timer);
+    const list = intent.list;
+    intent = null;
+    lateTap = late;
+    list.forEach(fire => fire());
+  };
+  const dropIntent = () => { if (intent) { clearTimeout(intent.timer); intent = null; } };
+  window.flPressIntent = (event, fire) => {
+    // The bottom bar does not scroll (as a native tab bar it presses at once).
+    if (event.pointerType !== 'touch' || document.body.dataset.page === 'Scorebook' || (event.target.closest && event.target.closest('.ui-mobile-nav'))) { fire(); return; }
+    if (intent && intent.id === event.pointerId) { intent.list.push(fire); return; }
+    dropIntent();
+    intent = {id: event.pointerId, x: event.clientX, y: event.clientY, list: [fire], timer: setTimeout(() => fireIntent(false), TAP_MS)};
+  };
+  window.addEventListener('pointermove', event => {
+    if (intent && event.pointerId === intent.id && Math.hypot(event.clientX - intent.x, event.clientY - intent.y) > TAP_SLOP) dropIntent();
+  }, {passive: true, capture: true});
+  window.addEventListener('pointerup', event => { if (intent && event.pointerId === intent.id) fireIntent(true); }, {passive: true, capture: true});
+  window.addEventListener('pointercancel', event => { if (intent && event.pointerId === intent.id) dropIntent(); }, {passive: true, capture: true});
   document.addEventListener('pointerdown', event => {
     if (event.button > 0) return;
     const el = event.target.closest && event.target.closest(PRESSABLE);
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    window.flPressIntent(event, () => press(el, event));
+  }, {passive: true});
+  function press(el, event) {
+    if (!el.isConnected) return;
     // Read layout before writing anything, so the press costs no forced style recalculation.
     const rect = el.getBoundingClientRect(), radius = getComputedStyle(el).borderRadius;
     const lensed = Boolean(pressLens && el.matches(GLASS_BTN) && pressLens(el, rect, radius)); // before any class change: it may hit-test
@@ -76,7 +108,7 @@
     if (!lensed) ripple(rect, radius, event);
     // A short tick where the browser supports it (Android). iOS Safari ignores vibrate.
     if (event.pointerType === 'touch' && navigator.vibrate && !reduceMotion.matches) { try { navigator.vibrate(6); } catch (e) { /* not allowed */ } }
-  }, {passive: true});
+  }
   // PO-57：放開時 80 ms 收回、不回彈過頭（.ui-release，ui-theme.css）；彈回完就拿掉，平常的過渡（選中狀態的滑動等）不受影響。
   let releasing = [], releaseTimer = 0;
   document.addEventListener('pointermove', event => {
@@ -85,6 +117,8 @@
     jelly.el.style.setProperty('--fl-jx', `${dx.toFixed(1)}px`);
   }, {passive: true});
   const release = () => {
+    // A quick tap's press look was only put on at lift: keep it one tap timeout so it is seen.
+    if (lateTap) { lateTap = false; setTimeout(release, TAP_MS); return; }
     if (pressLensOff) pressLensOff();
     if (jelly) { const el = jelly.el; jelly = null; el.style.removeProperty('--fl-jx'); }
     const pressed = document.querySelectorAll('.ui-pressed');
@@ -614,13 +648,31 @@
   let lensObserver = null;
   const queued = new Set();
   const nearSet = new WeakSet();
-  const nearObserver = new IntersectionObserver(entries => entries.forEach(e => {
-    if (!e.isIntersecting) return; // a surface that leaves keeps its glass (no rebuild when it comes back)
-    nearSet.add(e.target); nearObserver.unobserve(e.target);
-    // Built when the page is idle (at most 600 ms later), so a page switch draws its content first and the glass after.
-    const el = e.target, go = () => { if (el.isConnected && tracked.has(el)) applyLens(el); };
-    if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 600}); else setTimeout(go, 60);
-  }), {rootMargin: '100% 0px'});
+  // Built when the page is idle (at most 600 ms later), so a page switch draws its content first and the glass after.
+  // G3 CI fix (分段左右滑): the surfaces that come near together are built in ONE idle callback, not one callback
+  // each. One callback each added a glass layer every few frames for about a second after a
+  // section switch, and every added layer redrew all the glass on screen (a 250 ms frame on a machine without a graphics
+  // chip), so a swipe started in that second took 1.1-1.4 s. While a finger is down nothing new is built; it is built when the finger lifts.
+  const nearPending = new Set();
+  let nearTicket = 0, nearTouch = 0;
+  const flushNear = () => {
+    nearTicket = 0;
+    if (nearTouch) return;
+    const list = [...nearPending]; nearPending.clear();
+    list.forEach(el => { if (el.isConnected && tracked.has(el)) applyLens(el); });
+  };
+  const queueNear = () => { if (nearTicket || !nearPending.size) return; nearTicket = window.requestIdleCallback ? requestIdleCallback(flushNear, {timeout: 2000}) : setTimeout(flushNear, 60); };
+  const liftNear = () => { clearTimeout(nearTouch); nearTouch = 0; queueNear(); };
+  window.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; clearTimeout(nearTouch); nearTouch = setTimeout(liftNear, 1500); }, {passive: true, capture: true}); // 1.5 s: a lost lift never holds the glass back
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && nearTouch) liftNear(); }, {passive: true, capture: true});
+  window.addEventListener('pointercancel', e => { if (e.pointerType === 'touch' && nearTouch) liftNear(); }, {passive: true, capture: true});
+  const nearObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return; // a surface that leaves keeps its glass (no rebuild when it comes back)
+      nearSet.add(e.target); nearObserver.unobserve(e.target); nearPending.add(e.target);
+    });
+    queueNear();
+  }, {rootMargin: '100% 0px'});
   window.flRefract = (el, gated = false) => {
     if (!el || tracked.has(el) || !glassOn) return;
     if (gated) el.dataset.flGated = '';
