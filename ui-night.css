@@ -715,7 +715,7 @@ abbr.g3-code:focus-visible { outline: 2px solid rgba(125, 211, 252, .8); outline
    box grows so the web keeps a readable radius at every width.
    Inside layer fl: an important rule there outranks every unlayered one, and the phone box heights are set there. */
 @layer fl {
-  .g3-radar-box:not(#g3x) { height: 300px !important; }
+  .g3-radar-box:not(#g3x) { height: 360px !important; }
   @media (min-width: 768px) { .g3-radar-box:not(#g3x) { height: 330px !important; } }
   @media (min-width: 1280px) { .g3-radar-box:not(#g3x) { height: 360px !important; } }
 }
