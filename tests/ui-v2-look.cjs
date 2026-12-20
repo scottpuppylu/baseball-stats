@@ -117,6 +117,8 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       // Right after switchMainTab the 場記 panel still slides in (a translateY on #panelScorebook); on a slow machine the
       // 44 px controls then measure 43.99997 px. Wait for that page animation to end before the 44 px check (WO-05B7R5).
       await page.waitForFunction(() => document.getElementById('panelScorebook').getAnimations().every(a => a.playState !== 'running'), null, {timeout: 3000}).catch(() => {});
+      // G3: glass is built once a surface is near the screen and the page is idle (up to ~600 ms after it shows), so wait for it.
+      await page.waitForFunction(() => !document.documentElement.classList.contains('g3n') || document.querySelector('.v2l-setup')?.hasAttribute('data-lg-host'), null, {timeout: 4000}).catch(() => {});
       const s = await page.evaluate(() => {
         const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
         const setup = document.querySelector('.v2l-setup');

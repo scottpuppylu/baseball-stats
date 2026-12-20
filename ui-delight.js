@@ -1553,7 +1553,8 @@
   let logoTaps = [];
   document.addEventListener('click', event => {
     if (!event.target.closest?.('.fl-top-logo, .fl-side-brand')) return;
-    const now = performance.now();
+    // When the tap happened, not when a busy page got round to it (a page switch can hold taps back for a second).
+    const now = event.timeStamp || performance.now();
     logoTaps = [...logoTaps.filter(x => now - x < 1400), now];
     if (logoTaps.length < 3) return;
     logoTaps = [];

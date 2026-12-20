@@ -130,6 +130,8 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       assert.ok(heroes.length === 5 && heroes.every(([, c]) => c === AMBER), `${tag}: 隊史之最 numbers gold ${JSON.stringify(heroes)}`);
       if (milestone && milestone[1]) assert.notEqual(milestone[1], AMBER, `${tag}: 最新里程碑 stays neutral`);
       // PO-305/309: under the GPT glass core the tile is colourless clear glass (the gold stays on the numbers); without the core it keeps the flat gold tint.
+      // G3: the glass is built once the tile is near the screen and the page is idle, so give it that moment first.
+      await page.waitForFunction(() => !document.documentElement.classList.contains('g3n') || document.querySelector('[data-record-hero]')?.hasAttribute('data-lg-host'), null, {timeout: 4000}).catch(() => {});
       const [tint, glass] = await page.evaluate(() => { const h = document.querySelector('[data-record-hero]'); return [getComputedStyle(h).backgroundColor, h.hasAttribute('data-lg-host')]; });
       if (!glass) assert.notEqual(tint, 'rgba(0, 0, 0, 0)', `${tag}: 隊史之最 tile keeps a flat gold tint`);
 

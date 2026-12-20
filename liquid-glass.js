@@ -46,7 +46,7 @@ function optics(w,h,opt,native,ratio){
   const lens=shape==='lens'||shape==='vertical',vertical=shape==='vertical',card=shape==='card';
   const r=Math.min(w/2,h/2,card?radius:Infinity),m=card?2.95:2;
   const key=[w,h,r,shape,ior,strength,magnification,native,ratio,photo].join(':');
-  if(maps.has(key))return maps.get(key);
+  if(maps.has(key)){idle.delete(key);return maps.get(key)}
   const R=(vertical?w:h)/2,half=(vertical?h:w)/2,s=R/62;
   const edgeWidth=clamp(r*3/132,.84,3.2);
   const shapePath=pad=>round?'path("M'+(pad+w/2-r)+' '+(pad+h/2)+'a'+r+' '+r+' 0 1 1 '+(2*r)+' 0a'+r+' '+r+' 0 1 1 '+(-2*r)+' 0Z")':path(w,h,r,m,pad);
@@ -191,8 +191,19 @@ function optics(w,h,opt,native,ratio){
   const spec={w,h,pad,id,url,key,refs:0,coarse,secondary:Int32Array.from(secondary),field:field?.slice(0,used),overlay,clip:shapePath(pad),outline:shapePath(0)};
   maps.set(key,spec);return spec;
 }
+// Site integration (G3 CI fix): a map no surface uses is kept for a while instead of thrown away at once. Switching pages
+// dropped every chosen-item lens and card map and rebuilt the same sizes on the way back (the PNG encode of each map was
+// the largest cost of a page switch). The newest 48 unused maps stay; older ones are freed. The optics are unchanged.
+const idle=new Set();
 function release(a){
-  if(a&&--a.refs===0){if(a.id)D.getElementById(a.id)?.remove();if(a.url)URL.revokeObjectURL(a.url);maps.delete(a.key);if(defs&&!defs.childElementCount){defs.parentNode.remove();defs=null}}
+  if(!a||--a.refs!==0)return;
+  idle.delete(a.key);idle.add(a.key);
+  for(const key of idle){
+    if(idle.size<=48)break;
+    idle.delete(key);const m=maps.get(key);if(!m||m.refs>0)continue;
+    if(m.id)D.getElementById(m.id)?.remove();if(m.url)URL.revokeObjectURL(m.url);maps.delete(key);
+  }
+  if(defs&&!defs.childElementCount){defs.parentNode.remove();defs=null}
 }
 
 

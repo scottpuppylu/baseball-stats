@@ -545,6 +545,10 @@
     // unchanged; it sizes itself on resize, so each surface is attached once per shape. Pills take its capsule (or
     // circle) shape, everything else its card shape with the element's own corner radius.
     if (root.classList.contains('g3n') && window.LiquidGlass) {
+      // G3 CI fix (switching pages measured 2-4x the old site's work): a surface far off screen gets its glass only when it
+      // comes within a screen of the view (nearObserver below), so a long page no longer builds every card's refraction map
+      // at once. The optics are GPT's, unchanged; only when each surface is built moves.
+      if (!nearSet.has(el)) { nearObserver.observe(el); return; }
       const r0 = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
       const pill = el.matches('.ui-mobile-nav, .fl-subnav') || r0 >= Math.min(w, h) / 2 - 1;
       const shape = pill ? (Math.abs(w - h) < 2 ? 'circle' : 'capsule') : 'card';
@@ -609,6 +613,14 @@
   }
   let lensObserver = null;
   const queued = new Set();
+  const nearSet = new WeakSet();
+  const nearObserver = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return; // a surface that leaves keeps its glass (no rebuild when it comes back)
+    nearSet.add(e.target); nearObserver.unobserve(e.target);
+    // Built when the page is idle (at most 600 ms later), so a page switch draws its content first and the glass after.
+    const el = e.target, go = () => { if (el.isConnected && tracked.has(el)) applyLens(el); };
+    if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 600}); else setTimeout(go, 60);
+  }), {rootMargin: '100% 0px'});
   window.flRefract = (el, gated = false) => {
     if (!el || tracked.has(el) || !glassOn) return;
     if (gated) el.dataset.flGated = '';
