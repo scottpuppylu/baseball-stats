@@ -942,8 +942,8 @@
               <span class="text-xs font-mono text-slate-400">打席 ${pA.pa}</span>
             </div>
             ${tagsA ? `<div class="flex flex-wrap gap-1 mt-1">${tagsA}</div>` : ''}
-            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">打擊率／上壘率／長打率 ${statFix(pA.avg, 3)} / ${statFix(pA.obp, 3)} / ${statFix(pA.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">整體攻擊 (OPS) ${statFix(pA.ops, 3)} | 攻擊指數 ${statFix(pA.ops_plus, 1)}（隊平均 100） | 保送率 ${statPct(pA.bb_pct, 1)}</p>
+            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">打擊率／上壘率／長打率 <span class="g3-cmp-stat">${statFix(pA.avg, 3)} / ${statFix(pA.obp, 3)} / ${statFix(pA.slg, 3)}</span></p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums"><span class="g3-cmp-stat">整體攻擊 (OPS) ${statFix(pA.ops, 3)}</span><span class="g3-cmp-stat">攻擊指數 ${statFix(pA.ops_plus, 1)}</span><span class="g3-cmp-stat">保送率 ${statPct(pA.bb_pct, 1)}</span></p>
           </div>
         </div>
       `;
@@ -960,8 +960,8 @@
               <span class="text-xs font-mono text-slate-400">打席 ${pB.pa}</span>
             </div>
             ${tagsB ? `<div class="flex flex-wrap gap-1 mt-1">${tagsB}</div>` : ''}
-            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">打擊率／上壘率／長打率 ${statFix(pB.avg, 3)} / ${statFix(pB.obp, 3)} / ${statFix(pB.slg, 3)}</p>
-            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums">整體攻擊 (OPS) ${statFix(pB.ops, 3)} | 攻擊指數 ${statFix(pB.ops_plus, 1)}（隊平均 100） | 保送率 ${statPct(pB.bb_pct, 1)}</p>
+            <p class="text-xs text-slate-300 font-mono mt-1 tabular-nums">打擊率／上壘率／長打率 <span class="g3-cmp-stat">${statFix(pB.avg, 3)} / ${statFix(pB.obp, 3)} / ${statFix(pB.slg, 3)}</span></p>
+            <p class="text-xs text-slate-400 font-mono mt-0.5 tabular-nums"><span class="g3-cmp-stat">整體攻擊 (OPS) ${statFix(pB.ops, 3)}</span><span class="g3-cmp-stat">攻擊指數 ${statFix(pB.ops_plus, 1)}</span><span class="g3-cmp-stat">保送率 ${statPct(pB.bb_pct, 1)}</span></p>
           </div>
         </div>
       `;

@@ -552,14 +552,18 @@
       // sample's corner, short side x .235 kept between 14 and 28 px (GPT's test cards: 23 at 98 high, 32 at 150), so a
       // big card stays a rounded square, never an ellipse (PO-305) and never the old 10 px box. Its own corner follows.
       const rad = pill ? 0 : Math.max(14, Math.min(36, Math.round(Math.min(w, h) * .235))); // PO-307: GPT 02-card.js 範例 radius 36
-      const want = `lg:${shape}:${rad}`;
+      const want = `lg:${shape}:${rad}:${h > 800 ? 1 : 0}`;
       if (tracked.get(el) === want && lgHandles.has(el)) return;
       if (lgHandles.has(el)) { lgHandles.get(el).destroy(); lgHandles.delete(el); }
       tracked.set(el, want);
       el.style.removeProperty('backdrop-filter'); el.style.removeProperty('-webkit-backdrop-filter');
       el.setAttribute('data-lg-ignore', '');
       if (!pill) el.style.setProperty('border-radius', `${rad}px`, 'important');
-      lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, photo:true, radius: rad}));
+      // G3 self-check S2: a frame taller than 800 px (the replay page's outer shell, the roster list) is a container, not a
+      // sample-sized card. GPT's photo mode magnifies the whole face 8.5 %, which on a 1400 px frame shifts the scene by
+      // 60 px and smears a bright band across both edges. A tall frame keeps GPT's edge bend without the face magnifier.
+      const tall = !pill && h > 800;
+      lgHandles.set(el, window.LiquidGlass.attach(el, pill ? {shape, photo:true} : {shape, photo:!tall, radius: rad}));
       el.classList.add('fl-lens-on');
       return;
     }
@@ -763,7 +767,7 @@
       // PO-307: a one-row bar takes GPT's 04-segment.js geometry unchanged: the lens is 124/98 of the bar's height (it stands
       // past the bar's top and bottom evenly), its width max(height, slot x 194/154), never wider than the bar, centred on
       // the chosen slot and kept inside the bar's ends. In a list (the side rail) it stays inside its bar with an even inset.
-      const IN = 3, row = br.height < r.height * 1.8;
+      const IN = 9, row = br.height < r.height * 1.8; // G3 self-check A: 3 px let the lens rim touch the side rail's frame
       let lx, w, ly, h;
       if (row) {
         // a bar that scrolls sideways clips anything past its top and bottom, so there the lens keeps the bar's height
@@ -1121,6 +1125,23 @@
     };
     watch();
     onScroll(); queue(); overlay();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
+})();
+
+// G3 self-check S1 (12/20): on a short screen (1440 × 900) the sidebar scrolls its own items. Its glass layers are
+// absolute children, so they scrolled away with the items and left the items outside the frame. They stay on the box.
+(() => {
+  const start = () => {
+    const nav = document.getElementById('mainNavigation');
+    if (!nav) return;
+    const pin = () => {
+      const y = nav.scrollTop;
+      nav.querySelectorAll(':scope > [data-lg-layer], :scope > .g3-band').forEach(l => { l.style.transform = y ? `translateY(${y}px)` : ''; });
+    };
+    nav.addEventListener('scroll', pin, {passive: true});
+    new MutationObserver(pin).observe(nav, {childList: true});
+    pin();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
 })();

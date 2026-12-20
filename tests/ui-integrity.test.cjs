@@ -185,7 +185,9 @@ const BASELINE = {
     // no longer repeats the number. Text only; handlers and ids unchanged.
     // G3 round 2 (AUDIT_1215 10, 11, 74): compare folds rows and fields no one has data for, shorter notes, the correlation
     // line names its threshold. Text and empty states only; handlers and ids unchanged.
-    "script": "063426a98f3922cea47b3e08a499e39911dccd9a77cb5a3f09c3770e24c9c4b9",
+    // G3 self-check (12/20, R8 and compare cards): the lineup attendance status becomes one capsule line
+    // (已出席 N 人・陣容充足) and the compare cards wrap each figure whole. Text and classes only; handlers and ids unchanged.
+    "script": "30cebb0171eec687553f05a7c41ed71e2b7bf868a7b8c56b3414e96ed62974a5",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 270,
   "ids": "0fd7cec9b0561589d27c69bac29394c8c4e6363cf4e0f76a1c76ed1002a195ac"

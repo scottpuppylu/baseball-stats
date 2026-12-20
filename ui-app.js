@@ -304,6 +304,9 @@
     const markBar = () => {
       const home = document.body.dataset.page === 'Home';
       header.classList.toggle('fl-bar-clear', home && window.scrollY < 24);
+      // G3 self-check: the observer only fires on a change, so after a page switch it kept the last page's answer and
+      // the bar title showed on some pages at the top and not on others. Read the heading's place once per frame instead.
+      if (!home && heading) { const r = heading.getBoundingClientRect(); headingVisible = r.height > 0 && r.bottom > 60; }
       header.classList.toggle('fl-title-on', home ? window.scrollY > window.innerHeight * 0.5 : !headingVisible);
       copyTitle();
     };

@@ -78,10 +78,11 @@
 
       const count = presentPlayersSet.size;
       if (countBadge) {
-        countBadge.textContent = `已出席: ${count} 人 ${count < 10 ? '(不足10人)' : '(陣容充足)'}`;
+        // G3 self-check R8: a status capsule like the buttons beside it, one line, no square box.
+        countBadge.textContent = `已出席 ${count} 人・${count < 10 ? '不足 10 人' : '陣容充足'}`;
         countBadge.className = count < 10
-          ? 'text-xs font-mono font-bold text-rose-400 bg-rose-950/60 border border-rose-800/60 px-2.5 py-1 rounded-lg'
-          : 'text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-1 rounded-lg';
+          ? 'g3-att-status text-rose-300'
+          : 'g3-att-status text-emerald-300';
       }
 
 
