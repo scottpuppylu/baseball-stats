@@ -639,7 +639,7 @@
     const LG_BTN = 'main button, main select, main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
     const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
     const LG_CARD = 'main section, main div, main li, main article, main details, main aside';
-    const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, [data-lg-ignore]';
+    const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, .fl-lb-after > div, [data-lg-ignore]';
     const alphaOf = c => { const m = c.match(/rgba?\(([^)]*)\)/); if (!m) return 0; const v = m[1].split(/[ ,/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
     const seen = new WeakSet();
     const glassPage = () => {

@@ -361,3 +361,70 @@ abbr.g3-code[role="button"]:not(#g3x) { display: inline; padding: calc((36px - 1
    could start a line; the 「（隊平均 100）」 aside is gone because the page says 100＝隊平均 right above the cards. */
 .g3-cmp-stat { display: inline-block; white-space: nowrap; margin-right: 12px; }
 .g3-cmp-stat:last-child { margin-right: 0; }
+
+/* G3 self-check (12/20): on phones a sentence could end its line inside a word (實際｜數字, 中｜文名稱) or leave
+   two characters alone on the last line. Running text now breaks only at punctuation and spaces (phrase by phrase);
+   a phrase too long for the line still breaks, so nothing overflows. Tables, buttons and chips are not touched. */
+@layer fl {
+  html.ui-flight.g3n body :is(p, li, figcaption, #correlationIndicator):not(#g3x) { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+}
+
+/* G3 self-check (12/20): the last square or frosted fields. A text field cannot hold the glass layer, so it is drawn
+   as the same clear capsule by CSS: no fill tint beyond a whisper, a thin bright rim, round ends. The two small
+   status tags (詞彙頁 count, 目前版本) are capsules like every other tag. */
+@layer fl {
+  html.ui-flight.g3n body:not([data-page="Scorebook"]) main :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"]):not(#g3x):not(#g3y) {
+    border-radius: 999px !important; background-color: rgba(255, 255, 255, .05) !important; border: 1px solid rgba(255, 255, 255, .26) !important; box-shadow: none !important;
+  }
+  html.ui-flight.g3n #appWorkspace .v2r:not(.hc) .v2r-find .v2r-q:not(#g3x):not(#g3y) { border-radius: 999px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid rgba(255, 255, 255, .26) !important; }
+  html.ui-flight.g3n #leaderboardMinPa:not(#g3x):not(#g3y) { min-height: 36px; width: 56px; color: var(--n-ink) !important; }
+  html.ui-flight.g3n main span.rounded-lg.bg-slate-950:not(#g3x):not(#g3y):not(#g3z), html.ui-flight.g3n .changelog-caret ~ span.rounded:not(#g3x) { border-radius: 999px !important; }
+  html.ui-flight.g3n main span.rounded-lg.bg-slate-950:not(#g3x) { background: rgba(255, 255, 255, .05) !important; border-color: rgba(255, 255, 255, .22) !important; }
+}
+
+/* G3 self-check (12/20): a GPT glass card carries only GPT's own glass. The old R2 card stack (white lift + dim fill, the
+   thick inner light and drop shadow, the 10 px bright band on ::before, the conic 1 px rim on ::after) stays off it — under
+   GPT's layer it read as a bright side band, a grey shadow strip at the top and short coloured lines at the rim. */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(main section, main section.grid > div, #teamSummaryCards > div)[data-lg-host]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { box-shadow: none !important; }
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(main section, main section.grid > div, #teamSummaryCards > div)[data-lg-host]:not(#g3x):not(#g3y)::before,
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(main section, main section.grid > div, #teamSummaryCards > div)[data-lg-host]:not(#g3x):not(#g3y)::after { content: none !important; }
+}
+
+/* G3 self-check (12/20): on a phone the compare card's 6 px sides (ui-night.css, PO-268: metric names stay ≤2 lines) put
+   the heading against GPT's glass rim. The card keeps 16 px sides; only the table reaches back out 10 px each side. */
+@layer fl { @media (max-width: 767.98px) {
+  html.ui-flight.g3n.g3n body[data-page]:not([data-page="Scorebook"]) #panelCompare > section:not(.grid):not(#g3x):not(#g3y) { padding-left: 16px !important; padding-right: 16px !important; }
+  html.ui-flight.g3n body[data-page] #panelCompare > section:not(.grid) > .grid > .overflow-x-auto:not(#g3x) { margin-inline: -10px !important; width: calc(100% + 20px); max-width: none; }
+} } /* @layer fl */
+
+/* G3 self-check (12/20): in a bar that holds the chosen lens, the bar's own glass layer sits under the lens. Both were
+   z-index -1 and the bar's layer came later, so the bar bent the lens: when the chosen item sat on the bar's edge band
+   (版本紀錄 at the foot of the desktop side bar) the lens rim was smeared into broken arcs. */
+@layer fl {
+  html.ui-flight.g3n :is(.ui-mobile-nav, .fl-subnav, .ui-section-bar, #mainNavigation) > [data-lg-layer]:not(#g3x):not(#g3y) { z-index: -2 !important; }
+}
+
+/* G3 self-check (12/20): small tags that are capsules keep round ends. The continuous-corner rule for inner rounded boxes
+   (ui-night.css) also caught them, and a squircle corner on a 999px radius reads as a rounded rectangle. */
+@layer fl {
+  @supports (corner-shape: superellipse(1.5)) {
+    html.ui-flight.g3n body[data-page] main section span[class*="rounded"]:not(#g3x):not(#g3y) { corner-shape: round !important; }
+  }
+  /* 排行「最低打席門檻」: a label and one capsule field, not a card — on desktop the row was a page-wide empty glass bar and
+     on a phone the label sat on the frame's edge */
+  html.ui-flight.g3n body[data-page] .fl-lb-after > div:not(#g3x):not(#g3y):not(#g3z) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important; }
+  html.ui-flight.g3n body[data-page] .fl-lb-after > div:not(#g3x):not(#g3y)::before,
+  html.ui-flight.g3n body[data-page] .fl-lb-after > div:not(#g3x):not(#g3y)::after { content: none !important; }
+}
+
+/* G3 self-check (12/20): 比賽「這場沒有記錄比分」 is centred in the whole card; the running-text measure cap (476px) left it
+   centred in a narrower box that started at the card's left edge */
+@layer fl { html.ui-flight.g3n body[data-page] .v2r-hero > .v2r-noscore:not(#g3x):not(#g3y) { max-width: none !important; } }
+/* 分析「點越大＝…」 is its own line under the verdict (they were joined by a wide space, which broke mid-sentence on a phone
+   and left a gap before 點越大 on wider screens) */
+@layer fl { html.ui-flight.g3n #correlationIndicator:not(#g3x) { white-space: pre-line !important; } }
+
+/* G3 self-check (12/20): 隊史 record cards list every runner-up; the list wraps instead of ending in 「…」 (a cut-off list of
+   names hides who tied) */
+@layer fl { html.ui-flight.g3n body[data-page="Records"] main div[class~="truncate"][class*="text-[10px]"]:not(#g3x) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; } }

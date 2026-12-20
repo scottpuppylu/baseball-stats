@@ -2678,7 +2678,7 @@ function renderCustomChart(agg) {
         c.save(); c.font = `500 12px ${window.flDataViz ? flDataViz.colors().font : 'sans-serif'}`; c.fillStyle = '#cbd5e1';
         c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(text, chartArea.left, chartArea.top - 6); c.restore(); } });
       if (type === 'bubble') {
-        document.getElementById('correlationIndicator').textContent = `${rText}　點越大＝${labelOf(zKey)}越多`;
+        document.getElementById('correlationIndicator').textContent = `${rText}\n點越大＝${labelOf(zKey)}越多`;
         const zValue = d => { const v = customChartValue(d, zKey); return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null; };
 
 

@@ -554,6 +554,9 @@ void main(){
   }
   function glSync() {
     edgeFit();
+    // G3 self-check (12/20): GPT's refraction core (liquid-glass.js, PO-302/309) draws every glass card now. The old R2-B
+    // canvas under the page would draw a second glass body beneath it (the bright side band and grey strip on tall panels).
+    if (window.LiquidGlass) { glOff(); return; }
     const url = sceneWanted();
     if (!url) { glOff(); return; }
     if (url !== GL.scene || !GL.img || GL.img.w !== innerWidth || GL.img.h !== innerHeight) { GL.scene = url; GL.img = null; GL.grid = null; sceneLoad(url); return; }
