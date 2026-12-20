@@ -636,7 +636,7 @@
   // a square or round icon button -> circle, any other button -> short capsule, a card -> continuous corner card.
   // Items inside a glass bar follow the bar standard instead (plain text, the chosen one gets the lens; PO-291).
   if (glassOn && window.LiquidGlass) {
-    const LG_BTN = 'main button, main select, main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
+    const LG_BTN = 'main button, main select, main input[type="number"], main input[type="search"], main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
     const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
     const LG_CARD = 'main section, main div, main li, main article, main details, main aside';
     const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, .fl-lb-after > div, [data-lg-ignore]';
@@ -658,7 +658,8 @@
         const par = btn.parentElement, pr = par.getBoundingClientRect();
         if (par.tagName !== 'MAIN' && pr.height < r.height + 12 && alphaOf(getComputedStyle(par).backgroundColor) > .03 && !par.closest(LG_IN_BAR)) return; // a button inside a chip (the 「×」 of a tag) is part of the chip (首頁「開始比賽場記」) keeps its fill
         let el = btn;
-        if (btn.tagName === 'SELECT') { // a select cannot hold the glass layer: it goes on a wrapper
+        if (btn.tagName === 'SELECT' || btn.tagName === 'INPUT') { // a select or a text box cannot hold the glass layer: it goes on a wrapper
+          if (btn.tagName === 'INPUT' && btn.closest('[data-page="Scorebook"], form, dialog')) return; // the scorebook and edit forms keep their plain boxes
           el = btn.parentElement.classList.contains('g3-lg-wrap') ? btn.parentElement : null;
           if (!el && par.hasAttribute('data-lg-host') && pr.height < r.height + 12) return; // PO-309: its frame (the profile picker) is already the glass
           if (!el) { el = document.createElement('span'); el.className = 'g3-lg-wrap'; btn.before(el); el.append(btn); }

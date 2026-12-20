@@ -428,3 +428,22 @@ abbr.g3-code[role="button"]:not(#g3x) { display: inline; padding: calc((36px - 1
 /* G3 self-check (12/20): 隊史 record cards list every runner-up; the list wraps instead of ending in 「…」 (a cut-off list of
    names hides who tied) */
 @layer fl { html.ui-flight.g3n body[data-page="Records"] main div[class~="truncate"][class*="text-[10px]"]:not(#g3x) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; } }
+
+/* G3 self-check 4 (12/20): a number or search box is a GPT capsule like the buttons (it sat as a grey block); the wrapper
+   carries the glass, the box itself goes clear */
+@layer fl {
+  html.ui-flight.g3n body .g3-lg-wrap > input:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* 比賽「比分未記錄…」 note is centred in the whole card like the line above it */
+  html.ui-flight.g3n body[data-page] .v2r-hero > .v2r-score-missing:not(#g3x):not(#g3y) { max-width: none !important; text-align: center !important; }
+}
+/* 分析「交叉比對」 head lines up with 「象限分析」 beside it: its 設定 capsule is as tall as the picker there (40) and sits on
+   the title's line, so both titles share one centre line */
+@layer fl { html.ui-flight.g3n body .fl-cc-head > .fl-cc-toggle:not(#g3x):not(#g3y):not(#g3z) { margin-top: 0 !important; margin-bottom: 0 !important; height: 40px !important; min-height: 40px !important; } }
+/* 比較「四項能力重疊雷達」: when its note drops under the title it starts on the title's left edge (it kept a 10px lead-in) */
+@layer fl { html.ui-flight.g3n body[data-page="Compare"] main .w-full.flex.justify-between > span.text-\[10px\]:not(#g3x) { margin-left: 0 !important; } }
+/* 隊史: the clear glass shows Saturn's bright ring right behind the sub-tabs and the record numbers; a soft dark halo under
+   the letters keeps them readable over it without tinting the glass */
+@layer fl {
+  html.ui-flight.g3n body :is(.ui-section-bar, .fl-subnav) button:not(#g3x),
+  html.ui-flight.g3n body[data-page="Records"] main [data-lg-host]:not(#g3x) :is(span, div, p, h2, h3) { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 8px rgba(0, 0, 0, .35); }
+}
