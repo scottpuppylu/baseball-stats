@@ -47,12 +47,12 @@ const pickStart = () => {
 (async () => {
   const results = [];
   for (const [engine, width, height] of [['chrome', 390, 844], ['chrome', 820, 1180], ['chrome', 1180, 820], ['webkit', 390, 844], ['chrome', 1440, 900]]) {
-    const browser = await (engine === 'webkit' ? webkit.launch() : chromium.launch({channel: 'chrome', headless: true}));
+    const browser = await (engine === 'webkit' ? webkit.launch() : chromium.launch({channel: 'chrome', headless: true, args: process.env.UI_NO_GPU ? ['--disable-gpu'] : []}));
     try {
       const context = await browser.newContext({viewport: {width, height}, hasTouch: width < 1280, isMobile: engine === 'chrome' && width < 768});
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
-      // UI_CPU_THROTTLE=4 replays a slow machine (CPU slowed 4x) in Chrome; unset in npm test.
+      // UI_CPU_THROTTLE=4 replays a slow machine (CPU slowed 4x) in Chrome, UI_NO_GPU=1 the CI runner's software raster; both unset in npm test.
       if (engine === 'chrome' && +process.env.UI_CPU_THROTTLE > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.UI_CPU_THROTTLE});
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
       await page.goto(`${url}/?tabs&motion`);

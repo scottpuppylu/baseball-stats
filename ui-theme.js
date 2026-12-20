@@ -1120,6 +1120,15 @@
   const root = document.documentElement;
   const v2 = () => root.classList.contains('fl-glass-v2');
   let edge = null, frame = 0, under = false;
+  // WO-20 CI4: the scene's scroll drift runs only while the page scrolls (see html.fl-scroll-still in ui-theme.css).
+  let stillTimer = 0;
+  const still = () => root.classList.add('fl-scroll-still');
+  window.addEventListener('scroll', () => {
+    root.classList.remove('fl-scroll-still');
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(still, 200);
+  }, {passive: true});
+  still();
   const measure = () => {
     frame = 0;
     if (!v2()) { if (edge) edge.hidden = true; root.classList.remove('fl-under', 'fl-overlay-open'); return; }

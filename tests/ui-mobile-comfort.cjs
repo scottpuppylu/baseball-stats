@@ -15,7 +15,7 @@ const settle=page=>page.evaluate(()=>Promise.all(document.getAnimations().filter
 const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Records','Glossary'];
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
-  const browser=await chromium.launch({headless:true,channel:'chrome'});
+  const browser=await chromium.launch({headless:true,channel:'chrome',args:process.env.UI_NO_GPU?['--disable-gpu']:[]});
   const report={};
   try {
     for(const [width,height] of [[390,844],[360,740]]) {

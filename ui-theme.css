@@ -2025,6 +2025,13 @@ html.ui-flight .fl-actions { flex-shrink: 1 !important; min-width: 0; }
 }
 @keyframes fl-scene-in { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
 @keyframes fl-scene-drift { from { translate: 0 0; scale: 1; } to { translate: 0 -5vh; scale: 1.16; } }
+/* WO-20 CI4: the drift is held while the page is still (html.fl-scroll-still, ui-theme.js). A running scroll-driven animation
+   makes Chrome redraw the page every frame even when nothing scrolls, and every redraw re-runs the refraction of each
+   glass card over the scene: with software raster (no GPU, the CI runner, low-end phones) a still Profile page drew at
+   30 fps instead of 60 and a swipe took 0.6-0.9 s. Paused, it shows the same frame; it plays again on the first scroll
+   event and lines up with the scroll position (a scroll-driven animation's time follows its timeline). */
+html.fl-scroll-still body[data-page]::before,
+html.fl-scroll-still body[data-page] > .fl-scroll-edge::before { animation-play-state: running, paused !important; }
 /* ---------- Feel: a light under the finger on the tab bar (it also slides between tabs), home cards tilt to the mouse ---------- */
 html.ui-flight .ui-mobile-nav { touch-action: none; } /* sliding along the bar picks a tab instead of scrolling the page */
 html.ui-flight .fl-tab-glow {

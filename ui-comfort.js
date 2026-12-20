@@ -1319,6 +1319,21 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       const nameCol = /^(選手|球員|隊員|打者|評比指標)$/.test(labels[last]) || rows.some(row => row.cells[last].querySelector('img, .rounded-full'));
       let used = identity.reduce((sum, i) => sum + (i === last && nameCol ? Math.min(widths[i], NAME_MAX) : widths[i]), 0);
       const keep = new Set(identity);
+      // The two sides of a comparison (columns headed by a player) stay side by side, like the name: the name column
+      // wraps narrower to make room (down to 96px) before the second player is folded away. WO-20 CI4: the G3 card is
+      // 8px narrower and its cells a little wider, so on a 360px phone with a wider CJK font (the Linux CI runner) the
+      // second player no longer fitted beside a 150px name column. Still too narrow (no sideways scrolling): fold as before.
+      let nameMax = NAME_MAX;
+      const sides = labels.map((label, i) => i).filter(i => !keep.has(i) && keyRank(labels[i]) === -1);
+      if (sides.length && sides.length <= 2) {
+        const need = sides.reduce((sum, i) => sum + widths[i], 0);
+        const others = nameCol ? used - Math.min(widths[last], NAME_MAX) : used;
+        const room = Math.floor(areaWidth - 18 - others - need);
+        if (used + need <= areaWidth - 18 || (nameCol && room >= Math.min(96, widths[last]))) {
+          if (nameCol && used + need > areaWidth - 18) { nameMax = Math.max(96, Math.min(NAME_MAX, room)); used = others + Math.min(widths[last], nameMax); }
+          sides.forEach(i => { keep.add(i); used += widths[i]; });
+        }
+      }
       // A single game's box score reads as at-bats, hits and RBI rather than rates.
       const boxScore = labels.includes('打席歷程') && labels.includes('打數');
       const BOX = ['打數', '安打', '得分', '三振', '保送'];
@@ -1326,7 +1341,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
         .forEach(c => { if (used + widths[c.i] <= areaWidth - 18) { keep.add(c.i); used += widths[c.i]; } });
       if (keep.size === labels.length) { table.classList.add('ui-wrap-table'); return; } // everything fits once the desktop min-width goes
       table.classList.add('ui-fold-table');
-      table.style.setProperty('--ui-name-max', `${NAME_MAX}px`);
+      table.style.setProperty('--ui-name-max', `${nameMax}px`);
       if (nameCol) table.dataset.uiNameCol = String(last + 1); else delete table.dataset.uiNameCol;
       [table.tHead.rows[0], ...rows].forEach(row => [...row.cells].forEach((cell, i) => cell.classList.toggle('ui-col-folded', !keep.has(i))));
       if (hint) hint.textContent = `點一列查看其他 ${labels.length - keep.size} 項數據`;

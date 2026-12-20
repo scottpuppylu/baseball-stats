@@ -38,13 +38,15 @@ const DONE = {id: 'game_gaps_done', date: '2026-11-03', opponent: '缺口測試�
   let preview = null;
   let url = process.env.UI_PREVIEW_URL;
   if (!url) { preview = await startPreview(54522); url = 'http://127.0.0.1:54522'; }
-  const browser = await chromium.launch({headless: true, channel: 'chrome'});
+  const browser = await chromium.launch({headless: true, channel: 'chrome', args: process.env.UI_NO_GPU ? ['--disable-gpu'] : []});
   const errors = [];
   let externalGitHub = 0;
   const context = async (w, h) => {
     const c = await browser.newContext({viewport: {width: w, height: h}, isMobile: w < 768, hasTouch: w < 1200});
     await c.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await c.newPage();
+    // UI_CPU_THROTTLE=4 replays a slow machine (CPU slowed 4x), UI_NO_GPU=1 the CI runner's software raster; both unset in npm test.
+    if (+process.env.UI_CPU_THROTTLE > 1) await (await c.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.UI_CPU_THROTTLE});
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
     await page.goto(url + '/');

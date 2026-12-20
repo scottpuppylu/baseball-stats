@@ -286,6 +286,11 @@ function record(scene){
   walk(node,1);
   scene.empty=!ops.some(op=>op.text||op.media&&!scene.bad.has(op.media)||op.fill&&op.fill!==scene.bg);
 }
+function share(scene,twin){
+  scene.ops=twin.ops.slice();scene.tiles.clear();scene.dirty=false;
+  scene.bg=twin.bg;scene.width=twin.width;scene.origin=twin.origin;scene.locked=twin.locked;
+  scene.empty=!scene.ops.some(op=>op.text||op.media&&!scene.bad.has(op.media)||op.fill&&op.fill!==scene.bg);
+}
 // 僅照片模式。以沿行／列滑動的三次方框濾波近似高斯，避免縮圖造成細線斷續。
 function soften(buf,w,h,r){
   const tmp=new Uint8ClampedArray(buf.length),n=r*2+1;
@@ -448,12 +453,19 @@ function render(){
     active.push([h,r]);
   }
   startBatch(active);
-  const seen=new Set();
+  const seen=new Set(),walked=new Map();
   for(const [h,r] of active){
     const scene=h.scene;
     if(!seen.has(scene)){
       seen.add(scene);
-      if(scene.dirty||Math.abs(scene.origin+64-scrollX)>32)record(scene);
+      // Site integration (WO-20 CI4): the scenes of one source (photo, plain, round buttons) read the same page, so the page
+      // is walked once per frame and the others take a copy of that list. The walk (a getComputedStyle and a box per element,
+      // a box per letter of wrapped text) ran up to three times a frame; on WebKit's canvas engine it was the largest part of
+      // a page switch after the refraction itself. Each scene still draws its own tiles; nothing optical changes.
+      if(scene.dirty||Math.abs(scene.origin+64-scrollX)>32){
+        const twin=walked.get(scene.node);
+        if(twin)share(scene,twin);else{record(scene);walked.set(scene.node,scene)}
+      }
       for(const i of scene.tiles.keys())if(i*TILE<scrollY-2*TILE||i*TILE>scrollY+innerHeight+TILE)scene.tiles.delete(i);
     }
     if(h.opt.live){
