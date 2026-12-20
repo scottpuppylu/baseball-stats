@@ -62,6 +62,6 @@ test('PK23c / R60: run-all fails on a listed test file that is missing and write
   assert.ok(!/\.filter\(name => fs\.existsSync/.test(src), 'no silent skip of missing files');
   assert.match(src, /browser test file missing/);
   assert.match(src, /timings\.json/);
-  const listed = src.match(/const browserTests = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
+  const listed = src.match(/const allBrowserTests = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
   for (const name of listed) assert.ok(fs.existsSync(path.join(__dirname, `${name}.cjs`)), name);
 });

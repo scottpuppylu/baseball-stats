@@ -24,11 +24,19 @@ function failureDetail(text) {
 
 const root = path.resolve(__dirname, '..');
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
-const browserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui-section-jump', 'ui-spray3d', 'ui-joined-cards', 'ui-app-shell', 'ui-changelog', 'ui-local-cache', 'ui-player-health', 'ui-scorebook-lineup', 'ui-pwa', 'ui-pwa-slow', 'ui-pwa-update', 'ui-pwa-migration', 'ui-apple-webkit', 'ui-pwa-rollback', 'ui-startup', 'ui-workflows', 'ui-audit-fixes', 'ui-audit-fixes-2', 'ui-data-safety', 'ui-round3', 'spray-archive-browser', 'ui-insights', 'ui-lineup', 'ui-data-fixes', 'ui-review-fixes', 'ui-records', 'ui-responsive', 'ui-mobile-comfort', 'ui-avatar', 'ui-avatar-menu', 'ui-tablet', 'ui-v2-parity', 'ui-v2-b4', 'ui-v2-ready', 'ui-v2-look', 'ui-v2-art', 'ui-v2-lineup-access', 'ui-v2-premium', 'ui-v2-review', 'ui-v2-lineup-rec', 'ui-v2-po52', 'ui-v2-legacy-gaps', 'ui-v2-two-out-block', 'ui-v2-two-out-look', 'ui-wo21a-scorer-parity', 'ui-wo21a-review-input', 'ui-wo22-fixes', 'ui-wo25-e-key', 'ui-wo28-fixes', 'ui-wo17-g2', 'ui-wo20-color', 'ui-wo20-g2', 'ui-wo20-glass', 'ui-ki-regressions', 'ui-wo20-route', 'ui-g3-codes', 'ui-g3-dupes']
-  // `node tests/run-all.cjs ui-avatar ui-tablet` runs only the named browser tests (the unit tests always run).
-  .filter(name => process.argv.length <= 2 || process.argv.slice(2).includes(name));
+const allBrowserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui-section-jump', 'ui-spray3d', 'ui-joined-cards', 'ui-app-shell', 'ui-changelog', 'ui-local-cache', 'ui-player-health', 'ui-scorebook-lineup', 'ui-pwa', 'ui-pwa-slow', 'ui-pwa-update', 'ui-pwa-migration', 'ui-apple-webkit', 'ui-pwa-rollback', 'ui-startup', 'ui-workflows', 'ui-audit-fixes', 'ui-audit-fixes-2', 'ui-data-safety', 'ui-round3', 'spray-archive-browser', 'ui-insights', 'ui-lineup', 'ui-data-fixes', 'ui-review-fixes', 'ui-records', 'ui-responsive', 'ui-mobile-comfort', 'ui-avatar', 'ui-avatar-menu', 'ui-tablet', 'ui-v2-parity', 'ui-v2-b4', 'ui-v2-ready', 'ui-v2-look', 'ui-v2-art', 'ui-v2-lineup-access', 'ui-v2-premium', 'ui-v2-review', 'ui-v2-lineup-rec', 'ui-v2-po52', 'ui-v2-legacy-gaps', 'ui-v2-two-out-block', 'ui-v2-two-out-look', 'ui-wo21a-scorer-parity', 'ui-wo21a-review-input', 'ui-wo22-fixes', 'ui-wo25-e-key', 'ui-wo28-fixes', 'ui-wo17-g2', 'ui-wo20-color', 'ui-wo20-g2', 'ui-wo20-glass', 'ui-ki-regressions', 'ui-wo20-route', 'ui-g3-codes', 'ui-g3-dupes']
+;
+// `node tests/run-all.cjs --list` prints the full list (scripts/ci-only-failed.cjs reads it) and exits.
+if (process.argv[2] === '--list') { console.log(JSON.stringify(allBrowserTests)); process.exit(0); }
+// CI only (scripts/ci-only-failed.cjs): UI_ONLY = the tests to rerun when a push changes only test files ('-' = none);
+// every other test shows as passed, carried from the earlier run UI_CARRY_FROM that passed it with the same site files.
+const onlyEnv = process.env.UI_ONLY ? process.env.UI_ONLY.split(',').filter(n => n && n !== '-') : null;
+// `node tests/run-all.cjs ui-avatar ui-tablet` runs only the named browser tests (the unit tests always run).
+const browserTests = allBrowserTests
+  .filter(name => process.argv.length <= 2 || process.argv.slice(2).includes(name))
+  .filter(name => !onlyEnv || onlyEnv.includes(name));
 // WO-17 G2 (PK23c): a listed test file that does not exist is an error, not a silent skip (a rename used to drop it).
-const missingTests = browserTests.filter(name => !fs.existsSync(path.join(__dirname, `${name}.cjs`)));
+const missingTests = allBrowserTests.filter(name => !fs.existsSync(path.join(__dirname, `${name}.cjs`)));
 if (missingTests.length) { console.error(`browser test file missing: ${missingTests.join(', ')}`); process.exit(1); }
 
 // Windows can allocate port 2049 for listen(0); Fetch/Chrome reject it even when the preview is healthy.
@@ -130,6 +138,7 @@ function run(args, env) {
     }
     timed(name, t0);
   }
+  if (onlyEnv) for (const name of allBrowserTests) if (!browserTests.includes(name)) results.push({name, ok: true, detail: `沿用 ${process.env.UI_CARRY_FROM || '上次'} 的通過紀錄（這次只改測試檔）`});
   fs.writeFileSync(path.join(output, 'timings.json'), JSON.stringify({totalMs: Date.now() - started, at: new Date().toISOString(), steps: timings}, null, 1));
 
   console.log('\n結果：');

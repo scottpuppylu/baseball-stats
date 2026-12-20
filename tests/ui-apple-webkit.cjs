@@ -22,28 +22,21 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
   try { await probe.reload(); offlineNavigationProbe='SUPPORTED'; }
   catch(e) { offlineNavigationProbe='HARNESS_UNAVAILABLE: '+e.message.split('\n')[0]; }
   await probeContext.close();
-  for (const [width,height] of [[390,844],[844,390],[768,1024],[1024,768],[507,1024],[1440,900]]) {
-   const mark = {width, height, start: Date.now() - diag.started}; diag.widths.push(mark); writeDiag();
-   let context, page;
-   // KI-G3-WEBKIT-CRASH：線上測試機的 Linux 蘋果瀏覽器偶發在某個寬度第一次開頁時當掉、頁面被關或等載入逾時（本機 Linux 連跑 14 次重現不出）。
-   // 只有這一步、只重開一次：新開一個分頁再載入；第二次還失敗就照常失敗。重試寫進報告的 webkitRetries。後面所有檢查不變。
-   for (let attempt = 1; ; attempt++) {
-    context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});
-    await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{externalRequests++;return r.abort();});
-    page = await context.newPage();
-    let crashed = false;
-    const thisPage = page;
-    page.on('crash', () => { crashed = true; diag.crashes.push({width, height, attempt, at: Date.now() - diag.started, url: thisPage.url()}); writeDiag(); });
-    // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
-    const watch = watchCancelledScripts(page, 'webkit', base); page.on('pageerror',e=>{ if (!watch(e)) errors.push(e.message); });
-    page.on('dialog',d=>d.accept());
-    try { await page.goto(base + '/baseball-stats/?pwa'); await ready(page); break; }
-    catch (e) {
-     if (attempt > 1 || !(crashed || /Page crashed|has been closed|Timeout \d+ms exceeded/.test(e.message))) throw e;
-     diag.retries.push({width, height, at: Date.now() - diag.started, error: e.message.split('\n')[0]}); writeDiag();
-     await context.close().catch(() => {});
-    }
-   }
+  // KI-G3-WEBKIT-CRASH：線上測試機的 Linux 蘋果瀏覽器偶發當掉（時間點不固定：第一次開頁、開好後等離線快取、切分頁都出現過；本機 Linux 連跑 14 次重現不出，
+  // 記憶體峰值新舊版都約 140MB、閒置不重畫，兩個推測都已排除）。瀏覽器分頁當掉時，這個寬度整段從頭重跑一次（新開分頁），所有檢查照樣要過；
+  // 第二次還當掉、或不是當掉的失敗（斷言不過、一般逾時）就照常失敗。重跑寫進報告的 webkitRetries。
+  const runWidth = async (width, height, attempt, state) => {
+   const mark = {width, height, attempt, start: Date.now() - diag.started}; diag.widths.push(mark); writeDiag();
+   let opened = false;
+   const context = await browser.newContext({viewport:{width,height},hasTouch:width<1280,acceptDownloads:true});
+   try {
+   await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{externalRequests++;return r.abort();});
+   const page = await context.newPage();
+   page.on('crash', () => { state.crashed = true; diag.crashes.push({width, height, attempt, at: Date.now() - diag.started, url: page.url()}); writeDiag(); });
+   // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
+   const watch = watchCancelledScripts(page, 'webkit', base); page.on('pageerror',e=>{ if (!watch(e)) errors.push(e.message); });
+   page.on('dialog',d=>d.accept());
+   await page.goto(base + '/baseball-stats/?pwa'); await ready(page); opened = true;
    // WO-05B8 release: a first visit installs the worker; that is not an update, so no "新版本已完整下載" bar covers the page.
    await page.waitForFunction(()=>navigator.serviceWorker.controller);
    await page.evaluate(()=>new Promise(r=>setTimeout(r,1500)));
@@ -146,10 +139,23 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
     await isolated.close();
     checks.push('separate-context-storage-isolation-not-physical-safari');
    }
-   results.push({width,height,pages:10,passed:true}); mark.end = Date.now() - diag.started; await context.close();
+   results.push({width,height,pages:10,passed:true}); mark.end = Date.now() - diag.started;
+   } catch (e) { state.opened = opened; throw e; }
+   finally { await context.close().catch(() => {}); }
+  };
+  for (const [width,height] of [[390,844],[844,390],[768,1024],[1024,768],[507,1024],[1440,900]]) {
+   for (let attempt = 1; ; attempt++) {
+    const state = {crashed: false, opened: true};
+    try { await runWidth(width, height, attempt, state); break; }
+    catch (e) {
+     const crash = state.crashed || /Page crashed|has been closed/.test(e.message) || (!state.opened && /Timeout \d+ms exceeded/.test(e.message));
+     if (attempt > 1 || !crash) throw e;
+     diag.retries.push({width, height, at: Date.now() - diag.started, error: e.message.split('\n')[0]}); writeDiag();
+    }
+   }
   }
   assert.deepEqual(errors,[]);assert.equal(externalRequests,0);
-  const report={passed:true,engine:'Playwright WebKit '+browser.version(),webkitRetries:diag.retries,offlineNavigationProbe,physicalIPhone:'UNVERIFIED',physicalIPad:'UNVERIFIED',physicalMac:'UNVERIFIED',results,checks,errors,externalRequests};
+  const report={passed:true,engine:'Playwright WebKit '+browser.version(),webkitRetries:diag.retries,offlineNavigationProbe,physicalIPhone:'UNVERIFIED',physicalIPad:'UNVERIFIED',physicalMac:'UNVERIFIED',results,checks:[...new Set(checks)],errors,externalRequests};
   fs.writeFileSync(path.join(output,'apple-webkit-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
  }finally{writeDiag();await browser.close();}

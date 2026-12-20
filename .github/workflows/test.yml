@@ -12,6 +12,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read # scripts/ci-only-failed.cjs reads the earlier run's summary
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
         with:
@@ -25,6 +28,12 @@ jobs:
       - run: npm ci
       - name: WebKit runtime and system libraries
         run: npx playwright install --with-deps webkit
+      # PO 2026-12-21: a push that changes only test files reruns just what did not pass last time (same site files).
+      - name: Only test files changed? Rerun only what did not pass
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-only-failed.cjs
       # Chromium uses the runner's Google Chrome; Apple compatibility uses Playwright WebKit, not physical devices.
       - run: npm test
         env:
