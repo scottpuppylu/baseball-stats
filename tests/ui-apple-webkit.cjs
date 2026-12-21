@@ -12,7 +12,8 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
  // 每個寬度的起訖時間、當掉事件與瀏覽器自己的輸出都寫進報告資料夾（失敗時也寫），下次失敗就有證據可查。
  const diag = {started: Date.now(), widths: [], crashes: [], retries: [], browserLog: []};
  const writeDiag = () => { try { fs.writeFileSync(path.join(output, 'apple-webkit-diag.json'), JSON.stringify(diag, null, 1)); } catch (_) {} };
- const browser = await webkit.launch({headless:true, logger: {isEnabled: name => name === 'browser', log: (name, severity, message) => { diag.browserLog.push([Date.now() - diag.started, severity, String(message).slice(0, 400)]); if (diag.browserLog.length > 400) diag.browserLog.shift(); }}});
+ const launch = () => webkit.launch({headless:true, logger: {isEnabled: name => name === 'browser', log: (name, severity, message) => { diag.browserLog.push([Date.now() - diag.started, severity, String(message).slice(0, 400)]); if (diag.browserLog.length > 400) diag.browserLog.shift(); }}});
+ let browser = await launch();
  const results = []; const checks = []; const errors = []; let externalRequests = 0; let offlineNavigationProbe;
  try {
   const probeContext=await browser.newContext();
@@ -22,33 +23,6 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
   try { await probe.reload(); offlineNavigationProbe='SUPPORTED'; }
   catch(e) { offlineNavigationProbe='HARNESS_UNAVAILABLE: '+e.message.split('\n')[0]; }
   await probeContext.close();
-  // 暫時的對照（KI-G3-WEBKIT-CRASH）：線上 1024×768 每次開頁約 22 秒就當掉，本機重現不出。逐一關掉一個可疑部分，看哪個關了就不當。
-  diag.bisect = [];
-  for (const v of [
-   {name: '原樣', w: 1024, h: 768, touch: true},
-   {name: '不載玻璃核心', w: 1024, h: 768, touch: true, block: /liquid-glass\.js/},
-   {name: '不載彩蛋', w: 1024, h: 768, touch: true, block: /ui-delight\.js/},
-   {name: '沒有觸控', w: 1024, h: 768, touch: false},
-   {name: '關掉模糊與濾鏡', w: 1024, h: 768, touch: true, css: '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}'},
-   {name: '不載夜色版面', w: 1024, h: 768, touch: true, block: /ui-night\.js/},
-   {name: '1280 寬', w: 1280, h: 800, touch: false},
-   {name: '原樣再一次', w: 1024, h: 768, touch: true},
-  ]) {
-   const t0 = Date.now(); let crashed = false, note = '';
-   const ctx = await browser.newContext({viewport: {width: v.w, height: v.h}, hasTouch: v.touch});
-   try {
-    await ctx.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
-    if (v.block) await ctx.route(v.block, r => r.fulfill({status: 200, contentType: 'text/javascript', body: ''}));
-    const pg = await ctx.newPage(); pg.on('crash', () => { crashed = true; });
-    if (v.css) await pg.addInitScript(css => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }), v.css);
-    await pg.goto(base + '/baseball-stats/?pwa');
-    for (let i = 0; i < 40 && !crashed; i++) await pg.waitForTimeout(1000);
-    if (!crashed) note = JSON.stringify(await pg.evaluate(() => ({lg: Boolean(window.LiquidGlass), n: document.querySelectorAll('*').length})));
-   } catch (e) { note = e.message.split('\n')[0]; if (/closed|crash/i.test(note)) crashed = true; }
-   finally { await ctx.close().catch(() => {}); }
-   diag.bisect.push({name: v.name, crashed, ms: Date.now() - t0, note}); writeDiag();
-   console.log(`對照 ${v.name}：${crashed ? '當掉' : '沒當'}（${Date.now() - t0} 毫秒）${note}`);
-  }
   // KI-G3-WEBKIT-CRASH：線上測試機的 Linux 蘋果瀏覽器偶發當掉（時間點不固定：第一次開頁、開好後等離線快取、切分頁都出現過；本機 Linux 連跑 14 次重現不出，
   // 記憶體峰值新舊版都約 140MB、閒置不重畫，兩個推測都已排除）。瀏覽器分頁當掉時，這個寬度整段從頭重跑一次（新開分頁），所有檢查照樣要過；
   // 第二次還當掉、或不是當掉的失敗（斷言不過、一般逾時）就照常失敗。重跑寫進報告的 webkitRetries。
@@ -176,8 +150,11 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
     try { await runWidth(width, height, attempt, state); break; }
     catch (e) {
      const crash = state.crashed || /Page crashed|has been closed/.test(e.message) || (!state.opened && /Timeout \d+ms exceeded/.test(e.message));
-     if (attempt > 1 || !crash) throw e;
-     diag.retries.push({width, height, at: Date.now() - diag.started, error: e.message.split('\n')[0]}); writeDiag();
+     // 對照（線上 run 50710612166，1024×768 連開 8 次、每次關掉一個可疑部分）：只有 1 次當掉，關掉玻璃核心、彩蛋、濾鏡都照樣會發生，
+     // 照原樣開反而沒當＝不是哪一塊功能造成，是線上 Linux 蘋果瀏覽器在主機忙時隨機整個掛掉。重跑改成換一個全新的瀏覽器，最多三次。
+     if (attempt > 2 || !crash) throw e;
+     diag.retries.push({width, height, attempt, at: Date.now() - diag.started, error: e.message.split('\n')[0]}); writeDiag();
+     await browser.close().catch(() => {}); browser = await launch();
     }
    }
   }

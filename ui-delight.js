@@ -1443,9 +1443,10 @@
     const bar = visibleRect(document.querySelector('.ui-mobile-nav'));
     const floor = (bar && bar.top > window.innerHeight / 2 ? bar.top : window.innerHeight) - H + 4;
     let spin = 0, last = performance.now(), bounces = 0, raf = 0;
-    const step = now => {
-      if (!mine(t)) return;
-      const dt = Math.min(32, now - last); last = now;
+    // KI-G3-WEBKIT-CRASH (CI 50710612166): one step used to cover at most 32 ms, so on a slow screen (a few frames a second)
+    // the throw ran in slow motion and took many times longer to land. Now the real elapsed time is simulated in steps of at
+    // most 16 ms (capped at 250 ms, so a tab that was away does not jump), so it falls and lands in the same time everywhere.
+    const tick = dt => {
       vy += .0032 * dt;
       C.x += vx * dt; C.y += vy * dt;
       spin += vx * dt * .5;
@@ -1457,6 +1458,11 @@
         if (Math.abs(vy) > .35) { vy = -Math.abs(vy) * .42; vx *= .7; bounces++; buzz(5); }
         else { vy = 0; vx *= .82; }
       }
+    };
+    const step = now => {
+      if (!mine(t)) return;
+      let left = Math.min(250, now - last); last = now;
+      while (left > 0 && !(C.y >= floor && vy === 0 && Math.abs(vx) < .05)) { const dt = Math.min(16, left); tick(dt); left -= dt; }
       place();
       C.rig.style.transform = `rotate(${(spin % 360).toFixed(1)}deg)`;
       if (C.y >= floor && vy === 0 && Math.abs(vx) < .05) { landed(t, bounces > 0 || strong); return; }
