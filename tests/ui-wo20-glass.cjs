@@ -65,13 +65,19 @@ const state = page => page.evaluate(() => {
       ({context, page, errors} = await openPage(browser, width, height, touch, '?demo=glass', false));
       s = await state(page);
       assert.equal(s.v2, true, `${name} on: v2 class`);
-      assert.ok(s.lens, `${name} on: the top bar keeps the lens (refraction)`);
-      // R72 (WO-20 G3 glass, PO-288/289 clear glass): bars carry the lens tone saturate(170%) with no darkening and no blur
-      // (was the 12/19 template saturate(165%) brightness(.94)); readability comes from the text halo.
-      if (!s.lg) assert.match(s.tone, /saturate\(170%\)/, `${name} on: regular tone`); // PO-298: GPT core keeps its own optics
-      assert.doesNotMatch(s.tone, /blur\(/, `${name} on: no frost on the bar`);
-      assert.ok(s.alpha <= 0.4, `${name} on: the top bar is see-through (fill ${s.alpha})`);
-      assert.ok(s.rim, `${name} on: the top bar has the rim`);
+      // PO-328/331/333: one still, flat material. No refraction, no canvas, no rim; only the two fixed bars blur what is behind them.
+      assert.equal(s.lens, false, `${name} on: no refraction filter on the top bar`);
+      assert.equal(s.rim, false, `${name} on: no rim on the top bar`);
+      const still = await page.evaluate(() => {
+        const layers = [...document.querySelectorAll('[data-lg-layer]')].filter(e => e.getClientRects().length);
+        const blurred = layers.filter(e => [e, ...e.children].some(x => { const f = getComputedStyle(x).backdropFilter; return f && f !== 'none'; }));
+        return {layers: layers.length, blurred: blurred.map(e => e.parentElement.id || e.parentElement.className).filter(k => !/appHeader|ui-mobile-nav/.test(k)),
+          framed: layers.filter(e => getComputedStyle(e).boxShadow !== 'none').length, canvas: document.querySelectorAll('canvas[class*="g3-gl"]').length};
+      });
+      assert.ok(still.layers > 0, `${name} on: the material is there`);
+      assert.deepEqual(still.blurred, [], `${name} on: only the fixed bars blur`);
+      assert.equal(still.framed, 0, `${name} on: no surface draws a frame or a shadow`);
+      assert.equal(still.canvas, 0, `${name} on: no refraction canvas`);
       assert.ok(s.edge && s.edge.on, `${name} on: scroll edge shows while content is under the bars`);
       assert.equal(s.overflow, 0, `${name} on: no sideways overflow`);
       // Overlay: the scrim only dims, the back-to-top key steps aside, and few backdrops are live.
@@ -97,7 +103,6 @@ const state = page => page.evaluate(() => {
       // Reduced transparency: frost (.72 fill, saturate 120%), lens kept.
       ({context, page, errors} = await openPage(browser, width, height, touch, '?demo=glass', true));
       s = await state(page);
-      if (!s.lg) assert.ok(s.lens, `${name} frost: lens kept`); // PO-300: on Apple systems the GPT core turns solid itself
       // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): reduced transparency is carried by the .72 fill and the
       // thicker frost; the bar keeps the template lens tone instead of the G2 saturate(120%) recipe.
       // R72 (PO-288/289): the lens tone is saturate(170%) in both modes; the .72 fill carries reduced transparency.

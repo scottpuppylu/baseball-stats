@@ -198,8 +198,8 @@ const BASELINE = {
     // teamFormGridCard); the quadrant chart names its players. Three additive ids; display only.
     "script": "5470bdda6000626ea57445e94725114070ec39d0464c4969ae909831afa7ae06",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 250,
-  "ids": "f3a16e41ae358b5d7ac6a3208c93fddfd88d66b117ffb579abfc0810133c4555"
+  "idCount": 273,
+  "ids": "5ddbfcb2bababaf8b7fe4b37053edab6087ec00caa1a612204ee3145d7555907"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
