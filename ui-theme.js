@@ -711,6 +711,8 @@
     const glassPage = () => {
       if (!root.classList.contains('g3n')) return;
       tracked.forEach((v, el) => { if (!el.isConnected) { clearLens(el); tracked.delete(el); } });
+      // A page script that rewrites a button's words (「☆ 設為我」, a play button) wipes the glass layer inside it: put it back.
+      lgHandles.forEach((v, el) => { if (el.isConnected && ![...el.children].some(c => c.hasAttribute('data-lg-layer'))) { clearLens(el); tracked.set(el, 'stale'); applyLens(el); } });
       // PO-308: every in-page bar (segmented tracks, section bars) is GPT glass, not only the first one of each kind
       document.querySelectorAll('main .fl-seg, main .v2r-tabs, main .ui-section-bar, main .fl-subnav').forEach(b => { if (!tracked.has(b) && b.offsetParent !== null) window.flRefract(b); });
       document.querySelectorAll(LG_BTN).forEach(btn => {
@@ -801,6 +803,7 @@
     const cssNum = (n, d) => { const v = parseFloat(getComputedStyle(root).getPropertyValue(n)); return Number.isFinite(v) ? v : d; };
     let EX = 2, EY = 3, LB = .26, LS = 2, LO = 0, LR = 1.7, LM = 0;
     const readLens = () => { EX = cssNum('--g3-lens-ex', 2); EY = cssNum('--g3-lens-ey', 3); LB = cssNum('--g3-lens-band', .26); LS = cssNum('--g3-lens-shift', 2); LO = cssNum('--g3-lens-over', 0); LR = cssNum('--g3-lens-ratio', 1.7); LM = cssNum('--g3-lens-mag', 0); };
+    const fits = new WeakMap(); // bar -> its words fit without scrolling
     const live = new Map(); // chosen item -> {lens, box, key, want, last}
     const on = () => root.classList.contains('g3n') && !root.classList.contains('g3n-rt') && !contrastQuery.matches
       && !document.body.classList.contains('v2-hc') && document.body.dataset.page !== 'Scorebook';
@@ -843,41 +846,22 @@
       // past the bar's top and bottom evenly), its width max(height, slot x 194/154), never wider than the bar, centred on
       // the chosen slot and kept inside the bar's ends. In a list (the side rail) it stays inside its bar with an even inset.
       const IN = 9, row = br.height < r.height * 1.8; // G3 self-check A: 3 px let the lens rim touch the side rail's frame
-      let lx, w, ly, h;
+      let lx, w, ly, h, tight = false;
       if (row) {
         // a bar that scrolls sideways clips anything past its top and bottom, so there the lens keeps the bar's height
-        let scrolls = bar.scrollWidth > bar.clientWidth + 1;
-        if (scrolls && bar.style.paddingLeft) { // our end-lens padding no longer fits (the bar got narrower: a page with the date pill beside it)
-          bar.style.removeProperty('padding-left'); bar.style.removeProperty('padding-right'); bar.dataset.g3PadOff = String(innerWidth);
-          scrolls = bar.scrollWidth > bar.clientWidth + 1; r = box.getBoundingClientRect(); br = bar.getBoundingClientRect();
-        }
-        if (!scrolls && bar.matches('.ui-mobile-nav, .fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar') && !(innerWidth < 768 && bar.closest('#flLbBar')) && bar.dataset.g3PadOff !== String(innerWidth)) {
-          // PO-308: room for the end lenses. G3 self-check 5 (PO 12/20 「這個修了沒」): the end lens stood past the bar's round
-          // end (its taller arc bulged out of the bar's corners: two capsules fighting). Each side now leaves the lens
-          // overhang plus half the bar's height, so every lens, the first and the last too, ends on the bar's straight edge
-          // as GPT's middle lens does. Equal cells (.ui-mobile-nav, .fl-seg, .v2r-tabs) share the bar's width; the page
-          // and section rows size each item to its label, so there the overhang comes from the end items themselves.
-          const btns = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.getClientRects().length), n = btns.length, k = 20 / 154;
-          let pad;
-          if (bar.matches('.fl-subnav, .ui-section-bar')) {
-            const hh = br.height * 124 / 98, ov = w0 => (Math.max(hh, w0 * 194 / 154) - w0) / 2;
-            pad = n ? Math.round(Math.max(ov(btns[0].offsetWidth), ov(btns[n - 1].offsetWidth)) + br.height / 2) : 0;
-          } else pad = Math.round((k * bar.clientWidth / n + br.height / 2) / (1 + 2 * k / n));
+        const end = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.offsetWidth).pop(); // the words decide, not the drop standing past the end
+        const scrolls = !end ? false : end.offsetLeft + end.offsetWidth > bar.clientWidth + 1; fits.set(bar, !scrolls);
+        // Only the bottom bar keeps GPT's wide end padding; every row of words has its ends in CSS (ui-glass-po.css: the
+        // two ends equal, half a gap plus 4 px), so the first word sits by the left end and never jumps when the bar docks.
+        if (!scrolls && bar.matches('.ui-mobile-nav')) {
+          const n = [...bar.children].filter(c => c.tagName === 'BUTTON' && c.getClientRects().length).length, k = 20 / 154;
+          const pad = Math.round((k * bar.clientWidth / n + br.height / 2) / (1 + 2 * k / n));
           if (n > 1 && Math.abs(parseFloat(getComputedStyle(bar).paddingLeft) - pad) > 1) {
             bar.style.setProperty('padding-left', pad + 'px', 'important'); bar.style.setProperty('padding-right', pad + 'px', 'important');
           }
-          // checked on every pass, not only when the padding changes: a padding set at a wider screen may no longer fit here
-          // also when the padded bar runs under the button beside it (陣容 「更多」) or squeezes a neighbour below the 44 px tap size (排行 指標)
-          const nx = bar.nextElementSibling, nr = nx && nx.getClientRects().length && nx.getBoundingClientRect();
-          const squeezed = nr && (bar.parentElement.contains(nx) && (nr.left < bar.getBoundingClientRect().right + 7.5 && nr.top < bar.getBoundingClientRect().bottom && nr.bottom > bar.getBoundingClientRect().top || (nx.matches('div, span') && nr.width < 43.5 && nx.querySelector('select'))));
-          if (bar.style.paddingLeft && (squeezed || bar.scrollWidth > bar.clientWidth + 1 || btns.some(b => b.scrollWidth > b.clientWidth + 1))) {
-            bar.style.removeProperty('padding-left'); bar.style.removeProperty('padding-right'); bar.dataset.g3PadOff = String(innerWidth);
-          }
           r = box.getBoundingClientRect(); br = bar.getBoundingClientRect();
         }
-        // a row with no room for the end lenses (the 390 page heading shares its row with the date pill) keeps the lens at the
-        // bar's own height there, so its round ends sit exactly in the bar's round ends instead of bulging past them
-        const tight = scrolls || bar.dataset.g3PadOff === String(innerWidth);
+        tight = scrolls;
         h = Math.round(tight ? br.height : br.height * 124 / 98); ly = br.top - (h - br.height) / 2;
         w = Math.round(Math.min(br.width, Math.max(h, r.width * 194 / 154)));
         const lim0 = Math.max(2, br.left), lim1 = Math.min(vw - 2, br.right);
@@ -886,12 +870,13 @@
         lx = Math.max(0, br.left + IN, r.left - EX); w = Math.round(Math.min(vw, br.right - IN, r.right + EX) - lx);
         ly = r.top - EY; h = Math.round(r.height + 2 * EY);
       }
-      if (row) { // PO-308: GPT's size, always centred on the item's own label, inside the bar, never over a neighbour's label (6 px clear)
+      if (row) { // PO-308: GPT's size, always centred on the item's own label, inside the bar, never over a neighbour's label (8 px clear)
         const textBox = el => { const rg = document.createRange(); rg.selectNodeContents(el); const q = rg.getBoundingClientRect(); return q.width ? q : el.getBoundingClientRect(); };
         const own = textBox(item), cx = own.left + own.width / 2;
         const sib = [...bar.children].filter(c => !c.contains(item) && c.tagName === 'BUTTON' && c.getClientRects().length).map(textBox);
-        const leftLim = Math.max(2, br.left, ...sib.filter(q => q.right <= own.left).map(q => q.right + 6));
-        const rightLim = Math.min(vw - 2, br.right, ...sib.filter(q => q.left >= own.right).map(q => q.left - 6));
+        const past = bar.matches('.ui-mobile-nav') || tight ? 0 : 4; // a drop may stand 4 px past the end, as it does past the top
+        const leftLim = Math.max(2, br.left - past, ...sib.filter(q => q.right <= own.left).map(q => q.right + 8));
+        const rightLim = Math.min(vw - 2, br.right + past, ...sib.filter(q => q.left >= own.right).map(q => q.left - 8));
         const half = Math.max(h / 2, Math.min(w / 2, cx - leftLim, rightLim - cx));
         w = Math.round(half * 2); lx = cx - half;
       }
@@ -901,7 +886,7 @@
       const ox = local ? Math.round(lx - br.left - bar.clientLeft + bar.scrollLeft) : x;
       const oy = local ? Math.round(ly - br.top - bar.clientTop + bar.scrollTop) : y;
       if (local && s.lens.parentNode !== bar) bar.append(s.lens);
-      if (local) bar.classList.toggle('g3-fits', bar.scrollWidth <= bar.clientWidth + 1); // a bar that does not scroll lets the drop stand past its rim
+      if (local) bar.classList.toggle('g3-fits', row ? fits.get(bar) !== false : bar.scrollWidth <= bar.clientWidth + 1); // a bar that does not scroll lets the drop stand past its rim
       const pos = `${ox},${oy}|${stuck ? 'f' : 'a'}|${x},${y}|${w}x${h}|${z}`;
       s.f = stuck; s.x = x; s.y = y; s.dx = lx - r.left; s.dy = ly - r.top;
       if (pos !== s.pos) {

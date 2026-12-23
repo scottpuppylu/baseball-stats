@@ -516,3 +516,21 @@ html.ui-flight .fl-bare-x:hover { color: #fda4af; }
 }
 /* PO-317: the × of a dialog keeps its plain look; with a mouse it was a 13 px target */
 html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .text-2xl) { min-width: 36px; min-height: 36px; }
+
+/* 總監 12/24: the words of a segmented row stand at even distances. The spare width is shared by every word (flex auto, not
+   equal cells: labels of different lengths left uneven gaps), and both ends get the same 4 px. */
+@layer fl {
+  html.ui-flight.g3n body :is(.ui-section-bar, .fl-subnav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding-left: 4px !important; padding-right: 4px !important; }
+  html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding-left: 4px !important; padding-right: 4px !important; }
+  html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; padding: 0 12px !important; }
+  html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; }
+  @media (min-width: 768px) { html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { padding: 0 18px !important; } }
+  @media (min-width: 768px) { html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) > button { padding-left: 18px !important; padding-right: 18px !important; } }
+  /* the three ways on from a profile stay on one row */
+  html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { white-space: nowrap; flex: none; }
+  @media (max-width: 767.98px) {
+    html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) { gap: 6px !important; }
+    html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { padding-left: 9px !important; padding-right: 9px !important; font-size: 13px !important; }
+  }
+  @media (max-width: 374.98px) { html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { padding-left: 8px !important; padding-right: 8px !important; font-size: 12px !important; } }
+}
