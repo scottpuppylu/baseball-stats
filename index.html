@@ -309,7 +309,12 @@
 
 
           <!-- 詳細日誌 -->
-          <div id="viewLogs" class="hidden space-y-3">
+        </section>
+
+        <!-- PO-340: the game log is its own section (成績｜賽事日誌｜出賽率), so 總覽 has two rows of tabs, not three -->
+        <section id="overviewLogs" class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4 backdrop-blur-sm">
+          <h2 class="text-base font-black text-white">賽事日誌</h2>
+          <div id="viewLogs" class="space-y-3">
             <div class="overflow-x-auto rounded-xl border border-slate-800/80 -mx-1 sm:mx-0">
               <table class="w-full text-left text-xs whitespace-nowrap">
                 <thead class="bg-slate-950 text-slate-400 uppercase select-none font-mono">

@@ -1002,20 +1002,9 @@
     });
 
 
-    document.getElementById('tabSummaryBtn').addEventListener('click', () => {
-      document.getElementById('viewSummary').classList.remove('hidden');
-      document.getElementById('viewLogs').classList.add('hidden');
-      document.getElementById('tabSummaryBtn').className = 'bg-sky-600 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-bold shadow';
-      document.getElementById('tabLogsBtn').className = 'bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-medium';
-    });
-
-
-    document.getElementById('tabLogsBtn').addEventListener('click', () => {
-      document.getElementById('viewSummary').classList.add('hidden');
-      document.getElementById('viewLogs').classList.remove('hidden');
-      document.getElementById('tabLogsBtn').className = 'bg-sky-600 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-bold shadow';
-      document.getElementById('tabSummaryBtn').className = 'bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-medium';
-    });
+    // PO-340: 成績 and 賽事日誌 are sections of the page now; these two ids stay for code and links that open one of them.
+    document.getElementById('tabSummaryBtn').addEventListener('click', () => window.uiSections?.show(document.getElementById('viewSummary').closest('section')));
+    document.getElementById('tabLogsBtn').addEventListener('click', () => window.uiSections?.show(document.getElementById('overviewLogs')));
 
 
     function downloadFile(content, type, filename) {

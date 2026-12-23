@@ -844,7 +844,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   // Short chip names for the long section titles (matched by a distinctive part of the title).
   const SHORT_LABELS = [
     // WO-03 B3: the shortened page titles keep their chip names.
-    ['全隊排行', '排行榜'], ['投手總覽', '總覽'], ['投手個人', '個人'], ['投手排行', '排行'], ['投手比較', '比較'], ['投手分析', '總覽'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
+    ['全隊排行', '排行榜'], ['投手總覽', '全隊'], ['投手個人', '個人'], ['投手排行', '投手排行'], ['投手比較', '投手比較'], ['投手分析', '全隊'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
     ['球員名冊', '名單'], // KI-AUD1215-72: the chip does not repeat the page title
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
@@ -853,13 +853,13 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     ['擊球型態與方向圖', '擊球分布'], ['擊球方向與防守站', '方向與站位'], ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
     ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'],
     ['出席陣容', '出席名單'], ['最佳棒次推薦', '推薦打線'], ['自訂棒次', '自訂打線'], ['投手進階分析', '投手總覽'],
-    ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['排行榜', '排行榜'],
+    ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['賽事日誌', '賽事日誌'], ['排行榜', '排行榜'],
     ['專屬特化規程', '慢壘特有'], ['進階賽伯計量高階', '進階指標'], ['傳統打擊三圍', '傳統成績'], ['擊球掌握度、控制紀律', '擊球與紀律'], ['投手賽伯計量進階指標', '投手指標']
   ];
   const shortLabel = text => (SHORT_LABELS.find(([match]) => text.includes(match)) || [])[1];
   const sectionLabel = section => {
     // The overview's results block has tab buttons instead of a heading.
-    if (section.querySelector('#tabSummaryBtn')) return '成績與日誌';
+    if (section.querySelector('#tabSummaryBtn')) return '成績';
     const h = section.matches('h2, h3, h4') ? section : section.querySelector('h2, h3');
     if (!h) return '';
     const short = shortLabel(h.textContent);
