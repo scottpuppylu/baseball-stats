@@ -184,7 +184,7 @@
 
   /* the date sits on the title's line, at its right end */
   @media (max-width: 1023.98px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { flex: 1 1 0; width: auto !important; min-width: 0; white-space: nowrap !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { flex: 1 0 calc(100% - 128px); width: auto !important; min-width: 0; white-space: nowrap !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > #uiDatePill { order: -1; margin: 0 !important; font-size: 14px !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > .fl-subnav { flex: 0 0 auto; width: calc(100% + 14px) !important; }
   }
@@ -220,4 +220,50 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-info > * { margin: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-info > .fl-pf-main { order: -1; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-info > .pf-tags, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-info > .pf-basics { justify-content: flex-start !important; }
+
+  /* number tiles: the first is the page's hero, the others are lines (label left, number right) */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam { display: flex; flex-direction: column; gap: 24px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > * { margin: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .fl-pitch-head { order: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .fl-pitch-bars, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .fl-pitch-head ~ :not(.grid) { order: 2; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile { display: flex !important; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 0 !important; border: 0 !important; background: none !important; position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile::before { content: ""; display: block !important; position: absolute; inset: 0 0 auto; width: auto; height: 1px; background: var(--a-line) !important; border: 0; border-radius: 0; box-shadow: none; opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam .fl-g2-tile-label { font-size: 16px !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam .fl-g2-tile-num { font-size: 28px !important; font-weight: 600 !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:first-child { flex-direction: column; align-items: flex-start; padding: 0 0 24px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:first-child::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:first-child .fl-g2-tile-num { font-size: 88px !important; line-height: 1 !important; letter-spacing: -.02em; }
+  @media (min-width: 1024px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) !important; column-gap: 64px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile { grid-column: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:first-child { grid-column: 1; grid-row: 1 / span 3; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:first-child .fl-g2-tile-num { font-size: 144px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flPitchTeam > .grid > .fl-g2-tile:nth-child(2)::before { display: none !important; }
+  }
+
+  /* team records: a list of who holds what; the number stands at the right edge */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #recordsHero > .grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #recordsHero > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 64px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] { padding: 16px 0 !important; border: 0 !important; background: none !important; position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero]::before { content: ""; display: block !important; position: absolute; inset: 0 0 auto; width: auto; height: 1px; background: var(--a-line) !important; border: 0; border-radius: 0; box-shadow: none; opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] > div:first-child { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] > .flex { align-items: center; gap: 16px; margin: 4px 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] > .flex > .min-w-0 { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] > .flex .font-mono { font-size: 32px !important; font-weight: 600 !important; line-height: 1.1 !important; color: var(--a-ink) !important; white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] button { min-height: 36px; padding: 0 !important; background: none !important; font-size: 16px !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] button > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-record-hero] > div:last-child { font-size: 12px !important; color: var(--a-sub) !important; }
+
+  /* roster: people in rows */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-health-roster] { gap: 0 !important; }
+  @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-health-roster] { column-gap: 48px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-health-roster] > .fl-roster-row { min-height: 72px; padding: 8px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; position: relative; font-size: 16px !important; font-weight: 700; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-health-roster] > .fl-roster-row > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) [data-health-roster] > .fl-roster-row::before { content: ""; display: block !important; position: absolute; inset: 0 0 auto; width: auto; height: 1px; background: var(--a-line) !important; border: 0; border-radius: 0; box-shadow: none; opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-health-list { padding: 24px 0 0 !important; }
+
+  /* section titles inside a page: the same size everywhere, and no title that only repeats the chosen tab */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main section :is(h2, h3) { font-size: 21px !important; line-height: 1.2 !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main .border-b { border-color: transparent !important; padding-bottom: 0 !important; }
 }
