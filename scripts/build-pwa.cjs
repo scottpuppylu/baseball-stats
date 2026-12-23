@@ -6,7 +6,9 @@ const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const extras = ['vendor/fonts/tk-sans-400.woff2', 'vendor/fonts/tk-sans-500.woff2', 'vendor/fonts/tk-sans-700.woff2', 'vendor/fonts/serif-latin-400.woff2', 'vendor/fonts/serif-latin-600.woff2', 'vendor/fonts/serif-latin-700.woff2', 'vendor/fonts/tk-serif-600.woff2', 'vendor/fonts/tk-serif-700.woff2', 'vendor/fonts/tk-serif-900.woff2', 'assets/logo-128.webp', 'assets/logo-256.webp', 'assets/logo-512.webp', 'assets/bg-orbit.webp', 'assets/bg-orbit-portrait.webp', 'assets/bg-profile.webp', 'assets/bg-profile-portrait.webp', 'assets/bg-scorebook-setup.webp', 'assets/bg-scorebook-setup-portrait.webp', 'assets/bg-scorebook-live.webp', 'assets/bg-scorebook-live-portrait.webp', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-192.png', 'assets/icons/maskable-512.png'];
 // Published with the site but not precached for offline use (about 1 MB of page scenes; offline shows the dark base).
 const SCENES = ['overview', 'analytics', 'pitching', 'records', 'leaderboard', 'compare', 'health', 'lineup', 'glossary', 'changelog'];
-const publicOnly = SCENES.flatMap(name => [`assets/bg-${name}.webp`, `assets/bg-${name}-portrait.webp`]);
+// WO-37 (PO-310): the PO's 13 aircraft photographs, wide and tall. One is loaded per page view; offline shows the plain deep blue.
+const SKY = ['03', '04', '07', '10', '13', '15', '25', '30', '42', '47', '57', '58', '59'];
+const publicOnly = [...SCENES.flatMap(name => [`assets/bg-${name}.webp`, `assets/bg-${name}-portrait.webp`]), ...SKY.flatMap(n => [`assets/sky-${n}-d.webp`, `assets/sky-${n}-m.webp`])];
 // WO-05: the scorebook/review UI. index.html's closing script creates these tags (so the tag scan above never sees
 // them); listed here so they are published and precached, and the scorebook works offline.
 const lazy = ['ui-v2.css', 'scorebook-v2-haptics.js', 'scorebook-input.js', 'scorebook-v2.js', 'review-v2/review-v2.js', 'review-v2/review-cache.js', 'review-v2/review-core.js', 'review-v2/review-detail.js', 'review-v2/review-edit.js', 'lineup-recommender.js'];

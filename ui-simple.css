@@ -173,7 +173,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { min-width: max-content !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-name { overflow: visible !important; }
 
   @media (min-width: 1280px) {
-    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .5), rgba(8, 22, 48, .8) 42%); }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .66), rgba(8, 22, 48, .6) 160px, rgba(8, 22, 48, .82) 42%); }
   }
 
   #uaTeam, [data-part-bars] { margin: 24px 0 48px; }
@@ -193,4 +193,17 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill::after { display: none !important; }
   /* one pair of colours for every bar beside the team average: white = better, blue = lower */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-vsavg-fill.is-above { background: var(--a-ink) !important; }
+
+  /* measured 12/24 on all 14 pages: words need 4.5:1 on every photograph */
+  html.art-sky { --a-sub: rgba(255, 255, 255, .88); }
+  @media (max-width: 1279.98px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .62), rgba(8, 22, 48, .5) 130px, rgba(8, 22, 48, .8) 46%); } }
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-veil: linear-gradient(rgba(8, 22, 48, .5), rgba(8, 22, 48, .24) 120px, rgba(8, 22, 48, .3) 34%, rgba(8, 22, 48, .84) 72%); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .bg-emerald-500:not(button) { background-color: #15803d !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .bg-rose-500:not(button) { background-color: #b4232f !important; }
+
+  /* tablets: the area's pages stand left as words, not spread over the width; the scorebook has its own title */
+  @media (min-width: 768px) and (max-width: 1279.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav:not([hidden]) { display: flex !important; justify-content: flex-start !important; gap: 24px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 !important; min-height: 44px; font-size: 17px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] .ui-page-heading > div:first-child { display: none !important; }
+  }
 }

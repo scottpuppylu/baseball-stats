@@ -196,10 +196,13 @@ const BASELINE = {
     // player-against-team charts are one bar from the team average, the compare chart is two bars back to back. Display only.
     // WO-20 FIX4 (12/24, PO-328~333): 左右並排 is the default cross chart (customPairs), plus 安打組成 and 最近誰在打 (teamHitMixCard,
     // teamFormGridCard); the quadrant chart names its players. Three additive ids; display only.
-    "script": "5470bdda6000626ea57445e94725114070ec39d0464c4969ae909831afa7ae06",
+    // R72 (WO-37, PO-272/324/334~343, 12/24): re-hashed. The team page's three tabs became two levels (one additive id:
+    // overviewLogs), rank badges are plain numbers, the compare cards drop the second attack index, the team page lists every
+    // batter's average, the batting order shows each part beside the team average. No stat formula changed.
+    "script": "f17a9accc034f5432f0b7a2762e392659e9703b17307fc114f45bc98a298ccc2",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 273,
-  "ids": "5ddbfcb2bababaf8b7fe4b37053edab6087ec00caa1a612204ee3145d7555907"
+  "idCount": 274,
+  "ids": "d5399efb95824620aeef0f3017ac5eb41a99e035fa015c10686d0c2ba35afb24"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
