@@ -570,9 +570,6 @@ void main(){
   }
   function glSync() {
     edgeFit();
-    // G3 self-check (12/20): GPT's refraction core (liquid-glass.js, PO-302/309) draws every glass card now. The old R2-B
-    // canvas under the page would draw a second glass body beneath it (the bright side band and grey strip on tall panels).
-    if (window.LiquidGlass) { glOff(); return; }
     const url = sceneWanted();
     if (!url) { glOff(); return; }
     if (url !== GL.scene || !GL.img || GL.img.w !== innerWidth || GL.img.h !== innerHeight) { GL.scene = url; GL.img = null; GL.grid = null; sceneLoad(url); return; }
@@ -590,7 +587,17 @@ void main(){
     if (root.style.getPropertyValue('--g3-be') !== v) root.style.setProperty('--g3-be', v);
     if (root.style.getPropertyValue('--g3-ab') !== a) root.style.setProperty('--g3-ab', a);
   }
-  addEventListener('scroll', () => glKick(), {passive: true});
+  // PO-328 (12/24): the bend is drawn while the page rests. A canvas drawn by script trails the page by a frame or two while it
+  // scrolls (and costs a draw per frame), so it fades out as soon as the page moves and returns, redrawn, once it has settled.
+  let glRest = 0;
+  addEventListener('scroll', () => {
+    if (!GL.on || !GL.cv) { glKick(); return; }
+    if (GL.cv.style.opacity !== '0') { GL.cv.style.opacity = '0'; GL.until = 0; }
+    clearTimeout(glRest); glRest = setTimeout(() => { glKick(0); requestAnimationFrame(() => { GL.cv.style.opacity = ''; }); }, 130);
+  }, {passive: true});
+  // The bend must sit exactly on its card: redraw when content above grows or a page's entry movement ends.
+  if (window.ResizeObserver) { const main = document.querySelector('main'); if (main) new ResizeObserver(() => glKick(200)).observe(main); }
+  ['transitionend', 'animationend'].forEach(t => document.addEventListener(t, e => { if (GL.on && e.target.closest?.('main')) glKick(60); }, {capture: true, passive: true}));
   let glResize = 0;
   addEventListener('resize', () => { clearTimeout(glResize); glResize = setTimeout(glSync, 150); glKick(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) glKick(); });

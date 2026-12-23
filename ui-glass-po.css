@@ -201,11 +201,6 @@
   html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { isolation: isolate; }
 }
 
-/* PO-308：深色星空背景上，GPT 核心的亮光層整圈都看得到，變成白邊。圓形、膠囊、卡片的亮光層減到 .22、選中透鏡減到 .5（折射層不動）。 */
-@layer fl {
-  html.ui-flight.g3n [data-lg-host]:not(.g3-sel-lens) > span[data-lg-layer] > canvas:nth-child(2) { opacity: .22 !important; }
-  html.ui-flight.g3n .g3-sel-lens[data-lg-host] > span[data-lg-layer] > canvas:nth-child(2) { opacity: .5 !important; }
-}
 /* PO-308：首頁主按鈕與球員標籤原本是白色／琥珀色實心，改成 GPT 短膠囊玻璃（字留亮色），和全站按鈕一致 */
 @layer fl {
   html.ui-flight.g3n:not(.g3n-rt) .fl-cta:not(#g3x):not(#g3y) { background: transparent !important; color: var(--n-ink, #f4f6fb) !important; box-shadow: none !important; border: 0 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .55) !important; }
@@ -602,3 +597,39 @@ html.ui-flight #flTools #syncStatusBadge .fl-sync-n { white-space: nowrap; flex:
 @media (max-width: 767.98px) { .fl-rec-row > span > .ui-record-game { margin-left: -40px; width: calc(100% + 40px) !important; } }
 #panelPitching .is-empty { min-height: 140px; } /* a section under 120 px gets no tab */
 @media (max-width: 767.98px) { #viewSummary th:nth-child(16) { min-width: 54px; } } /* the code OPS+ stood 4 px past its column at 360 */
+
+/* PO-328 (12/24): light glass (liquid-glass.js). Every surface is painted once: a cool translucent body, a soft sheen from the top
+   left, and a 1 px rim lit at the top left and bottom right like a bevelled edge. Nothing here reads the page behind it, so
+   scrolling costs nothing. Only the bars that stay in place frost what passes under them. */
+@layer fl {
+  html.ui-flight [data-lg-layer] { position: absolute !important; inset: 0 !important; grid-area: auto !important; width: auto !important; height: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; z-index: -1; display: block; border: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; user-select: none;
+    background: radial-gradient(120% 90px at 12% 0, rgba(190, 212, 255, .11), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018) 46px), rgba(15, 19, 30, .5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -12px 24px -18px rgba(150, 185, 255, .22); }
+  html.ui-flight [data-lg-layer]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; padding: 1px;
+    background: linear-gradient(135deg, rgba(214, 228, 255, .42), rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .06) 70%, rgba(170, 198, 255, .3));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  html.ui-flight [data-lg-layer] > span { display: none; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; }
+  /* list-spacing rules of the host (「every child after the first」) must not push the layer off its frame */
+  html.ui-flight.g3n body [data-lg-host] > [data-lg-layer]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { margin: 0 !important; padding: 0 !important; inset: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; }
+  /* PO-329: a word inside a track never has a frame of its own */
+  html.ui-flight.g3n body :is(.fl-seg, .fl-subnav, .ui-section-bar, .v2r-tabs) > button > [data-lg-layer]:not(#g3x):not(#g3y) { display: none !important; }
+  /* a card whose bend the canvas draws (ui-night.js) keeps a thinner body, the same while scrolling and at rest */
+  html.ui-flight.g3-gl .g3-gl-card > [data-lg-layer] { background: radial-gradient(120% 90px at 12% 0, rgba(190, 212, 255, .08), transparent 70%), rgba(13, 17, 27, .3); }
+  /* buttons and small capsules: a little lighter than the card they sit on */
+  html.ui-flight :is(button, .g3-lg-wrap, .fl-lens, .fl-chip) > [data-lg-layer] { background: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .02) 55%, rgba(255, 255, 255, .06)), rgba(12, 15, 23, .3); }
+  /* a track of words: recessed, no lit rim */
+  html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar) > [data-lg-layer] { background: rgba(8, 11, 19, .62); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45); }
+  html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar) > [data-lg-layer]::before { background: rgba(255, 255, 255, .085); }
+  /* the chosen drop */
+  /* clear in the middle; the light gathers in two arcs along the top and bottom, as at the thick edge of a real lens */
+  html.ui-flight .g3-sel-lens > [data-lg-layer] { background: linear-gradient(180deg, rgba(235, 242, 255, .2), rgba(255, 255, 255, .05) 22%, rgba(255, 255, 255, .025) 60%, rgba(200, 218, 255, .13)), rgba(16, 20, 30, .28);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .03), inset 0 0 12px rgba(200, 220, 255, .1), 0 3px 12px rgba(0, 0, 0, .4); }
+  html.ui-flight .g3-sel-lens > [data-lg-layer]::before { background: linear-gradient(135deg, rgba(236, 243, 255, .62), rgba(255, 255, 255, .16) 35%, rgba(255, 255, 255, .1) 65%, rgba(200, 220, 255, .5)); }
+  html.ui-flight .g3-sel-lens > [data-lg-layer]::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; padding: 1px;
+    background: radial-gradient(42% 60% at 50% 0, rgba(240, 246, 255, .55), transparent), radial-gradient(42% 60% at 50% 100%, rgba(205, 222, 255, .42), transparent);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  /* the bars that stay in place over moving content */
+  html.ui-flight :is(.ui-mobile-nav, #appHeader, .ui-section-bar.is-docked) > [data-lg-layer] { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), rgba(11, 14, 23, .66); }
+  html.ui-flight :is(.ui-mobile-nav, #appHeader, .ui-section-bar.is-docked) > [data-lg-layer] > span { display: block; z-index: -1; -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); }
+}
+@media (prefers-contrast: more) { html.ui-flight [data-lg-layer] { background: #141821 !important; } html.ui-flight [data-lg-layer]::before { background: #ededed !important; } }

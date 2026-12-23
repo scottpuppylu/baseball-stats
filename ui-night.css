@@ -168,7 +168,7 @@ html.ui-flight.g3n:not(.g3n-rt) body[data-page]:not([data-page="Scorebook"]) mai
    card draws no fill and no band; the 1 px rim stays in CSS */
 html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y) { background: none !important; }
 html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y)::before { content: none; }
-html.ui-flight.g3n .g3-gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
+html.ui-flight.g3n .g3-gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; transition: opacity .12s linear; }
 /* a card inside a card has no glass layers of its own (審查 15) */
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::before,
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::after { content: none; }
