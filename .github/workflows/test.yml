@@ -27,17 +27,40 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Chinese fonts (layout checks measure text)
-        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - run: npm ci
-      - name: WebKit runtime and system libraries
-        run: npx playwright install --with-deps webkit
       # PO 2026-12-21: a push that changes only test files reruns just what did not pass last time (same site files).
       - name: Only test files changed? Rerun only what did not pass
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci-only-failed.cjs
+      # WO-36 (PO-322): the font package is cached (its mirror took 5 minutes on a slow day); same package, same fontconfig files.
+      - name: Chinese font package
+        id: font
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/font-deb
+          key: fonts-noto-cjk-1
+      - name: Chinese fonts (layout checks measure text)
+        run: |
+          mkdir -p ~/font-deb
+          ls ~/font-deb/*.deb >/dev/null 2>&1 || (sudo apt-get update && cd ~/font-deb && apt-get download fonts-noto-cjk)
+          sudo dpkg -i ~/font-deb/*.deb
+      # Only the group that runs a WebKit test installs WebKit (16 minutes on a slow day, for nothing in the other groups).
+      - name: Does this group run a WebKit test?
+        id: wk
+        env:
+          UI_SHARD: ${{ matrix.shard }}/5
+        run: echo "need=$(node tests/run-all.cjs --needs-webkit)" >> "$GITHUB_OUTPUT"
+      - name: WebKit browser files
+        if: steps.wk.outputs.need == 'yes'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: webkit-${{ hashFiles('package-lock.json') }}
+      - name: WebKit runtime and system libraries
+        if: steps.wk.outputs.need == 'yes'
+        run: npx playwright install --with-deps webkit
       # Chromium uses the runner's Google Chrome; Apple compatibility uses Playwright WebKit, not physical devices.
       - run: npm test
         env:

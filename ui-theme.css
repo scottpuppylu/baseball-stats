@@ -1983,9 +1983,6 @@ html.ui-flight #panelGames .ga-batter > .flex.flex-wrap > * { justify-content: c
   html.ui-flight .ui-section-bar button { flex: 0 0 auto; white-space: nowrap; }
 }
 /* 打線賽制: the rule's name (with its dot) on one line, its explanation under it. */
-html.ui-flight #dhStatusExplanation > span { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 4px; align-items: center; }
-html.ui-flight #dhStatusExplanation > span > span:nth-child(2) { white-space: nowrap; }
-html.ui-flight #dhStatusExplanation > span > span:nth-child(3) { grid-column: 1 / -1; }
 /* 賽事分析 batter rows: name, then the line (打數・安打…) under it in grey. */
 html.ui-flight .ga-batter-line { margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
 /* A section's header row (title on the left; a badge or a small action on the right): the badge and the action keep
@@ -2265,11 +2262,10 @@ html.ui-flight .ui-card-table tbody td::before { font-size: var(--fl-fs-3); }
 
 /* ---------- WO-03 B10: game group — block order (lineup, scorebook, review) ---------- */
 /* Lineup: rules card last; its long explanation and status line fold behind 「規則說明」. The DH switch never folds. */
-html.ui-flight .fl-lineup-rules:not(.is-open) > :first-child p, html.ui-flight .fl-lineup-rules:not(.is-open) > :nth-child(2) { display: none; }
 html.ui-flight .fl-fold-toggle { display: inline-flex; align-items: center; margin-top: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--fl-rad-999px); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); color: var(--fl-ink-2, var(--fl-c-cbd5e1)); background: rgba(255, 255, 255, .05); box-shadow: var(--fl-sh-4); white-space: nowrap; }
 /* WO-03 G3: a drawn chevron sits on the text's middle (the ⌄ glyph sank below the baseline and read as a stray 「v」). */
 html.ui-flight .fl-fold-toggle::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 0 0 9px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; border-radius: var(--fl-rad-1px); transform: rotate(45deg); }
-html.ui-flight :is(.fl-lineup-rules.is-open .fl-fold-toggle, .fl-fold-toggle[aria-expanded="true"])::after { margin-top: 4px; transform: rotate(-135deg); }
+html.ui-flight .fl-fold-toggle[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
 /* Attendance and the recommended order stay full width: with section tabs (phones, tablets) each card is its own tab,
    and on desktop a 7/12 column clipped the recommended table and squeezed its title (B10 visual check). */
 /* Review: the result beside how the score went from tablet landscape up; at 820 px each half (372 px) was too narrow
@@ -2364,8 +2360,11 @@ html.ui-flight :is(#comparePlayerA, #comparePlayerB) option { font-family: inher
 #uiOfflineBar > span { text-wrap: pretty; }
 html.ui-flight span.flex.items-center.gap-1 { white-space: nowrap; } /* chart legends: 一安 / 出局 never split */
 /* The lineup rules note is a sentence, not a legend: on a phone it wraps inside the card instead of pushing the page wider (320 px overflowed to 414). */
-html.ui-flight #panelLineup .fl-lineup-rules .shrink-0 { flex-shrink: 1; min-width: 0; }
-html.ui-flight #panelLineup .fl-lineup-rules .shrink-0 > span.flex.items-center.gap-1 { white-space: normal; min-width: 0; }
+/* PO-101: the DH switch is one row under the lineup tabs, shared by 出席名單 and 自訂打線. */
+html.ui-flight #lineupRules { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin-top: 0; }
+html.ui-flight #lineupRules .g3-rule-name { font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); color: var(--fl-ink-2); white-space: nowrap; }
+html.ui-flight #lineupRules button { white-space: nowrap; }
+html.ui-flight body #panelLineup > #lineupRules + section, html.ui-flight body #panelLineup > #lineupRules ~ section { margin-top: 20px !important; }
 /* A gloss inside a bold term in running text reads beside the term (「K%（三振率）：…」), not on its own line, so the colon
    after it never starts a line. */
 html.ui-flight :is(p, li) > :is(b, strong).ui-note-holder > .ui-note { display: inline; margin-left: .2em; }

@@ -75,11 +75,17 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.ok(more > html.indexOf('data-pitcher-row="kRate"') && more < html.indexOf('data-pitcher-row="onBase"'), 'rows 4-7 sit inside a closed details');
   assert.doesNotMatch(html.slice(more, more + 80), /\bopen\b/);
   assert.match(html, /登板期間每三出局失分<small>結果，含守備與運氣<\/small>/);
-  assert.match(html, /wo28p-lg-avg"><\/span>隊平均</);
-  // D4: the line sits at the real team average, not at the middle.
+  // PO 12/24: one key line; every bar starts at the team average in the middle, better to the right.
+  assert.match(html, /fl-vsavg-key"[^>]*><span>← 比較差<\/span><span>隊平均<\/span><span>比較好 →</);
   const fsP = byName(list, 'P09').fixedScale.metrics.kRate; // 總監 12/24: one 隊平均 on the page, himself included (teamAll)
   assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAll.toFixed(4)}"`));
-  assert.match(html, new RegExp(`left:${(fsP.teamAll / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
+  const bar = key => html.slice(html.indexOf(`data-pitcher-row="${key}"`)).match(/fl-vsavg-fill ([\w-]+)" style="left:([\d.]+)%;width:([\d.]+)%/);
+  const kHigh = fsP.value > fsP.teamAll;
+  assert.equal(bar('kRate')[1], kHigh ? 'is-above' : 'is-below');
+  assert.equal(kHigh ? bar('kRate')[2] : (Number(bar('kRate')[2]) + Number(bar('kRate')[3])).toFixed(1), '50.0', 'the bar starts at the team average');
+  const obP = byName(list, 'P09').fixedScale.metrics.onBase;
+  assert.equal(bar('onBase')[1], obP.value < obP.teamAll ? 'is-above' : 'is-below', 'fewer on base = better = right');
+  assert.equal(bar('goFo')[1], 'is-flat', 'a style is neither good nor bad');
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
   // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.

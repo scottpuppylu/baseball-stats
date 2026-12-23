@@ -851,7 +851,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     // WO-20 G2 (R5, PF-08): 擊球方向 and 擊球落點 are one section now, 擊球分布.
     ['逐場成績與近況對決', '逐場對決'], ['逐場成績與近況', '逐場近況'], ['深度能力檔案', '能力檔案'], ['擊球落點噴流', '擊球分布'],
     ['擊球型態與方向圖', '擊球分布'], ['擊球方向與防守站', '方向與站位'], ['擊球型態與預期', '擊球型態'], ['弱點診斷', '弱點診斷'], ['多維象限', '象限與圖表'],
-    ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'], ['指定打擊', '賽制 DH'],
+    ['空間擊球噴流', '全隊落點'], ['雙人選手數據對決', '指標對決'], ['雙雄球場擊球噴流', '落點對照'],
     ['出席陣容', '出席名單'], ['最佳棒次推薦', '推薦打線'], ['自訂棒次', '自訂打線'], ['投手進階分析', '投手總覽'],
     ['數據排行總表', '投手排行'], ['實戰作戰與技術方針', '投手方針'], ['出賽率', '出賽率'], ['排行榜', '排行榜'],
     ['專屬特化規程', '慢壘特有'], ['進階賽伯計量高階', '進階指標'], ['傳統打擊三圍', '傳統成績'], ['擊球掌握度、控制紀律', '擊球與紀律'], ['投手賽伯計量進階指標', '投手指標']
@@ -1220,28 +1220,17 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   new MutationObserver(arrangeNav).observe(navigation, {childList: true}); // the records page adds its button later
   arrangeNav();
 
-  // WO-03 B10: the lineup page reads in the order it is used — who came today, the recommended order, your own order,
-  // then the rules (DH and positions) last, their long explanation folded behind 「規則說明」. The DH switch stays in view.
+  // WO-03 B10: the lineup page reads in the order it is used — who came today, the recommended order, your own order.
+  // PO-101 (repeated 12/24): the DH switch is one row under the tabs (#lineupRules in index.html), not a tab of its own.
   const lineupPanel = document.getElementById('panelLineup');
-  const rulesCard = document.getElementById('btnRuleNoDh')?.closest('section');
   const attendanceCard = document.getElementById('attendanceGrid')?.closest('section');
-  if (lineupPanel && rulesCard && attendanceCard && rulesCard.parentElement === lineupPanel) {
-    lineupPanel.append(rulesCard);
-    rulesCard.classList.add('fl-lineup-rules');
+  if (lineupPanel && attendanceCard) {
     attendanceCard.classList.add('fl-lineup-attend');
     attendanceCard.nextElementSibling?.classList.add('fl-lineup-rec');
-    const head = rulesCard.firstElementChild;
-    const fold = document.createElement('button');
-    fold.type = 'button';
-    fold.className = 'fl-fold-toggle';
-    fold.textContent = '規則說明';
-    fold.setAttribute('aria-expanded', 'false');
-    fold.addEventListener('click', () => fold.setAttribute('aria-expanded', String(rulesCard.classList.toggle('is-open'))));
-    (head?.firstElementChild || head)?.append(fold); // under the title, so it never takes width from the DH switch
   }
 
   // The lineup page gets its own way into the defensive rankings it is built on (the header button stays too).
-  const lineupFirst = rulesCard || document.querySelector('#panelLineup > section');
+  const lineupFirst = document.querySelector('#panelLineup > section');
   if (lineupFirst && typeof window.openDefenseModal === 'function' && !document.getElementById('uiLineupDefense')) {
     const shortcut = document.createElement('button');
     shortcut.type = 'button';

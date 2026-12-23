@@ -104,7 +104,7 @@ test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () =>
   // R72 (WO-20 G3, 總監 12/19, PO-255/264): no screen shows PR any more, so the PR card is gone; its still-true rules (who is
   // ranked, pool size, the four radar items) moved into the ability bars card, written without PR.
   assert.ok(!cards.some(c => /PR|贏過隊上幾成/.test(c.title)), 'no PR card');
-  const t = card('能力長條（範圍帶與隊平均線）').text;
+  const t = card('能力長條（和隊平均比）').text;
   // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`還沒排（n／${T.batter.rankPa} 打席）`));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
@@ -150,7 +150,7 @@ test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改�
     /* R72 (WO-20 G3, 總監 12/19): PR card removed; its block moved to 能力長條 */ '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
     '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
     '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與登板期間每三出局失分', '投手滾地出局比例 (GO%)',
-    '綜合打擊指數 (wOBA+)', '能力長條（範圍帶與隊平均線）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
+    '綜合打擊指數 (wOBA+)', '能力長條（和隊平均比）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
     // R72 (WO-28 G3 fix2, OD-33 A-08 / PO-136): card title 綜合打擊 (wOBA+) → 綜合打擊指數 (wOBA+), same as every label on the page
   for (const title of changed) {
     const c = card(title);

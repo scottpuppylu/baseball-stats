@@ -430,42 +430,45 @@
       const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
       return `<span class="fl-meter-bar" role="img" aria-label="${label || ''}"><span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
     }
-    // WO-20 圖表段 批 7 (WO-33 s2, CHART_PLAN A11, R10): the OPS and BABIP ranges (ability-card.js opsRange/babipRange,
-    // whole-game bootstrap; the data layer is untouched) drawn as one light band on the value bar. fewHr (1-2 home runs)
-    // draws the band as a dashed outline — computed, but its edge jumps with those few games — and the tap line says so.
-    function flRangeBar(kind, name, value, avg, max, label) {
+    // PO 12/24 (「類似的圖都要改，要讓東西都簡單易懂，點開詳細就可以更細節」): a player's number against the team everywhere is one bar from
+    // the team average (middle), better to the right, and the average written under it. 40 % off the average fills one half.
+    // o.lower: lower is better. o.detail: opens in the tap layer (細項 ⓘ). o.bare: the tile already says 隊平均 100.
+    function flVsTeamBar(value, avg, fmt, label, o = {}) {
+      if (statMissing(value) || !(Number(avg) > 0)) return '';
+      const diff = (Number(value) / Number(avg) - 1) * (o.lower ? -1 : 1), w = Math.min(50, Math.abs(diff) / 0.4 * 50);
+      const side = w < 0.05 ? '' : diff > 0 ? 'is-above' : 'is-below';
+      const say = `${label} ${fmt(value)}，隊平均 ${fmt(avg)}`;
+      const tap = o.detail ? ` role="button" tabindex="0" data-touch-detail="${o.detail}" data-touch-detail-label="關閉說明"` : ' role="img"';
+      return `<span class="fl-vsteam"${tap} aria-label="${o.detail || say}"><span class="fl-vsteam-track"><span class="fl-vsavg-fill ${side || 'is-flat'}" style="left:${(diff > 0 ? 50 : 50 - w).toFixed(1)}%;width:${w.toFixed(1)}%"></span><span class="fl-vsavg-mid" style="left:50%"></span></span>${o.bare ? '' : `<span class="fl-vsteam-avg">隊平均 ${fmt(avg)}${o.detail ? ' <span class="wo28p-more-ico" aria-hidden="true">細項 ⓘ</span>' : ''}</span>`}</span>`;
+    }
+    // The 95 % range of OPS / BABIP in words (ability-card.js opsRange/babipRange, whole-game bootstrap): opens in the tap layer.
+    function flRangeDetail(kind, name, value, avg, label) {
       const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
       let r = null;
       try { const rows = getFilteredLogs().filter(x => x.name === name); r = A && rows.length ? (kind === 'ops' ? A.opsRange(rows, StatsCore) : A.babipRange(rows, StatsCore)) : null; } catch (e) { r = null; }
-      if (statMissing(value) || !(max > 0)) return '';
-      const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
-      const lo = r && r.range ? r.range[0] : null, hi = r && r.range ? r.range[1] : null;
-      const band = lo === null ? '' : `<span class="fl-meter-band${r.fewHr ? ' is-dashed' : ''}" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span>`;
+      if (statMissing(value) || !r || !r.range) return '';
       const f = v => statFix(v, 3);
-      const detail = lo === null ? '' : `${label} ${f(value)}，95% 範圍 ${f(lo)}～${f(hi)}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。分不出運氣與實力' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
-      return `<span class="fl-meter-bar${lo === null ? '' : ' has-band'}"${detail ? ` role="button" tabindex="0" data-touch-detail="${detail}" data-touch-detail-label="關閉範圍說明"` : ''} aria-label="${detail || label + ' ' + f(value)}" data-range-bar="${kind}"${r && r.fewHr ? ' data-few-hr' : ''}>${band}<span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
+      return `${label} ${f(value)}，95% 範圍 ${f(r.range[0])}～${f(r.range[1])}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。分不出運氣與實力' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
     }
-    window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar;
-    // WO-20 圖表段 (PO-270/273/274, DVZ compare): the compare table gets one summary chart above it — a dumbbell per
-    // main batting number: A a solid sky dot, B a hollow gold dot, the team average a grey dashed tick, both numbers
-    // written at the row end (no tap needed). Scale from 0; the longest of A, B and the team sets the end.
+    window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar; window.flVsTeamBar = flVsTeamBar;
+    // PO 12/24 (simple charts), was a dumbbell with two dots, a link and a dashed tick: two bars per number, back to back as on
+    // a match page — left player to the left, right player to the right, the longer bar is the bigger number, the team average
+    // under the name. Both halves of a row share one scale from 0.
     function flDumbbell(rows, nameA, nameB) {
       const ok = rows.filter(r => !statMissing(r.a) || !statMissing(r.b));
       if (!ok.length) return '';
       const row = r => {
-        const max = Math.max(Number(r.a) || 0, Number(r.b) || 0, Number(r.team) || 0) * 1.1 || 1;
-        const pct = v => (Math.max(0, Math.min(100, Number(v) / max * 100))).toFixed(1);
-        const dot = (v, cls) => statMissing(v) ? '' : `<span class="fl-db-dot ${cls}" style="left:${pct(v)}%"></span>`;
-        const lo = Math.min(...[r.a, r.b].filter(v => !statMissing(v)).map(Number)), hi = Math.max(...[r.a, r.b].filter(v => !statMissing(v)).map(Number));
+        const max = Math.max(Number(r.a) || 0, Number(r.b) || 0) || 1;
+        const w = v => (statMissing(v) ? 0 : Math.max(0, Math.min(100, Number(v) / max * 100))).toFixed(1);
         const f = v => statMissing(v) ? '無資料' : r.fmt(Number(v));
         return `<div class="fl-db-row" role="img" aria-label="${r.label}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}">
-          <span class="fl-db-label">${r.label}</span>
-          <span class="fl-db-track"><span class="fl-db-link" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span>${statMissing(r.team) ? '' : `<span class="fl-db-avg" style="left:${pct(r.team)}%"></span>`}${dot(r.a, 'is-a')}${dot(r.b, 'is-b')}</span>
-          <span class="fl-db-vals tabular-nums"><b class="is-a">${f(r.a)}</b><b class="is-b">${f(r.b)}</b></span>
+          <b class="fl-db-val is-a tabular-nums">${f(r.a)}</b><span class="fl-db-half is-a"><span style="width:${w(r.a)}%"></span></span>
+          <span class="fl-db-label">${r.label}<small>${statMissing(r.team) ? '' : `隊平均 ${f(r.team)}`}</small></span>
+          <span class="fl-db-half is-b"><span style="width:${w(r.b)}%"></span></span><b class="fl-db-val is-b tabular-nums">${f(r.b)}</b>
         </div>`;
       };
       return `<div class="fl-db" data-compare-dumbbell>
-        <p class="fl-db-key"><span class="fl-db-dot is-a"></span>${nameA}<span class="fl-db-dot is-b"></span>${nameB}<span class="fl-db-avg-key"></span>隊平均</p>
+        <p class="fl-db-key"><b class="is-a">${nameA}</b><b class="is-b">${nameB}</b></p>
         ${ok.map(row).join('')}
       </div>`;
     }
@@ -691,7 +694,7 @@
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
         { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
           chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${statFix(agg.teamAvg, 3)}`) : '',
-          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}（灰色虛線刻度）；滿 ${minPa} 打席才列入` : '' },
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}；滿 ${minPa} 打席才列入` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
         { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
           chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
@@ -1927,8 +1930,8 @@
             <button type="button" class="ab-toggle text-xs text-sky-300 px-3 min-h-[40px] min-w-[44px] -my-2 -mr-2 rounded-lg" aria-expanded="false" aria-controls="playerAbilityDetails"><span data-ability-toggle-label>詳細</span> <span class="ab-chev inline-block" aria-hidden="true">▾</span></button>
           </div>
           ${note}
+          ${AbilityCard.VS_AVG_KEY}
           <div class="pr-rows mt-1" data-ability-summary>${rowsOf.slice(0, AbilityCard.PR_SUMMARY).map((it, i) => abilityRowHtml(it, i === 0, card.pa)).join('')}</div>
-          <div class="pr-legend" data-ability-legend><span><span class="pr-legend-band" aria-hidden="true"></span>淡色帶＝可能範圍</span><span><span class="pr-legend-team" aria-hidden="true"></span>虛線＝隊平均</span><span><span class="fl-meter-dot is-key" aria-hidden="true"></span>點＝本人・右較好</span></div>
           <div class="ab-details" id="playerAbilityDetails"><div class="ab-details-inner space-y-3"></div></div>
         </div>`;
       const toggle = el.querySelector('.ab-toggle');
@@ -2048,22 +2051,21 @@ function renderPlayerProfile(agg) {
               <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">打擊率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>${flMeterBar(p.avg, agg.teamAvg, Math.max(0.6, Number(p.avg) || 0), `打擊率 ${statFix(p.avg, 3)}，隊平均 ${statFix(agg.teamAvg, 3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>${flVsTeamBar(p.avg, agg.teamAvg, v => statFix(v, 3), '打擊率')}
                 </div>
                 <div class="px-0.5 border-x border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">上壘率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>${flMeterBar(p.obp, agg.teamObp, Math.max(0.7, Number(p.obp) || 0), `上壘率 ${statFix(p.obp, 3)}，隊平均 ${statFix(agg.teamObp, 3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>${flVsTeamBar(p.obp, agg.teamObp, v => statFix(v, 3), '上壘率')}
                 </div>
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">長打率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>${flMeterBar(p.slg, agg.teamSlg, Math.max(1, Number(p.slg) || 0), `長打率 ${statFix(p.slg, 3)}，隊平均 ${statFix(agg.teamSlg, 3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>${flVsTeamBar(p.slg, agg.teamSlg, v => statFix(v, 3), '長打率')}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
                 <span>長打力: <b class="text-slate-300 font-bold">${statFix(p.iso, 3)}</b></span>
-                <span>場內安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
+                <span${(d => d ? ` role="button" tabindex="0" data-babip-range data-touch-detail="${d}" data-touch-detail-label="關閉說明"` : '')(rateShort(p) ? '' : flRangeDetail('babip', p.name, p.babip, null, '場內安打率'))}>場內安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
               </div>
-              ${rateShort(p) ? '' : `<div class="px-1" data-babip-range>${flRangeBar('babip', p.name, p.babip, null, 1, '場內安打率')}</div>`}
             </div>
 
             <!-- 卡片 2: 攻擊指數 (OPS / OPS+) -->
@@ -2074,16 +2076,15 @@ function renderPlayerProfile(agg) {
               <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div>
                   <span class="text-[10px] text-slate-400 block font-sans">整體攻擊 (OPS)</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>${flRangeBar('ops', p.name, p.ops, agg.teamOps, Math.max(1.8, Number(p.ops) || 0), '整體攻擊')}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>${flVsTeamBar(p.ops, agg.teamOps, v => statFix(v, 3), '整體攻擊', {detail: flRangeDetail('ops', p.name, p.ops, agg.teamOps, '整體攻擊')})}
                 </div>
                 <div class="border-l border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">攻擊指數（隊平均 100）</span>
-                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>${flDivergeBar(p.ops_plus, '攻擊指數')}
+                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>${flVsTeamBar(p.ops_plus, 100, v => String(Math.round(v)), '攻擊指數', {bare: true})}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
                 <span>攻擊指數：用整體攻擊跟隊平均比</span>
-                <span class="text-slate-400">隊平均整體攻擊 ${statFix(agg.teamOps, 3)}</span>
               </div>
             </div>
 
@@ -2094,7 +2095,7 @@ function renderPlayerProfile(agg) {
                 <span class="text-slate-400 text-xs font-semibold">綜合打擊指數</span>
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
-                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block" data-woba-plus>${wobaPlusText(p)}</span>${flDivergeBar(p.pa > 0 && Number.isFinite(Number(p.woba_idx)) ? Math.round(p.woba_idx) : null, '綜合打擊指數')}
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block" data-woba-plus>${wobaPlusText(p)}</span>${flVsTeamBar(p.pa > 0 && Number.isFinite(Number(p.woba_idx)) ? Math.round(p.woba_idx) : null, 100, v => String(Math.round(v)), '綜合打擊指數', {bare: true})}
                 <span class="text-[10px] text-slate-500 block font-sans leading-snug">${WOBA_PLUS_SUB}</span>
               </div>
               <details class="text-[10px] text-slate-500 px-1">
@@ -2111,7 +2112,7 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <span class="text-[10px] text-slate-400 block font-sans">保送 ${p.bb}／${p.pa} 打席</span>
-                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>${(() => { const tp = agg.players.reduce((a, q) => a + (q.pa || 0), 0), tb = agg.players.reduce((a, q) => a + (q.bb || 0), 0), t = tp > 0 ? tb / tp : null; return flMeterBar(p.bb_pct, t, Math.max(0.3, Number(p.bb_pct) || 0), `保送率 ${statPct(p.bb_pct, 1)}${t === null ? '' : `，隊平均 ${(t * 100).toFixed(1)}%`}`); })()}
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statPct(p.bb_pct, 1)}</span>${(() => { const tp = agg.players.reduce((a, q) => a + (q.pa || 0), 0), tb = agg.players.reduce((a, q) => a + (q.bb || 0), 0), t = tp > 0 ? tb / tp : null; return flVsTeamBar(p.bb_pct, t, v => statPct(v, 1), '保送率'); })()}
               </div>
               <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono px-1">
                 <span role="button" tabindex="0" class="cursor-pointer wo28-k-tap" data-touch-detail="三振 ${batterKSplit(p).full}" data-touch-detail-label="關閉三振細項">三振 ${p.k} 次 <span class="text-sky-300" aria-hidden="true">›</span><span class="wo28-sr-only" data-k-split>三振 ${batterKSplit(p).full}</span></span>
@@ -2126,7 +2127,7 @@ function renderPlayerProfile(agg) {
               <!-- WO-28 G3 (D-09, NUMBER_INVENTORY 84, PO-124): one number; the outs open in the tap layer.
                    WO-31 R-M13 (PO-161 h): the number is the index (100 = team average); no absolute runs anywhere. -->
               <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center cursor-pointer" role="button" tabindex="0" data-touch-detail="每 3 出局估計得分指數 ${statMissing(p.rc3_idx) ? '無資料' : Math.round(p.rc3_idx)}（100＝隊平均）：用 ${Number(p.rc_outs) || 0} 個出局換算，跟全隊同一個公式比" data-touch-detail-label="關閉細項" data-rc3-detail>
-                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p)}</span>${flDivergeBar(statMissing(p.rc3_idx) ? null : Math.round(p.rc3_idx), '每 3 出局估計得分指數')}
+                <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${rc3Text(p)}</span>${flVsTeamBar(statMissing(p.rc3_idx) ? null : Math.round(p.rc3_idx), 100, v => String(Math.round(v)), '每 3 出局估計得分指數', {bare: true})}
               </div>
               <div class="text-[10px] text-slate-500 text-center px-1"><span class="block" data-rc3-base>100＝隊平均</span>點開看出局數 ›</div>
             </div>

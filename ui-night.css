@@ -505,30 +505,19 @@ html.ui-flight.g3n .fl-home .fl-band-head p:not(#g3x) { margin: 14px 0 6px; font
 
 /* WO-20 圖表段 (PO-270/274): the compare page's summary dumbbell above its table */
 .fl-db { padding: 12px 12px 6px; }
-.fl-db-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; font-size: 12px; color: var(--n-ink-2, #b4bcc8); }
-.fl-db-key .fl-db-dot { position: static; transform: none; margin-left: 6px; }
-.fl-db-key .fl-db-dot:first-child { margin-left: 0; }
-.fl-db-avg-key { display: inline-block; width: 0; height: 12px; margin-left: 8px; border-left: 1.5px dashed var(--fl-d-avg); }
-.fl-db-row { display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 8px; min-height: 30px; }
-.fl-db-label { font-size: 12px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
-.fl-db-track { position: relative; height: 14px; }
-.fl-db-track::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--fl-d-track); }
-.fl-db-link { position: absolute; top: 6px; height: 2px; background: rgba(255, 255, 255, .35); }
-.fl-db-avg { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--fl-d-avg); }
-.fl-db-dot { position: absolute; top: 7px; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); display: inline-block; }
-.fl-db-dot.is-a { background: #38bdf8; }
-.fl-db-dot.is-b { background: transparent; border: 2px solid #fbbf24; }
-.fl-db-vals { display: flex; gap: 8px; font-size: 12px; }
-.fl-db-vals b { font-weight: 600; min-width: 2.6em; text-align: right; }
-.fl-db-vals b.is-a { color: #7dd3fc; } .fl-db-vals b.is-b { color: #fcd34d; }
+.fl-db-key { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 14px; }
+.fl-db .is-a { color: #7dd3fc; } .fl-db .is-b { color: #fcd34d; }
+.fl-db-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 80px minmax(0, 1fr) 42px; align-items: center; gap: 6px; min-height: 42px; }
+.fl-db-val { font-size: 14px; font-weight: 600; } .fl-db-val.is-b { text-align: right; }
+.fl-db-label { font-size: 13px; line-height: 1.3; text-align: center; color: var(--n-ink, #e8ebf0); }
+.fl-db-label small { display: block; font-size: 12px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
+.fl-db-half { display: flex; height: 8px; border-radius: 4px; background: var(--fl-d-track); }
+.fl-db-half.is-a { justify-content: flex-end; }
+.fl-db-half > span { border-radius: 4px; background: currentColor; }
 
 /* DVZ-15: home's team numbers each get a quiet running-value line under them (layout unchanged, PO-267) */
 html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 90%); height: 22px; margin-top: 6px; overflow: visible; opacity: .8; }
 /* 批 7 (WO-33 s2): a range is one light band on the value bar; 1-2 home runs → a dashed outline instead (R10) */
-.fl-meter-bar.has-band .fl-meter-fill { height: 2px; top: 2px; opacity: .9; }
-.fl-meter-band { position: absolute; top: -2px; bottom: -2px; border-radius: 4px; background: var(--fl-d-band); }
-.fl-meter-band.is-dashed { background: transparent; border: 1.5px dashed var(--fl-d-neutral); }
-.fl-meter-bar[data-touch-detail] { cursor: pointer; }
 /* WO-20 G3 (DVZ-70): a pitcher bar keeps one line (本隊平均); the range, rank and note open in the tap layer. */
 .wo28p-row[data-touch-detail] { cursor: pointer; border-radius: 14px; }
 /* DVZ-87: the tablet / desktop default column set fits without a side scroll (tighter cell padding). */

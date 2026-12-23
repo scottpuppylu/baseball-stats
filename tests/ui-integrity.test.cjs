@@ -192,10 +192,12 @@ const BASELINE = {
     // WO-20 fixes (12/24, PO-313~315, PO-317, PO-318): radar and spray wording and colours, 逐場保送 bars, bare tag ×.
     // Display only; handlers and ids unchanged.
     // WO-20 FIX2 (12/24, design review): titles say 落點圖, 兩人比較, 全隊; the cross chart opens on 保送率 × 長打率; the base-order card says when its number appears. Text and defaults only.
-    "script": "66f5ed1108fd6099c39762cd84e8fcc6fdb0861ecad0c9910867ca8b1fde3597",
+    // WO-20 FIX3 (12/24, PO-324~327): the DH switch is one row on the lineup page (dhStatusExplanation gone, lineupRules added);
+    // player-against-team charts are one bar from the team average, the compare chart is two bars back to back. Display only.
+    "script": "7de6f81a52775f8ec6c253c2c5247870fef1337c87ee17e70a4cc0babb4ae29b",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 270,
-  "ids": "0fd7cec9b0561589d27c69bac29394c8c4e6363cf4e0f76a1c76ed1002a195ac"
+  "ids": "65178ee84a359ef5612f220b1332849aa25fb296be107404d06c200b926ec51f"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

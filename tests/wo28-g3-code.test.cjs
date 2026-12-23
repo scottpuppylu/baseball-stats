@@ -164,7 +164,7 @@ test('D-4 ③: the card says what each threshold decides (15 = bars and 跟自�
   assert.match(trend, /只跟自己比：.*每半面對滿 15 位打者就能比（和隊友排名次是另一個門檻：滿 20 位）/);
 });
 
-test('D-4 ④: the overview bar ends say in plain words what they stand for; the scale itself is unchanged', () => {
+test('D-4 ④: the overview walk-rate bar starts at the team average, right = better; the run conversion stays in the detail layer', () => {
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const p = byName(list, 'P09');
@@ -173,28 +173,25 @@ test('D-4 ④: the overview bar ends say in plain words what they stand for; the
   const bb = p.fixedScale.metrics.bbRate;
   // WO-31 R-M04 (PO-161 c): the main number is the walk rate itself on its fixed scale (0 … scaleHi); the 0.575-based
   // conversion moved to the detail layer, labelled 借用、相對出局, and is never shown as runs on the surface.
-  assert.ok(ov.includes(`<div class="wo28p-scale" aria-hidden="true"><span>0.0%</span><span>${(bb.scaleHi * 100).toFixed(1)}%</span></div>`), 'walk-rate scale ends');
-  assert.ok(ov.includes(`left:${(bb.teamAll / bb.scaleHi * 100).toFixed(1)}%" data-team-avg`), 'team line on the walk-rate scale');
+  // PO 12/24: no scale ends any more; one bar from the team average (middle), fewer walks = better = right.
+  const lower = bb.value < bb.teamAll;
+  assert.match(ov, new RegExp(`fl-vsavg-fill ${lower ? 'is-above' : 'is-below'}" style="left:${lower ? '50\\.0' : '[\\d.]+'}%`));
+  assert.ok(ov.includes(`data-team-avg="${+bb.teamAll.toFixed(4)}" style="left:50.0%"`), 'team line in the middle');
   assert.ok(!/ 分（|換算/.test(ov), 'no run value on the surface');
   const full = ctx.pitcherOverviewHtml(p, ctl, {list});
   const conv = (full.match(/<li data-walk-conv>[^<]*<\/li>/) || [''])[0];
   assert.ok(conv.includes('借用、相對出局') && conv.includes(ctl.bbRun.toFixed(3)) && conv.includes('不是實際失分'), conv);
   assert.ok(full.indexOf('data-walk-conv') > full.indexOf('<template'), 'conversion only in the detail layer');
-  // Card bars keep their formatted end values.
-  // (WO-20 G3 DVZ-71: the 0-60% walk-rate bar is the overview's; the card keeps the 0-30% strikeout bar.)
-  assert.match(ctx.pitcherCardHtml(p, {list}), /<span>0\.0%<\/span><span>30\.0%<\/span>/);
 });
 
-test('D-4 ⑤: one light 「可能範圍」 band per bar (the 68 % band is gone), same legend words as the batter card', () => {
+test('PO 12/24: batter and pitcher bars share one drawing (team average in the middle), no range band on the surface', () => {
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const card = ctx.pitcherCardHtml(byName(list, 'P09'), {list});
-  assert.doesNotMatch(card, /wo28p-r68/);
-  const bars = card.match(/<div class="wo28p-bar"[\s\S]*?<\/div>/g) || [];
-  assert.ok(bars.length >= 6);
-  for (const b of bars) assert.ok((b.match(/class="wo28p-r95"/g) || []).length <= 1, 'at most one band');
-  assert.match(card, /淡色帶＝可能範圍/);
-  assert.ok(read('app-stats.js').includes('淡色帶＝可能範圍'), 'the batter card legend uses the same words');
+  assert.ok((card.match(/class="fl-vsavg"/g) || []).length >= 6);
+  assert.doesNotMatch(card, /wo28p-r68|wo28p-r95|淡色帶/);
+  assert.match(card, /大約 [^"]*（有 95% 把握）/, 'the range opens in the tap layer');
+  assert.doesNotMatch(read('app-stats.js'), /淡色帶/);
   assert.doesNotMatch(read('app-pitching.js'), /range68|wilson\([^)]*0\.68\)/);
 });
 

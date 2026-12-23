@@ -50,21 +50,17 @@
         <li>失誤造成的失分：至少 ${er.min} 分、最多 ${er.max} 分</li>${der}</ul></div>`;
     }
 
-    // Item 10 (PO-114/115, D4): one fixed-scale bar. WO-28 G3 (D-4 ⑤): one light band = the 95 % 「可能範圍」, the same
-    // single band as the batter ability card (the 68 % band is gone); dashed line = the team average at its real position
-    // (not an outside standard), dot = the pitcher. The band draws first, the dot last (CSS, 420 ms ÷ 1.75).
-    // r.scaleText (D-4 ④): optional plain words for the two scale ends; default = the formatted end values.
+    // PO 12/24 (「這種表有更簡單易懂的方法嗎」): the same bar as the batter card (AbilityCard.vsAvgBarHtml): from the team average
+    // in the middle to the pitcher, better to the right. The range and the rank open in 細項 (they always did).
+    // r.better: 'high' (default), 'low', or 'none' for a style that is neither good nor bad (滾地／高飛): grey bar.
     function pitcherBarHtml(r) {
-      const pos = v => Math.max(0, Math.min(100, (v - r.lo) / (r.hi - r.lo) * 100));
-      const band = (x, cls) => (x ? `<span class="${cls}" style="left:${pos(x[0]).toFixed(1)}%;width:${Math.max(0.8, pos(x[1]) - pos(x[0])).toFixed(1)}%"></span>` : '');
       const has = v => v !== null && v !== undefined && Number.isFinite(v);
-      const aria = `${r.title} ${has(r.value) ? r.fmt(r.value) : '無資料'}${r.range ? `，大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}` : ''}${has(r.teamAvg) ? `，隊平均 ${r.fmt(r.teamAvg)}` : ''}`;
-      return `<div class="wo28p-bar" role="img" aria-label="${escHtml(aria)}" data-range="${r.range ? r.range.map(v => +v.toFixed(4)).join(',') : ''}">
-          <span class="wo28p-track"></span>${band(r.range, 'wo28p-r95')}
-          ${has(r.teamAvg) ? `<span class="wo28p-avg" style="left:${pos(r.teamAvg).toFixed(1)}%" data-team-avg="${+r.teamAvg.toFixed(4)}" title="隊平均"></span>` : ''}
-          ${has(r.value) ? `<span class="wo28p-dot" style="left:${pos(r.value).toFixed(1)}%"></span>` : ''}
-        </div>
-        <div class="wo28p-scale" aria-hidden="true"><span>${r.scaleText ? r.scaleText[0] : r.fmt(r.lo)}</span><span>${r.scaleText ? r.scaleText[1] : r.fmt(r.hi)}</span></div>`;
+      if (!has(r.value) || !has(r.teamAvg)) return '';
+      const half = Math.max(r.hi - r.teamAvg, r.teamAvg - r.lo) || 1, sign = r.better === 'low' ? -1 : 1;
+      const own = Math.max(0, Math.min(100, 50 + sign * (r.value - r.teamAvg) / half * 50));
+      const side = r.better === 'none' || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below';
+      const aria = `${r.title} ${r.fmt(r.value)}${r.range ? `，大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}` : ''}，隊平均 ${r.fmt(r.teamAvg)}`;
+      return `<div class="wo28p-bar" role="img" aria-label="${escHtml(aria)}" data-range="${r.range ? r.range.map(v => +v.toFixed(4)).join(',') : ''}">${AbilityCard.vsAvgBarHtml(own, 50, side, String(+r.teamAvg.toFixed(4)))}</div>`;
     }
 
     // PO-123: a rank is always a range 「第 a～b 名」; when it spans everyone the pitchers cannot be told apart yet.
@@ -144,9 +140,9 @@
           note: `三振 ${StatsCore.kSplitText(p.k_total, p.k_foul, p.k_swing)}`}
       ];
       const more = [
-        {key: 'bbPer3', title: '平均每局保送', hint: '每 3 個出局', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
+        {key: 'bbPer3', better: 'low', title: '平均每局保送', hint: '每 3 個出局', fmt: per3, lo: M.bbPer3.scaleLo, hi: M.bbPer3.scaleHi,
           value: M.bbPer3.value, range: M.bbPer3.range, teamAvg: M.bbPer3.teamAll, others: M.bbPer3.teamAvg, shortText: per3Short('bbPer3', '保送', p.bb || 0)},
-        {key: 'onBase', title: '被上壘率', hint: '含守備', fmt: pct, lo: M.onBase.scaleLo, hi: M.onBase.scaleHi,
+        {key: 'onBase', better: 'low', title: '被上壘率', hint: '含守備', fmt: pct, lo: M.onBase.scaleLo, hi: M.onBase.scaleHi,
           value: M.onBase.value, range: M.onBase.range, teamAvg: M.onBase.teamAll, others: M.onBase.teamAvg},
         {key: 'bipOut', title: '打進場的球至少換到 1 個出局', hint: '雙殺只算 1 次・主要看守備', fmt: pct, lo: 0, hi: 1,
           value: p.bipOneOutPct, range: StatsCore.wilson(bipIn(p), bipN(p), 0.95),
@@ -154,10 +150,10 @@
         // WO-20 圖表段 批 7 (WO-33 ALGO-C16, CHART_PLAN): the dot is the shrunk value (pulled toward the team average,
         // StatsCore rPer3Shrunk; data layer unchanged); the card says so, and the raw value stays written beside it.
         (() => { const sh = M.rPer3.shrunk && Number.isFinite(M.rPer3.shrunk.value) ? M.rPer3.shrunk : null;
-          return {key: 'rPer3', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
+          return {key: 'rPer3', better: 'low', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
             value: sh ? sh.value : M.rPer3.value, valSuffix: sh ? '（拉向隊平均後）' : '', range: sh ? sh.range : M.rPer3.range, teamAvg: M.rPer3.teamAll, others: M.rPer3.teamAvg,
             note: sh && Number.isFinite(M.rPer3.value) ? `實際 ${runs3(M.rPer3.value)}` : '', shortText: per3Short('rPer3', '失分', p.runs || 0)}; })(),
-        {key: 'goFo', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
+        {key: 'goFo', better: 'none', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
           value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95),
           teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 100)}%（${p.go || 0}／${goFo}）：${goStyle}` : ''}
       ];
@@ -171,7 +167,7 @@
           <dl class="wo28p-nums" data-pitcher-basic>${[['局數', p.ipDisplay], ['失分', p.runs || 0], ['保送', p.bb || 0], ['三振', p.k_total || 0],
             ['每三出局失分', Number.isFinite(p.rPer3) ? p.rPer3.toFixed(2) : '無資料'], ['被上壘率', Number.isFinite(p.onBase) ? (p.onBase * 100).toFixed(1) + '%' : '無資料']]
             .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>淡色帶＝可能範圍 <span class="wo28p-lg-avg"></span>隊平均</p>
+          ${AbilityCard.VS_AVG_KEY}
           ${rows.map(pitcherMetricRowHtml).join('')}
           <details class="wo28p-more-box" data-pitcher-more><summary>看更多</summary>
             ${more.map(pitcherMetricRowHtml).join('')}
@@ -208,7 +204,7 @@
       // WO-28 G3 (D-4 ①): the rank is written once, on the card's 保送率 bar (the same order); the main number has none.
       // D-4 ④ (scale end in runs) left with the conversion in WO-31 R-M04: the bar is the walk rate on its fixed scale.
       const r = {key: 'bbRate', big: true, title: '保送率', hint: '保送 ÷ 面對打者', fmt: v => (v * 100).toFixed(1) + '%',
-        lo: 0, hi: bb ? bb.scaleHi : 1, value: bb ? bb.value : ctl.bbRate, range: bb ? bb.range : ctl.bbRange,
+        better: 'low', lo: 0, hi: bb ? bb.scaleHi : 1, value: bb ? bb.value : ctl.bbRate, range: bb ? bb.range : ctl.bbRange,
         teamAvg: bb && bb.teamAll !== null ? bb.teamAll : null, noTap: true};
       // WO-20 G3 (DVZ-71): the card no longer repeats 保送率, so its rank (D-4 ①: written once) and the small-sample
       // note (PO-123a: 20-39 BF) sit in this tile's detail layer, never on the surface.

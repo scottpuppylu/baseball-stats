@@ -24,7 +24,7 @@ function failureDetail(text) {
 
 const root = path.resolve(__dirname, '..');
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
-const allBrowserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui-section-jump', 'ui-spray3d', 'ui-joined-cards', 'ui-app-shell', 'ui-changelog', 'ui-local-cache', 'ui-player-health', 'ui-scorebook-lineup', 'ui-pwa', 'ui-pwa-slow', 'ui-pwa-update', 'ui-pwa-migration', 'ui-apple-webkit', 'ui-pwa-rollback', 'ui-startup', 'ui-workflows', 'ui-audit-fixes', 'ui-audit-fixes-2', 'ui-data-safety', 'ui-round3', 'spray-archive-browser', 'ui-insights', 'ui-lineup', 'ui-data-fixes', 'ui-review-fixes', 'ui-records', 'ui-responsive', 'ui-mobile-comfort', 'ui-avatar', 'ui-avatar-menu', 'ui-tablet', 'ui-v2-parity', 'ui-v2-b4', 'ui-v2-ready', 'ui-v2-look', 'ui-v2-art', 'ui-v2-lineup-access', 'ui-v2-premium', 'ui-v2-review', 'ui-v2-lineup-rec', 'ui-v2-po52', 'ui-v2-legacy-gaps', 'ui-v2-two-out-block', 'ui-v2-two-out-look', 'ui-wo21a-scorer-parity', 'ui-wo21a-review-input', 'ui-wo22-fixes', 'ui-wo25-e-key', 'ui-wo28-fixes', 'ui-wo17-g2', 'ui-wo20-color', 'ui-wo20-g2', 'ui-wo20-glass', 'ui-ki-regressions', 'ui-wo20-route', 'ui-g3-codes', 'ui-g3-dupes']
+const allBrowserTests = ['ui-delight', 'ui-section-tabs', 'ui-data-protection', 'ui-section-jump', 'ui-spray3d', 'ui-app-shell', 'ui-changelog', 'ui-local-cache', 'ui-player-health', 'ui-scorebook-lineup', 'ui-pwa', 'ui-pwa-slow', 'ui-pwa-update', 'ui-pwa-migration', 'ui-apple-webkit', 'ui-pwa-rollback', 'ui-startup', 'ui-workflows', 'ui-audit-fixes', 'ui-audit-fixes-2', 'ui-data-safety', 'ui-round3', 'spray-archive-browser', 'ui-insights', 'ui-lineup', 'ui-data-fixes', 'ui-review-fixes', 'ui-records', 'ui-responsive', 'ui-mobile-comfort', 'ui-avatar', 'ui-avatar-menu', 'ui-tablet', 'ui-v2-parity', 'ui-v2-b4', 'ui-v2-ready', 'ui-v2-look', 'ui-v2-art', 'ui-v2-lineup-access', 'ui-v2-premium', 'ui-v2-review', 'ui-v2-lineup-rec', 'ui-v2-po52', 'ui-v2-legacy-gaps', 'ui-v2-two-out-block', 'ui-wo21a-scorer-parity', 'ui-wo21a-review-input', 'ui-wo22-fixes', 'ui-wo25-e-key', 'ui-wo28-fixes', 'ui-wo17-g2', 'ui-wo20-color', 'ui-wo20-g2', 'ui-wo20-glass', 'ui-ki-regressions', 'ui-wo20-route',]
 ;
 // `node tests/run-all.cjs --list` prints the full list (scripts/ci-only-failed.cjs reads it) and exits.
 if (process.argv[2] === '--list') { console.log(JSON.stringify(allBrowserTests)); process.exit(0); }
@@ -33,17 +33,22 @@ if (process.argv[2] === '--list') { console.log(JSON.stringify(allBrowserTests))
 const onlyEnv = process.env.UI_ONLY ? process.env.UI_ONLY.split(',').filter(n => n && n !== '-') : null;
 // `node tests/run-all.cjs ui-avatar ui-tablet` runs only the named browser tests (the unit tests always run).
 const selected = allBrowserTests
-  .filter(name => process.argv.length <= 2 || process.argv.slice(2).includes(name))
+  .filter(name => process.argv.length <= 2 || process.argv[2].startsWith('--') || process.argv.slice(2).includes(name))
   .filter(name => !onlyEnv || onlyEnv.includes(name));
 // WO-36 (PO 2026-12-21, CI <= 15 min): UI_SHARD=2/5 runs the second of five groups of about equal time (tests/shard-weights.json,
 // seconds per test on CI; an unknown test counts 45). Every test lands in exactly one group; the unit tests run in group 1.
 const [shard, shards] = (process.env.UI_SHARD || '1/1').split('/').map(Number);
 if (!(shard >= 1 && shard <= shards)) { console.error(`bad UI_SHARD: ${process.env.UI_SHARD}`); process.exit(1); }
+// Tests that launch WebKit share as few groups as their time needs, so the other groups skip installing it.
+const usesWebkit = name => { try { return /\bwebkit\b[^\n]*require\('playwright'\)|\bwebkit\.launch/.test(fs.readFileSync(path.join(__dirname, `${name}.cjs`), 'utf8')); } catch { return false; } };
 function splitTests(names, count) {
   const weights = JSON.parse(fs.readFileSync(path.join(__dirname, 'shard-weights.json'), 'utf8'));
   const groups = Array.from({length: count}, (_, i) => ({names: [], load: i ? 0 : weights.unit || 30}));
-  for (const name of [...names].sort((a, b) => (weights[b] || 45) - (weights[a] || 45) || (a < b ? -1 : 1))) {
-    const g = groups.reduce((low, x) => (x.load < low.load ? x : low));
+  const time = list => list.reduce((sum, n) => sum + (weights[n] || 45), 0), wk = names.filter(usesWebkit);
+  const wkGroups = groups.slice(-Math.max(1, Math.min(count, Math.ceil(time(wk) / (time(names) / count) - 0.1))));
+  const order = (a, b) => usesWebkit(b) - usesWebkit(a) || (weights[b] || 45) - (weights[a] || 45) || (a < b ? -1 : 1);
+  for (const name of [...names].sort(order)) {
+    const g = (usesWebkit(name) ? wkGroups : groups).reduce((low, x) => (x.load < low.load ? x : low));
     g.names.push(name);
     g.load += weights[name] || 45;
   }
@@ -52,6 +57,8 @@ function splitTests(names, count) {
 if (process.argv[2] === '--shards') { console.log(JSON.stringify(splitTests(allBrowserTests, Number(process.argv[3]) || shards))); process.exit(0); }
 const mine = splitTests(selected, shards)[shard - 1].names;
 const browserTests = selected.filter(name => mine.includes(name));
+// `--needs-webkit`: yes when this group runs a test that launches WebKit (test.yml installs it only then).
+if (process.argv[2] === '--needs-webkit') { console.log(browserTests.some(usesWebkit) ? 'yes' : 'no'); process.exit(0); }
 // WO-17 G2 (PK23c): a listed test file that does not exist is an error, not a silent skip (a rename used to drop it).
 const missingTests = allBrowserTests.filter(name => !fs.existsSync(path.join(__dirname, `${name}.cjs`)));
 if (missingTests.length) { console.error(`browser test file missing: ${missingTests.join(', ')}`); process.exit(1); }

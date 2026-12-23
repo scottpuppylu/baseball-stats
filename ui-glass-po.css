@@ -526,6 +526,7 @@ html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .te
   html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; }
   @media (min-width: 768px) { html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding-left: 24px !important; padding-right: 24px !important; } }
   @media (min-width: 768px) { html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { padding: 0 18px !important; } }
+  html.ui-flight.g3n body #lineupRules > .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { width: auto !important; max-width: none !important; flex: 0 0 auto !important; margin: 0 !important; }
   @media (min-width: 768px) { html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) > button { padding-left: 18px !important; padding-right: 18px !important; } }
   /* the ways on from a profile stay on one row */
   html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { white-space: nowrap; flex: none; }
@@ -559,8 +560,6 @@ html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .te
 @media (max-width: 767.98px) { tr > .ui-col-folded:first-child ~ td .fl-log-date { display: block; font-size: 12px; font-weight: 400; color: var(--n-ink-3, #8e98a6); } }
 .fl-gloss-zh { font-size: 13px; font-weight: 400; color: var(--n-ink-2, #b4bcc8); margin-left: 4px; }
 /* a meter bar that opens a note is a bar, not a button: its tap band is a clear strip around it */
-html.ui-flight.g3n body .fl-meter-bar[role="button"]:not(#g3x):not(#g3y):not(#g3z):not(#g3w) { height: 6px !important; min-height: 0 !important; border-radius: 3px !important; padding: 0 !important; }
-html.ui-flight.g3n body .fl-meter-bar[role="button"]::after { content: ""; position: absolute; inset: -18px 0; }
 
 /* 總監 12/24 (REVIEW 9, 11, 13, 15, 16, 22) */
 .fl-form-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 13px; color: var(--fl-c-7dd3fc, #7dd3fc); cursor: pointer; }

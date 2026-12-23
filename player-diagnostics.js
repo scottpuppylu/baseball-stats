@@ -316,22 +316,16 @@
     trajectory: r => r.groups.includes('trajectory')
   };
 
-  // WO-20 批 2 (PO-255/273, R1 corrected 12/19): each bar is the radar's own actual-value position (the dashed line at half
-  // height is the team average, one straight scale) with the actual number under it; no PR text. R72: WO-28 item 2/3 「贏過 x
+  // WO-20 批 2 (PO-255/273, R1 corrected 12/19): each bar is the radar's own actual-value position (the middle line
+  // is the team average, one straight scale) with the actual number beside it; no PR text. R72: WO-28 item 2/3 「贏過 x
   // 成」 retired. model = app-stats batterRadarModel (same scale as the radar); without it the bars stay empty.
   function bars(scores, pa, p, model) {
     const need = rankPa();
     const radii = model && p ? model.radii(p) : [], texts = model && p ? model.texts(p) : [];
-    return `<div class="grid grid-cols-4 gap-1.5" data-diag-scores>${dimensions().map(([key, label], i) => {
-      const v = radii[i] === undefined ? null : radii[i];
-      const h = v === null ? 0 : Math.max(0, Math.min(100, Math.round(v)));
-      const side = v === null ? 'bg-slate-700' : v >= 50 ? 'fl-diag-above' : 'fl-diag-below';
+    return `${AbilityCard.VS_AVG_KEY}<div class="space-y-2" data-diag-scores>${dimensions().map(([key, label], i) => {
+      const v = radii[i] === undefined ? null : radii[i], own = v === null ? 50 : Math.max(0, Math.min(100, v));
       const text = v === null ? ((Number(pa) || 0) < need ? `樣本少（${Number(pa) || 0}／${need} 打席）` : '無資料') : String(texts[i] || '').replace(/^(保送|三振) /, '');
-      return `<div class="text-center" title="${esc(label)}：實際數字，虛線＝隊平均">
-        <div class="fl-diag-bar h-12 w-full bg-slate-900 rounded-md overflow-hidden flex items-end border border-slate-800 relative"><div class="${side} w-full" style="height:${h}%"></div><span class="fl-diag-avg" aria-hidden="true"></span></div>
-        <div class="text-[10px] text-slate-400 mt-1 leading-tight">${esc(label)}</div>
-        <div class="text-[10px] leading-tight tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</div>
-      </div>`;
+      return `<div class="fl-diag-row"><span class="text-xs text-slate-300">${esc(label)}</span>${AbilityCard.vsAvgBarHtml(own, 50, v === null || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below')}<b class="text-xs tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</b></div>`;
     }).join('')}</div>`;
   }
 
@@ -380,7 +374,7 @@
   const GUIDE = `<details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400" data-diag-guide>
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
-      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：半高的虛線是隊平均，條下寫實際數字；滿 ${MIN_PA} 打席的隊員才畫。</li>
+      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：中間的線是隊平均，往右比較好，右邊寫實際數字；滿 ${MIN_PA} 打席的隊員才畫。</li>
       <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。數字先向全隊平均「拉回」（跟能力卡同一套收縮），只有拉回後的 95% 範圍整段高於或低於全隊才列為「觀察」，不到門檻只列數字。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>

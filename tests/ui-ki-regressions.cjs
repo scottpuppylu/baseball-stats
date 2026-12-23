@@ -243,56 +243,7 @@ async function go(page, tab) {
       passed.push(T);
     }
 
-    // ---------- WO15-B3 + WO15-D4: English eyebrows ----------
-    const EYEBROWS = () => {
-      const cls = 'span.rounded-full.font-mono.font-bold.text-xs[class*="px-2.5"][class*="-500/"]';
-      // Every eyebrow in the site (index.html, team-insights.js) is this markup; ui-comfort.js styles exactly this selector.
-      const byCls = new Set(document.querySelectorAll(cls));
-      const list = [...byCls];
-      return list.map(e => {
-        const d = __ki.drawn(e, {anyOpacity: true}), src = byCls.has(e) ? 'cls' : `${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 3).join('.')}`;
-        if (!d) return {text: e.textContent.trim(), drawn: false, src};
-        const cs = getComputedStyle(e);
-        const bgAlpha = (() => { const m = cs.backgroundColor.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const p = m[1].split(',').map(Number); return p.length > 3 ? p[3] : 1; })();
-        const borders = ['Top', 'Right', 'Bottom', 'Left'].filter(k => parseFloat(cs[`border${k}Width`]) > 0 && !/rgba\([^)]*,\s*0\)$|transparent/.test(cs[`border${k}Color`]));
-        const head = [...e.parentElement.children].find(c => c !== e && /^H[1-6]$/.test(c.tagName) && __ki.drawn(c, {anyOpacity: true}));
-        const h = head && __ki.drawn(head, {anyOpacity: true});
-        return {text: e.textContent.trim(), drawn: true, src, color: cs.color, bgAlpha, bgImage: cs.backgroundImage, borders,
-          head: head ? head.textContent.trim().slice(0, 20) : '', gap: h ? Math.round((h.top - d.bottom) * 10) / 10 : null, sameLine: h ? (d.top < h.bottom - 1 && d.bottom > h.top + 1) : false};
-      });
-    };
-    const PAGES = ['tabOverview', 'tabAnalytics', 'tabPitching', 'tabRecords', 'tabProfile', 'tabLeaderboard', 'tabCompare', 'tabHealth', 'tabLineup', 'tabGames', 'tabGlossary'];
-    const eyebrowSweep = async size => {
-      const s = await openPage(browser, size);
-      const all = [];
-      for (const tab of PAGES) {
-        await go(s.page, tab);
-        all.push(...(await s.page.evaluate(EYEBROWS)).map(e => ({tab, ...e})));
-      }
-      return {s, all};
-    };
-    const b3 = {T: 'test_ki_wo15_b3_eyebrow_not_colored_pill'}, d4 = {T: 'test_ki_wo15_d4_leaderboard_eyebrow_spacing'};
-    for (const size of [PHONE, TABLET_P, DESKTOP]) {
-      const {s, all} = await eyebrowSweep(size);
-      const drawn = all.filter(e => e.drawn);
-      // B3: no pill (no fill, no frame), one quiet ink for all of them, and never on the title's line.
-      // Phones hide the eyebrows (the page title is enough there); whatever is drawn at any size must pass the same rules.
-      assert.ok(drawn.length >= (size === DESKTOP ? 2 : 0), `${b3.T}: eyebrows found at ${sizeName(size)} (${drawn.length} drawn of ${all.length})`);
-      const pills = drawn.filter(e => e.bgAlpha > 0.02 || e.bgImage !== 'none' || e.borders.length);
-      assert.deepEqual(pills.map(e => `${e.tab} ${e.text}`), [], `${b3.T}: no eyebrow is a filled or framed pill at ${sizeName(size)}`);
-      const inks = [...new Set(drawn.map(e => e.color))];
-      assert.ok(inks.length <= 1, `${b3.T}: every eyebrow uses one ink, not a colour per section, at ${sizeName(size)} (${inks.map(c => `${c}: ${drawn.filter(e => e.color === c).map(e => `${e.tab}/${e.text}/${e.src}`).join(', ')}`).join(' | ')})`);
-      assert.deepEqual(drawn.filter(e => e.sameLine).map(e => `${e.tab} ${e.text}`), [], `${b3.T}: no eyebrow shares a line with its title at ${sizeName(size)}`);
-      // D4: the eyebrow never touches its title: LEADERBOARD in particular, and every eyebrow that sits over a title.
-      const lb = all.filter(e => e.tab === 'tabLeaderboard' && e.text === 'LEADERBOARD');
-      for (const e of lb) if (e.drawn && e.head) assert.ok(e.gap >= 4, `${d4.T}: LEADERBOARD sits above 「${e.head}」 with a gap at ${sizeName(size)} (${e.gap})`);
-      const touching = drawn.filter(e => e.head && !(e.gap >= 4));
-      assert.deepEqual(touching.map(e => `${e.tab} ${e.text} gap ${e.gap}`), [], `${d4.T}: every eyebrow keeps a gap (>= 4 px) above its title at ${sizeName(size)}`);
-      if (size === DESKTOP) { await go(s.page, 'tabLeaderboard'); await s.page.screenshot({path: path.join(output, 'ki-d4-leaderboard-1440.png')}); }
-      console.log(`eyebrows at ${sizeName(size)}: ${drawn.length} drawn (${[...new Set(drawn.map(e => e.text))].join(', ')}); LEADERBOARD drawn: ${lb.some(e => e.drawn)}`);
-      await closePage(s, b3.T);
-    }
-    passed.push(b3.T, d4.T);
+    // WO15-B3 + WO15-D4 (English eyebrows): checked on every page at every width by ui-responsive.cjs (helpers/page-rules.cjs).
 
     // ---------- WO15-C5: tab bar and sidebar (footer included) keep the 12 px floor ----------
     {
@@ -304,7 +255,8 @@ async function go(page, tab) {
           for (let t = walk.nextNode(); t; t = walk.nextNode()) {
             const el = t.parentElement; if (!t.nodeValue.trim() || !__ki.drawn(el)) continue;
             const cs = getComputedStyle(el); out.n++;
-            if (parseFloat(cs.fontSize) < (root.matches('.ui-mobile-nav') ? 10.45 : 11.95)) out.small.push // PO-301: the phone tab bar is 46 px tall, its labels 10.5 px (iOS tab bar labels are 10 pt)(`${t.nodeValue.trim().slice(0, 12)} ${cs.fontSize}`);
+            // PO-301: the phone tab bar is 46 px tall, its labels 10.5 px (iOS tab bar labels are 10 pt)
+            if (parseFloat(cs.fontSize) < (root.matches('.ui-mobile-nav') ? 10.45 : 11.95)) out.small.push(`${t.nodeValue.trim().slice(0, 12)} ${cs.fontSize}`);
           }
         }
         return out;

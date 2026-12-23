@@ -876,39 +876,14 @@
 <!-- 分頁六：棒次分析與推薦 -->
       <div id="panelLineup" class="hidden space-y-6">
 
-        <!-- 賽制前置條件：指定打擊 (DH) 制度設定 -->
-        <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 backdrop-blur-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-              <div class="flex items-center space-x-2">
-                <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">賽制前置條件：指定打擊 (DH) 制度設定</h3>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">慢壘特化規程：有 DH 制時投手 (P) 依然要打擊，打線擴編為 11 棒（10 位守備員全打 + 1 位純 DH）；無 DH 制則為 10 棒全打全守</p>
-            </div>
-            <div class="flex items-center space-x-2 shrink-0">
-              <span class="text-xs text-slate-400 font-medium">打線賽制：</span>
-              <div class="inline-flex rounded-xl p-1 bg-slate-950 border border-slate-800">
-                <button id="btnRuleNoDh" onclick="setDhRule(false)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">
-                  無 DH 制 (10 棒・全打全守)
-                </button>
-                <button id="btnRuleWithDh" onclick="setDhRule(true)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">
-                  有 DH 制 (11 棒・投手含入打線)
-                </button>
-              </div>
-            </div>
+        <!-- 指定打擊開關：出席名單和自訂打線共用，在分頁列下方一直看得到（PO-101：不獨立一頁） -->
+        <div id="lineupRules" class="g3-rule-row">
+          <span class="g3-rule-name" data-touch-detail="指定打擊&#10;有：11 棒，10 位守備員（含投手）都打擊，再加 1 位只打擊不守備。&#10;無：10 棒，10 人都打擊也都守備。">指定打擊</span>
+          <div class="fl-seg" role="group" aria-label="指定打擊">
+            <button id="btnRuleNoDh" onclick="setDhRule(false)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">無・10 棒</button>
+            <button id="btnRuleWithDh" onclick="setDhRule(true)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">有・11 棒</button>
           </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-950/80 p-3 rounded-xl border border-slate-800/80">
-            <div class="flex items-center gap-2">
-              <span id="dhStatusExplanation" class="text-slate-300"></span>
-            </div>
-            <div class="flex items-center space-x-2 shrink-0">
-              <span class="text-[11px] font-mono text-amber-300 bg-amber-950/80 px-2.5 py-1 rounded-lg border border-amber-800/60 font-semibold flex items-center gap-1">
-                <span>⚾</span> 慢壘特化規程：10 位守備員 (含投手 P) 全打 + 1 純 DH = 11 棒打線
-              </span>
-            </div>
-          </div>
-        </section>
+        </div>
         <!-- 今日出賽名單過濾 (出席/未到/請假勾選) -->
         <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 backdrop-blur-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
@@ -1824,13 +1799,13 @@
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm" id="gloss-ability-bars" data-gloss-key="ability-bars">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-sm">能力長條（範圍帶與隊平均線）</span>
+                    <span class="font-bold text-white text-sm">能力長條（和隊平均比）</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>實際數字對隊平均，範圍帶是可能區間。</p>
+                  <p class="text-slate-100" data-fl-lead>中間是隊平均，長條往右越長越好、往左越長越差。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">尺：</span>長條和雷達同一把尺：中間是隊平均（依打席加權、含本人），左右一樣寬，取隊平均到前 5% 或後 5% 較遠的那段；越右、越外圈越好（三振率是低的在外）。合格的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠用目前最低到最高；超過最外圈的貼在最外圈。範圍帶是你的數字可能落在的區間，範圍寬代表樣本少。網站畫面不顯示隊內名次比例。</p>
+                      <p><span class="text-slate-400">尺：</span>長條和雷達同一把尺：中間是隊平均（依打席加權、含本人），左右一樣寬，取隊平均到前 5% 或後 5% 較遠的那段；越右、越外圈越好（三振率是低的在外）。合格的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠用目前最低到最高；超過最外圈的貼在最外圈。點「詳細」看 95% 範圍（你的數字可能落在的區間），範圍寬代表樣本少。網站畫面不顯示隊內名次比例。</p>
                       <p><span class="text-slate-400">誰可以排：</span>只和滿 20 打席的隊友一起比；未滿的人寫「還沒排（n／20 打席）」；20～39 打席另標樣本還不多。合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）時不排名，只列數值。</p>
                       <p><span class="text-slate-400">四項：</span>長打力（長打率減打擊率）、場內安打率（打進場內的球變成安打的比例）、選球（保送率）、三振率（越少越外圈；表格另列沒被三振的打數比例＝(打數 − 三振) ÷ 打數）。雷達、比較頁的重疊雷達、能力卡長條和個人診斷長條都改畫實際數字對隊平均。</p>
                       <p><span class="text-slate-400">以前的分數（已不顯示）：</span><span class="font-mono text-sky-400">分數 = 50 + 10 × (拉回後的估計值 − 隊平均) ÷ 隊員間真實差距</span>，取到 5 的倍數，最低 20、最高 80；只有實力占比滿 50% 的項目、滿 20 打席的球員才給分。出處：球探的 20～80 量表（參考 FanGraphs〈Scouting Explained: The 20-80 Scale〉）。</p>
@@ -1842,7 +1817,7 @@
                       <div><b>改了什麼：</b>不再顯示 20～80 分數和隊內名次，雷達、能力長條和診斷長條改畫實際數字對隊平均；合格門檻 40 打席降為 20 打席；雷達五項改四項（拿掉擊球率和加權上壘率，加入場內安打率），選球改看保送率；上壘率範圍帶的紙本年度彙總每次固定加進去，不當成一場重抽。</div>
                       <div><b>為什麼：</b>分數要懂標準差，名次看不出差多少；擊球率和加權上壘率會和其他軸重複算；年度彙總當一場重抽，範圍會太寬。</div>
                       <div><b>數字怎麼變：</b>估計值和拉回方式不變，只換畫法；有年度彙總的 9 人上壘率範圍變窄（例 .083～.527 → .340～.519）。</div>
-                      <div><b>顯示改前／改後：</b>能力分「55」改成實際數字＋隊平均＋同一把尺上的點；投手頁加回雷達。</div>
+                      <div><b>顯示改前／改後：</b>能力分「55」改成實際數字＋隊平均＋從隊平均往左右長的長條；投手頁加回雷達。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935、v261207.1749、v261208.0911、v261208.2052</div>
                     </div>
                   </details>

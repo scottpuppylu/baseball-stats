@@ -132,7 +132,6 @@
     function updateDhRuleButtons() {
       const btnNoDh = document.getElementById('btnRuleNoDh');
       const btnWithDh = document.getElementById('btnRuleWithDh');
-      const explanationEl = document.getElementById('dhStatusExplanation');
       const recTitleEl = document.getElementById('recLineupTitle');
       const recSubtitleEl = document.getElementById('recLineupSubtitle');
 
@@ -146,9 +145,6 @@
         if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
-        if (explanationEl) {
-          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="font-bold text-emerald-400">【無指定打擊 DH (10 棒打線)】</span><span class="text-slate-300">10 位打者全員下場防守（攻守合一），投手 (P) 親自打擊，場上無任何純指定打擊。</span></span>';
-        }
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-emerald-400 font-bold">10 棒攻守合一</span>：全員防守，無純DH';
         }
@@ -159,9 +155,6 @@
         if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
-        if (explanationEl) {
-          explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="font-bold text-amber-400">【有指定打擊 DH (11 棒打線)】</span><span class="text-slate-300">10 位守備員（含投手 P）全員打擊 + 1 位純打擊 DH，總共 11 棒打線！投手依然要打！</span></span>';
-        }
         if (setupDhExpl) {
           setupDhExpl.innerHTML = '<span class="text-amber-400 font-bold">11 棒特化打線</span>：10 守備員全打 + 1 純 DH';
         }
@@ -769,20 +762,11 @@
                   `).join('')}
                 </select>
               </div>
-              <span class="text-[11px] text-slate-400 font-mono">
-                11 棒制：投手 (P) 依然要打擊！僅指派之 DH 棒次純打擊不守備，其餘 10 棒全數下場守備
-              </span>
+              <span class="text-xs text-slate-400">這一棒只打擊不守備，其他 10 棒都守備</span>
             </div>
           `;
         } else {
-          controlBar.innerHTML = `
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300">
-              <span class="text-emerald-400 font-bold flex items-center gap-1.5">
-                <span>🛡️</span> 當前設定：無 DH 制 (10 棒全打全守，投手必須親自打擊)
-              </span>
-              <span class="text-[11px] text-slate-500 font-mono">全隊 10 位打者皆需負擔守備</span>
-            </div>
-          `;
+          controlBar.innerHTML = ''; // the switch above already says 無・10 棒
         }
       }
 
@@ -802,7 +786,7 @@
               : 'bg-slate-950 border-slate-800'
           }">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-black ${isCurrentDh ? 'text-amber-400' : 'text-slate-400'}">第 ${slot} 棒</span>
+              <span class="text-xs font-mono font-black whitespace-nowrap ${isCurrentDh ? 'text-amber-400' : 'text-slate-400'}">第 ${slot} 棒</span>
               ${
                 isCurrentDh
                   ? '<span class="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-600/70">DH (純打)</span>'

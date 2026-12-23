@@ -258,20 +258,14 @@ const BANNER = 40;
     assert.equal(await visible(idle.page, '#flLiveGameBar'), false, 'D2: no capsule without a game');
     await idle.context.close();
 
-    // ---------- Overflow 0 on the changed pages at four widths ----------
-    for (const [w, h] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
-      const v = await openPage(browser, w, h);
-      for (const t of ['Home', 'Profile', 'Leaderboard', 'Compare', 'Health', 'Pitching', 'Analytics', 'Records', 'Overview', 'Lineup']) {
-        await go(v.page, t);
-        const ov = await v.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        assert.equal(ov, 0, `overflow 0 on ${t} at ${w}`);
-      }
-      if (w === 1024) {
-        // G-14: tablet sideways with a short screen — page name and sub-tabs on one row.
-        const g14 = await v.page.evaluate(() => { const h = document.querySelector('.ui-page-heading'); const s = document.querySelector('.fl-subnav'); return h.classList.contains('fl-g14') && h.contains(s); });
-        assert.ok(g14, 'G-14: the sub-tabs share the title row at 1024×768');
-      }
-      assert.deepEqual(v.errors, [], `no page errors at ${w}`);
+    // Overflow 0 on every page at eight widths: ui-responsive.cjs.
+    {
+      // G-14: tablet sideways with a short screen — page name and sub-tabs on one row.
+      const v = await openPage(browser, 1024, 768);
+      await go(v.page, 'Lineup');
+      const g14 = await v.page.evaluate(() => { const h = document.querySelector('.ui-page-heading'); const s = document.querySelector('.fl-subnav'); return h.classList.contains('fl-g14') && h.contains(s); });
+      assert.ok(g14, 'G-14: the sub-tabs share the title row at 1024×768');
+      assert.deepEqual(v.errors, [], 'no page errors at 1024');
       await v.context.close();
     }
     console.log('WO-20 G2 flow checks passed');

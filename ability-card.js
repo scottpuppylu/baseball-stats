@@ -534,6 +534,13 @@
     </div>`;
   }
 
+  // One bar from the team average to the player's own value (both 0-100 on the track). side: is-above (better) / is-below / ''.
+  function vsAvgBarHtml(own, avg, side, avgText) {
+    return `<div class="fl-vsavg" aria-hidden="true"><span class="fl-vsavg-fill ${side || 'is-flat'}" style="left:${Math.min(own, avg).toFixed(1)}%;width:${Math.abs(own - avg).toFixed(1)}%"></span><span class="fl-vsavg-mid" data-team-avg="${escText(avgText || '')}" style="left:${avg.toFixed(1)}%"></span></div>`;
+  }
+  // The one line that explains every bar under it.
+  const VS_AVG_KEY = '<div class="fl-vsavg-key" aria-hidden="true"><span>← 比較差</span><span>隊平均</span><span>比較好 →</span></div>';
+
   // WO-20 批 2 (PO-255/273/274, R1 corrected 12/19): the card row shows the actual value against the team average, no PR.
   // row = {key, label, value, text, teamValue, teamText, range:[lo,hi], scale:{lo,hi}, lowerIsBetter, top}; scale is the same
   // team-average-centred scale as the radar (flRadarScale.axisScale), so the team tick sits in the middle of every track.
@@ -546,18 +553,14 @@
     </div>`;
     }
     const sc = row.scale && finite(row.scale.lo) && finite(row.scale.hi) && row.scale.hi > row.scale.lo ? row.scale : null;
-    // better is always to the right (as on the radar): a lower-is-better row runs from high to low
+    // PO 12/24 (「這種表有更簡單易懂的方法嗎」): one bar from the team average (middle) to the player, better to the right. The
+    // range moved to the opened details (item cards). A lower-is-better row runs from high to low.
     const pos = x => { const t = Math.max(0, Math.min(100, (x - sc.lo) / (sc.hi - sc.lo) * 100)); return row.lowerIsBetter ? 100 - t : t; };
-    const at = x => (sc ? pos(x) : 50).toFixed(1);
-    const band = sc && row.range && finite(row.range[0]) && finite(row.range[1])
-      ? `<span class="pr-band" style="left:${Math.min(pos(row.range[0]), pos(row.range[1])).toFixed(1)}%;width:${Math.abs(pos(row.range[1]) - pos(row.range[0])).toFixed(1)}%"></span>` : '';
-    const team = sc && finite(row.teamValue) ? `<span class="pr-team" data-team-avg="${escText(row.teamText || '')}" style="left:${at(row.teamValue)}%"></span>` : '';
-    const dot = sc ? `<span class="fl-meter-dot" style="left:${at(row.value)}%"></span>` : '';
     const side = finite(row.teamValue) ? (row.value === row.teamValue ? '' : ((row.value > row.teamValue) !== !!row.lowerIsBetter ? ' is-above' : ' is-below')) : '';
     const sub = finite(row.teamValue) ? `<span class="pr-plain">隊平均 ${escText(row.teamText)}${row.lowerIsBetter ? '・越低越好' : ''}</span>` : '';
     return `<div class="pr-row fl-meter-row${row.top ? ' pr-row-top' : ''}${side}" data-ability-row="${escText(row.key)}">
       <div class="pr-head"><span class="pr-name">${label}</span><span class="pr-val"><b class="pr-num tabular-nums">${escText(row.text)}</b>${sub}</span></div>
-      ${sc ? `<div class="pr-track fl-meter-track" aria-hidden="true">${band}${team}${dot}</div>` : ''}
+      ${sc && finite(row.teamValue) ? vsAvgBarHtml(pos(row.value), pos(row.teamValue), side.trim(), row.teamText) : ''}
     </div>`;
   }
 
@@ -565,7 +568,7 @@
     lnGamma, betaCdf, betaQuantile, normInv, wilson, betaPosterior, normalPosterior, obpRange, gameBootstrap, opsRange, babipRange,
     fitBinomialTau, fitNormalTau, reliability, unitVariance, item, rankIntervals, rankText, selfCompare,
     pitcherScoresAllowed, seasonOf, fmt, rangeText, median,
-    PLAIN_LABELS, PR_ORDER, PR_SUMMARY, prValue, prSummary, prRowHtml, meterRowHtml, cheng};
+    PLAIN_LABELS, PR_ORDER, PR_SUMMARY, prValue, prSummary, prRowHtml, meterRowHtml, vsAvgBarHtml, VS_AVG_KEY, cheng};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AbilityCard = api;
 })(typeof window !== 'undefined' ? window : globalThis);
