@@ -736,28 +736,27 @@
     switchMainTab('tabCompare');
   };
 
-  // ---------- 球員檔案 (R5, R14): mode row (☆設為我、比較 ›、打擊｜投球), main number, totals, 擊球分布 ----------
+  // ---------- 球員檔案 (R5, R14): mode row (☆設為我、比較 ›、投球 ›), main number, totals, 擊球分布 ----------
   const profilePanel = document.getElementById('panelProfile');
   const identity = document.getElementById('profileIdentity');
   const pitchPanel = document.getElementById('panelPitching');
   const pitchFirst = pitchPanel?.querySelector(':scope > section');
-  let profileMode = 'bat';
   const pitchSection = document.createElement('section');
-  pitchSection.id = 'profilePitching';
+  pitchSection.id = 'pitcherPersonal';
   pitchSection.className = 'bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 backdrop-blur-sm';
-  pitchSection.hidden = true;
-  pitchSection.innerHTML = '<div class="border-b border-slate-800 pb-3"><h3 class="text-lg font-black text-teal-300">投球</h3><p class="text-xs text-slate-400 mt-1">這位球員當投手時的保送、三振與出局方式。</p></div>';
-  if (profilePanel && pitchFirst) {
-    // R14: one pitcher's own block moves here from 投手; app-pitching.js still draws it by id, for the selected pitcher.
+  pitchSection.innerHTML = '<div class="border-b border-slate-800 pb-3"><h3 class="text-lg font-black text-teal-300">投手個人</h3><p class="text-xs text-slate-400 mt-1">選一位投手，看他的保送、三振、穩定性與出局方式。</p></div>';
+  if (pitchFirst) {
+    // PO-318 (12/24, replaces R14): everything about pitching lives in 投手. One pitcher's own block is a section of its own
+    // there (with its picker), right after the team overview; app-pitching.js draws it by id, for the selected pitcher.
     const pickRow = document.getElementById('pitchingPlayerSelect')?.parentElement;
-    if (pickRow) { pickRow.classList.add('fl-mode-off'); pitchSection.append(pickRow); }
+    if (pickRow) pitchSection.append(pickRow);
     ['pitchingHeroCards', 'pitcherAbilityCard'].forEach(id => { const el = document.getElementById(id); if (el) pitchSection.append(el); });
     const charts = document.getElementById('pitcherOutProfileChart')?.closest('.grid');
     if (charts && pitchFirst.contains(charts)) pitchSection.append(charts);
-    // WO-20 逐場保送 (12/19) follows the charts into the profile
+    // WO-20 逐場保送 (12/19) follows the charts
     const walkGames = document.getElementById('pitcherWalkGamesCard');
     if (walkGames) pitchSection.append(walkGames);
-    profilePanel.append(pitchSection);
+    pitchFirst.after(pitchSection);
   }
   // R5 (PF-08): 擊球落點 and 擊球方向 are one section, 擊球分布 (the spray section keeps its filter; the batted-ball charts join it).
   const spray = document.getElementById('profileSprayPointsContainer')?.closest('section');
@@ -774,7 +773,7 @@
   const modeRow = document.createElement('div');
   modeRow.className = 'fl-profile-modes';
   modeRow.innerHTML = '<button type="button" class="fl-me-btn" data-me aria-pressed="false"></button>'
-    + '<button type="button" class="fl-more-link fl-g2-link" data-go-compare>比較 ›</button><span class="fl-profile-seg"></span>';
+    + '<button type="button" class="fl-more-link fl-g2-link" data-go-compare>比較 ›</button><button type="button" class="fl-more-link fl-g2-link" data-go-pitch hidden>投球 ›</button>';
   const meButton = modeRow.querySelector('[data-me]');
   function paintMe() {
     const mine = me(), name = currentPlayer();
@@ -792,21 +791,8 @@
     if (pageTitleEl.textContent !== want) pageTitleEl.textContent = want;
   }
   if (pageTitleEl) new MutationObserver(meTitle).observe(pageTitleEl, {childList: true, characterData: true, subtree: true});
-  const applyProfileMode = () => {
-    const name = currentPlayer();
-    const can = Boolean(name && hasPitching(name));
-    if (!can) profileMode = 'bat';
-    const holder = modeRow.querySelector('.fl-profile-seg');
-    const want = can ? seg('檔案內容', [['bat', '打擊'], ['pitch', '投球']], profileMode) : '';
-    if (holder.innerHTML !== want) holder.innerHTML = want;
-    if (!profilePanel) return;
-    profilePanel.dataset.mode = profileMode;
-    [...profilePanel.children].forEach(el => {
-      if (el === pitchSection) el.hidden = profileMode !== 'pitch';
-      else if (el.tagName === 'SECTION' && !el.classList.contains('fl-merged')) el.classList.toggle('fl-mode-off', profileMode === 'pitch');
-    });
-    if (profileMode === 'pitch' && typeof window.selectPitcherRow === 'function') window.selectPitcherRow(name);
-  };
+  // PO-318: the profile keeps one way in to his pitching, for anyone who has pitched at all (no minimum).
+  const paintPitchLink = () => { const name = currentPlayer(); modeRow.querySelector('[data-go-pitch]').hidden = !(name && hasPitching(name)); };
   modeRow.addEventListener('click', event => {
     if (event.target.closest('[data-me]')) {
       const name = currentPlayer();
@@ -817,10 +803,7 @@
       return;
     }
     if (event.target.closest('[data-go-compare]')) { compareFrom(currentPlayer()); return; }
-    const b = event.target.closest('[data-seg="檔案內容"]');
-    if (!b || b.dataset.v === profileMode) return;
-    profileMode = b.dataset.v;
-    applyProfileMode();
+    if (event.target.closest('[data-go-pitch]')) openPitcher(currentPlayer());
   });
   const ability = document.getElementById('playerAbilityCard');
   const drawProfile = agg => {
@@ -848,16 +831,26 @@
       ability.after(totals);
     }
     paintMe();
-    applyProfileMode();
+    paintPitchLink();
   };
+  let pitcherAsked = ''; // the pitcher someone chose (the address names him); '' = the page's own first pitcher
   const openPitcher = name => {
-    if (!roster().includes(name)) { if (typeof window.selectPitcherRow === 'function') window.selectPitcherRow(name); return; }
-    profileMode = 'pitch';
-    openProfileOf(name);
-    if (currentPlayer() === name) applyProfileMode();
+    if (!name) return;
+    pitcherAsked = (typeof getAggregatedPitcherStats === 'function' ? getAggregatedPitcherStats() : []).some(p => p.name === name) ? name : '';
+    if (page() !== 'Pitching') switchMainTab('tabPitching');
+    if (typeof window.selectPitcherRow === 'function') window.selectPitcherRow(name);
+    showPersonal();
   };
+  const showPersonal = () => { if (window.uiSections) window.uiSections.show(pitchSection); else pitchSection.scrollIntoView({block: 'start'}); };
+  // The picker and a table row name the pitcher too; a row then shows his section (on a phone the row's detail has the button).
+  document.getElementById('pitchingPlayerSelect')?.addEventListener('change', event => { pitcherAsked = event.target.value; });
+  document.getElementById('pitchingTableBody')?.addEventListener('click', event => {
+    if (event.target.closest('button, a') || !event.target.closest('tr')?.onclick) return;
+    pitcherAsked = selectedPitcherName; // eslint-disable-line no-undef
+    showPersonal();
+  });
 
-  // ---------- 投手 (R14): the team only; 投手方針 becomes one line; 「投手排行 ›」 ----------
+  // ---------- 投手 (R14; PO-318: the team, then one pitcher); 投手方針 becomes one line; 「投手排行 ›」 ----------
   const team = document.createElement('div');
   team.id = 'flPitchTeam';
   team.className = 'space-y-4';
@@ -866,10 +859,11 @@
     const advice = document.getElementById('pitchingTacticalAdvisoryCard')?.closest('section');
     if (advice) { advice.hidden = true; advice.classList.add('fl-merged'); }
     const lead = pitchFirst.querySelector('h2')?.closest('div')?.parentElement?.querySelector('p');
-    if (lead) lead.textContent = '全隊投手先看保送和三振；看某一位投手，點他的名字到球員檔案的「投球」。';
+    if (lead) lead.textContent = '全隊投手先看保送和三振；點名字看那一位的投球。';
   }
   const renderTeam = () => {
     if (!team.isConnected || !shown('panelPitching')) return;
+    pitchSection.hidden = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length); // no pitcher in this range: the overview already says so
     const list = pitchers().filter(p => p.tbf > 0);
     const sum = k => list.reduce((a, p) => a + (Number(p[k]) || 0), 0);
     const bf = sum('tbf'), bb = sum('bb'), k = list.reduce((a, p) => a + (Number(p.rankInputs?.k) || 0), 0);
@@ -1139,7 +1133,6 @@
     if (tabId === 'tabPitching') renderTeam();
     else if (tabId === 'tabLeaderboard') applyLb();
     else if (tabId === 'tabCompare') paintCompare();
-    if (tabId !== 'tabProfile' && profileMode === 'pitch') profileMode = 'bat';
   });
   window.siteHooks.after('renderAll', OWNER, () => {
     if (shown('panelPitching')) renderTeam();
@@ -1148,11 +1141,11 @@
   });
   paintDateChip();
 
-  window.wo20 = Object.assign(window.wo20 || {}, {me, setMe, openMe, openPlayer: openProfileOf, openPitcher, openLeaderboard, setLeaderboard, compareWith});
+  window.wo20 = Object.assign(window.wo20 || {}, {me, setMe, openMe, openPlayer: openProfileOf, openPitcher, hasPitching, pitcherAsked: () => pitcherAsked, openLeaderboard, setLeaderboard, compareWith});
 })();
 
 // ---------- WO-20 G2 網址與返回鍵 (總監裁定 1–4; UX_FLOW_AUDIT NAV-4/NAV-5; docs/DESIGN.md §4.7 L-07～L-10) ----------
-// Every page has an address in the hash, with what it shows: #/player/<名字>?view=pitch, #/game/<比賽 id>,
+// Every page has an address in the hash, with what it shows: #/player/<名字>, #/pitching/<投手>, #/game/<比賽 id>,
 // #/glossary/<條目>, #/compare/<A>/<B>, #/leaderboard?what=pitch&span=career&m=<指標>&k=kRate, #/overview … (主頁: no hash).
 // A reload, a shared link or a bookmark opens the same screen. The date range stays in ?range= (the range chip writes it).
 // History: one user action is one entry. Work the site does on the way (主頁「近期比賽」 opens 場記 and then 覆盤 in one tap)
@@ -1190,7 +1183,9 @@
     if (tab === 'tabProfile') {
       const name = site(() => selectedPlayerName, ''); // eslint-disable-line no-undef
       if (name) path += `/${enc(name)}`;
-      if ($('panelProfile')?.dataset.mode === 'pitch') q.push('view=pitch');
+    } else if (tab === 'tabPitching') {
+      const name = window.wo20?.pitcherAsked?.() || '';
+      if (name) path += `/${enc(name)}`;
     } else if (tab === 'tabGames') {
       const id = window.gameAnalysis && typeof gameAnalysis.current === 'function' ? gameAnalysis.current() : '';
       if (id) path += `/${enc(id)}`;
@@ -1220,10 +1215,11 @@
   // ---------- Open an address (Back / Forward, a reload, a shared link) ----------
   function applyRoute(route) {
     const r = parse(route), view = r.q.get('view') || 'bat';
-    if (r.tab === 'tabProfile') {
+    if (r.a && window.wo20 && (r.tab === 'tabPitching' || r.tab === 'tabProfile' && view === 'pitch' && wo20.hasPitching(r.a))) {
+      wo20.openPitcher(r.a); // PO-318: the old #/player/<名字>?view=pitch opens the pitcher in 投手
+    } else if (r.tab === 'tabProfile') {
       if (r.a) selectedPlayerName = r.a; // eslint-disable-line no-undef
       switchMainTab('tabProfile');
-      tapSeg($('panelProfile'), '檔案內容', view);
     } else if (r.tab === 'tabGames') {
       if (window.gameAnalysis && typeof gameAnalysis.open === 'function') gameAnalysis.open(r.a || null); else switchMainTab('tabGames');
     } else if (r.tab === 'tabGlossary') {

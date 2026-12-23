@@ -54,14 +54,16 @@
     // single band as the batter ability card (the 68 % band is gone); dashed line = the team average at its real position
     // (not an outside standard), dot = the pitcher. The band draws first, the dot last (CSS, 420 ms ÷ 1.75).
     // r.scaleText (D-4 ④): optional plain words for the two scale ends; default = the formatted end values.
+    // PO-318: these bars compare him with the team without him (AbilityCard), the overview and the radar with the whole team;
+    // the words say which, so one page never shows two different 「隊平均」 for one rate.
     function pitcherBarHtml(r) {
       const pos = v => Math.max(0, Math.min(100, (v - r.lo) / (r.hi - r.lo) * 100));
       const band = (x, cls) => (x ? `<span class="${cls}" style="left:${pos(x[0]).toFixed(1)}%;width:${Math.max(0.8, pos(x[1]) - pos(x[0])).toFixed(1)}%"></span>` : '');
       const has = v => v !== null && v !== undefined && Number.isFinite(v);
-      const aria = `${r.title} ${has(r.value) ? r.fmt(r.value) : '無資料'}${r.range ? `，大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}` : ''}${has(r.teamAvg) ? `，本隊平均 ${r.fmt(r.teamAvg)}` : ''}`;
+      const aria = `${r.title} ${has(r.value) ? r.fmt(r.value) : '無資料'}${r.range ? `，大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}` : ''}${has(r.teamAvg) ? `，${r.avgWithSelf ? '本隊平均' : '隊上其他投手'} ${r.fmt(r.teamAvg)}` : ''}`;
       return `<div class="wo28p-bar" role="img" aria-label="${escHtml(aria)}" data-range="${r.range ? r.range.map(v => +v.toFixed(4)).join(',') : ''}">
           <span class="wo28p-track"></span>${band(r.range, 'wo28p-r95')}
-          ${has(r.teamAvg) ? `<span class="wo28p-avg" style="left:${pos(r.teamAvg).toFixed(1)}%" data-team-avg="${+r.teamAvg.toFixed(4)}" title="本隊平均，非外部標準"></span>` : ''}
+          ${has(r.teamAvg) ? `<span class="wo28p-avg" style="left:${pos(r.teamAvg).toFixed(1)}%" data-team-avg="${+r.teamAvg.toFixed(4)}" title="隊上平均，非外部標準"></span>` : ''}
           ${has(r.value) ? `<span class="wo28p-dot" style="left:${pos(r.value).toFixed(1)}%"></span>` : ''}
         </div>
         <div class="wo28p-scale" aria-hidden="true"><span>${r.scaleText ? r.scaleText[0] : r.fmt(r.lo)}</span><span>${r.scaleText ? r.scaleText[1] : r.fmt(r.hi)}</span></div>`;
@@ -87,7 +89,7 @@
       // open in the tap layer ([data-touch-detail], ui-comfort.js) - the same words as before, moved, not changed.
       const rangeText = r.range ? (r.big ? `真正的數字大概在 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])} 之間（有 95% 把握；樣本少所以範圍寬）` : `大約 ${r.fmt(r.range[0])}～${r.fmt(r.range[1])}（有 95% 把握）`) : '';
       const body = r.shortText ? `<p class="wo28p-note">${r.shortText}</p>` : pitcherBarHtml(r);
-      const avg = has(r.teamAvg) && !r.shortText ? `本隊平均 ${r.fmt(r.teamAvg)}` : '';
+      const avg = has(r.teamAvg) && !r.shortText ? `${r.avgWithSelf ? '本隊平均' : '隊上其他投手'} ${r.fmt(r.teamAvg)}` : '';
       const tap = r.shortText || r.noTap ? '' : [rangeText, r.rankLine || '', r.note || ''].filter(Boolean).join('。');
       const line = avg;
       const attrs = tap ? ` data-touch-detail="${escHtml(`${r.title}：${tap}`)}" tabindex="0" role="button" aria-label="${escHtml(`${r.title}，點開看範圍與名次`)}"` : '';
@@ -154,7 +156,7 @@
           value: M.onBase.value, range: M.onBase.range, teamAvg: M.onBase.teamAvg},
         {key: 'bipOut', title: '打進場的球至少換到 1 個出局', hint: '雙殺只算 1 次・主要看守備', fmt: pct, lo: 0, hi: 1,
           value: p.bipOneOutPct, range: StatsCore.wilson(bipIn(p), bipN(p), 0.95),
-          teamAvg: teamBipN > 0 ? sumOf(rankable, bipIn) / teamBipN : null, note: `打進場的球 ${bipN(p)} 顆，其中 ${bipIn(p)} 顆至少換到 1 個出局；雙殺 ${p.dp || 0} 次`},
+          avgWithSelf: true, teamAvg: teamBipN > 0 ? sumOf(rankable, bipIn) / teamBipN : null, note: `打進場的球 ${bipN(p)} 顆，其中 ${bipIn(p)} 顆至少換到 1 個出局；雙殺 ${p.dp || 0} 次`},
         // WO-20 圖表段 批 7 (WO-33 ALGO-C16, CHART_PLAN): the dot is the shrunk value (pulled toward the team average,
         // StatsCore rPer3Shrunk; data layer unchanged); the card says so, and the raw value stays written beside it.
         (() => { const sh = M.rPer3.shrunk && Number.isFinite(M.rPer3.shrunk.value) ? M.rPer3.shrunk : null;
@@ -163,7 +165,7 @@
             note: sh && Number.isFinite(M.rPer3.value) ? `實際 ${runs3(M.rPer3.value)}` : '', shortText: per3Short('rPer3', '失分', p.runs || 0)}; })(),
         {key: 'goFo', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
           value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95),
-          teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 100)}%（${p.go || 0}／${goFo}）：${goStyle}` : ''}
+          avgWithSelf: true, teamAvg: teamGoFo > 0 ? sumOf(rankable, x => x.go) / teamGoFo : null, note: goStyle ? `本期滾地出局 ${Math.round(p.goPct * 100)}%（${p.go || 0}／${goFo}）：${goStyle}` : ''}
       ];
       const half = pitcherHalfCounts(p);
       const trendLine = (key, label, fmt) => {
@@ -175,7 +177,7 @@
           <dl class="wo28p-nums" data-pitcher-basic>${[['局數', p.ipDisplay], ['失分', p.runs || 0], ['保送', p.bb || 0], ['三振', p.k_total || 0],
             ['每三出局失分', Number.isFinite(p.rPer3) ? p.rPer3.toFixed(2) : '無資料'], ['被上壘率', Number.isFinite(p.onBase) ? (p.onBase * 100).toFixed(1) + '%' : '無資料']]
             .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>淡色帶＝可能範圍 <span class="wo28p-lg-avg"></span>本隊平均，非外部標準</p>
+          <p class="wo28p-legend"><span class="wo28p-lg-dot"></span>本人 <span class="wo28p-lg-band"></span>淡色帶＝可能範圍 <span class="wo28p-lg-avg"></span>隊上平均，非外部標準</p>
           ${rows.map(pitcherMetricRowHtml).join('')}
           <details class="wo28p-more-box" data-pitcher-more><summary>看更多（多半受守備影響，不排名）<span aria-hidden="true">›</span></summary>
             ${more.map(pitcherMetricRowHtml).join('')}

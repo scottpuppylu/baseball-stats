@@ -920,6 +920,15 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       target.animate([{opacity: 0, transform: `translate3d(${dir * 24}px, 0, 0)`}, {opacity: 1, transform: 'none'}], {duration: m?.dur ? m.dur(m.tier('large')) : 340, easing: m?.curve ? m.curve('ease') : 'cubic-bezier(.2, .8, .2, 1)'});
     }
   }
+  // Bring one section forward from another page or a link; kept until the page has built its chips (the page switch is
+  // still settling when it is called).
+  let wantedSection = null;
+  window.uiSections = {show(section) {
+    wantedSection = section;
+    const index = sectionTargets.indexOf(section);
+    if (tabMode && index >= 0) { wantedSection = null; showTab(index, 'tap'); }
+    else if (appConfig.sectionTabs === false) { wantedSection = null; requestAnimationFrame(() => section.scrollIntoView({block: 'start'})); }
+  }};
   function applyTabs() {
     const want = tabsWanted();
     if (!want) {
@@ -938,8 +947,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     document.body.classList.add('ui-tabbed');
     const labels = [...sectionBar.querySelectorAll('button')].map(chip => chip.textContent);
     const remembered = labels.indexOf(tabMemory[pageKey()]);
-    activeTab = remembered >= 0 ? remembered : 0;
-    showTab(activeTab);
+    const wanted = wantedSection ? sectionTargets.indexOf(wantedSection) : -1;
+    wantedSection = null;
+    activeTab = wanted >= 0 ? wanted : remembered >= 0 ? remembered : 0;
+    showTab(activeTab, wanted >= 0 ? 'tap' : '');
   }
   tabQuery.addEventListener('change', () => { if (sectionTargets.length) applyTabs(); });
   // Swiping the page sideways moves to the next or previous section (not on tables, charts, fields or the player card,
@@ -1384,7 +1395,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       open.className = 'mt-2 min-h-[36px] px-3 py-2 rounded-lg bg-sky-950 border border-sky-700 text-sky-300 text-xs';
       const rowName = () => String(row.cells[nameIndex]?.querySelector('span:last-child')?.textContent || row.cells[nameIndex]?.textContent || '').replace(/^\s*#\S+\s*/, '').trim();
       const pitching = table.closest('#panelPitching');
-      // WO-20 G2 (R14): one pitcher's own view lives in his profile's 投球 now, so this opens it there.
+        // PO-318: one pitcher's own view is the 投手個人 section of this page.
       open.textContent = pitching ? '看他的投球' : '查看球員檔案';
       open.addEventListener('click', e => (pitching && window.wo20 ? window.wo20.openPitcher(rowName()) : row.onclick.call(row, e)));
       cell.append(open);

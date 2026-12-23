@@ -1308,7 +1308,6 @@ html.ui-flight .fl-pf-main { display: flex; align-items: baseline; gap: var(--fl
 html.ui-flight .fl-pf-main b { font-size: var(--fl-fs-1); line-height: 1.1; color: var(--fl-ink-max); }
 html.ui-flight .fl-pf-main-label, html.ui-flight .fl-pf-main-base { color: var(--fl-ink-3); font-size: var(--fl-fs-3); }
 /* R14: in 投球 the batting number steps aside; the pitcher card below carries the pitching numbers. */
-html.ui-flight #panelProfile[data-mode="pitch"] .fl-pf-main { display: none; }
 
 /* R14: the team pitching view — four tiles, one line, one bar per pitcher (BB rate, shorter is better). */
 html.ui-flight .fl-pitch-head { display: flex; align-items: center; justify-content: space-between; gap: var(--fl-sp-3); flex-wrap: wrap; }

@@ -89,8 +89,9 @@ const BANNER = 40;
       return {title: s && s.querySelector('h3').textContent.trim(), merged: Boolean(s && b && s.contains(b))};
     });
     assert.deepEqual(spray, {title: '擊球分布', merged: true}, 'R5: 擊球方向 and 落點 are one section');
-    assert.ok(await page.evaluate(() => document.getElementById('profilePitching') && document.getElementById('profilePitching').contains(document.getElementById('pitcherAbilityCard'))),
-      'R14: a pitcher\'s own cards live in 檔案 → 投球');
+    assert.ok(await page.evaluate(() => document.getElementById('pitcherPersonal')?.closest('#panelPitching') && document.getElementById('pitcherPersonal').contains(document.getElementById('pitcherAbilityCard'))),
+      'PO-318: a pitcher\'s own cards live in 投手 → 投手個人');
+    assert.ok(await page.evaluate(() => !document.querySelector('#panelProfile :is(#pitcherAbilityCard, #pitcherRadarChart, #pitcherWalkGamesCard, #pitchingPlayerSelect)')), 'PO-318: no pitching block on a profile');
 
     // R6 (D3/D4 B): one row, first number in the top quarter.
     await go(page, 'Leaderboard');
@@ -178,6 +179,31 @@ const BANNER = 40;
     await page.click('#flPitchTeam [data-go="pitch-rank"]');
     await page.waitForTimeout(400);
     assert.ok(await visible(page, '#leaderboardPitching'), '投手排行 › opens 排行 → 投球');
+
+    // PO-318: anyone who faced even a few batters has 「投球 ›」 on the profile; it, and the old address, open him in 投手.
+    const pitched = await page.evaluate(() => {
+      const names = [...document.getElementById('playerSelect').options].map(o => o.value).filter(Boolean).slice(0, 2);
+      window.__pitchBefore = allGames;
+      allGames = window.allGames = allGames.map((g, i) => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = names[i ? 0 : 1]; let n = 0;
+        c.innings.forEach(inn => { if (isInningOurBat(c.ourRole, inn.topBottom)) return;
+          inn.defensiveEvents = !i && n++ ? [] : ['BB', 'GO', 'BB', 'HIT', 'FO', 'K'].map(type => ({pitcher: c.pitcherName, type, outsAdded: ['GO', 'FO', 'K'].includes(type) ? 1 : 0, runs: 0})); }); return c; });
+      return names;
+    });
+    for (const name of [pitched[1], pitched[0]]) { // the first one faced 6 batters only
+      await page.evaluate(n => { selectedPlayerName = n; switchMainTab('tabProfile'); renderPlayerProfile(getAnalysisAgg()); }, name);
+      assert.ok(await visible(page, '#panelProfile [data-go-pitch]'), `${name}: 投球 › on the profile`);
+      await page.click('#panelProfile [data-go-pitch]');
+      await page.waitForTimeout(600);
+      assert.deepEqual(await page.evaluate(() => [document.body.dataset.page, document.getElementById('pitchingPlayerSelect').value, decodeURIComponent(location.hash)]), ['Pitching', name, `#/pitching/${name}`], 'the link opens him in 投手');
+      assert.ok(await visible(page, '#pitcherPersonal #pitchingHeroCards'), `${name}: his numbers show`);
+      assert.ok(await page.evaluate(n => [...document.querySelectorAll('#flPitchTeam [data-pitcher]')].some(b => b.dataset.pitcher === n), name), `${name} is in the team list`);
+    }
+    assert.ok(await visible(page, '#pitcherWalkGamesCard .fl-wg-bar'), 'one bar per game');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#pitcherWalkGamesCard .fl-wg-over i').length), 1, 'one team-average line only');
+    assert.deepEqual(await page.evaluate(() => Chart.getChart(document.getElementById('pitcherRadarChart')).data.labels.map(l => l[0])), ['保送率', '穩定性', '三振率', '被安打率'], 'PO-313 axis names');
+    await page.evaluate(n => { location.hash = `#/player/${encodeURIComponent(n)}?view=pitch`; }, pitched[1]);
+    await page.waitForFunction(n => document.body.dataset.page === 'Pitching' && document.getElementById('pitchingPlayerSelect').value === n, pitched[1]);
+    await page.evaluate(() => { allGames = window.allGames = window.__pitchBefore; renderAll(); });
 
     // R15: 隊史 links to the career ranks.
     await go(page, 'Records');

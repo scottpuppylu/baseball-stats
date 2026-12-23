@@ -74,7 +74,7 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.ok(more > html.indexOf('data-pitcher-row="kRate"') && more < html.indexOf('data-pitcher-row="onBase"'), 'rows 4-7 sit inside a closed details');
   assert.doesNotMatch(html.slice(more, more + 80), /\bopen\b/);
   assert.match(html, /登板期間每三出局失分<small>結果，含守備與運氣<\/small>/);
-  assert.match(html, /本隊平均，非外部標準/);
+  assert.match(html, /隊上平均，非外部標準/);
   // D4: the line sits at the real team average, not at the middle.
   const fsP = byName(list, 'P09').fixedScale.metrics.kRate;
   assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAvg.toFixed(4)}"`));

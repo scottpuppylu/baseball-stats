@@ -81,8 +81,8 @@ async function sit(page,...selectors){
     // R72 (WO-24 G2): SDI, xBA, xSLG, xwOBA and AVG-xBA were taken off the pages (item 7), so five more rows go (30 -> 25).
     assert.equal(order.compareRows,25,'all 25 comparison metrics kept (wRC+, SDI, xBA, xSLG, xwOBA, luck retired)');
     // WO-20 G2 (R5, G1 PF-04): 擊球型態 and 落點 are one section 「擊球分布」 now (the emptied batted-ball shell is hidden),
-    // and a pitcher's own numbers moved here from the pitching page (R14) as the 投球 view at the end.
-    assert.deepEqual(order.profile,['profile','insightGameLogSection','diagnostics','battedBall','insightCareerSection','profilePitching'],'profile: now → detail → history');
+    // and a pitcher's own numbers live in 投手 only (PO-318, 12/24; they were the 投球 view here).
+    assert.deepEqual(order.profile,['profile','insightGameLogSection','diagnostics','battedBall','insightCareerSection'],'profile: now → detail → history');
     assert.deepEqual(order.glossary,['一、基礎數據與打擊三圍','二、綜合產值','三、紀律、擊球品質與方向','四、慢壘規則與本站模型','五、投手指標','已下架的指標'],'glossary categories (plus the retired-metrics shelf, WO-24 G3)');
     // R72 (WO-23 item 3): the wRC+ glossary entry was retired (37 -> 36); its number lives on only in the hidden woba_idx.
     // R72 (WO-24 G2): the glossary cards of metrics removed in item 7 are gone (36 -> 35 cards drawn).
