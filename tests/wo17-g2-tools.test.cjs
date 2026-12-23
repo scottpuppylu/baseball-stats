@@ -65,3 +65,14 @@ test('PK23c / R60: run-all fails on a listed test file that is missing and write
   const listed = src.match(/const allBrowserTests = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
   for (const name of listed) assert.ok(fs.existsSync(path.join(__dirname, `${name}.cjs`)), name);
 });
+
+test('WO-36: the CI groups cover every browser test exactly once, stay even, and match the workflow', () => {
+  const node = args => JSON.parse(require('node:child_process').execFileSync(process.execPath, ['tests/run-all.cjs', ...args], {cwd: path.join(__dirname, '..'), encoding: 'utf8'}));
+  const yml = read('.github/workflows/test.yml'), count = yml.match(/shard: \[([^\]]+)\]/)[1].split(',').length;
+  assert.match(yml, new RegExp(`UI_SHARD: \\$\\{\\{ matrix\\.shard \\}\\}/${count}\\b`));
+  const groups = node(['--shards', String(count)]);
+  assert.deepEqual(groups.flatMap(g => g.names).sort(), node(['--list']).sort());
+  const loads = groups.map(g => g.load);
+  assert.ok(Math.max(...loads) <= Math.min(...loads) * 1.3, loads.join(' '));
+  assert.ok(Math.max(...loads) <= 780, `a group runs ${Math.max(...loads)} s; CI must stay under 15 minutes: add a group`);
+});

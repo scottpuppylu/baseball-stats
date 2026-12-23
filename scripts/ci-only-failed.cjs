@@ -24,9 +24,9 @@ const other = changed.filter(f => !testOnly(f));
 if (other.length) full(`這次改到測試以外的檔案（${other.slice(0, 5).join('、')}${other.length > 5 ? '…' : ''}）`);
 let log;
 try { log = sh('gh', ['run', 'view', String(prev.databaseId), '-R', repo, '--log']); } catch (e) { full('讀不到上次的測試紀錄'); }
-const at = log.lastIndexOf('結果：');
-const summary = at < 0 ? '' : log.slice(at);
-if (!/\d+\/\d+ 通過/.test(summary)) full('上次的測試沒有跑完');
+// one summary per parallel group (WO-36); a group that died has none, so its tests simply count as not passed
+const summary = log.split('結果：').slice(1).filter(part => /\d+\/\d+ 通過/.test(part)).map(part => part.slice(0, part.search(/\d+\/\d+ 通過/))).join('\n');
+if (!summary) full('上次的測試沒有跑完');
 const passed = new Set([...summary.matchAll(/\s✔ ([a-z0-9-]+)\s/g)].map(m => m[1]));
 const all = JSON.parse(sh(process.execPath, ['tests/run-all.cjs', '--list']));
 const changedTests = changed.map(f => f.replace(/^tests\/|\.cjs$/g, '')).filter(n => all.includes(n));

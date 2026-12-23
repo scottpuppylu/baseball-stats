@@ -32,9 +32,26 @@ if (process.argv[2] === '--list') { console.log(JSON.stringify(allBrowserTests))
 // every other test shows as passed, carried from the earlier run UI_CARRY_FROM that passed it with the same site files.
 const onlyEnv = process.env.UI_ONLY ? process.env.UI_ONLY.split(',').filter(n => n && n !== '-') : null;
 // `node tests/run-all.cjs ui-avatar ui-tablet` runs only the named browser tests (the unit tests always run).
-const browserTests = allBrowserTests
+const selected = allBrowserTests
   .filter(name => process.argv.length <= 2 || process.argv.slice(2).includes(name))
   .filter(name => !onlyEnv || onlyEnv.includes(name));
+// WO-36 (PO 2026-12-21, CI <= 15 min): UI_SHARD=2/5 runs the second of five groups of about equal time (tests/shard-weights.json,
+// seconds per test on CI; an unknown test counts 45). Every test lands in exactly one group; the unit tests run in group 1.
+const [shard, shards] = (process.env.UI_SHARD || '1/1').split('/').map(Number);
+if (!(shard >= 1 && shard <= shards)) { console.error(`bad UI_SHARD: ${process.env.UI_SHARD}`); process.exit(1); }
+function splitTests(names, count) {
+  const weights = JSON.parse(fs.readFileSync(path.join(__dirname, 'shard-weights.json'), 'utf8'));
+  const groups = Array.from({length: count}, (_, i) => ({names: [], load: i ? 0 : weights.unit || 30}));
+  for (const name of [...names].sort((a, b) => (weights[b] || 45) - (weights[a] || 45) || (a < b ? -1 : 1))) {
+    const g = groups.reduce((low, x) => (x.load < low.load ? x : low));
+    g.names.push(name);
+    g.load += weights[name] || 45;
+  }
+  return groups;
+}
+if (process.argv[2] === '--shards') { console.log(JSON.stringify(splitTests(allBrowserTests, Number(process.argv[3]) || shards))); process.exit(0); }
+const mine = splitTests(selected, shards)[shard - 1].names;
+const browserTests = selected.filter(name => mine.includes(name));
 // WO-17 G2 (PK23c): a listed test file that does not exist is an error, not a silent skip (a rename used to drop it).
 const missingTests = allBrowserTests.filter(name => !fs.existsSync(path.join(__dirname, `${name}.cjs`)));
 if (missingTests.length) { console.error(`browser test file missing: ${missingTests.join(', ')}`); process.exit(1); }
@@ -104,6 +121,7 @@ function run(args, env) {
   const timings = [], started = Date.now();
   const timed = (name, t0) => timings.push({name, ms: Date.now() - t0});
   let t0 = Date.now();
+  if (shard === 1) {
   const units = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.cjs')).map(f => path.join('tests', f));
   console.log(`▶ unit tests (${units.length} files)`);
   const unit = spawnSync(process.execPath, ['--test', ...units], {cwd: root, encoding: 'utf8'});
@@ -113,6 +131,7 @@ function run(args, env) {
   results.push({name: 'unit', ok: unit.status === 0, detail: summary});
   timed('unit', t0);
   if (unit.status !== 0) console.log(unit.stdout.split('\n').filter(l => /✖|Error|expected|actual/.test(l)).slice(0, 30).join('\n'));
+  }
 
   for (const name of browserTests) {
     t0 = Date.now();
@@ -138,7 +157,7 @@ function run(args, env) {
     }
     timed(name, t0);
   }
-  if (onlyEnv) for (const name of allBrowserTests) if (!browserTests.includes(name)) results.push({name, ok: true, detail: `沿用 ${process.env.UI_CARRY_FROM || '上次'} 的通過紀錄（這次只改測試檔）`});
+  if (onlyEnv && shard === 1) for (const name of allBrowserTests) if (!onlyEnv.includes(name)) results.push({name, ok: true, detail: `沿用 ${process.env.UI_CARRY_FROM || '上次'} 的通過紀錄（這次只改測試檔）`});
   fs.writeFileSync(path.join(output, 'timings.json'), JSON.stringify({totalMs: Date.now() - started, at: new Date().toISOString(), steps: timings}, null, 1));
 
   console.log('\n結果：');

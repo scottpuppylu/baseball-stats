@@ -11,7 +11,11 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 40
+    strategy: # WO-36 (PO 2026-12-21): five groups at the same time, about 10 minutes of tests each; the site deploys only when all pass
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     permissions:
       contents: read
       actions: read # scripts/ci-only-failed.cjs reads the earlier run's summary
@@ -38,11 +42,12 @@ jobs:
       - run: npm test
         env:
           UI_QA_OUTPUT: ${{ runner.temp }}/baseball-ui-qa
+          UI_SHARD: ${{ matrix.shard }}/5
       - name: Screenshots and reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ui-qa
+          name: ui-qa-${{ matrix.shard }}
           path: ${{ runner.temp }}/baseball-ui-qa
           if-no-files-found: ignore
   deploy:
