@@ -112,7 +112,7 @@
           <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')}</button>。` : '。'}` : '從第一場比賽開始記錄。'}</p>
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
-            <button type="button" class="fl-more-link" data-go="me">查個人成績 ›</button>
+            <button type="button" class="fl-more-link" data-go="player">查個人成績 ›</button>
           </div>
         </div>
         ${telemetry.length ? `<dl class="fl-telemetry" aria-label="全隊成績（${esc(dateRangeText())}）">${telemetry.map(([zh, v, line]) => `<div><dt>${zh}</dt><dd>${esc(v)}</dd>${line || ''}</div>`).join('')}</dl>` : ''}
@@ -155,8 +155,8 @@
       if (typeof renderSelectedGameReview === 'function') renderSelectedGameReview(target.dataset.game);
       return;
     }
-    // 查個人成績 (PO-68①, Q6 overturned): straight to the player set as 「我」 on this device, else the profile's player list.
-    if (target.dataset.go === 'me') { if (window.wo20) window.wo20.openMe(); else switchMainTab('tabProfile'); return; }
+    // 查個人成績 (PO-68①): the profile's player list.
+    if (target.dataset.go === 'player') { if (window.wo20) window.wo20.pickPlayer(); else switchMainTab('tabProfile'); return; }
     window.uiNavigation.openPage(target.dataset.go);
     if (target.dataset.sub && typeof switchScorebookSubTab === 'function') switchScorebookSubTab(target.dataset.sub);
   });
@@ -676,7 +676,7 @@
   place();
 })();
 
-// ---------- WO-20 G2 flow: 設為我, controls in their G1 places, the first number on the first screen ----------
+// ---------- WO-20 G2 flow: controls in their G1 places, the first number on the first screen ----------
 // G1 R5–R15 and the UX flow audit (L-02, L-20, L-25). One hook owner per drawing function ('wo20-flow'). Nothing here
 // adds a scorer input (PO-29) or a routing state: pages open through switchMainTab only (the routing line adds history).
 (() => {
@@ -694,49 +694,35 @@
   const hasPitching = name => pitchers().some(p => p.name === name && p.tbf > 0);
   const currentPlayer = () => (typeof selectedPlayerName !== 'undefined' ? selectedPlayerName : '');
 
-  // ---------- 設為我 (UX 新增 1): kept on this device only; no account, no scorer field ----------
-  const ME_KEY = 'fl_me_player';
-  const me = () => {
-    let v = '';
-    try { v = localStorage.getItem(ME_KEY) || ''; } catch (error) { v = ''; }
-    const list = roster();
-    return v && (!list.length || list.includes(v)) ? v : '';
-  };
-  const setMe = name => {
-    try { if (name) localStorage.setItem(ME_KEY, name); else localStorage.removeItem(ME_KEY); } catch (error) { /* private mode: not kept */ }
-    paintMe();
-  };
+  try { localStorage.removeItem('fl_me_player'); } catch (error) { /* private mode */ } // PO-320: the feature is gone; its one key goes too
   const openProfileOf = name => {
     if (!name) return;
     selectedPlayerName = name; // eslint-disable-line no-undef
     switchMainTab('tabProfile');
   };
-  const openMe = () => {
-    const mine = me();
-    if (mine) { openProfileOf(mine); return; }
-    // Not set yet: the profile opens with its player list open, so finding yourself is one more tap.
+  // 主頁「查個人成績」: the profile, with its player list open.
+  const pickPlayer = () => {
     switchMainTab('tabProfile');
     const pick = document.getElementById('playerSelect');
     if (!pick) return;
     pick.focus({preventScroll: true});
     try { if (typeof pick.showPicker === 'function') pick.showPicker(); } catch (error) { /* needs a tap: the list stays one tap away */ }
-    toast('選你的名字，再按「設為我」，之後點「球員」就直接到你的檔案');
   };
   const compareWith = name => {
-    const other = [me(), currentPlayer(), ...roster()].find(n => n && n !== name) || '';
+    const other = [currentPlayer(), ...roster()].find(n => n && n !== name) || '';
     comparePlayerAName = other; // eslint-disable-line no-undef
     comparePlayerBName = name; // eslint-disable-line no-undef
     switchMainTab('tabCompare');
   };
-  // 檔案 →「比較 ›」: this player on the left; on the right me, or whoever was there, or the next player.
+  // 檔案 →「比較 ›」: this player on the left; on the right whoever was there, or the next player.
   const compareFrom = name => {
     const keep = typeof comparePlayerBName !== 'undefined' ? comparePlayerBName : ''; // eslint-disable-line no-undef
     comparePlayerAName = name; // eslint-disable-line no-undef
-    comparePlayerBName = [me(), keep, ...roster()].find(n => n && n !== name) || ''; // eslint-disable-line no-undef
+    comparePlayerBName = [keep, ...roster()].find(n => n && n !== name) || ''; // eslint-disable-line no-undef
     switchMainTab('tabCompare');
   };
 
-  // ---------- 球員檔案 (R5, R14): mode row (☆設為我、比較 ›、投球 ›), main number, totals, 擊球分布 ----------
+  // ---------- 球員檔案 (R5, R14): link row (比較 ›、投球 ›), main number, totals, 擊球分布 ----------
   const profilePanel = document.getElementById('panelProfile');
   const identity = document.getElementById('profileIdentity');
   const pitchPanel = document.getElementById('panelPitching');
@@ -758,6 +744,28 @@
     if (walkGames) pitchSection.append(walkGames);
     pitchFirst.after(pitchSection);
   }
+  // 總監 12/24 (PO-318): 排行 and 比較 of pitchers live here too. 排行 = the switch and rank list above the full table.
+  const card = 'bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 backdrop-blur-sm';
+  const pitchRank = document.getElementById('pitchingTableBody')?.closest('section') || document.createElement('section');
+  pitchRank.id = 'pitcherRank';
+  const pitchCompare = document.createElement('section');
+  pitchCompare.id = 'pitcherCompare';
+  pitchCompare.className = card;
+  pitchCompare.innerHTML = '<div class="border-b border-slate-800 pb-3"><h3 class="text-lg font-black text-teal-300">投手比較</h3></div>';
+  if (pitchFirst) pitchRank.after(pitchCompare);
+  const PITCH_VIEWS = [['', pitchFirst], ['player', pitchSection], ['rank', pitchRank], ['compare', pitchCompare]];
+  let pitchView = ''; // the section someone chose (the address names it)
+  document.addEventListener('ui-section', event => { // ui-comfort.js: a tab was tapped or swiped to
+    const hit = PITCH_VIEWS.find(([, section]) => section === event.detail);
+    if (hit) pitchView = hit[0];
+  });
+  const showPitch = view => {
+    pitchView = view;
+    if (page() !== 'Pitching') switchMainTab('tabPitching');
+    const section = (PITCH_VIEWS.find(([v]) => v === view) || PITCH_VIEWS[0])[1];
+    if (section === pitchRank) renderPitchRank(); else if (section === pitchCompare) paintPitchCompare();
+    if (window.uiSections) window.uiSections.show(section); else section.scrollIntoView({block: 'start'});
+  };
   // R5 (PF-08): 擊球落點 and 擊球方向 are one section, 擊球分布 (the spray section keeps its filter; the batted-ball charts join it).
   const spray = document.getElementById('profileSprayPointsContainer')?.closest('section');
   const batted = document.getElementById('profileBattedBallChart')?.closest('section');
@@ -772,36 +780,10 @@
   }
   const modeRow = document.createElement('div');
   modeRow.className = 'fl-profile-modes';
-  modeRow.innerHTML = '<button type="button" class="fl-me-btn" data-me aria-pressed="false"></button>'
-    + '<button type="button" class="fl-more-link fl-g2-link" data-go-compare>比較 ›</button><button type="button" class="fl-more-link fl-g2-link" data-go-pitch hidden>投球 ›</button>';
-  const meButton = modeRow.querySelector('[data-me]');
-  function paintMe() {
-    const mine = me(), name = currentPlayer();
-    const on = Boolean(name && mine === name);
-    meButton.textContent = on ? '★ 這是我' : '☆ 設為我';
-    meButton.setAttribute('aria-pressed', String(on));
-    meButton.setAttribute('aria-label', on ? '這是我的檔案（點一下取消）' : '設為我：之後點「球員」直接打開這一頁');
-    meTitle();
-  }
-  // G3 round 2 (AUDIT_1215 53): your own page is titled 「我的檔案」 (the top bar copies the page title).
-  const pageTitleEl = document.getElementById('uiPageTitle');
-  function meTitle() {
-    if (!pageTitleEl || document.body.dataset.page !== 'Profile') return;
-    const name = currentPlayer(), want = name && me() === name ? '我的檔案' : '球員檔案';
-    if (pageTitleEl.textContent !== want) pageTitleEl.textContent = want;
-  }
-  if (pageTitleEl) new MutationObserver(meTitle).observe(pageTitleEl, {childList: true, characterData: true, subtree: true});
+  modeRow.innerHTML = '<button type="button" class="fl-more-link fl-g2-link" data-go-compare>比較 ›</button><button type="button" class="fl-more-link fl-g2-link" data-go-pitch hidden>投球 ›</button>';
   // PO-318: the profile keeps one way in to his pitching, for anyone who has pitched at all (no minimum).
   const paintPitchLink = () => { const name = currentPlayer(); modeRow.querySelector('[data-go-pitch]').hidden = !(name && hasPitching(name)); };
   modeRow.addEventListener('click', event => {
-    if (event.target.closest('[data-me]')) {
-      const name = currentPlayer();
-      if (!name) return;
-      const on = me() === name;
-      setMe(on ? '' : name);
-      toast(on ? '已取消「設為我」' : '已設為你：之後點「球員」或主頁「查個人成績」就直接到這頁');
-      return;
-    }
     if (event.target.closest('[data-go-compare]')) { compareFrom(currentPlayer()); return; }
     if (event.target.closest('[data-go-pitch]')) openPitcher(currentPlayer());
   });
@@ -830,7 +812,6 @@
       totals.classList.add('fl-pf-totals');
       ability.after(totals);
     }
-    paintMe();
     paintPitchLink();
   };
   let pitcherAsked = ''; // the pitcher someone chose (the address names him); '' = the page's own first pitcher
@@ -841,7 +822,7 @@
     if (typeof window.selectPitcherRow === 'function') window.selectPitcherRow(name);
     showPersonal();
   };
-  const showPersonal = () => { if (window.uiSections) window.uiSections.show(pitchSection); else pitchSection.scrollIntoView({block: 'start'}); };
+  const showPersonal = () => showPitch('player');
   // The picker and a table row name the pitcher too; a row then shows his section (on a phone the row's detail has the button).
   document.getElementById('pitchingPlayerSelect')?.addEventListener('change', event => { pitcherAsked = event.target.value; });
   document.getElementById('pitchingTableBody')?.addEventListener('click', event => {
@@ -863,7 +844,8 @@
   }
   const renderTeam = () => {
     if (!team.isConnected || !shown('panelPitching')) return;
-    pitchSection.hidden = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length); // no pitcher in this range: the overview already says so
+    renderPitchRank(); paintPitchCompare();
+    [pitchSection, pitchRank, pitchCompare].forEach(el => { el.hidden = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length); }); // no pitcher in this range: the overview already says so
     const list = pitchers().filter(p => p.tbf > 0);
     const sum = k => list.reduce((a, p) => a + (Number(p[k]) || 0), 0);
     const bf = sum('tbf'), bb = sum('bb'), k = list.reduce((a, p) => a + (Number(p.rankInputs?.k) || 0), 0);
@@ -881,7 +863,7 @@
     // G3 round 2 (AUDIT_1215 76): no pitcher in this range -> one plain empty line, not four 「—／0」 tiles and a
     // sentence about a threshold nobody has reached.
     if (!list.length) {
-      const empty = '<div class="fl-pitch-head"><p data-pitch-line data-pitch-empty>這段期間還沒有投手的守備紀錄。</p><button type="button" class="fl-more-link fl-g2-link" data-go="pitch-rank">投手排行 ›</button></div>';
+      const empty = '<div class="fl-pitch-head"><p data-pitch-line data-pitch-empty>這段期間還沒有投手的守備紀錄。</p></div>';
       if (team.innerHTML !== empty) team.innerHTML = empty;
       return;
     }
@@ -893,30 +875,28 @@
     if (team.innerHTML !== html) team.innerHTML = html;
   };
   team.addEventListener('click', event => {
-    if (event.target.closest('[data-go="pitch-rank"]')) { openLeaderboard('pitch'); return; }
+    if (event.target.closest('[data-go="pitch-rank"]')) { showPitch('rank'); return; }
     const bar = event.target.closest('[data-pitcher]');
     if (bar) openPitcher(bar.dataset.pitcher);
   });
 
-  // ---------- 排行 (R6, D3/D4 B 版): one row 「打擊｜投球」＋本季／生涯 chip＋指標; the first number in the top 25% ----------
+  // ---------- 排行 (R6; PO-318: batters only, pitchers rank in 投手): one row 本季／生涯＋指標; the first number in the top 25% ----------
   const lbSection = document.querySelector('#panelLeaderboard > section');
   const lbControls = lbSection?.querySelector('.lb-controls');
   const lbMetric = document.getElementById('leaderboardMetricSelect')?.parentElement;
   const lbBar = document.createElement('div');
   lbBar.id = 'flLbBar';
   lbBar.className = 'fl-lb-bar';
-  // G3 round 2 (AUDIT_1215 54): 本季／生涯 is a segmented switch like 打擊／投球 (was one chip that flipped on tap);
-  // KI-PO1215-PITCH-RANK: the 投球 metric switch sits in the same row instead of a second row under it.
-  lbBar.innerHTML = '<span class="fl-lb-what"></span><span class="fl-lb-span" data-lb-span></span><span class="fl-lb-pkey" hidden></span>';
+  // G3 round 2 (AUDIT_1215 54): 本季／生涯 is a segmented switch (was one chip that flipped on tap).
+  lbBar.innerHTML = '<span class="fl-lb-span" data-lb-span></span>';
   const lbPitch = document.createElement('div');
   lbPitch.id = 'leaderboardPitching';
-  lbPitch.hidden = true;
   const lbCareer = document.createElement('div');
   lbCareer.id = 'leaderboardCareer';
   lbCareer.hidden = true;
   const lbAfter = document.createElement('div');
   lbAfter.className = 'fl-lb-after';
-  let lbWhat = 'bat', lbSpan = 'season', lbPitchKey = 'bbRate';
+  let lbSpan = 'season', lbPitchKey = 'bbRate';
   if (lbSection && lbControls && lbMetric) {
     lbControls.before(lbBar);
     lbBar.append(lbMetric);
@@ -933,15 +913,31 @@
     const podium = document.getElementById('leaderboardPodium');
     podium.after(lbAfter);
     lbAfter.append(lbControls, document.getElementById('leaderboardMetricCard'));
-    lbSection.append(lbPitch, lbCareer);
+    lbSection.append(lbCareer);
     lbCareer.addEventListener('click', event => {
       const b = event.target.closest('[data-record-player]');
       if (b) openProfileOf(b.dataset.recordPlayer);
     });
   }
+  const pkeyBox = document.createElement('div');
+  pkeyBox.className = 'fl-lb-pkey';
+  if (pitchFirst) {
+    const head = pitchRank.firstElementChild, title = head.querySelector('h3'), note = head.querySelector('p');
+    if (title) title.textContent = '投手排行';
+    head.after(pkeyBox, lbPitch);
+    const all = document.createElement('div'); // the full table's own small head
+    all.className = 'fl-prank-all';
+    all.innerHTML = '<h4>全部數據</h4>';
+    if (note) all.append(note);
+    const base = head.querySelector(':scope > span');
+    if (base) all.append(base);
+    lbPitch.after(all);
+  }
   const batOnly = () => (lbSection ? [lbMetric, lbAfter, document.getElementById('leaderboardPodium'),
     document.getElementById('leaderboardTableBody')?.closest('table')?.parentElement, lbSection.querySelector('[data-leaderboard-footnote]')].filter(Boolean) : []);
   const renderPitchRank = () => {
+    const pkey = seg('投球指標', [['bbRate', '保送率'], ['kRate', '三振率']], lbPitchKey);
+    if (pkeyBox.innerHTML !== pkey) pkeyBox.innerHTML = pkey;
     const rows = pitchers().filter(p => p.tbf > 0).map(p => ({...p.rankInputs, name: p.name}));
     const lower = lbPitchKey === 'bbRate';
     const ranks = window.StatsCore && typeof StatsCore.pitcherRankIntervals === 'function' ? StatsCore.pitcherRankIntervals(rows, lbPitchKey, lower) : [];
@@ -975,76 +971,54 @@
   };
   const applyLb = () => {
     if (!lbSection) return;
-    const what = seg('排行對象', [['bat', '打擊'], ['pitch', '投球']], lbWhat);
-    const holder = lbBar.querySelector('.fl-lb-what');
-    if (holder.innerHTML !== what) holder.innerHTML = what;
-    const spanBox = lbBar.querySelector('[data-lb-span]'), keyBox = lbBar.querySelector('.fl-lb-pkey');
-    const span = seg('排行範圍', [['season', '本季'], ['career', '生涯']], lbSpan), pkey = seg('投球指標', [['bbRate', '保送率'], ['kRate', '三振率']], lbPitchKey);
+    const spanBox = lbBar.querySelector('[data-lb-span]');
+    const span = seg('排行範圍', [['season', '本季'], ['career', '生涯']], lbSpan);
     if (spanBox.innerHTML !== span) spanBox.innerHTML = span;
-    if (keyBox.innerHTML !== pkey) keyBox.innerHTML = pkey;
-    spanBox.hidden = lbWhat !== 'bat';
-    keyBox.hidden = lbWhat !== 'pitch';
-    const showBat = lbWhat === 'bat' && lbSpan === 'season';
+    const showBat = lbSpan === 'season';
     batOnly().forEach(el => el.classList.toggle('fl-mode-off', !showBat));
-    lbPitch.hidden = lbWhat !== 'pitch';
-    lbCareer.hidden = !(lbWhat === 'bat' && lbSpan === 'career');
-    if (!lbPitch.hidden) renderPitchRank();
+    lbCareer.hidden = lbSpan !== 'career';
     if (!lbCareer.hidden) renderCareerRank();
   };
   lbBar.addEventListener('click', event => {
     const s = event.target.closest('[data-seg="排行範圍"]');
-    if (s) { lbSpan = s.dataset.v; applyLb(); return; }
+    if (s) { lbSpan = s.dataset.v; applyLb(); }
+  });
+  pkeyBox.addEventListener('click', event => {
     const k = event.target.closest('[data-seg="投球指標"]');
-    if (k) { lbPitchKey = k.dataset.v; applyLb(); return; }
-    const b = event.target.closest('[data-seg="排行對象"]');
-    if (b) { lbWhat = b.dataset.v; applyLb(); }
+    if (k) { lbPitchKey = k.dataset.v; renderPitchRank(); }
   });
   lbPitch.addEventListener('click', event => {
     const p = event.target.closest('[data-pitcher]');
     if (p) openPitcher(p.dataset.pitcher);
   });
-  const setLeaderboard = (what, span) => { lbWhat = what || lbWhat; lbSpan = span || lbSpan; applyLb(); };
-  function openLeaderboard(what, span) { lbWhat = what || 'bat'; lbSpan = span || 'season'; switchMainTab('tabLeaderboard'); applyLb(); }
+  const setLeaderboard = (what, span) => { if (what === 'pitch') { showPitch('rank'); return; } lbSpan = span || lbSpan; applyLb(); };
+  function openLeaderboard(what, span) { if (what === 'pitch') { showPitch('rank'); return; } lbSpan = span || 'season'; switchMainTab('tabLeaderboard'); applyLb(); }
 
-  // ---------- 比較 (R7, D3/D4 B 版): 「A ▾ 對 B ▾」 on one row with their first numbers; 打擊｜投球 ----------
+  // ---------- 比較 (R7, D3/D4 B 版): 「A ▾ 對 B ▾」 on one row with their first numbers (batters; pitchers compare in 投手) ----------
   const cmpPanel = document.getElementById('panelCompare');
   const selA = document.getElementById('comparePlayerA'), selB = document.getElementById('comparePlayerB');
   const cmpGrid = document.getElementById('compareCardA')?.closest('.grid');
-  let cmpWhat = 'bat';
   const cmpHead = document.createElement('div');
   cmpHead.id = 'flCompareHead';
   cmpHead.className = 'fl-cmp-head';
   cmpHead.dataset.flBarAfter = '';
   // KI-PO1215-COMPARE-NUM: each big number carries its own name right after it (it sat unnamed under the player).
   cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">對</span>'
-    + '<div class="fl-cmp-tile fl-cmp-b"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-what"></span><span class="fl-cmp-base"></span></div>';
-  const cmpPitch = document.createElement('div');
-  cmpPitch.id = 'comparePitching';
-  cmpPitch.hidden = true;
+    + '<div class="fl-cmp-tile fl-cmp-b"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span></div>';
   if (cmpPanel && selA && selB && cmpGrid) {
     cmpHead.querySelector('.fl-cmp-a').prepend(selA);
     cmpHead.querySelector('.fl-cmp-b').prepend(selB);
     cmpPanel.prepend(cmpHead);
     // The old 「選手 A（藍方）」 rows only held the pickers; the cards keep their details under them.
     cmpGrid.querySelectorAll(':scope > div > .flex.items-center.justify-between').forEach(row => row.classList.add('fl-cmp-oldrow'));
-    cmpGrid.after(cmpPitch);
   }
   const paintCompare = agg => {
     if (!cmpPanel || !selA.isConnected) return;
-    const what = seg('比較內容', [['bat', '打擊'], ['pitch', '投球']], cmpWhat);
-    const holder = cmpHead.querySelector('.fl-cmp-what');
-    if (holder.innerHTML !== what) holder.innerHTML = what;
-    const pitchOn = cmpWhat === 'pitch';
     const nums = cmpHead.querySelectorAll('.fl-cmp-num');
     const base = cmpHead.querySelector('.fl-cmp-base');
-    const unit = pitchOn ? '保送率' : '攻擊指數';
+    const unit = '攻擊指數';
     cmpHead.querySelectorAll('.fl-cmp-unit').forEach(u => { if (u.dataset.unit !== unit) { u.dataset.unit = unit; u.textContent = unit; } });
-    if (pitchOn) {
-      const all = pitchers();
-      const of = n => all.find(x => x.name === n && x.tbf > 0);
-      [selA.value, selB.value].forEach((n, i) => { const p = of(n); nums[i].textContent = p ? pct(p.rankInputs?.rankBy?.bbRate) : '—'; });
-      base.textContent = '越低越好';
-    } else {
+    {
       const players = (agg && agg.players) || (typeof getAnalysisAgg === 'function' ? getAnalysisAgg().players : []) || [];
       [selA.value, selB.value].forEach((n, i) => {
         const p = players.find(x => x.name === n), v = Number(p && p.ops_plus);
@@ -1052,23 +1026,49 @@
       });
       base.textContent = '100＝隊平均';
     }
-    cmpPitch.hidden = !pitchOn;
-    [...cmpPanel.querySelectorAll(':scope > section')].forEach((s, i) => {
-      if (i === 0) [...s.children].forEach(el => { if (el !== cmpPitch && el !== s.firstElementChild) el.classList.toggle('fl-mode-off', pitchOn); });
-      else s.classList.toggle('fl-mode-off', pitchOn);
-    });
-    if (!pitchOn) return;
-    const all = pitchers();
-    const card = name => {
-      const p = all.find(x => x.name === name);
-      if (!p || !p.tbf) return `<div class="fl-g2-tile"><div class="fl-g2-tile-label">${esc(name)}</div><p class="fl-lb-note">這段期間沒有投球紀錄。</p></div>`;
-      const r = p.rankInputs?.rankBy || {};
-      return `<div class="fl-g2-tile"><div class="fl-g2-tile-label">${esc(name)}・面對 ${p.tbf} 位打者</div><div class="fl-cmp-pitch-row"><span>保送率</span><b class="font-mono">${pct(r.bbRate)}</b></div><div class="fl-cmp-pitch-row"><span>三振率</span><b class="font-mono">${pct(r.kRate)}</b></div></div>`;
-    };
-    cmpPitch.innerHTML = `<div class="grid grid-cols-2 gap-3">${card(selA.value)}${card(selB.value)}</div><p class="fl-lb-note">保送率越低越好、三振率越高越好；面對打者少時差距不一定可靠。</p>`;
   };
-  cmpHead.addEventListener('click', event => { const b = event.target.closest('[data-seg="比較內容"]'); if (b && b.dataset.v !== cmpWhat) { cmpWhat = b.dataset.v; paintCompare(); } });
   [selA, selB].forEach(s => s && s.addEventListener('change', () => requestAnimationFrame(() => paintCompare())));
+
+  // ---------- 投手 → 比較: two pitchers, two dots on one line per rate with the team average between them ----------
+  const cmpBox = document.createElement('div');
+  cmpBox.className = 'fl-pcmp';
+  cmpBox.innerHTML = '<div class="fl-pcmp-pick"><select aria-label="第一位投手" data-pcmp="0"></select><span>對</span><select aria-label="第二位投手" data-pcmp="1"></select></div><div data-pcmp-body></div>';
+  pitchCompare.append(cmpBox);
+  const pair = ['', ''];
+  function paintPitchCompare() {
+    const all = pitchers().filter(p => p.tbf > 0).sort((a, b) => b.tbf - a.tbf);
+    if (!all.some(p => p.name === pair[0])) pair[0] = all[0]?.name || '';
+    if (!all.some(p => p.name === pair[1]) || pair[1] === pair[0]) pair[1] = (all.find(p => p.name !== pair[0]) || {}).name || '';
+    const options = all.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+    cmpBox.querySelectorAll('select').forEach((s, i) => { if (s.dataset.key !== options) { s.dataset.key = options; s.innerHTML = options; } s.value = pair[i]; });
+    const [a, b] = pair.map(n => all.find(p => p.name === n));
+    const body = cmpBox.querySelector('[data-pcmp-body]');
+    let html = '<p class="fl-lb-note">這段期間要有兩位投手才能比較。</p>';
+    if (a && b) {
+      const sum = f => all.reduce((t, p) => t + (Number(f(p)) || 0), 0), bf = sum(p => p.tbf);
+      const rate = (p, k) => { const v = p.rankInputs?.rankBy?.[k]; return v === undefined ? null : v; };
+      html = flDumbbell([
+        {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct},
+        {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct},
+        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct}
+      ], a.name, b.name) // eslint-disable-line no-undef
+        + `<p class="fl-lb-note">${esc(a.name)} 面對 ${a.tbf} 位打者、${esc(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。</p>`;
+    }
+    if (body.innerHTML !== html) body.innerHTML = html;
+  }
+  cmpBox.addEventListener('change', event => {
+    const i = Number(event.target.dataset.pcmp);
+    if (event.target.value === pair[1 - i]) pair[1 - i] = pair[i]; // choosing the other one swaps them
+    pair[i] = event.target.value;
+    paintPitchCompare();
+  });
+  const pitchState = () => ({view: pitchView, key: lbPitchKey, a: pair[0], b: pair[1]});
+  const openPitchView = (view, o = {}) => {
+    if (o.key) lbPitchKey = o.key === 'kRate' ? 'kRate' : 'bbRate';
+    if (o.a) pair[0] = o.a;
+    if (o.b) pair[1] = o.b;
+    showPitch(view);
+  };
 
   // ---------- 分析 (R13): the chart's four pickers fold under 「設定」; one summary line stays on the surface ----------
   const ccGrid = document.getElementById('customChartType')?.closest('.grid');
@@ -1141,12 +1141,12 @@
   });
   paintDateChip();
 
-  window.wo20 = Object.assign(window.wo20 || {}, {me, setMe, openMe, openPlayer: openProfileOf, openPitcher, hasPitching, pitcherAsked: () => pitcherAsked, openLeaderboard, setLeaderboard, compareWith});
+  window.wo20 = Object.assign(window.wo20 || {}, {pickPlayer, openPlayer: openProfileOf, openPitcher, hasPitching, pitcherAsked: () => pitcherAsked, openLeaderboard, setLeaderboard, compareWith, pitchState, openPitchView});
 })();
 
 // ---------- WO-20 G2 網址與返回鍵 (總監裁定 1–4; UX_FLOW_AUDIT NAV-4/NAV-5; docs/DESIGN.md §4.7 L-07～L-10) ----------
-// Every page has an address in the hash, with what it shows: #/player/<名字>, #/pitching/<投手>, #/game/<比賽 id>,
-// #/glossary/<條目>, #/compare/<A>/<B>, #/leaderboard?what=pitch&span=career&m=<指標>&k=kRate, #/overview … (主頁: no hash).
+// Every page has an address in the hash, with what it shows: #/player/<名字>, #/pitching/<投手>, #/pitching/rank?k=kRate, #/pitching/compare/<A>/<B>, #/game/<比賽 id>,
+// #/glossary/<條目>, #/compare/<A>/<B>, #/leaderboard?span=career&m=<指標>, #/overview … (主頁: no hash).
 // A reload, a shared link or a bookmark opens the same screen. The date range stays in ?range= (the range chip writes it).
 // History: one user action is one entry. Work the site does on the way (主頁「近期比賽」 opens 場記 and then 覆盤 in one tap)
 // is settled once, after the new page has painted (pushState talks to the browser process and would delay the switch), so
@@ -1184,8 +1184,10 @@
       const name = site(() => selectedPlayerName, ''); // eslint-disable-line no-undef
       if (name) path += `/${enc(name)}`;
     } else if (tab === 'tabPitching') {
-      const name = window.wo20?.pitcherAsked?.() || '';
-      if (name) path += `/${enc(name)}`;
+      const st = window.wo20?.pitchState?.() || {}, name = window.wo20?.pitcherAsked?.() || '';
+      if (st.view === 'rank') { path += '/rank'; if (st.key !== 'bbRate') q.push(`k=${enc(st.key)}`); }
+      else if (st.view === 'compare') path += `/compare${st.a && st.b ? `/${enc(st.a)}/${enc(st.b)}` : ''}`;
+      else if (name && st.view) path += `/${enc(name)}`;
     } else if (tab === 'tabGames') {
       const id = window.gameAnalysis && typeof gameAnalysis.current === 'function' ? gameAnalysis.current() : '';
       if (id) path += `/${enc(id)}`;
@@ -1194,15 +1196,9 @@
     } else if (tab === 'tabCompare') {
       const a = site(() => comparePlayerAName, ''), b = site(() => comparePlayerBName, ''); // eslint-disable-line no-undef
       if (a && b) path += `/${enc(a)}/${enc(b)}`;
-      if (pressed($('flCompareHead'), '比較內容') === 'pitch') q.push('view=pitch');
     } else if (tab === 'tabLeaderboard') {
       const bar = $('flLbBar');
-      const what = pressed(bar, '排行對象') || 'bat';
-      if (what === 'pitch') {
-        q.push('what=pitch');
-        const k = pressed(bar, '投球指標');
-        if (k && k !== 'bbRate') q.push(`k=${enc(k)}`);
-      } else if (pressed(bar, '排行範圍') === 'career') q.push('span=career');
+      if (pressed(bar, '排行範圍') === 'career') q.push('span=career');
       else if (metricSelect && metricSelect.value && metricSelect.value !== defaultMetric) q.push(`m=${enc(metricSelect.value)}`);
     }
     return path + (q.length ? `?${q.join('&')}` : '');
@@ -1210,13 +1206,20 @@
   function parse(route) {
     const [path, query = ''] = String(route || '').replace(/^#/, '').split('?');
     const parts = path.split('/').filter(Boolean).map(dec);
-    return {tab: parts.length ? TAB[parts[0]] || 'tabHome' : 'tabHome', a: parts[1] || '', b: parts[2] || '', q: new URLSearchParams(query)};
+    return {tab: parts.length ? TAB[parts[0]] || 'tabHome' : 'tabHome', a: parts[1] || '', b: parts[2] || '', c: parts[3] || '', q: new URLSearchParams(query)};
   }
   // ---------- Open an address (Back / Forward, a reload, a shared link) ----------
   function applyRoute(route) {
     const r = parse(route), view = r.q.get('view') || 'bat';
-    if (r.a && window.wo20 && (r.tab === 'tabPitching' || r.tab === 'tabProfile' && view === 'pitch' && wo20.hasPitching(r.a))) {
-      wo20.openPitcher(r.a); // PO-318: the old #/player/<名字>?view=pitch opens the pitcher in 投手
+    // PO-318: the old 投球 addresses of 排行, 比較 and 檔案 open the same thing in 投手.
+    if (window.wo20 && (r.tab === 'tabPitching' && r.a === 'rank' || r.tab === 'tabLeaderboard' && r.q.get('what') === 'pitch')) {
+      wo20.openPitchView('rank', {key: r.q.get('k') || 'bbRate'});
+    } else if (window.wo20 && (r.tab === 'tabPitching' && r.a === 'compare' || r.tab === 'tabCompare' && view === 'pitch')) {
+      wo20.openPitchView('compare', r.tab === 'tabPitching' ? {a: r.b, b: r.c} : {a: r.a, b: r.b});
+    } else if (window.wo20 && r.tab === 'tabPitching' && !r.a) {
+      wo20.openPitchView('');
+    } else if (r.a && window.wo20 && (r.tab === 'tabPitching' || r.tab === 'tabProfile' && view === 'pitch' && wo20.hasPitching(r.a))) {
+      wo20.openPitcher(r.a);
     } else if (r.tab === 'tabProfile') {
       if (r.a) selectedPlayerName = r.a; // eslint-disable-line no-undef
       switchMainTab('tabProfile');
@@ -1227,12 +1230,9 @@
     } else if (r.tab === 'tabCompare') {
       if (r.a && r.b) { comparePlayerAName = r.a; comparePlayerBName = r.b; } // eslint-disable-line no-undef
       switchMainTab('tabCompare');
-      tapSeg($('flCompareHead'), '比較內容', view);
     } else if (r.tab === 'tabLeaderboard') {
       switchMainTab('tabLeaderboard');
-      const what = r.q.get('what') === 'pitch' ? 'pitch' : 'bat';
-      if (window.wo20 && typeof wo20.setLeaderboard === 'function') wo20.setLeaderboard(what, r.q.get('span') === 'career' ? 'career' : 'season');
-      if (what === 'pitch') tapSeg($('flLbBar'), '投球指標', r.q.get('k') || 'bbRate');
+      if (window.wo20 && typeof wo20.setLeaderboard === 'function') wo20.setLeaderboard('bat', r.q.get('span') === 'career' ? 'career' : 'season');
       const m = r.q.get('m') || defaultMetric;
       if (metricSelect && metricSelect.value !== m && [...metricSelect.options].some(o => o.value === m)) {
         metricSelect.value = m;
@@ -1240,6 +1240,7 @@
       }
     } else switchMainTab(r.tab);
   }
+  document.addEventListener('ui-section', () => { if (tabNow() === 'tabPitching') schedule(); }); // its four tabs have addresses
   // 「完整說明 ›」, the leaderboard's ⓘ and the search all open an entry through openGlossaryCard: remember which one.
   const openCard = window.openGlossaryCard;
   if (typeof openCard === 'function') {

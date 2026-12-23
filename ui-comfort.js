@@ -177,10 +177,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     button.dataset.tone = tab.tone;
     button.innerHTML = `${tab.icon}<span>${tab.label}</span>`;
     button.addEventListener('click', () => {
-      // WO-20 G2 (新人找自己): with a player set as 「我」 on this device, 球員 opens that player's profile.
-      const me = tab.group === '球員' && window.wo20 && window.wo20.me();
-      const target = me ? 'Profile' : tab.group === '比賽' ? home : (lastInGroup[tab.group] || keys[0]);
-      if (me && typeof selectedPlayerName !== 'undefined' && document.body.dataset.page !== 'Profile') selectedPlayerName = me; // eslint-disable-line no-undef
+      const target = tab.group === '比賽' ? home : (lastInGroup[tab.group] || keys[0]);
       // UX L-02: tapping the tab of the page already shown scrolls to the top; at the top it opens the group's first page.
       if (button.getAttribute('aria-current') === 'page' && keys.includes(document.body.dataset.page)) {
         if (window.scrollY > 8) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
@@ -847,7 +844,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   // Short chip names for the long section titles (matched by a distinctive part of the title).
   const SHORT_LABELS = [
     // WO-03 B3: the shortened page titles keep their chip names.
-    ['全隊排行', '排行榜'], ['投手分析', '投手總覽'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
+    ['全隊排行', '排行榜'], ['投手總覽', '總覽'], ['投手個人', '個人'], ['投手排行', '排行'], ['投手比較', '比較'], ['投手分析', '總覽'], ['象限分析', '象限與圖表'], ['兩人比較', '指標對決'], ['落點對照', '落點對照'],
     ['球員名冊', '名單'], // KI-AUD1215-72: the chip does not repeat the page title
     ['基礎數據與打擊三圍', '基礎與三圍'], ['綜合產值（進階', '綜合產值'], ['紀律、擊球品質與方向', '紀律與擊球'], ['慢壘規則與本站模型', '規則與模型'], ['投手指標（慢速壘球', '投手指標'],
     ['生涯紀錄與趣味', '生涯紀錄'], ['生涯排行榜', '生涯排行'], ['單場紀錄', '單場紀錄'], ['連續紀錄', '連續紀錄'], ['趣味紀錄與里程碑', '趣味紀錄'],
@@ -907,6 +904,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const chip = chips[activeTab];
     if (chip) sectionBar.scrollTo({left: chip.offsetLeft - (sectionBar.clientWidth - chip.offsetWidth) / 2, behavior: how ? 'smooth' : 'auto'});
     if (!how) return;
+    document.dispatchEvent(new CustomEvent('ui-section', {detail: sectionTargets[activeTab]}));
     // Back to where the section starts (just under the docked bars), and the new section slides in from its side.
     const target = sectionTargets[activeTab];
     const top = target.getBoundingClientRect().top + window.scrollY - (stickyBottom() + 12);
@@ -1409,7 +1407,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
         });
         cell.append(profile);
       }
-      // WO-20 G2 (UX L-25): a leaderboard row's detail offers 「和他比 ›」: me (or the player last opened) against this one.
+      // WO-20 G2 (UX L-25): a leaderboard row's detail offers 「和他比 ›」: the player last opened against this one.
       if (table.closest('#panelLeaderboard') && window.wo20) {
         const vs = open.cloneNode(true);
         vs.textContent = '和他比 ›';

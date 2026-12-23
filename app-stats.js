@@ -1532,7 +1532,7 @@
       if (!box) { box = document.createElement('details'); box.className = 'radar-scale-box radar-raw text-[11px] text-slate-400 mt-2 leading-relaxed w-full'; card.appendChild(box); }
       box.hidden = !html || host.hidden;
       card.classList.toggle('radar-card-scaled', !box.hidden);
-      box.innerHTML = html ? `<summary class="cursor-pointer text-sky-300 font-bold">看每一軸的刻度和隊平均 ›</summary>${html}` : '';
+      box.innerHTML = html ? `<summary class="cursor-pointer text-sky-300 font-bold">看每一軸的刻度和隊平均</summary>${html}` : '';
     }
     function radarSampleNote(canvas, text, people = [], empty = false) {
       const host = canvas && canvas.parentElement;
@@ -1552,7 +1552,7 @@
       if (!text) { el.textContent = ''; return; }
       // B45 (WO-28): the raw values read in the axis direction; the labels are the axis labels (item 3).
       const list = people.map(({p, who}) => `<li>${who ? `<b class="text-slate-300">${escHtml(who)}</b>　` : ''}${StatsCore.RADAR_AXES.map(axis => `${escHtml(axis.label)} ${radarRawText(p, axis)}`).join('・')}</li>`).join('');
-      el.innerHTML = `<p>${escHtml(text)}</p>${list ? `<details class="radar-raw mt-1"><summary class="cursor-pointer text-sky-300 font-bold">看四項原始數字 ›</summary><ul class="mt-1 space-y-0.5 text-slate-300">${list}</ul></details>` : ''}`;
+      el.innerHTML = `<p>${escHtml(text)}</p>${list ? `<details class="radar-raw mt-1"><summary class="cursor-pointer text-sky-300 font-bold">看四項原始數字</summary><ul class="mt-1 space-y-0.5 text-slate-300">${list}</ul></details>` : ''}`;
     }
     // WO-28 PO-129 → WO-20 批 2 (PO-255/274): every radar point carries its actual value (dataset.valueTexts; 「無資料」
     // for an axis without one), drawn next to the point. On the compare radar the two players' labels sit on either side

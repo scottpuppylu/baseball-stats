@@ -1296,11 +1296,8 @@ html.ui-flight .fl-live-dot { width: 8px; height: 8px; border-radius: var(--fl-r
 html.ui-flight .ui-touch-detail .ui-detail-more { position: static; display: inline-flex; align-items: center; width: auto; height: auto; min-height: 36px;
   margin-top: var(--fl-sp-2); padding: 0 var(--fl-sp-1); border: 0; background: transparent; color: var(--fl-accent); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); }
 
-/* R5 / UX 新增 1: profile mode row (☆ 設為我・比較 ›・打擊｜投球) and the one main number. */
+/* R5: the profile's link row (比較 ›・投球 ›) and the one main number. */
 html.ui-flight .fl-profile-modes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fl-sp-2); margin: var(--fl-sp-1) 0 var(--fl-sp-2); }
-html.ui-flight .fl-me-btn { min-height: 36px; padding: 0 var(--fl-sp-3); border: 1px solid var(--fl-line-2); border-radius: var(--fl-rad-999px);
-  background: transparent; color: var(--fl-ink-2); font-size: var(--fl-fs-2); font-weight: var(--fl-fw-700); white-space: nowrap; }
-html.ui-flight .fl-me-btn[aria-pressed="true"] { color: var(--fl-amber); border-color: currentColor; }
 html.ui-flight .fl-g2-link { min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
 html.ui-flight .fl-g2-seg.fl-seg { display: inline-flex !important; width: auto !important; flex: 0 0 auto; }
 html.ui-flight .fl-g2-seg button { min-height: 36px; padding: 0 var(--fl-sp-3); white-space: nowrap; }

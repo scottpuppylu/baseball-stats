@@ -764,6 +764,9 @@
       if (items.some(x => !x)) continue;
       mainRanks[key] = bonferroniRanks(items, sc.lowerIsBetter);
     }
+    // 總監 12/24 (PO-318): the screen compares with one team average, every pitcher included, the same as the team page, the
+    // radar and 逐場保送. teamAvg (without him, R-M14) stays for the shrinkage and the tap layer.
+    const tAll = Object.fromEntries(Object.keys(FIXED_SCALE).map(k => { const m = fixedMetric(k, team); return [k, m ? m.value : null]; }));
     const out = {};
     for (const r of list) {
       const c = countsOf(r);
@@ -783,7 +786,7 @@
         const rec = {
           key, scaleLo: sc.lo, scaleHi: sc.hi, lowerIsBetter: sc.lowerIsBetter, defenseDependent: !!sc.defenseDependent,
           value, range: m ? m.range : null, offScale: value !== null && (value < sc.lo || value > sc.hi),
-          teamAvg: tAvg ? tAvg.value : null, insufficient: cardShort || !need || !m, reason: null, rank: null, trend: null
+          teamAvg: tAvg ? tAvg.value : null, teamAll: tAll[key], insufficient: cardShort || !need || !m, reason: null, rank: null, trend: null
         };
         if (cardShort) rec.reason = `面對打者 ${c.bf} 人，未滿 ${P.drawTbf} 人`;
         else if (!m || !need) rec.reason = sc.kind === 'per3' ? `出局數 ${outsOf(c)}，未滿 ${P.rateOuts} 個` : '沒有可算的打席';

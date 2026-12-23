@@ -711,7 +711,7 @@
     const glassPage = () => {
       if (!root.classList.contains('g3n')) return;
       tracked.forEach((v, el) => { if (!el.isConnected) { clearLens(el); tracked.delete(el); } });
-      // A page script that rewrites a button's words (「☆ 設為我」, a play button) wipes the glass layer inside it: put it back.
+      // A page script that rewrites a button's words (a play button, a switch) wipes the glass layer inside it: put it back.
       lgHandles.forEach((v, el) => { if (el.isConnected && ![...el.children].some(c => c.hasAttribute('data-lg-layer'))) { clearLens(el); tracked.set(el, 'stale'); applyLens(el); } });
       // PO-308: every in-page bar (segmented tracks, section bars) is GPT glass, not only the first one of each kind
       document.querySelectorAll('main .fl-seg, main .v2r-tabs, main .ui-section-bar, main .fl-subnav').forEach(b => { if (!tracked.has(b) && b.offsetParent !== null) window.flRefract(b); });

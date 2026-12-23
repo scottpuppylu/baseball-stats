@@ -234,7 +234,7 @@
    - 球員檔案的選人框是 GPT 長膠囊，裡面的下拉不另畫框
    - 隊史紀錄的名字膠囊縮成緊湊膠囊；並列人多時名字換到頭像下面一行，數值不拆行
    - 首頁底部「目前版本…看看更新了什麼 ›」手機上一行放得下
-   - 膠囊裡的字和小箭頭不換行；標籤和「＋標籤」一樣高；「比較 ›」和「☆ 設為我」同字級 */
+   - 膠囊裡的字和小箭頭不換行；標籤和「＋標籤」一樣高 */
 @layer fl {
   html.ui-flight.g3n:not(.g3n-rt) body .pf-pick-label[data-lg-host]:not(#g3x):not(#g3y) > select { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
   html.ui-flight.g3n body [data-record-hero] > .flex.items-start { flex-wrap: wrap; }
@@ -526,11 +526,29 @@ html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .te
   html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; }
   @media (min-width: 768px) { html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { padding: 0 18px !important; } }
   @media (min-width: 768px) { html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) > button { padding-left: 18px !important; padding-right: 18px !important; } }
-  /* the three ways on from a profile stay on one row */
+  /* the ways on from a profile stay on one row */
   html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { white-space: nowrap; flex: none; }
-  @media (max-width: 767.98px) {
-    html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) { gap: 6px !important; }
-    html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { padding-left: 9px !important; padding-right: 9px !important; font-size: 13px !important; }
+}
+
+/* 投手 → 個人: the photo and the name list stand on one row; 比較: two pickers on one row */
+@layer fl {
+  html.ui-flight.g3n body #pitcherPersonal > div:nth-child(2):not(#g3x):not(#g3y) { display: flex !important; flex-wrap: nowrap !important; align-items: center; justify-content: flex-start !important; gap: 10px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html.ui-flight.g3n body #pitcherPersonal > div:nth-child(2) > *:not(#g3x):not(#g3y) { margin: 0 !important; }
+  html.ui-flight.g3n body #pitcherPersonal > div:nth-child(2) > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html.ui-flight.g3n body #pitcherPersonal > div:nth-child(2) > :last-child:not(#g3x):not(#g3y) { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; max-width: 420px; }
+  html.ui-flight.g3n body #pitcherPersonal > div:nth-child(2) select:not(#g3x):not(#g3y) { min-width: 0 !important; width: 100% !important; text-overflow: ellipsis; }
+  html.ui-flight.g3n body .fl-prank-all { margin-top: 20px; }
+  html.ui-flight.g3n body .fl-prank-all h4 { font-size: 17px; font-weight: 700; color: var(--n-ink); margin: 0; }
+  html.ui-flight.g3n body .fl-pcmp-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 14px; }
+  html.ui-flight.g3n body .fl-pcmp-pick select { width: 100%; min-height: 40px; padding: 0 28px 0 14px; font-size: 16px; font-weight: 700; color: var(--n-ink); }
+  html.ui-flight.g3n body #pitcherRank .fl-lb-pkey { width: fit-content; }
+}
+
+/* 總監 12/24 (REVIEW 1): the panels that lie over a page (更多, 搜尋, 工具, 日期範圍) take the base of the 「選擇比賽」 sheet. As glass hosts
+   they had been set to transparent, so the page's words showed between their own. The glass edge and its light stay. */
+@layer fl {
+  html.ui-flight.g3n:not(.g3n-rt) body:not(.v2-hc) :is(#flSearch, #flTools)[data-lg-host]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u):not(#g3t),
+  html.ui-flight.g3n:not(.g3n-rt) body.ui-nav-open:not(.v2-hc) #mainNavigation[data-lg-host]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u):not(#g3t) {
+    background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 45%), rgba(19, 22, 28, .95) !important;
   }
-  @media (max-width: 374.98px) { html.ui-flight.g3n body .fl-profile-modes:not(#g3x):not(#g3y):not(#g3z) > button:not(#g3w):not(#g3v) { padding-left: 8px !important; padding-right: 8px !important; font-size: 12px !important; } }
 }
