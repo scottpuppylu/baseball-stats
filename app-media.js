@@ -150,7 +150,7 @@ window.toggleDiagnosticsCollapse = function() {
     window.loadLogsFromGitHub = loadLogsFromGitHub;
     async function loadLogsFromGitHub() {
       setStatusBadge('雲端資料庫：連線同步中...', 'pending');
-      const names = ['頭像', '標籤', '守位', '賽事', '支援名冊', '日誌', '球員健康資料'];
+      const names = ['頭像', '標籤', '守位', '賽事', '支援名冊', '日誌', '名冊資料'];
       const results = await Promise.allSettled([
         loadAvatarsFromGitHub(), loadTagsFromGitHub(), loadDefenseFromGitHub(),
         loadGamesFromGitHub(), loadGuestsFromGitHub(),

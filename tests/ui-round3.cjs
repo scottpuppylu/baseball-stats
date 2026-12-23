@@ -268,6 +268,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     const header = csv[0].split(',');
     const values = csv.slice(1).map(line => line.split(','));
     assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('攻擊指數')])), 'rounded values');
+    await page.click('.fl-admin-toggle'); // 12/24 (REVIEW 15): the backup is under 管理
     const [backupDownload] = await Promise.all([page.waitForEvent('download'), page.click('#downloadBackupBtn')]);
     const backup = JSON.parse(fs.readFileSync(await backupDownload.path(), 'utf8'));
     assert.match(backupDownload.suggestedFilename(), /^淡江航太系壘_完整備份_\d{4}-\d{2}-\d{2}\.json$/);

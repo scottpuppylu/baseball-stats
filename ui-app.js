@@ -845,7 +845,12 @@
   const renderTeam = () => {
     if (!team.isConnected || !shown('panelPitching')) return;
     renderPitchRank(); paintPitchCompare();
-    [pitchSection, pitchCompare].forEach(el => { el.hidden = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length); }); // no pitcher in this range: the overview and 排行 say so in one line, so a shared address still opens
+    // No pitcher in this range: every view keeps its tab and its title and says so in one line (shared addresses still open).
+    const none = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length);
+    [pitchSection, pitchRank, pitchCompare].forEach(el => {
+      if (none && !el.querySelector(':scope > .fl-pitch-none')) el.firstElementChild?.insertAdjacentHTML('afterend', '<p class="fl-pitch-none text-sm text-slate-300" data-pitch-empty>這段期間還沒有投手的守備紀錄。</p>');
+      el.classList.toggle('is-empty', none);
+    });
     const list = pitchers().filter(p => p.tbf > 0);
     const sum = k => list.reduce((a, p) => a + (Number(p[k]) || 0), 0);
     const bf = sum('tbf'), bb = sum('bb'), k = list.reduce((a, p) => a + (Number(p.rankInputs?.k) || 0), 0);
@@ -952,10 +957,8 @@
     if (!rows.length) {
       const empty = '<p class="fl-pitch-empty" data-pitch-empty>這段期間還沒有投手的守備紀錄，排行先空著。</p>';
       if (lbPitch.innerHTML !== empty) lbPitch.innerHTML = empty;
-      pitchRank.classList.add('is-empty');
       return;
     }
-    pitchRank.classList.remove('is-empty');
     const html = (first ? `<div class="fl-g2-lead"><span>${esc(sorted[0].name)}</span><b class="font-mono">${pct(first.value)}</b><span>${lower ? '保送率最低' : '三振率最高'}</span></div>` : '')
       + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${lower ? '保送率' : '三振率'}</th></tr></thead><tbody>`
       + sorted.map(r => {
