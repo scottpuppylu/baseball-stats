@@ -162,7 +162,6 @@
 
   @media (min-width: 1280px) {
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace > .ui-section-bar { overflow: visible !important; max-height: none !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] .ui-page-heading { display: none !important; }
   }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill * { border: 0 !important; background: none !important; box-shadow: none !important; }
@@ -205,7 +204,6 @@
   @media (min-width: 768px) and (max-width: 1279.98px) {
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav:not([hidden]) { display: flex !important; justify-content: flex-start !important; gap: 24px !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 !important; min-height: 44px; font-size: 17px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] .ui-page-heading > div:first-child { display: none !important; }
   }
 
   /* whatever floats over the page is solid: words behind it must never show through (12/24: the menu was see-through once the glass was off) */
@@ -227,7 +225,6 @@
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button { min-height: 36px !important; height: 36px !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-nav-group { padding-top: 12px !important; }
   }
   /* the hidden title stays for screen readers and takes no room (WebKit counted its full width as page overflow) */
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] .ui-page-heading > div:first-child { display: block !important; position: absolute !important; left: 0 !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-act { min-height: 44px; }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#defenseModal, #guestModal, #substituteModal, #pitcherChangeModal, #cropModal) { background: rgba(0, 0, 0, .72) !important; }
@@ -270,4 +267,75 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightGameLogSection td.text-amber-300 { color: rgb(232, 235, 240) !important; }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Records"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .46) 150px, rgba(0, 0, 0, .5) 60%); } /* Saturn's rings are bright behind the tabs */
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .3) 150px, rgba(0, 0, 0, .52) 40%); }
+  html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --a-veil: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .3)); --scene-url: url("assets/bg-scorebook-live.webp") !important; }
+  html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup.webp") !important; }
+  @media (orientation: portrait) {
+    html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --scene-url: url("assets/bg-scorebook-live-portrait.webp") !important; }
+    html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup-portrait.webp") !important; }
+  }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-status-light, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-status-light::before { background: none !important; border: 0 !important; box-shadow: none !important; }
+  /* PO-348 — 場記 speaks the same language as every other page: photo, big words, hairlines. Key places and result colours do not move. */
+  /* 開賽設定: the title starts where every page's title starts. */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2l-setup { padding: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-head { margin: 0 0 24px !important; min-height: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-lhead { padding-left: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-seg > button[aria-checked="true"] { background: var(--a-sel) !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-seg > button, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-dh { border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-dh:not([aria-checked="true"]) { background: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-dh[aria-checked="true"] { background: var(--a-sel) !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-dh[aria-checked="true"] small { color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-n { font-family: inherit !important; font-weight: 600 !important; text-align: left !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-start { border: 0 !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important; }
+
+  /* 比賽中 */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) {
+    --v2-panel: transparent; --v2-panel-2: var(--a-key); --v2-edge: none; --v2-glass: none; --v2-glass-edge: none; --v2-lens: none; --v2-lens-edge: none; --v2-sh: none;
+    --v2-key: var(--a-key); --v2-key-edge: transparent; --v2-r-key: 14px; --v2-sheet: var(--a-solid); --v2-ink: var(--a-ink); --v2-ink-2: var(--a-sub); --v2-ink-3: var(--a-sub); --v2-line: var(--a-line);
+    font-family: inherit; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-star .v2-live:not(.hc):not(.v2l-setupmode) { background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .5)), url("assets/bg-scorebook-live-portrait.webp") center / cover no-repeat, #000 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-sky .v2-live:not(.hc):not(.v2l-setupmode) { background: linear-gradient(rgba(8, 22, 48, .62), rgba(8, 22, 48, .72)), var(--a-photo) center / cover no-repeat, var(--a-bg) !important; }
+  @media (orientation: landscape) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-star .v2-live:not(.hc):not(.v2l-setupmode) { background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .5)), url("assets/bg-scorebook-live.webp") center / cover no-repeat, #000 !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-board:not(.v2-flash):not([data-flash]), .v2l-card:not(.v2-down), .v2l-recent, .v2l-order, .v2l-main > .v2l-field) { background: none !important; box-shadow: none !important; border-color: transparent !important; border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-board, .v2l-card, .v2l-recent, .v2l-three, .v2l-order)::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-field::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-board:not(.v2-flash):not([data-flash]), .v2l-card:not(.v2-down), .v2l-recent) { padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-card:not(.v2-down), .v2l-recent) { border-top: 1px solid var(--a-line) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-board:not(.v2-flash) :is(.v2l-inn b, .v2l-score b, [data-v2-us]) { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-inn b, .v2l-score b, .v2l-card-name, .v2l-vs, .v2l-three-t, .v2s-title) { font-family: inherit !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-score { border: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-score b { font-size: 26px !important; line-height: 1 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sit { background: none !important; border: 0 !important; box-shadow: none !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-vs { font-size: 15px !important; font-weight: 600 !important; line-height: 1.3 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-vs::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-leave, .v2l-more) { background: none !important; box-shadow: none !important; border: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-leave { font-size: 15px !important; font-weight: 600 !important; justify-content: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-leave, .v2l-more, .v2l-cap)::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-cap:not(.v2-down) { background: var(--a-key) !important; border-color: transparent !important; box-shadow: none !important; font-weight: 600 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-card-go, .v2l-card-no, .v2l-recent::before) { color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-stat, .v2l-tag):not(.v2-down) { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-width: 0 !important; font-weight: 600 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-stats { gap: 12px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-key, .v2l-three-row button, .v2s-step, .v2s-secondary, .v2s-base:not(.on), .v2s-lbtn, .v2s-rec, .v2s-seg button, .v2s-chip, .v2l-ord):not(.v2-down):not(.v2-err):not(.on):not([aria-pressed="true"]):not([aria-checked="true"]):not([disabled]) { background: var(--a-key) !important; border-color: transparent !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-key, .v2l-three-row button, .v2l-big, .v2s-primary, .v2s-step, .v2s-secondary, .v2s-base, .v2s-lbtn, .v2s-rec, .v2l-ord):not([disabled])::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-three-row button, .v2s-secondary, .v2s-lbtn, .v2l-big, .v2s-primary) { border-radius: 999px !important; font-weight: 600 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-big, .v2s-primary):not(.v2-down):not([disabled]) { box-shadow: none !important; border-color: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-big, .v2s-primary):not(.v2-down):not([disabled]) { background: var(--v2-tone, #f5f5f7) !important; color: #0b0d10 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-three { background: none !important; border: 0 !important; border-top: 1px solid var(--a-line) !important; border-radius: 0 !important; box-shadow: none !important; padding: 12px 0 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-snack { border-color: transparent !important; box-shadow: none !important; border-radius: 18px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-undo { border-color: transparent !important; font-weight: 600 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sheet { background: var(--a-solid) !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sheet .v2s-field { background: none !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2l-card, .v2l-recent):not(.v2-down):not(.v2-flash):not(.v2-err) { border-top: 1px solid var(--a-line) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sheet :is(.v2s-item, .v2s-row, .v2s-lrow):not(.v2-down):not(.v2-err) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--a-line) !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sheet .v2s-item::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2s-x, .v2s-close, .v2l-sheet .v2l-icon):not(.v2-down) { background: var(--a-key) !important; border-color: transparent !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2s-seg button, .v2s-chip):is([aria-checked="true"], [aria-pressed="true"], .on):not(.v2-down) { background: #f5f5f7 !important; color: #0b0d10 !important; border-color: transparent !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2s-title::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-sheet .v2s-lrow.on:not(.v2-down):not(.v2-err) { background: var(--a-sel) !important; border-bottom-color: transparent !important; border-radius: 14px !important; margin: 0 -8px !important; padding-left: 8px !important; padding-right: 8px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2s-head { border-left: 0 !important; background: none !important; padding-left: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) :is(.v2s-jersey, .v2s-lpos, .v2l-rec-go) { color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-rec:not(.v2-down):not(.v2-err) { background: none !important; border-color: transparent !important; box-shadow: none !important; padding-left: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-rec::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-big:not(.v2-down):not(.v2-err):not([disabled]) { background: #f5f5f7 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-sky .v2-live:not(.hc) { --a-key: rgba(5, 14, 34, .46); --a-sel: rgba(255, 255, 255, .2); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-title { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-head { margin: 0 !important; }
 }

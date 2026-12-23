@@ -67,7 +67,7 @@
   html.art-sky body > canvas, html.art-sky body[data-page="Home"] #appWorkspace { background-image: none !important; }
 
   /* one left edge: 24 px on a phone, wider from a laptop up */
-  @media (max-width: 767px) { html[class*="art-"].ui-flight body:not([data-page="Scorebook"]):not([data-page="Home"]) #appWorkspace main:not(#g3x):not(#g3y) { padding-left: 0 !important; padding-right: 0 !important; } }
+  @media (max-width: 767px) { html[class*="art-"].ui-flight body:not([data-page="Home"]) #appWorkspace main:not(#g3x):not(#g3y) { padding-left: 0 !important; padding-right: 0 !important; } }
   html[class*="art-"].ui-flight main :is(table, thead, tbody, tr, th, td, .overflow-x-auto, .overflow-auto):not(#g3x):not(#g3y):not(#g3z) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
   html[class*="art-"].ui-flight main :is(.ui-section-bar, .fl-subnav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { box-shadow: none !important; border-color: transparent !important; }
 
@@ -114,8 +114,8 @@
 
   /* page title: a real title on every screen, above its tabs */
   @media (max-width: 1023.98px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; margin: 24px 0 16px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { position: static !important; width: 100% !important; height: auto !important; flex: 0 0 100%; clip: auto !important; clip-path: none !important; overflow: visible !important; margin: 0 !important; padding: 0 10px !important; order: -1; white-space: normal !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; margin: 24px 0 16px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading > div:first-child { position: static !important; width: 100% !important; height: auto !important; flex: 0 0 100%; clip: auto !important; clip-path: none !important; overflow: visible !important; margin: 0 !important; padding: 0 10px !important; order: -1; white-space: normal !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: var(--a-hero) !important; line-height: 1.1 !important; letter-spacing: 0 !important; margin: 0 !important; text-shadow: none !important; }
   }
   @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: var(--a-hero) !important; line-height: 1.05 !important; text-shadow: none !important; } }
@@ -151,10 +151,10 @@
 
   /* one left line for the whole page on a phone */
   @media (max-width: 767px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) #appWorkspace { padding-left: 24px !important; padding-right: 24px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { padding: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) #appWorkspace { padding-left: 24px !important; padding-right: 24px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading > div:first-child { padding: 0 !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .fl-subnav, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main > div > .ui-section-bar, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #appWorkspace > .ui-section-bar { margin-left: -14px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) main .overflow-x-auto { margin-left: 0 !important; margin-right: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main .overflow-x-auto { margin-left: 0 !important; margin-right: 0 !important; }
   }
   /* leader */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium [data-leaderboard-place] { display: none; }
@@ -185,9 +185,9 @@
 
   /* the date sits on the title's line, at its right end */
   @media (max-width: 1023.98px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { flex: 1 0 calc(100% - 128px); width: auto !important; min-width: 0; white-space: nowrap !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > #uiDatePill { order: -1; margin: 0 !important; font-size: 14px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > .fl-subnav { flex: 0 0 auto; width: calc(100% + 14px) !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading > div:first-child { flex: 1 0 calc(100% - 128px); width: auto !important; min-width: 0; white-space: nowrap !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading > #uiDatePill { order: -1; margin: 0 !important; font-size: 14px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading > .fl-subnav { flex: 0 0 auto; width: calc(100% + 14px) !important; }
   }
   @media (max-width: 379.98px) { html[class*="art-"] { --a-hero: 40px; } }
 
