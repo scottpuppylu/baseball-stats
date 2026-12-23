@@ -982,7 +982,7 @@
         { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3), range: 'obp' },
         { key: 'slg', label: '長打率 (SLG)', fmt: v => v.toFixed(3), range: 'slg' },
         { key: 'iso', label: '長打力 (ISO)', fmt: v => v.toFixed(3), range: 'iso' },
-        { key: 'babip', label: '打進場變安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
+        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
         { group: '紀律與接觸' },
         { key: 'bb_pct', label: '保送率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%', range: 'bb_pct' },
         { key: 'k_pct', label: '三振率 (K%)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
@@ -1216,23 +1216,22 @@
       + '<text x="200" y="392" text-anchor="middle">捕手</text><text x="200" y="310" text-anchor="middle">投手</text>'
       + '<text x="296" y="292" text-anchor="start">一壘</text><text x="246" y="212" text-anchor="start">二壘</text>'
       + '<text x="104" y="292" text-anchor="end">三壘</text><text x="154" y="212" text-anchor="end">游擊</text>'
-      + '<text x="58" y="150" text-anchor="middle">左外</text><text x="150" y="62" text-anchor="middle">自由手</text>'
-      + '<text x="250" y="62" text-anchor="middle">右中</text><text x="342" y="150" text-anchor="middle">右外</text></g>';
+      + '<text x="58" y="150" text-anchor="middle">左外</text><text x="148" y="43" text-anchor="middle">自由手</text>'
+      + '<text x="252" y="43" text-anchor="middle">右中</text><text x="342" y="150" text-anchor="middle">右外</text></g>';
     document.querySelectorAll('svg[data-field-base]').forEach(svg => {
       svg.insertAdjacentHTML('afterbegin', FIELD_BASE_SVG + (svg.hasAttribute('data-field-labels') ? FIELD_LABELS_SVG : ''));
     });
 
     // 落點圓點：五個落點圖共用同一套記號（scale 依圖的大小微調）。給 tooltipId 時，滑過圓點會在該處顯示詳情；
     // 觸控裝置則由 ui-comfort.js 依 <title> 顯示。
-    // WO-20 批 6 (DVZ-60/62/94/98/105): told apart by shape, not colour. Hits are one light ink (一壘 ●, 二壘 ◆, 三壘 ▲,
-    // 全壘打 ★), outs a grey ring drawn first and faint, so the hits sit on top. Every dot keeps one <circle> with the
+    // PO-315 (12/24): each kind has its own colour again (the same table as the 立體 replay, spray3d.js COLOR) and keeps its
+    // shape (一壘 ●, 二壘 ◆, 三壘 ▲, 全壘打 ★); outs are a ring drawn first and faint, so the hits sit on top. Every dot keeps one <circle> with the
     // <title> (the touch tooltip and the counts read it); the other shapes are drawn over a clear circle of the same size.
     const SPRAY_DOT_STYLE = {
-      HR: {shape: 'star', r: 9, label: '全壘打'}, '3H': {shape: 'triangle', r: 7.5, label: '三壘安打'},
-      '2H': {shape: 'diamond', r: 7, label: '二壘安打'}, '1H': {shape: 'circle', r: 5.5, label: '一壘安打'}
+      HR: {shape: 'star', r: 9, label: '全壘打', ink: '#f59e0b'}, '3H': {shape: 'triangle', r: 7.5, label: '三壘安打', ink: '#a855f7'},
+      '2H': {shape: 'diamond', r: 7, label: '二壘安打', ink: '#38bdf8'}, '1H': {shape: 'circle', r: 5.5, label: '一壘安打', ink: '#22c55e'}
     };
-    const SPRAY_OUT_STYLE = {shape: 'ring', r: 5, label: '出局'};
-    const SPRAY_HIT_INK = '#e8edf3', SPRAY_OUT_INK = '#94a3b8';
+    const SPRAY_OUT_STYLE = {shape: 'ring', r: 5, label: '出局', ink: '#f43f5e'};
     function sprayShapePoints(shape, cx, cy, r) {
       const pt = (a, rad) => `${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`;
       if (shape === 'diamond') return [0, 1, 2, 3].map(i => pt(-Math.PI / 2 + i * Math.PI / 2, r)).join(' ');
@@ -1241,30 +1240,38 @@
     }
     function sprayMarkSvg(style, size = 10) {
       const c = size / 2, r = size / 2 - 1;
-      if (style.shape === 'ring') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="none" stroke="${SPRAY_OUT_INK}" stroke-width="1.5"/></svg>`;
-      if (style.shape === 'circle') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="${SPRAY_HIT_INK}"/></svg>`;
-      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><polygon points="${sprayShapePoints(style.shape, c, c, r + 0.5)}" fill="${SPRAY_HIT_INK}"/></svg>`;
+      if (style.shape === 'ring') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="none" stroke="${style.ink}" stroke-width="1.5"/></svg>`;
+      if (style.shape === 'circle') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r - 0.5}" fill="${style.ink}"/></svg>`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><polygon points="${sprayShapePoints(style.shape, c, c, r + 0.5)}" fill="${style.ink}"/></svg>`;
     }
     // The key is drawn from the same table as the dots, so the two always match.
     function sprayLegendHtml() {
       return ['1H', '2H', '3H', 'HR'].map(k => SPRAY_DOT_STYLE[k]).concat([SPRAY_OUT_STYLE])
         .map(s => `<span class="fl-spray-key">${sprayMarkSvg(s)}${s.label}</span>`).join('');
     }
-    const SPRAY_RESULT_TEXT = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打'};
+    // PO-315: the dot's note is in words; the stored codes (FO, line, SF …) never reach the screen.
+    const SPRAY_RESULT_TEXT = {'1H': '一壘安打', '2H': '二壘安打', '3H': '三壘安打', HR: '全壘打', FO: '飛球出局', GO: '滾地出局', LO: '平飛出局',
+      FC: '野手選擇', E: '失誤上壘', DP: '雙殺打', SF: '高飛犧牲打', OUT: '出局'};
+    const SPRAY_TRAJ_TEXT = {fly: '高飛球', line: '平飛球', grounder: '滾地球', popup: '內野飛球'};
+    const SPRAY_PLACE_TEXT = {P: '投手', C: '捕手', '1B': '一壘', '2B': '二壘', '3B': '三壘', SS: '游擊', LF: '左外野', CF: '中外野', SF: '自由手', RC: '右中外野', LC: '左中外野', RF: '右外野'};
+    const sprayWords = (res, traj, loc) => {
+      const word = (table, v) => table[v] || (/^[A-Za-z0-9_]*$/.test(String(v ?? '')) ? '' : String(v)); // an unknown code is left out, a Chinese value is kept
+      return [word(SPRAY_RESULT_TEXT, res), word(SPRAY_TRAJ_TEXT, traj), word(SPRAY_PLACE_TEXT, loc)];
+    };
     function sprayDotsSvg(points, { scale = 1, tooltipId = '', opacity = 0.9, withInning = false, outOpacity = 0.45 } = {}) {
       const order = points.map((p, i) => ({p, i, hit: !!SPRAY_DOT_STYLE[p.result]})).sort((a, b) => (a.hit - b.hit) || (a.i - b.i));
       return order.map(({p}) => {
         const style = SPRAY_DOT_STYLE[p.result] || SPRAY_OUT_STYLE;
         const radius = style.r;
-        const title = [p.batterName, withInning && p.inningNum ? `第${p.inningNum}局` : '', SPRAY_RESULT_TEXT[p.result] || p.result, p.trajectory, p.location].filter(Boolean).join(' | ');
+        const title = [p.batterName, withInning && p.inningNum ? `第${p.inningNum}局` : '', ...sprayWords(p.result, p.trajectory, p.location)].filter(Boolean).join('｜');
         const hover = tooltipId
           ? ` class="hover:scale-150 transition cursor-pointer" onmouseenter="showSprayPointTooltip(${jsArg(tooltipId)}, ${jsArg(p.batterName)}, ${jsArg(p.gameDate)}, ${jsArg(p.opponent)}, ${jsArg(p.inningNum)}, ${jsArg(p.result)}, ${jsArg(p.trajectory)}, ${jsArg(p.location)})"`
           : '';
         const cx = p.x * 400, cy = p.y * 400, r = +(radius * scale).toFixed(2);
-        if (style.shape === 'ring') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot is-out"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_OUT_INK}" fill-opacity="0.12" stroke="${SPRAY_OUT_INK}" stroke-width="1.5" opacity="${outOpacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
-        if (style.shape === 'circle') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_HIT_INK}" stroke="#0b1220" stroke-width="1" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
-        return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${SPRAY_HIT_INK}" fill-opacity="0" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle>`
-          + `<polygon points="${sprayShapePoints(style.shape, cx, cy, r * 1.15)}" fill="${SPRAY_HIT_INK}" stroke="#0b1220" stroke-width="1" opacity="${opacity}" pointer-events="none"/></g>`;
+        if (style.shape === 'ring') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot is-out"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${style.ink}" fill-opacity="0.12" stroke="${style.ink}" stroke-width="1.5" opacity="${outOpacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
+        if (style.shape === 'circle') return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${style.ink}" stroke="#0b1220" stroke-width="1" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle></g>`;
+        return `<g data-k="${SPRAY_DOT_STYLE[p.result] ? p.result : 'out'}" class="fl-dot"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${style.ink}" fill-opacity="0" opacity="${opacity}"${hover}><title>${escHtml(title)}</title></circle>`
+          + `<polygon points="${sprayShapePoints(style.shape, cx, cy, r * 1.15)}" fill="${style.ink}" stroke="#0b1220" stroke-width="1" opacity="${opacity}" pointer-events="none"/></g>`;
       }).join('');
     }
     document.querySelectorAll('[data-spray-legend]').forEach(el => { el.innerHTML = sprayLegendHtml(); });
@@ -1284,7 +1291,8 @@
     window.showSprayPointTooltip = function(tooltipId, name, date, opp, inn, res, traj, loc) {
       const tooltip = document.getElementById(tooltipId);
       if (tooltip) {
-        tooltip.innerHTML = `<span>#${escHtml(NAME_TO_JERSEY[name] ?? '')} <b>${escHtml(name)}</b> | ${escHtml(date)} vs ${escHtml(opp)} (${escHtml(inn)}局) | <b class="text-white">${escHtml(res)}</b> | ${escHtml(traj)} | 落點守位: <b>${escHtml(loc)}</b></span>`;
+        const [what, how, where] = sprayWords(res, traj, loc);
+        tooltip.innerHTML = `<span>#${escHtml(NAME_TO_JERSEY[name] ?? '')} <b>${escHtml(name)}</b>｜${escHtml(date)} vs ${escHtml(opp)}（第 ${escHtml(inn)} 局）${what ? `｜<b class="text-white">${escHtml(what)}</b>` : ''}${how ? `｜${escHtml(how)}` : ''}${where ? `｜落點 <b>${escHtml(where)}</b>` : ''}</span>`;
       }
     };
 
@@ -1435,11 +1443,11 @@
     // G42: a one-line note under a radar when some axes have no PR (shown blank).
     // B42: the note sits inside the radar card and the card grows with it (it used to spill onto the next card); the
     // promised values are right there in a tap-open list. A radar with no PR on any axis is not drawn at all.
-    // B45 (WO-28): the value reads in the axis direction, so 「避免三振」 shows 1 − K% (K 2, PA 17 → 88%), not the K rate.
+    // PO-314: the axis is 「三振率」, so every place shows the strikeout rate itself (K 2, PA 17 → 12%); fewer is further out.
     function radarRawText(p, axis) {
       const raw = StatsCore.radarValue(p, axis);
       if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) return '無資料';
-      const v = axis.lowerIsBetter && /_pct$/.test(axis.field) ? 1 - Number(raw) : Number(raw);
+      const v = Number(raw);
       return /_pct$/.test(axis.field) ? `${(v * 100).toFixed(0)}%` : v.toFixed(3).replace(/^0\./, '.');
     }
     // WO-20 批 2 (R1 corrected 12/19, R3, R4; PO-254/255/256): both batter radars draw each person's actual value against
@@ -1483,10 +1491,10 @@
       return v !== null && v !== undefined && Number.isFinite(Number(v));
     }
     const radarNum = (axis, v) => /_pct$/.test(axis.field) ? `${(Number(v) * 100).toFixed(0)}%` : (window.flDataViz ? flDataViz.rate(v) : Number(v).toFixed(3));
-    // the vertex text is the real number of the stat behind the axis (三振 reads the strikeout rate itself)
+    // the vertex text is the real number of the stat behind the axis (三振率 is the strikeout rate itself)
     function radarVertexText(q, axis) {
       const v = StatsCore.radarValue(q, axis);
-      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : axis.field === 'k_pct' ? `三振 ${radarNum(axis, v)}` : radarNum(axis, v);
+      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : radarNum(axis, v);
     }
     function radarScaleSource(sc, n) {
       return sc.source.startsWith('pool') ? `滿 ${n} 打席的 ${sc.n} 人`
@@ -1500,8 +1508,8 @@
       const rows = model.axes.map(({axis, sc}) => {
         if (!sc) return `<li>${escHtml(axis.label)}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
-        const name = axis.field === 'k_pct' ? '三振率' : axis.field === 'bb_pct' ? '保送率' : axis.label;
-        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；<span class="ui-nobr">兩端取自${escHtml(radarScaleSource(sc, model.n))}</span></li>`; // G3_VERIFY 7: no 「9／人」 widow
+        const name = axis.field === 'bb_pct' ? '保送率' : axis.label;
+        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越少越往外）' : ''}；<span class="ui-nobr">兩端取自${escHtml(radarScaleSource(sc, model.n))}</span></li>`; // G3_VERIFY 7: no 「9／人」 widow
       }).join('');
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
@@ -1550,12 +1558,12 @@
     // for an axis without one), drawn next to the point. On the compare radar the two players' labels sit on either side
     // of the point in their own colours; when the two points are too close to tell apart (or an axis has no value), the
     // labels go under the axis name instead (D13). The team-average ring (avgRing) carries no label.
-    // G3 round 2 (G3_VERIFY 3): the numbers sat beside the points, so 「三振 13%」 ran into 「避免三振」 and 「保送 8%」 sat on a
+    // G3 round 2 (G3_VERIFY 3): the numbers sat beside the points, so 「三振 13%」 ran into its axis name and 「保送 8%」 sat on a
     // line. Each axis label is now the name plus one line per player (radarAxisLabels), so Chart.js fits the whole block
     // outside the web; the scale draws nothing visible (pointLabels colour is clear) and this plugin writes the lines in
     // their colours inside the boxes Chart.js reserved: never on a line, never on another label.
     const radarAxisLabels = sets => StatsCore.RADAR_AXES.map((a, i) => [window.g3Codes ? window.g3Codes(a.label) : a.label,
-      ...sets.map(ds => { const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; return String(text).replace(/\n/g, ' '); })]);
+      ...sets.map(ds => { const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; return String(text).replace(/\n/g, ' '); }), ...(a.lowerIsBetter ? ['越少越外圈'] : [])]);
     const radarPrLabelPlugin = {
       id: 'radarPrLabels',
       afterDatasetsDraw(chart) {
@@ -1569,14 +1577,15 @@
         items.forEach((it, i) => {
           if (!it || it.visible === false) return;
           const lines = [].concat(labels[i]);
+          const strong = chart.options.radarStrong === i; // the pitcher radar's first axis
           const lh = (it.bottom - it.top) / lines.length;
           const align = it.textAlign || 'center';
           const x = align === 'left' ? it.left : align === 'right' ? it.right : (it.left + it.right) / 2;
           ctx.textAlign = align;
           lines.forEach((line, k) => {
-            const ds = k ? sets[k - 1] : null;
-            ctx.font = `${k ? 700 : 600} ${size}px ui-sans-serif, system-ui, sans-serif`;
-            ctx.fillStyle = k ? ((ds && (ds.prLabelColor || ds.borderColor)) || '#e2e8f0') : RADAR_NAME_INK;
+            const ds = k ? sets[k - 1] : null, small = k > sets.length; // the last line (「越少越外圈」) is a quiet note
+            ctx.font = `${small ? 500 : k || strong ? 700 : 600} ${small ? size - 1 : size}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.fillStyle = small ? '#94a3b8' : k ? ((ds && (ds.prLabelColor || ds.borderColor)) || '#e2e8f0') : RADAR_NAME_INK;
             ctx.fillText(line, x, it.top + lh * (k + 0.5));
           });
         });
@@ -1594,11 +1603,7 @@
       profileSprayFilter = filter;
       ['all', 'hits', 'extra', 'outs'].forEach(t => {
         const btn = document.getElementById(`prof_spray_${t}`);
-        if (btn) {
-          btn.className = (t === filter)
-            ? 'text-xs px-2.5 py-1 rounded bg-amber-600 text-white font-bold transition shadow'
-            : 'text-xs px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-700 transition';
-        }
+        if (btn) btn.setAttribute('aria-pressed', String(t === filter)); // PO-317: a segmented row, only the chosen one wears the lens
       });
       renderPlayerStudioSprayChart(selectedPlayerName);
     };
@@ -1998,7 +2003,7 @@ function renderPlayerProfile(agg) {
                   ${currentTags.map((t, idx) => `
                     <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[11px] px-2.5 py-0.5 rounded-full font-medium shadow-sm group">
                       <span>#${t}</span>
-                      <button onclick="removePlayerTag(${jsArg(p.name)}, ${idx})" class="text-amber-400/60 hover:text-rose-400 font-bold ml-0.5 transition" title="移除標籤" aria-label="移除標籤">&times;</button>
+                      <button onclick="removePlayerTag(${jsArg(p.name)}, ${idx})" class="fl-bare-x" title="移除標籤" aria-label="移除標籤">&times;</button>
                     </span>
                   `).join('')}
                   ${currentTags.length < 3 ? `
@@ -2053,9 +2058,9 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
                 <span>長打力: <b class="text-slate-300 font-bold">${statFix(p.iso, 3)}</b></span>
-                <span>打進場變安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
+                <span>場內安打率: <b class="text-slate-300 font-bold">${rateFix(p, 'babip')}</b></span>
               </div>
-              ${rateShort(p) ? '' : `<div class="px-1" data-babip-range>${flRangeBar('babip', p.name, p.babip, null, 1, '打進場變安打率')}</div>`}
+              ${rateShort(p) ? '' : `<div class="px-1" data-babip-range>${flRangeBar('babip', p.name, p.babip, null, 1, '場內安打率')}</div>`}
             </div>
 
             <!-- 卡片 2: 攻擊指數 (OPS / OPS+) -->

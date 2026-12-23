@@ -223,7 +223,7 @@
       obp: { card: "obp", title: "上壘率 (OBP)", formula: "OBP = (H + BB) / (AB + BB + SF)", desc: "每次上場沒有出局、成功上壘的比例，排前段棒次的首要依據。" },
       slg: { card: "slg", title: "長打率 (SLG)", formula: "SLG = TB / AB", desc: "平均每個打數推進幾個壘包，看球打得多遠。" },
       iso: { card: "iso", title: "長打力 (ISO)", formula: "ISO = SLG - AVG", desc: "扣掉一壘安打後還剩多少打遠的能力；越高越像長打者。和本隊平均比較，看長條上的隊平均線。" },
-      babip: { card: "babip", title: "打進場變安打率 (BABIP)", formula: "BABIP = (H - HR) / (AB - K - HR + SF)", desc: "打進場內的球有多少變成安打。偏高可能是運氣好，也可能是擊球強、跑得快。" },
+      babip: { card: "babip", title: "場內安打率 (BABIP)", formula: "BABIP = (H - HR) / (AB - K - HR + SF)", desc: "打進場內的球有多少變成安打。偏高可能是運氣好，也可能是擊球強、跑得快。" },
       seca: { card: "seca", title: "長打加保送率 (SecA)", formula: "SecA = (TB - H + BB) / AB", desc: "打擊率看不到的貢獻：長打多推進的壘包加上保送。" },
       ld_pct: { card: "batted", title: "平飛球比例 (LD%)", formula: "LD% = Line Drives / BIP", desc: "打進場內的球裡平飛球的比例。平飛球最容易變安打（各型態的實際安打率見個人檔案的擊球型態卡片）。" },
       pull_pct: { card: "spray", title: "拉打率 (Pull%)", formula: "Pull% = 拉打邊落點 / 已判斷方向的擊球", desc: "打出去的球往拉打邊的比例：右打者是左邊（三壘側），左打者是右邊（一壘側），依每個打席記的左右打判斷。只描述打球方向，不評好壞；太高時對手容易針對布陣。" },

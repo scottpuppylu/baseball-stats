@@ -500,7 +500,7 @@ test('test_ki_algo_d5_retired_metrics_name_their_replacements', () => {
   assert.ok(cards[0].includes('綜合打擊'), 'wRC+ -> 綜合打擊指數');
   assert.ok(cards[1].includes('保送率') && cards[1].includes('三振率'), 'discipline index -> BB% and K%');
   const retired = html.slice(html.indexOf('data-retired-section'));
-  assert.ok(retired.includes('場內安打率') || retired.includes('打進場變安打'), 'expected stats -> BABIP');
+  assert.ok(retired.includes('場內安打率'), 'expected stats -> BABIP');
   assert.ok(retired.includes('被上壘率'), 'sFIP -> on-base allowed');
   // The replacements exist in code.
   assert.ok(S.RADAR_AXES.some(a => a.field === 'bb_pct') && S.RADAR_AXES.some(a => a.field === 'babip'));

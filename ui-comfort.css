@@ -287,7 +287,6 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
   /* Drawer and dialogs do not scroll the page behind them. */
   #mainNavigation, [id$="Modal"] > div { overscroll-behavior: contain; }
   /* Small controls get a finger-sized hit area without changing their look. */
-  main button[onclick^="removePlayerTag"] { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; margin: -8px -6px -8px 0; }
   main summary { padding: 12px 2px; }
   /* Live scoring: the opponent score buttons are finger-sized. */
   main button[onclick^="adjustOpponentScore"] { width: 44px; height: 44px; font-size: var(--fl-fs-9); }

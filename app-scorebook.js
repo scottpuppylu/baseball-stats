@@ -890,12 +890,12 @@
         btn.disabled = locked;
         btn.classList.toggle('opacity-40', locked);
         btn.classList.toggle('cursor-not-allowed', locked);
-        btn.title = locked ? `${currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[t]}` : '';
+        btn.title = locked ? `${sprayWords(currentPlayInput.result)[0] || currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[t]}` : '';
       });
     }
     window.selectTrajectory = function(traj) {
       if (traj && !trajectoryAllowed(currentPlayInput.result, traj)) {
-        showToast(`${currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[traj]}，請改選擊球型態或打擊結果。`, 'error');
+        showToast(`${sprayWords(currentPlayInput.result)[0] || currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[traj]}，請改選擊球型態或打擊結果。`, 'error');
         return;
       }
       currentPlayInput.trajectory = traj;
@@ -1054,7 +1054,7 @@
         return;
       }
       if (!trajectoryAllowed(currentPlayInput.result, currentPlayInput.trajectory)) {
-        showToast(`${currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[currentPlayInput.trajectory]}，請修正擊球型態。`, 'error');
+        showToast(`${sprayWords(currentPlayInput.result)[0] || currentPlayInput.result} 不可能是${TRAJECTORY_NAMES[currentPlayInput.trajectory]}，請修正擊球型態。`, 'error');
         return;
       }
 
@@ -1206,9 +1206,9 @@
       }
 
       tbody.innerHTML = plays.map((p, i) => {
-        let resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-bold">${p.result}</span>`;
+        let resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-bold">${sprayWords(p.result)[0] || p.result}</span>`;
         if (p.result === 'HR') resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/50 font-bold">HR 全壘打</span>`;
-        else if (['1H', '2H', '3H'].includes(p.result)) resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">${p.result} 安打</span>`;
+        else if (['1H', '2H', '3H'].includes(p.result)) resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">${sprayWords(p.result)[0]}</span>`;
         else if (p.result === 'BB') resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">BB 保送</span>`;
         else if (p.result === 'K') resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">K 三振</span>`;
         else if (p.result === '界外K') resBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-rose-500/30 text-rose-300 border border-rose-500/50 font-bold">界外K</span>`;
@@ -1222,8 +1222,8 @@
               <span>#${NAME_TO_JERSEY[p.batterName] ?? ''} ${p.batterName}</span>
             </td>
             <td class="p-2.5 text-center">${resBadge}</td>
-            <td class="p-2.5 text-center text-slate-400">${p.trajectory || '-'}</td>
-            <td class="p-2.5 text-center font-mono text-sky-300 font-bold">${p.location || '-'}</td>
+            <td class="p-2.5 text-center text-slate-400">${TRAJECTORY_NAMES[p.trajectory] || '－'}</td>
+            <td class="p-2.5 text-center font-mono text-sky-300 font-bold">${sprayWords('', '', p.location)[2] || '－'}</td>
             <td class="p-2.5 text-center text-slate-400">${p.outsAtEnd} 出局</td>
             <td class="p-2.5 text-slate-300 truncate max-w-[200px]">${p.desc}</td>
             <td class="p-2.5 text-center">

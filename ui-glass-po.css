@@ -501,3 +501,13 @@ abbr.g3-code[role="button"]:not(#g3x) { display: inline; padding: calc((36px - 1
   html.ui-flight.g3n body[data-page] #flLbBar :is(.fl-lb-what, .fl-lb-span) button:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { flex-basis: 46px !important; width: 46px !important; }
   html.ui-flight.g3n body[data-page] #flLbBar :is(.fl-lb-what, .fl-lb-span) > .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding: 0 6px !important; }
 } }
+
+/* PO-317 (12/24): a small × that belongs to a chip, a box or a note is only an icon: no ring, no fill, no glass. The
+   word beside it is never covered (no negative margins); a clear band around the icon takes the tap. */
+html.ui-flight .fl-bare-x { position: relative; flex: none; margin: 0 0 0 2px; width: 16px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; font-weight: 600; color: rgba(252, 217, 154, .75); }
+html.ui-flight .fl-bare-x::after { content: '' !important; position: absolute; left: -8px; right: -14px; top: -10px; bottom: -10px; }
+html.ui-flight .fl-bare-x:hover { color: #fda4af; }
+@layer fl {
+  html.ui-flight body :is(.fl-bare-x, .v2r-qx, .fl-point-close):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.ui-flight body .fl-bare-x:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { min-width: 0 !important; min-height: 0 !important; padding: 0 !important; }
+}

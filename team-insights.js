@@ -176,7 +176,7 @@
     const X = i => (i * step).toFixed(1), Y = v => (56 - (v / max) * 48).toFixed(1);
     const points = values.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
     const last = values.length - 1;
-    return `<svg viewBox="-4 0 308 60" class="w-full h-16" role="img" aria-label="累計整體攻擊走勢：${values.length} 場，從 ${rate(values[0])} 到 ${rate(values[last])}">
+    return `<svg viewBox="-4 0 324 60" class="w-full h-16" role="img" aria-label="累計整體攻擊走勢：${values.length} 場，從 ${rate(values[0])} 到 ${rate(values[last])}">
       <polyline points="${points}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       ${values.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === last ? 4 : 2.2}" fill="var(--fl-d-neutral, #c9d1dc)"><title>第 ${i + 1} 場後 ${rate(v)}</title></circle>`).join('')}
       <text x="${(last * step + 7).toFixed(1)}" y="${(Number(Y(values[last])) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="var(--fl-ink, #e8ebf0)">${rate(values[last])}</text>
@@ -379,9 +379,13 @@
     const draw = (points, color, hollow) => points.length ? `
       <polyline points="${points.map(xy).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       ${points.map(p => `<circle cx="${xy(p).split(',')[0]}" cy="${xy(p).split(',')[1]}" r="2.6" fill="${hollow ? 'none' : color}" stroke="${color}" stroke-width="1.4"/>`).join('')}
-      <text x="${(Number(xy(points[points.length - 1]).split(',')[0]) + 6).toFixed(1)}" y="${(Number(xy(points[points.length - 1]).split(',')[1]) + 4).toFixed(1)}" font-size="12" font-weight="700" fill="${color}">${rate(points[points.length - 1].v)}</text>` : '';
+` : '';
+    // PO-317: both end values stand in one column right of the plot, at least a line apart, so neither is cut or covered.
+    const ends = series.map((sr, i) => sr.length ? {color: i ? COLORS.b : COLORS.a, v: sr[sr.length - 1].v, y: Number(xy(sr[sr.length - 1]).split(',')[1]) + 4} : null).filter(Boolean).sort((p, q) => p.y - q.y);
+    if (ends.length === 2 && ends[1].y - ends[0].y < 14) { const mid = Math.min(50, Math.max(18, (ends[0].y + ends[1].y) / 2)); ends[0].y = mid - 7; ends[1].y = mid + 7; }
+    const endLabels = ends.map(e => `<text x="308" y="${Math.min(57, Math.max(11, e.y)).toFixed(1)}" font-size="12" font-weight="700" fill="${e.color}">${rate(e.v)}</text>`).join('');
     const endText = (sr, who) => sr.length ? `${who}到 ${rate(sr[sr.length - 1].v)}` : `${who}沒有紀錄`;
-    return `<svg viewBox="-4 0 352 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}</svg>`;
+    return `<svg viewBox="-4 0 358 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}${endLabels}</svg>`;
   }
 
   // R72 WO-28 G3 audit (B2): since WO-25 item 5a the period line is single games only (form().season, the same baseline
@@ -559,7 +563,7 @@
     // WO-20 圖表段 DVZ-10/81/92 (PO-274): single-game bars on the quiet track colour, the running line in neutral ink, and
     // the latest running value written at the line's end; every bar's own value is in its tap title.
     const lastG = games[games.length - 1];
-    return `<svg viewBox="0 0 ${W + 34} ${H}" class="w-full h-24" role="img" aria-label="全隊單場與累計整體攻擊：${games.length} 場，累計到 ${rate(lastG.toDate.ops)}">
+    return `<svg viewBox="0 0 ${W + 48} ${H}" class="w-full h-24" role="img" aria-label="全隊單場與累計整體攻擊：${games.length} 場，累計到 ${rate(lastG.toDate.ops)}">
       ${games.map((g, i) => `<rect x="${(i * step + (step - bar) / 2).toFixed(1)}" y="${y(g.stats.ops)}" width="${bar.toFixed(1)}" height="${(H - 4 - y(g.stats.ops)).toFixed(1)}" rx="2" fill="rgba(255,255,255,.14)"><title>${esc(g.date)} 單場整體攻擊 ${rate(g.stats.ops)}</title></rect>`).join('')}
       <polyline points="${games.map((g, i) => `${cx(i)},${y(g.toDate.ops)}`).join(' ')}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       ${games.map((g, i) => `<circle cx="${cx(i)}" cy="${y(g.toDate.ops)}" r="${i === games.length - 1 ? 3.6 : 2}" fill="var(--fl-d-neutral, #c9d1dc)"/>`).join('')}

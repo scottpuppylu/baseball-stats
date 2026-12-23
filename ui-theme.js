@@ -702,6 +702,7 @@
   // Items inside a glass bar follow the bar standard instead (plain text, the chosen one gets the lens; PO-291).
   if (glassOn && window.LiquidGlass) {
     const LG_BTN = 'main button, main select, main input[type="number"], main input[type="search"], main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
+    const LG_BARE_X = '.fl-bare-x, .v2r-qx, .fl-point-close'; // PO-317: a small × inside a chip or a box is only an icon (ui-glass-po.css)
     const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
     const LG_CARD = 'main section, main div, main li, main article, main details, main aside';
     const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, .fl-lb-after > div, [data-lg-ignore]';
@@ -713,7 +714,7 @@
       // PO-308: every in-page bar (segmented tracks, section bars) is GPT glass, not only the first one of each kind
       document.querySelectorAll('main .fl-seg, main .v2r-tabs, main .ui-section-bar, main .fl-subnav').forEach(b => { if (!tracked.has(b) && b.offsetParent !== null) window.flRefract(b); });
       document.querySelectorAll(LG_BTN).forEach(btn => {
-        if (seen.has(btn) || btn.closest(LG_IN_BAR) || btn.hasAttribute('data-sync') || btn.offsetParent === null || (btn.tagName === 'BUTTON' && btn.closest('.pf-tags > span'))) return; // the 「×」 of a tag is part of its capsule
+        if (seen.has(btn) || btn.closest(LG_IN_BAR) || btn.hasAttribute('data-sync') || btn.offsetParent === null || btn.matches(LG_BARE_X)) return;
         const cs = getComputedStyle(btn), r = btn.getBoundingClientRect();
         if (r.width < 24 || r.height < 24) return;
         seen.add(btn);

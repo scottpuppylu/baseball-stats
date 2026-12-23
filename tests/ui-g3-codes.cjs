@@ -26,7 +26,7 @@ const ZH_NAME = {'OPS': '整體攻擊', 'OPS+': '攻擊指數', 'wOBA+': '綜合
         await page.evaluate(t => new Promise(r => { if (window.uiNavigation?.openPage) uiNavigation.openPage(t); else switchMainTab('tab' + t); setTimeout(r, 1500); }), p);
         const found = await page.evaluate(() => {
           const CODE = /(^|[^A-Za-z0-9])(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?![A-Za-z0-9+])/;
-          const ZH = /綜合打擊指數|得分創造指數|攻擊指數|整體攻擊(?!力)|長打力|場內安打率|打進場變安打|每局被上壘|獨立防禦率/;
+          const ZH = /綜合打擊指數|得分創造指數|攻擊指數|整體攻擊(?!力)|長打力|每局被上壘|獨立防禦率/;
           const out = {bare: [], zh: [], pair: [], codes: 0};
           const tw = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
           for (let n; (n = tw.nextNode());) {
@@ -62,7 +62,7 @@ const ZH_NAME = {'OPS': '整體攻擊', 'OPS+': '攻擊指數', 'wOBA+': '綜合
       }
       // The radar's axis names are the same codes.
       const axes = await page.evaluate(() => (window.Chart && Chart.getChart(document.getElementById('radarChart'))?.data.labels || []).map(l => [].concat(l)[0])); // G3 round 2 (G3_VERIFY 3): each label is [axis name, value line…]
-      assert.ok(axes.includes('ISO') && axes.includes('BABIP'), `radar axes use the codes (${axes})`);
+      assert.ok(axes.includes('ISO') && axes.includes('場內安打率'), `radar axes use the codes (${axes})`);
       assert.deepEqual(errors, []);
       results.push({width, codes: shown, tapped: codes.length, passed: true});
       await context.close();

@@ -1203,11 +1203,7 @@
       currentSprayFilter = filterType;
       ['all', 'hits', 'extra', 'outs'].forEach(t => {
         const btn = document.getElementById(`spray_btn_${t}`);
-        if (btn) {
-          btn.className = t === filterType
-            ? 'text-xs px-2.5 py-1 rounded bg-amber-600 text-white font-bold transition shadow'
-            : 'text-xs px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-700 transition';
-        }
+        if (btn) btn.setAttribute('aria-pressed', String(t === filterType)); // PO-317: a segmented row, only the chosen one wears the lens
       });
       renderSprayChartStudio();
     };

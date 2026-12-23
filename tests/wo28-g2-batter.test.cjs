@@ -49,18 +49,18 @@ test('wobaPlusText: integer of woba_idx; PA 0 or missing -> —', () => {
   assert.ok(src.includes("const WOBA_PLUS_SUB = '100＝隊平均'")); // WO-31 G2 / PO-153: no 「120＝…」 example
 });
 
-test('B45: radar detail layer reads 避免三振 in the axis direction (K 2, PA 17 -> 88%)', () => {
+test('PO-314: the 三振率 axis shows the strikeout rate itself (K 2, PA 17 -> 12%)', () => {
   const f = fn('radarRawText', ['StatsCore', S]);
   const axis = S.RADAR_AXES.find(a => a.field === 'k_pct');
-  assert.equal(axis.label, '避免三振');
-  assert.equal(f({pa: 17, k: 2}, axis), '88%');
+  assert.equal(axis.label, '三振率');
+  assert.equal(f({pa: 17, k: 2}, axis), '12%');
   const iso = S.RADAR_AXES.find(a => a.field === 'iso');
   assert.equal(f({pa: 17, iso: 0.25}, iso), '.250');
   assert.equal(f({pa: 17, iso: null}, iso), '無資料');
 });
 
 test('radar axis labels are the plain four (item 3)', () => {
-  assert.deepEqual(S.RADAR_AXES.map(a => a.label), ['長打力', '打進場變安打', '選球', '避免三振']);
+  assert.deepEqual(S.RADAR_AXES.map(a => a.label), ['長打力', '場內安打率', '選球', '三振率']);
 });
 
 test('compareVerdict: neutral rows never get a badge; overlapping ranges read same', () => {

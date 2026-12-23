@@ -54,7 +54,7 @@
   function pills() {
     if (document.body.dataset.page === 'Scorebook') return;
     const seen = [...document.querySelectorAll('main :is(button, select, [role="button"], [role="tab"]):not([data-g3p])')]
-      .filter(el => !el.closest('[data-sb-v2], svg, table'));
+      .filter(el => !el.closest('[data-sb-v2], svg, table, .fl-bare-x, .v2r-qx, .fl-point-close'));
     const marks = seen.map(el => {
       if (!el.offsetParent) return null;
       const r = el.getBoundingClientRect(), c = getComputedStyle(el);
@@ -155,7 +155,8 @@
   // Chinese word (打擊率, 上壘率, 長打率, 保送率, 三振率, 自責分率, counts) stay Chinese. The glossary and the detail layer itself
   // keep the Chinese names (the detail's first line is the name). One name per place: 「OPS（整體攻擊）」 never appears.
   const CODES = [['綜合打擊指數', 'wOBA+'], ['得分創造指數', 'wRC+'], ['攻擊指數', 'OPS+'], ['整體攻擊(?![力])', 'OPS'], ['長打力', 'ISO'],
-    ['場內安打率', 'BABIP'], ['打進場變安打率', 'BABIP'], ['打進場變安打', 'BABIP'], ['每局被上壘', 'WHIP'], ['獨立防禦率', 'FIP']];
+    ['每局被上壘', 'WHIP'], ['獨立防禦率', 'FIP']];
+  // PO-314 (12/24): 場內安打率 shows its Chinese name everywhere (it was the code BABIP).
   const CODE_DETAIL = {
     'OPS': '整體攻擊：上壘率＋長打率', 'OPS+': '攻擊指數：自己的 OPS ÷ 全隊 OPS × 100，100＝隊平均',
     'wOBA+': '綜合打擊指數：自己的加權上壘率 ÷ 全隊加權上壘率 × 100，100＝隊平均', 'wRC+': '得分創造指數',

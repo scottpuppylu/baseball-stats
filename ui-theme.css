@@ -2246,7 +2246,6 @@ html.ui-flight .ui-section-bar button { min-height: 44px; }
 }
 html.ui-flight #profileIdentity #playerProfileBio div[onclick="triggerAvatarUpload()"] > .pf-camera { min-width: 44px; min-height: 44px; }
 html.ui-flight #playerProfileBio .pf-fill { min-height: 44px; }
-html.ui-flight #playerProfileBio button[onclick^="removePlayerTag"] { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -12px -10px -6px; }
 html.ui-flight main :is(select, input[type="text"], input[type="number"], input[type="date"], input[type="search"], input:not([type])) { min-height: 44px; }
 html.ui-flight main button.bg-emerald-600, html.ui-flight main button.bg-sky-600, html.ui-flight main button.bg-slate-800 { min-height: 44px; }
 /* Small controls inside running text or a row of pills keep their look; a transparent 44 px band takes the tap. */
@@ -2971,7 +2970,6 @@ html.ui-flight.fl-glass-v2 :is(#appHeader, .ui-section-bar, .ui-mobile-nav):not(
   }
   html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader :is(button, .ui-date-toggle, #uiDrawerToggle):not(.fl-top-logo):not(#fl-x)::after { content: none; }
   html.ui-flight.fl-glass-v2 body:not(.v2-hc) #appHeader :is(button, .ui-date-toggle, #uiDrawerToggle):not(.fl-top-logo):not(#fl-x)::before { opacity: .5; }
-  html.ui-flight.fl-glass-v2 body:not(.v2-hc) .ui-section-bar.is-docked button:not([aria-current="true"]):not(#fl-x) { box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16) !important; }
   /* G-4 label halo; deeper while content scrolls under the top glass (W219: shadows grow as text scrolls underneath) */
   html.ui-flight.fl-glass-v2 body:not(.v2-hc) :is(.ui-mobile-nav button, .ui-section-bar.is-docked button, #appHeader .fl-top-title, #appHeader button, .fl-subnav button):not(#fl-x) { text-shadow: var(--g-halo) !important; }
   html.ui-flight.fl-glass-v2.fl-under body:not(.v2-hc) :is(.ui-section-bar.is-docked button, #appHeader .fl-top-title, #appHeader button):not(#fl-x) { text-shadow: var(--g-halo-under) !important; }

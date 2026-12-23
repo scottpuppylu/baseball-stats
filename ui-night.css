@@ -554,17 +554,20 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-wg-num b { font-size: 22px; font-weight: 800; color: var(--fl-d-neutral); margin-right: 4px; }
 .fl-wg-vs { margin-left: 8px; color: var(--fl-d-avg); }
 .fl-wg-line { font-size: 12px; color: var(--fl-d-neutral); margin: 0; }
-.fl-wg { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; overflow: visible; }
-.fl-wg text { font-size: 10px; font-variant-numeric: tabular-nums; }
-.fl-wg-grid { stroke: var(--fl-d-track); stroke-width: 1; }
-.fl-wg-tick, .fl-wg-date { fill: var(--fl-d-avg); }
-.fl-wg-val { fill: var(--fl-d-neutral); font-weight: 700; }
-.fl-wg-range { stroke: var(--fl-d-neutral); stroke-width: 1.2; opacity: .45; }
-.fl-wg-dot { fill: var(--fl-d-walk); fill-opacity: .85; stroke: var(--fl-d-walk); stroke-width: 1; }
-.fl-wg-own { stroke: var(--fl-d-neutral); stroke-width: 1.2; stroke-dasharray: 2 3; }
-.fl-wg-own-t { fill: var(--fl-d-neutral); }
-.fl-wg-team { stroke: var(--fl-d-avg); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.fl-wg-team-t { fill: var(--fl-d-avg); }
+.fl-wg-scroll { overflow-x: auto; }
+.fl-wg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; max-width: 620px; margin: 0 auto; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.fl-wg-games { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); }
+.fl-wg-col { display: grid; justify-items: center; align-content: start; color: var(--fl-d-avg); white-space: nowrap; }
+.fl-wg-col > b { color: var(--fl-d-neutral); font-weight: 700; }
+.fl-wg-side { justify-items: start; }
+.fl-wg-plot { position: relative; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 140px; padding-top: 0; margin: 20px 0 6px; border-bottom: 1px solid var(--fl-d-track); }
+.fl-wg-side .fl-wg-plot { border-bottom-color: transparent; }
+.fl-wg-bar { position: relative; width: min(26px, 56%); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--fl-d-neutral); }
+.fl-wg-bar.is-over { background: var(--fl-d-walk); }
+.fl-wg-bar > b { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); color: var(--fl-d-neutral); font-weight: 700; }
+.fl-wg-over { position: absolute; left: 0; top: 0; z-index: 1; border-bottom-color: transparent; pointer-events: none; }
+.fl-wg-over > i { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--fl-d-avg); }
+.fl-wg-avg { position: absolute; left: 0; transform: translateY(50%); line-height: 1.25; color: var(--fl-d-avg); }
 .ga-pt { display: grid; gap: 10px; }
 .ga-pt-seg { display: grid; gap: 3px; min-width: 0; }
 .ga-pt-name { font-size: 11px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
