@@ -324,4 +324,14 @@
   .ua-note, .ua-credits { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--a-sub); }
   .ua-credits summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   .ua-credits a { color: var(--a-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* tools panel: flat lines, no glass buttons; opaque enough that the page behind never mixes with the text */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools { background: var(--a-bg) !important; border: 1px solid var(--a-line) !important; box-shadow: none !important; max-height: calc(100dvh - 160px); overflow-y: auto; padding: 16px 24px 24px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools .fl-tools-group { padding: 16px 0 !important; border-top: 1px solid var(--a-line) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools h3 { font-size: 14px !important; font-weight: 500 !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools .fl-tools-actions { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools .fl-tools-actions > button { justify-content: flex-start !important; text-align: left; min-height: 48px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 18px !important; font-weight: 600 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools .ua-looks button { min-height: 44px; border: 0; background: transparent; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #flTools .ua-looks button[aria-pressed="true"] { background: var(--a-sel) !important; }
 }

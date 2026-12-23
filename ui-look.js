@@ -110,7 +110,7 @@
   const esc = window.escHtml || (s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])));
   const root = document.documentElement, now = () => root.classList.contains('art-sky') ? 'sky' : 'star';
   const mount = () => {
-    const tools = document.querySelector('.fl-tools'); if (!tools || tools.querySelector('[data-k="look"]')) return !!tools;
+    const tools = document.querySelector('#flTools'); if (!tools || tools.querySelector('[data-k="look"]')) return !!tools;
     const group = document.createElement('div');
     group.className = 'fl-tools-group'; group.dataset.k = 'look';
     group.innerHTML = `<h3>背景</h3><div class="ua-looks" role="group" aria-label="背景"><button type="button" data-look="star">星空</button><button type="button" data-look="sky">藍天</button></div>

@@ -836,8 +836,8 @@
         const zeroK = noK.includes(p);
         const rankBadge = wait ? `<span class="text-slate-500 text-[11px]" data-leaderboard-place>${zeroK ? '先不比' : '還沒排'}</span>`
           : place.lo <= 3
-          ? `<span class="px-2.5 py-0.5 rounded-full font-black text-xs whitespace-nowrap ${place.lo === 1 ? 'bg-amber-500/20 text-amber-300' : place.lo === 2 ? 'bg-slate-300/20 text-slate-200' : 'bg-amber-700/20 text-amber-500'}" data-leaderboard-place>${place.short}</span>`
-          : `<span class="text-slate-500 whitespace-nowrap" data-leaderboard-place>${place.short}</span>`;
+          ? `<span class="px-2.5 py-0.5 rounded-full font-black text-xs whitespace-nowrap ${place.lo === 1 ? 'bg-amber-500/20 text-amber-300' : place.lo === 2 ? 'bg-slate-300/20 text-slate-200' : 'bg-amber-700/20 text-amber-500'}" data-leaderboard-place aria-label="${place.short}">${place.short.replace(/第 | 名/g, '')}</span>`
+          : `<span class="text-slate-500 whitespace-nowrap" data-leaderboard-place aria-label="${place.short}">${place.short.replace(/第 | 名/g, '')}</span>`;
 
 
         tr.innerHTML = `

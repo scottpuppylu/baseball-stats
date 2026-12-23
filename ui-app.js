@@ -813,6 +813,7 @@
       ability.after(totals);
     }
     paintPitchLink();
+    window.flSimpleProfile?.(p, agg); // ui-simple.js (PO-341)
   };
   let pitcherAsked = ''; // the pitcher someone chose (the address names him); '' = the page's own first pitcher
   const openPitcher = name => {

@@ -1,0 +1,102 @@
+/* WO-37 (PO-341, 342): the simple layout. Standard = the drawing the PO chose: one line on top, one title, one thing on
+   the page, plain words at the bottom. Loaded last; ui-art.css holds the colours, sizes and photographs. */
+@layer fl {
+  /* ---- top line: the badge, and the pages of this group as plain words ---- */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appHeader { position: absolute !important; inset: 0 0 auto !important; width: 100% !important; max-width: none !important; height: 72px !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; pointer-events: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appHeader > [data-lg-layer], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appHeader::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appHeader::after { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar { width: 100%; height: 72px !important; padding: 0 var(--a-gut) !important; display: flex !important; align-items: center; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > * { pointer-events: auto; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > :is(.fl-top-title, .fl-top-space, #flSearchButton, #flToolsButton, #uiDatePill, #uiDateToggle) { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-status-light { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-top-logo { display: flex !important; width: 44px; height: 44px; padding: 0 !important; background: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-top-logo img { width: 40px !important; height: 40px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-live-capsule { margin-left: auto; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace { padding-top: 88px !important; }
+
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav { background: none !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.fl-subnav, .ui-section-bar, .ui-mobile-nav) > :is([data-lg-layer], .g3-sel-lens, .fl-subnav-thumb, .fl-tab-thumb, .fl-tab-glow) { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.fl-subnav, .ui-section-bar, .ui-mobile-nav) > button { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; font-weight: 500 !important; border-radius: 99px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button[aria-current="page"] { color: var(--a-ink) !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar > button:is([aria-selected="true"], [aria-current="true"], [aria-pressed="true"], .is-on, .g3-sel-lensed), html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button[aria-current="page"] { background: var(--a-sel) !important; color: var(--a-ink) !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar > button { min-height: 40px; padding: 0 16px !important; font-size: 15px !important; }
+
+  /* the title once, then one grey line: the dates in use */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 4px !important; margin: 0 0 24px !important; padding: 0 var(--a-gut) !important; position: static !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > div:first-child { flex: none !important; width: 100% !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading h1 { font-size: var(--a-hero) !important; line-height: 1.15 !important; font-weight: 700 !important; letter-spacing: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading p { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > #uiDatePill { order: 2; min-height: 36px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; font-size: 15px !important; font-weight: 400 !important; justify-content: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > #uiDatePill > [data-lg-layer] { display: none; }
+
+  /* ---- bottom line on phones: five words ---- */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button > svg { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button > * { font-size: 15px !important; }
+  @media (max-width: 767.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav { left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important; height: calc(64px + env(safe-area-inset-bottom, 0px)) !important; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)) !important; border-radius: 0 !important; background: linear-gradient(to top, var(--a-bg) 70%, transparent) !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button { min-height: 44px; height: 44px !important; padding: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > .fl-subnav { position: absolute !important; top: 16px; right: calc(var(--a-gut) - 12px); left: auto !important; width: auto !important; margin: 0 !important; padding: 0 !important; height: 40px !important; display: flex; z-index: 41; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > .fl-subnav[hidden] { display: none; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > .fl-subnav > button { min-width: 0; width: auto !important; flex: none !important; padding: 0 12px !important; min-height: 40px; font-size: 15px !important; }
+  }
+
+  /* ---- wide screens: the same five words on top, no side menu; the title stands left, the content right ---- */
+  @media (min-width: 1280px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body { padding-left: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav { display: flex !important; position: absolute !important; inset: 14px var(--a-gut) auto auto !important; width: auto !important; max-width: none !important; height: 44px !important; padding: 0 !important; gap: 8px; z-index: 42; transform: none !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav > button { width: auto !important; min-width: 0; flex: none !important; height: 44px !important; min-height: 44px; padding: 0 20px !important; flex-direction: row; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace { max-width: 1440px; margin: 0 auto !important; padding: 128px 0 96px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not(.ui-nav-open) #mainNavigation { display: none !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav { display: flex !important; padding: 0 var(--a-gut) !important; margin: 0 0 40px !important; gap: 8px; width: auto !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav[hidden] { display: none !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { width: auto !important; flex: none !important; padding: 0 16px 0 0 !important; font-size: 17px !important; min-height: 40px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] #appWorkspace { max-width: none; padding-top: 0 !important; }
+  }
+
+  /* 更多: search and tools first, then every page as a plain list */
+  .ua-nav-tools { display: grid; grid-column: 1 / -1; }
+  .ua-nav-tools > button { min-height: 48px; text-align: left; font-size: 18px; font-weight: 700; color: var(--a-ink); background: none; border: 0; padding: 0; }
+
+  /* ---- player ---- */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { display: grid !important; grid-template-columns: 136px minmax(0, 1fr); column-gap: 24px; row-gap: 4px; align-content: center; align-items: start; padding: 0 !important; min-height: 136px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity :is(#playerProfileBio, #playerProfileBio > div, .pf-head) { display: contents !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > div:first-child { grid-column: 1; grid-row: 1 / span 3; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head .pf-camera { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { grid-column: 2; grid-row: 1; display: flex !important; align-items: center; justify-content: flex-start !important; padding: 0 !important; margin: 0 !important; min-height: 44px; gap: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-label { flex: 1 1 0; min-width: 0; padding: 0 !important; background: none !important; border: 0 !important; justify-content: flex-start !important; text-align: left; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { display: flex; align-items: baseline; gap: 8px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 34px !important; line-height: 1.15 !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-jersey { font-size: 15px !important; color: var(--a-sub) !important; font-weight: 400 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button { width: 36px !important; min-width: 36px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button > [data-lg-layer], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-label > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button:first-of-type { order: 2; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button:last-of-type { order: 3; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info { grid-column: 2; grid-row: 2; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main { display: flex !important; align-items: baseline; gap: 8px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 34px !important; order: -1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main span { font-size: 15px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage > summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--a-sub); font-size: 15px; cursor: pointer; list-style: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body :is(button, .pf-tags > span) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--a-ink) !important; font-size: 15px !important; min-height: 40px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body > div { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+  #uaCore { margin: 0 0 64px; }
+  .ua-key { display: flex; justify-content: space-between; margin: 0 0 12px; font-size: 14px; color: var(--a-sub); }
+  .ua-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--a-line); font-size: 17px; font-weight: 600; color: var(--a-ink); }
+  .ua-row > b { text-align: right; font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .ua-row small { display: block; font-size: 13px; font-weight: 400; color: var(--a-sub); }
+  .ua-bar { position: relative; height: 16px; }
+  .ua-bar::before { content: ""; position: absolute; inset: 7.5px 0 auto; height: 1px; background: var(--a-line); }
+  .ua-bar::after { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: 16px; background: var(--a-ink); }
+  .ua-bar > i { position: absolute; top: 5px; height: 6px; background: var(--a-ink); border-radius: 3px; }
+  .ua-bar > i.is-low { background: #7f9ccb; }
+
+  /* ---- leaderboard: one table ---- */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardPodium, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard [data-lb-bar], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .ui-table-hint { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard > section { display: flex !important; flex-direction: column; gap: 24px; padding-top: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard > section > * { margin: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .fl-lb-after { order: 3; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .fl-lb-bar { justify-content: space-between; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody img, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody td > div[class*="rounded-full"] { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody td { height: 64px; font-size: 17px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody [data-leaderboard-place] { background: none !important; color: var(--a-sub) !important; font-size: 15px !important; font-weight: 400 !important; padding: 0 !important; }
+}
