@@ -214,8 +214,7 @@ async function go(page, tab) {
         const s = await openPage(browser, DESKTOP);
         await go(s.page, 'tabLeaderboard');
         const r = await s.page.evaluate(paints);
-        assert.ok(r.side.icons >= 5, `${T}: desktop sidebar icons found (${r.side.icons})`);
-        assert.ok(r.side.inks.length >= 2 && r.side.inks.length <= 5, `${T}: desktop sidebar icons use the category palette, 2–5 inks (${r.side.inks.join(' | ')})`);
+        assert.equal(r.side.icons, 0, `${T}: desktop sidebar is words only (WO-37)`);
         await closePage(s, T);
       }
       // tablet drawer
@@ -226,8 +225,7 @@ async function go(page, tab) {
         await s.page.waitForFunction(() => __ki.drawn(document.getElementById('mainNavigation')));
         await s.page.waitForTimeout(400);
         const r = await s.page.evaluate(paints);
-        assert.ok(r.side.icons >= 5, `${T}: tablet drawer icons found (${r.side.icons})`);
-        assert.ok(r.side.inks.length >= 2 && r.side.inks.length <= 5, `${T}: tablet drawer icons use the category palette, 2–5 inks (${r.side.inks.join(' | ')})`);
+        assert.equal(r.side.icons, 0, `${T}: tablet drawer is words only (WO-37)`);
         await s.page.keyboard.press('Escape');
         await closePage(s, T);
       }
@@ -236,8 +234,7 @@ async function go(page, tab) {
         const s = await openPage(browser, PHONE);
         await go(s.page, 'tabLeaderboard');
         const r = await s.page.evaluate(paints);
-        assert.ok(r.bar.icons >= 3, `${T}: phone tab bar icons found (${r.bar.icons})`);
-        assert.ok(r.bar.inks.length >= 2 && r.bar.inks.length <= 5, `${T}: phone tab bar icons use the category palette, 2–5 inks (${r.bar.inks.join(' | ')})`);
+        assert.equal(r.bar.icons, 0, `${T}: phone bar is words only (WO-37)`);
         await closePage(s, T);
       }
       passed.push(T);

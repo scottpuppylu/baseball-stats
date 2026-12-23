@@ -1,6 +1,7 @@
 // Isolated preview only: the 生涯紀錄 page and the profile's career section, checked against an independent
 // calculation from the raw logs; career records ignore the date filter; nothing is written.
 const assert=require('node:assert/strict');
+const {openPageFromMenu} = require('./helpers/menu.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
@@ -19,9 +20,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       await page.goto(url);
       await page.waitForFunction(()=>window.teamRecords&&allLogs.some(l=>String(l.id).startsWith('log_game_')));
       // The tab: opens from the navigation, hides every other page, and gives way again.
-      if(width<768) await page.locator('#uiMoreNavigation').click();
-      else if(await page.locator('#uiDrawerToggle').isVisible()) await page.locator('#uiDrawerToggle').click();
-      await page.locator('#btnTabRecords').click();
+      await openPageFromMenu(page,'Records');
       const tab=await page.evaluate(()=>({shown:[...document.querySelectorAll('main > [id^=panel]')].filter(p=>!p.classList.contains('hidden')).map(p=>p.id),
         active:document.getElementById('btnTabRecords').classList.contains('tab-active'),others:[...document.querySelectorAll('#mainNavigation > button.tab-active')].map(b=>b.id),
         title:document.getElementById('uiPageTitle').textContent}));

@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const {openTool} = require('./helpers/menu.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
@@ -27,7 +28,7 @@ fs.mkdirSync(output,{recursive:true});
           const statusSelector='#flTopbar .fl-status-light';
           // The app opens on Home, where the date chip is hidden (Home is not filtered by page); data pages show it.
           await page.evaluate(()=>switchMainTab('tabOverview'));
-          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo','#flToolsButton'];
+          const barItems=['#uiDrawerToggle','#flTopbar .fl-top-logo'];
           // WO-20 G2 (G-05): the range chip sits beside the page title (in the top bar on desktop, where the title is).
           assert.ok(await page.locator('#uiDatePill').isVisible(),'range chip beside the title');
           // WO-19 N17 (D-07): the cloud light shows only when syncing needs attention; it is labelled for screen readers.
@@ -45,13 +46,8 @@ fs.mkdirSync(output,{recursive:true});
           assert.ok(workspace.x<40,'collapsed drawer must release content width');
           await drawer.click();
           for(const name of ['Home','Overview','Analytics','Pitching','Records','Profile','Leaderboard','Compare','Health','Lineup','Scorebook','Games','Glossary','Changelog']) assert.ok(await page.locator(`#btnTab${name}`).isVisible(),name);
-          // Drawer title: small badge beside 所有功能, never the desktop sidebar's large centred badge (it was clipped).
-          const title=await page.evaluate(()=>{const s=getComputedStyle(document.getElementById('mainNavigation'),'::before');return {content:s.content,bg:s.backgroundImage,size:s.backgroundSize,height:parseFloat(s.height)};});
-          // WO-20 G2 (UX L-05): one name for this navigation everywhere, 「更多」 (phone button, tablet button, drawer title).
-          assert.equal(title.content,'"更多"');
-          assert.match(title.bg,/logo-128\.webp/);
-          assert.equal(title.size,'40px 40px');
-          assert.ok(title.height>=40,`drawer title fits the badge (${title.height})`);
+          // WO-37: the menu is one page of words; 搜尋 and the tools come first.
+          assert.deepEqual(await page.locator('.ua-nav-tools > button').allTextContents(),['搜尋','日期、背景與工具']);
           await page.keyboard.press('Tab');
           assert.ok(await page.evaluate(()=>Boolean(document.activeElement.closest('#mainNavigation')) || document.activeElement.id==='uiDrawerToggle'));
           await page.keyboard.press('Escape');
@@ -62,7 +58,7 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(await page.locator('#mainNavigation').isVisible(),false,'selecting a page collapses drawer');
           assert.ok(await page.locator('#panelLeaderboard').isVisible());
           assert.ok(await page.locator('.fl-subnav [data-sub="Leaderboard"][aria-current="page"]').isVisible(),'segmented control shows the group');
-          await page.locator('#flToolsButton').click();
+          await openTool(page,'flToolsButton');
           // WO-20 G2: ⚙ opens 工具 (the date range has its own chip; 守位設定 is a link to the lineup page).
           for(const selector of ['button[onclick="manualRefresh()"]','#flToolsDefenseLink','#btnToggleChien','#exportCsvBtn','#syncStatusBadge']) assert.ok(await page.locator(selector).isVisible(),selector);
           assert.equal(await page.locator('#filterStartDate').isVisible(),false,'the date range is not in 工具');
@@ -77,11 +73,11 @@ fs.mkdirSync(output,{recursive:true});
         } else {
           assert.equal(await drawer.isVisible(),false,'desktop retains full sidebar');
           assert.ok(await page.locator('#mainNavigation').isVisible());
-          const brand=page.locator('#mainNavigation > .fl-side-brand');
-          assert.ok(await brand.isVisible(),'desktop sidebar shows the team badge');
-          assert.deepEqual(await brand.locator('img').evaluate(img=>[img.offsetWidth,img.offsetHeight,img.complete&&img.naturalWidth>0]),[68,68,true]);
-          assert.match(await brand.textContent(),/淡江航太系壘/);
-          await page.locator('#flToolsButton').click();
+          // WO-37 (PO-334~343): no sidebar; the badge stands at the left of the top line.
+          const brand=page.locator('#flTopbar .fl-top-logo');
+          assert.ok(await brand.isVisible(),'the top line shows the team badge');
+          assert.ok(await brand.locator('img').evaluate(img=>img.offsetWidth>=34&&img.complete&&img.naturalWidth>0));
+          await openTool(page,'flToolsButton');
           assert.ok(await page.locator('#flTools #syncStatusBadge').isVisible(),'cloud status lives in the tools panel');
           assert.ok(await page.locator('#flTools').getByText(/^v\d{6}\.\d{4}$/).isVisible(),'version shown in the tools panel');
           await page.keyboard.press('Escape');

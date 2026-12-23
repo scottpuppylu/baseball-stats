@@ -237,7 +237,8 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       });
       assert.match(look.bg, /bg-scorebook-live/, `${name}: R1 background is the scorebook's own in-game scene (PO-58: not the cover's bg-orbit)`);
       for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '18px'], `${name}: R2 ${s} translucent material, radius 18 (PO-244 §11) — actual ${JSON.stringify([glass, radius, seen])}`);
-      assert.deepEqual(look.us, [true, '900'], `${name}: R4 score in TK Mincho 900 (WO-19 D-05, C4 weights 400/600/900)`);
+      // WO-37 (PO-334~343): one plain face on the whole site; the score is the largest number, no serif.
+      assert.deepEqual(look.us, [false, '600'], `${name}: R4 score in the site's plain face`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);
       assert.deepEqual(look.key, {radius: '12px', layers: 2, inset: true, drop: true, rim: true}, `${name}: R7 keycap (two-layer face, rim mask, top highlight + drop shadow), radius stays 12`);
       assert.deepEqual(look.font, {first: 'Serif Flight', gothicBeforeMincho: true, weight: '600', small: '400', /* WO-19 C4/D-05: weights 400/600/900, scorebook digits 600 */ loaded: [true, true], check: [true, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);

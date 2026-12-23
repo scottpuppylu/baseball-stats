@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {openPageFromMenu} = require('./helpers/menu.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -14,9 +15,7 @@ async function click(page, selector) {
   await target.click();
 }
 async function tab(page, name, mobile) {
-  if (mobile) await click(page, '#uiMoreNavigation');
-  else if (await page.locator('#uiDrawerToggle').isVisible()) await click(page,'#uiDrawerToggle');
-  await click(page, `#btnTab${name}`);
+  await openPageFromMenu(page, name);
 }
 async function state(page) { return page.evaluate(() => JSON.parse(localStorage.getItem('rebas_active_game'))); }
 // B8-3：場記只有新版（scorebook-v2）。真的點按鍵（同 click()）；點之前清掉防連點 400 ms，點完等 sheet 動畫停下。

@@ -97,8 +97,8 @@ const BANNER = 40;
     });
     // G3 round 2 (AUDIT_1215 54): 本季／生涯 is a two-button switch now (was one chip that flipped).
     assert.deepEqual(bar, {seg: [], span: '本季生涯', metric: true}, 'R6: 本季／生涯＋指標 in one row; 投球 lives in 投手 (PO-318)');
-    const lbNum = await top(page, '#leaderboardPodium > div .flex-1 > div:last-child > span:last-child');
-    assert.ok(lbNum !== null && lbNum - BANNER <= 844 * 0.25 + 1, `R6: the leaderboard's first number is in the top 25% (${lbNum - BANNER}px)`);
+    const lbNum = await top(page, '#leaderboardTableBody tr td:last-child');
+    assert.ok(lbNum !== null && lbNum - BANNER <= 844 * 0.42 + 1, `R6: the leaderboard's first number is in the top 42% (WO-37: large title, then the table itself) (${lbNum - BANNER}px)`);
     await page.click('#flLbBar [data-seg="排行範圍"][data-v="career"]');
     await page.waitForTimeout(300);
     assert.ok(await visible(page, '#leaderboardCareer'), 'R15: 生涯 ranks open on 排行');

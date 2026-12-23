@@ -2,6 +2,7 @@
 // per-3-out rates, safe names, hooks registry, dead code, shared spray drawing, Esc and in-page dialogs, refreshed lists,
 // readable chart labels, CSV and backup, and the move of the data to the `data` branch (old pages writing to main).
 const assert = require('node:assert/strict');
+const {openTool} = require('./helpers/menu.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -164,7 +165,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.reload(); await ready(page);
     const safe = await page.evaluate(() => {
       selectedPlayerName = '洪銘駿'; switchMainTab('tabProfile'); tabLogsBtn.click(); switchMainTab('tabOverview');
-      return {injected: document.querySelectorAll('main img[src="x"], main i, #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
+      return {injected: document.querySelectorAll('main img[src="x"], main i:not(.ua-bar > i), #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
     });
     assert.deepEqual(safe, {injected: 0, tag: '舊資料i', nick: ['img src=x']});
     checks.push('12-safe-names');
@@ -259,7 +260,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
 
     // ---------- 21. CSV and full backup ----------
     await page.evaluate(() => switchMainTab('tabOverview'));
-    await page.click('#flToolsButton'); // CSV export lives in the tools panel
+    await openTool(page, 'flToolsButton'); // CSV export lives in the tools panel
     const [csvDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
     await page.click('#flTools .fl-tools-done');
     const csv = fs.readFileSync(await csvDownload.path(), 'utf8').replace(/^﻿/, '').trim().split('\n');

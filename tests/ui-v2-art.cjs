@@ -159,7 +159,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
       assert.ok(look.stats.length >= 1, `${name}: this-game stat tag shown`);
       assert.ok(look.field.h >= 60, `${name}: spray field visible (${Math.round(look.field.h)} px)`);
       assert.deepEqual(look.field.dirs, ['左外野', '中外野', '右外野'], `${name}: outfield direction labels`);
-      assert.deepEqual(look.liveBlur, ['v2l-board', 'v2l-card', 'v2l-recent'], `${name}: backdrop blur only on the info panels (B8-2), never on keys or sheets — actual ${JSON.stringify(look.liveBlur)}`);
+      assert.deepEqual(look.liveBlur, [], `${name}: no backdrop blur anywhere (WO-37: it was the main cause of lag) — actual ${JSON.stringify(look.liveBlur)}`);
       assert.equal(look.overflowX, false, `${name}: no horizontal overflow`);
 
       // ---------- AC-3 壓力狀態下記分盤鍵位不動 ----------

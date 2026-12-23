@@ -118,7 +118,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       // 44 px controls then measure 43.99997 px. Wait for that page animation to end before the 44 px check (WO-05B7R5).
       await page.waitForFunction(() => document.getElementById('panelScorebook').getAnimations().every(a => a.playState !== 'running'), null, {timeout: 3000}).catch(() => {});
       // G3: glass is built once a surface is near the screen and the page is idle (up to ~600 ms after it shows), so wait for it.
-      await page.waitForFunction(() => !document.documentElement.classList.contains('g3n') || document.querySelector('.v2l-setup')?.hasAttribute('data-lg-host'), null, {timeout: 4000}).catch(() => {});
+      
       const s = await page.evaluate(() => {
         const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
         const setup = document.querySelector('.v2l-setup');
@@ -145,14 +145,9 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.deepEqual(s.legacy, {present: [], visible: false}, `${name}: legacy setup content does not exist (rest of the old panel stays hidden)`);
       assert.equal(s.liveHidden, true, `${name}: full-screen root stays hidden during setup`);
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);
-      if (s.g3) { // G3 (PO-303/307): every card wears GPT's glass card, continuous corners at its standard radius
-        assert.equal(s.g3.lg, true, `${name}: the setup card wears GPT's glass (PO-303)`);
-        assert.equal(s.radius, s.g3.want, `${name}: GPT card radius (PO-307)`);
-      } else {
-        assert.equal(s.radius, '18px', `${name}: same 18 px (PO-244 §11) card radius as the site's material cards`);
-        assert.ok(s.shadow && /gradient/.test(s.bg), `${name}: site material (gradient + edge) on the setup card`);
-      }
-      assert.match(s.titleFont, /Mincho/, `${name}: serif title (PO-22)`);
+      // WO-37 (PO-334~343): the setup stands on the photograph: no card face, frame or shadow.
+        assert.deepEqual([s.shadow, s.bg], [false, 'none'], `${name}: the setup has no card face`);
+      assert.doesNotMatch(s.titleFont, /Mincho/, `${name}: the site's plain face (WO-37, replaces the PO-22 serif)`);
       assert.deepEqual(s.small, [], `${name}: every setup control ≥44 px tall`);
       await context.close();
     }

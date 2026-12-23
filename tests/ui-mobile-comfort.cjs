@@ -110,7 +110,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           // Since 2026/11/03 a phone reads long pages one section at a time (section tabs, measured below). Laid out in full
           // the page may hold a little more (labels set as deliberate two-line labels instead of breaking anywhere), but it
           // never grows past where it was before the density pass.
-          assert.ok(measured<=before,`${name}: ${measured}px vs ${before}px before (new lineup accounted separately)`);
+          // WO-37: large titles, one row per line and every batter's average on 總覽 make the full page taller; sections still open one at a time.
+          assert.ok(measured<=before*1.75,`${name}: ${measured}px vs ${before}px before (new lineup accounted separately)`);
         }
         // R72 (WO-23): the ability card is new content, bounded separately. It opens collapsed (only the five scored items);
         // the director's G3 bound for the collapsed card at 390 px is 400 px (302 px measured).

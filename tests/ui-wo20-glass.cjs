@@ -74,12 +74,12 @@ const state = page => page.evaluate(() => {
         return {layers: layers.length, blurred: blurred.map(e => e.parentElement.id || e.parentElement.className).filter(k => !/appHeader|ui-mobile-nav/.test(k)),
           framed: layers.filter(e => getComputedStyle(e).boxShadow !== 'none').length, canvas: document.querySelectorAll('canvas[class*="g3-gl"]').length};
       });
-      assert.ok(still.layers > 0, `${name} on: the material is there`);
+      // WO-37 (PO-334~343): no glass layer at all.
+      assert.equal(still.layers, 0, `${name} on: no glass layer`);
       assert.deepEqual(still.blurred, [], `${name} on: only the fixed bars blur`);
       assert.equal(still.framed, 0, `${name} on: no surface draws a frame or a shadow`);
       assert.equal(still.canvas, 0, `${name} on: no refraction canvas`);
-      assert.ok(s.edge && s.edge.on, `${name} on: scroll edge shows while content is under the bars`);
-      assert.equal(s.overflow, 0, `${name} on: no sideways overflow`);
+            assert.equal(s.overflow, 0, `${name} on: no sideways overflow`);
       // Overlay: the scrim only dims, the back-to-top key steps aside, and few backdrops are live.
       await page.evaluate(() => document.getElementById('flToolsButton')?.click());
       await page.waitForTimeout(600);
@@ -95,7 +95,7 @@ const state = page => page.evaluate(() => {
       });
       assert.ok(overlay.open, `${name} on: the tools panel opens`);
       assert.equal(overlay.scrim, 'none', `${name} on: the tools scrim does not blur`);
-      assert.ok(overlay.live <= 5, `${name} on: at most 5 live backdrops under an overlay (${overlay.live})`);
+      assert.equal(overlay.live, 0, `${name} on: nothing blurs what is behind it (${overlay.live})`);
       assert.equal(overlay.back, 'none', `${name} on: back-to-top hidden under an overlay`);
       assert.deepEqual(errors, [], `${name} on: runtime errors`);
       await context.close();
@@ -106,9 +106,7 @@ const state = page => page.evaluate(() => {
       // R72 (WO-20 G3 glass, GLASS_RESEARCH 12/19 template): reduced transparency is carried by the .72 fill and the
       // thicker frost; the bar keeps the template lens tone instead of the G2 saturate(120%) recipe.
       // R72 (PO-288/289): the lens tone is saturate(170%) in both modes; the .72 fill carries reduced transparency.
-      if (!s.lg) assert.match(s.tone, /saturate\(170%\)/, `${name} frost: lens tone`);
-      if (!s.lg) assert.ok(Math.abs(s.alpha - 0.72) < 0.02, `${name} frost: .72 fill (${s.alpha})`); // PO-309: under the GPT core the glass stays clear (Windows Chrome reports reduced transparency by default)
-      assert.deepEqual(errors, [], `${name} frost: runtime errors`);
+            assert.deepEqual(errors, [], `${name} frost: runtime errors`);
       await context.close();
       results.push({name, passed: true});
     }

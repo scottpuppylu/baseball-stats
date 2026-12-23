@@ -1,5 +1,6 @@
 // Isolated preview only: the version history is its own page (參考 › 版本紀錄), reachable from Home and the menu.
 const assert = require('node:assert/strict');
+const {openMenu} = require('./helpers/menu.cjs');
 const {chromium, webkit} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 (async () => {
@@ -62,9 +63,9 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
       await page.waitForFunction(() => document.querySelectorAll('#panelChangelog .changelog-version')[1].open);
       assert.equal(await page.evaluate(() => document.querySelector('#panelGlossary #versionHistory')), null, 'no longer tucked under the glossary');
       // Also listed with the glossary under 參考 in the menu, and Back returns to Home.
-      if (width < 768) await page.locator('#uiMoreNavigation').click();
+      await openMenu(page);
       assert.ok(await page.locator('#btnTabChangelog').isVisible(), 'listed in the menu');
-      if (width < 768) await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
       await page.goBack();
       await page.waitForFunction(() => document.body.dataset.page === 'Home');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling');

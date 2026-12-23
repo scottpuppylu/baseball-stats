@@ -7,6 +7,7 @@
 // leaderboard view, date range); an ordinary page change adds one history entry (not two); tapping the current tab to
 // scroll back up adds none; a layer closed in place (×, 完成, Esc) leaves no entry behind.
 const assert = require('node:assert/strict');
+const {openTool} = require('./helpers/menu.cjs');
 const {chromium} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const shots = process.env.UI_ROUTE_SHOTS || ''; // optional folder for screenshots (manual review only)
@@ -129,8 +130,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 
       // Other layers: 搜尋, 工具, a tap-open explanation.
       for (const [name, open, isOpen] of [
-        ['search', () => page.locator('#flSearchButton').click(), () => Boolean(document.getElementById('flSearch'))],
-        ['tools', () => page.locator('#flToolsButton').click(), () => document.body.classList.contains('fl-tools-open')],
+        ['search', () => openTool(page, 'flSearchButton'), () => Boolean(document.getElementById('flSearch'))],
+        ['tools', () => openTool(page, 'flToolsButton'), () => document.body.classList.contains('fl-tools-open')],
         ['detail', () => page.evaluate(() => window.uiTouchDetail.open('攻擊指數 120')), () => Boolean(document.querySelector('body > .ui-touch-detail'))]
       ]) {
         const was = await at(page);

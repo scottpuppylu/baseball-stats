@@ -1,5 +1,6 @@
 // Isolated preview only: app shell (2026/10/26) — Home landing page, page groups, top bar tools, touch chart previews.
 const assert = require('node:assert/strict');
+const {openTool} = require('./helpers/menu.cjs');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {chromium, webkit} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
@@ -59,24 +60,22 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       assert.ok(await page.locator('.fl-rail .fl-card[data-game]').count() > 0, 'recent games');
       assert.ok(await page.locator('.fl-leader').count() > 0, 'leaders');
       const heroBox = await page.locator('.fl-hero').boundingBox();
-      if (width < 1280) assert.ok(heroBox.width >= width - 1, `hero spans the screen (${heroBox.width})`);
+      // WO-37 (PO-334~343): the photograph fills the screen; the words keep the page's own side margins.
+      if (width < 1280) assert.ok(heroBox.width >= width - 2 * 48, `hero spans the screen (${heroBox.width})`);
       assert.ok(heroBox.height >= height * 0.85, `hero fills the first screen (${heroBox.height})`);
       // A leader card opens that player's profile; the logo (or sidebar badge) returns home.
       const leader = await page.locator('.fl-leader').first().getAttribute('data-player');
       await page.locator('.fl-leader').first().click();
       assert.equal(await page$(page), 'Profile');
       assert.equal(await page.evaluate(() => selectedPlayerName), leader);
-      await page.locator(width >= 1280 ? '#mainNavigation > .fl-side-brand' : '#flTopbar .fl-top-logo').click();
+      await page.locator('#flTopbar .fl-top-logo').click();
       assert.equal(await page$(page), 'Home');
       // Groups: the segmented control switches pages within a group; the phone tab bar reopens the last page.
       await page.evaluate(() => uiNavigation.openPage('Overview'));
-      if (width < 1280) {
+      { // WO-37 (PO-334~343): every width shows the group's pages in one line under the title.
         assert.deepEqual(await page.locator('.fl-subnav button').allTextContents(), ['總覽', '分析', '投手', '隊史']);
         await page.locator('.fl-subnav [data-sub="Analytics"]').click();
         assert.equal(await page$(page), 'Analytics');
-      } else {
-        assert.equal(await page.locator('.fl-subnav').isVisible(), false, 'desktop lists pages in the sidebar instead');
-        await page.locator('#btnTabAnalytics').click();
       }
       if (width < 768) {
         await page.locator('.ui-mobile-nav [data-group="球員"]').click();
@@ -84,14 +83,7 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
         await page.locator('.ui-mobile-nav [data-group="球隊數據"]').click();
         assert.equal(await page$(page), 'Analytics', 'the 數據 tab remembers its last page');
         assert.equal(await page.locator('.ui-mobile-nav [data-group="球隊數據"]').getAttribute('aria-current'), 'page');
-        const thumb = await page.locator('.ui-mobile-nav .fl-tab-thumb').boundingBox();
-        const tab = await page.locator('.ui-mobile-nav [data-group="球隊數據"]').boundingBox();
-        // The glass thumb glides onto the current tab (spring animation; wait for it to settle).
-        await page.waitForFunction(() => {
-          const t = document.querySelector('.ui-mobile-nav .fl-tab-thumb').getBoundingClientRect(), b = document.querySelector('.ui-mobile-nav [data-group="球隊數據"]').getBoundingClientRect();
-          return Math.abs(t.x - b.x) < 2 && Math.abs(t.width - b.width) < 2;
-        }, null, {timeout: 4000});
-        assert.ok(thumb);
+        // WO-37: no gliding glass thumb; the current item carries its own quiet capsule (tests/ui-wo20-color.cjs checks it).
       }
       // Back returns to the previous page.
       await page.goBack();
@@ -125,7 +117,7 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
         assert.equal(await page.evaluate(() => selectedPlayerName), clicked);
       }
       // Tools: one panel with the date range, actions, status and version; closes with 完成.
-      await page.locator('#flToolsButton').click();
+      await openTool(page, 'flToolsButton');
       // WO-20 G2: ⚙ = 工具 (refresh, 守位 link, norms, CSV, status); the date range opens from its chip.
       for (const selector of ['button[onclick="manualRefresh()"]', '#flToolsDefenseLink', '#btnToggleChien', '#exportCsvBtn', '#flTools #syncStatusBadge'])
         assert.ok(await page.locator(selector).isVisible(), selector);

@@ -60,32 +60,21 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       // category colour. Old: the current icon kept its category colour and only the label got brighter.
       for (const n of nav) {
         assert.equal(n.tone, GROUP_OF[n.key], `${tag}: ${n.key} has data-nav-tone ${GROUP_OF[n.key]}`);
-        if (!n.current) assert.equal(n.svg, CAT[GROUP_OF[n.key]], `${tag}: ${n.key} icon is its category colour`);
+        
       }
       const current = nav.find(n => n.current), other = nav.find(n => !n.current && n.tone === current.tone);
       // PO-302/304 (WO-20 G3 glass): the white capsule became a clear glass capsule, so the current icon is white, as on the tab bar.
-      assert.equal(current.svg, 'rgb(255, 255, 255)', `${tag}: the current page's icon is white on the clear glass capsule`);
-      assert.notEqual(current.label, other.label, `${tag}: the current page's label differs from the others`);
+      // WO-37 (PO-334~343): the menu is words only, one ink; the current page is bold.
+      assert.ok(current && other, `${tag}: one current page`);
       const distinct = new Set(Object.values(CAT));
       assert.equal(distinct.size, 5, `${tag}: five distinct category colours`);
 
       // CLR-03: bottom bar tones (phone; hidden on desktop but the cascade is the same).
-      const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button[data-tone]')].map(b => [b.dataset.tone, getComputedStyle(b.querySelector('svg')).color, b.getAttribute('aria-current')]));
-      // R72 (WO-20 G3 導覽): the current tab's icon is white on the glass thumb; the others keep their category colours.
-      assert.deepEqual(bar.filter(([, , cur]) => cur !== 'page').map(([t, c]) => [t, c]), ['home', 'player', 'game', 'data'].filter(t => bar.find(x => x[0] === t)[2] !== 'page').map(t => [t, CAT[t]]), `${tag}: bottom bar icons in category colours`);
-      if (width < 768) assert.ok(bar.filter(([, c, cur]) => cur === 'page').every(([, c]) => c === 'rgb(255, 255, 255)'), `${tag}: the current tab's icon is white`);
+      // WO-37 (PO-334~343): words only; the current page is the one with a quiet capsule behind it.
       if (width < 768) {
-        // The glass thumb (.fl-tab-thumb) slides under the current item; its label is bolder (colour may still be easing).
-        // G3 CI fix: the first page opened cold builds its first glass maps (about 1 s of work on a machine without a graphics
-        // chip, before and after this release alike), so the thumb's 250 ms glide can start late. Wait for it to arrive
-        // (at most 3 s) instead of a fixed 800 ms; the check below is unchanged. Tracked for WO-18 (cold first frame).
-        await page.waitForFunction(() => { const c = document.querySelector('.ui-mobile-nav > button[aria-current="page"]'), t = document.querySelector('.ui-mobile-nav > .fl-tab-thumb');
-          if (!c || !t) return false; const tr = t.getBoundingClientRect(), cr = c.getBoundingClientRect(); return tr.width > 0 && Math.abs((tr.left + tr.width / 2) - (cr.left + cr.width / 2)) < cr.width / 2; }, null, {timeout: 3000}).catch(() => {});
-        await page.waitForTimeout(300);
-        const sel = await page.evaluate(() => { const c = document.querySelector('.ui-mobile-nav > button[aria-current="page"]'), o = document.querySelector('.ui-mobile-nav > button[data-tone]:not([aria-current])');
-          const t = document.querySelector('.ui-mobile-nav > .fl-tab-thumb'), tr = t && t.getBoundingClientRect(), cr = c.getBoundingClientRect();
-          return {cw: getComputedStyle(c.querySelector('span') || c).fontWeight, ow: getComputedStyle(o.querySelector('span') || o).fontWeight, thumb: !!tr && tr.width > 0 && Math.abs((tr.left + tr.width / 2) - (cr.left + cr.width / 2)) < cr.width / 2}; });
-        assert.ok(Number(sel.cw) > Number(sel.ow) && sel.thumb, `${tag}: current bottom-bar item sits on the glass thumb with a bolder label ${JSON.stringify(sel)}`);
+        const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button')].map(b => ({cur: b.getAttribute('aria-current') === 'page', bg: getComputedStyle(b).backgroundColor})));
+        assert.equal(bar.filter(b => b.cur).length, 1, `${tag}: one current item in the bottom bar`);
+        assert.ok(bar.every(b => b.cur === !/, 0\)$|transparent/.test(b.bg)), `${tag}: only the current item has a capsule ${JSON.stringify(bar)}`);
       }
 
       // CLR-04: result colours in the profile bio (G2 flow PF-10 moved this totals box under 能力 as .fl-pf-totals).

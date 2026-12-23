@@ -7,13 +7,24 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '新增亮色背景：飛機與藍天照片，可以自己切換。'},
-    {status: '接下來', text: '在真的手機上測玻璃效果，確認好讀又順。'},
+    {status: '進行中', text: '新版面上線後，繼續收小地方。'},
+    {status: '接下來', text: '在真的手機上測流暢度，確認好讀又順。'},
     {status: '接下來', text: '新手更好上手：數據旁邊就有白話說明。'},
     {status: '接下來', text: '整理交接文件，讓學弟妹能接手維護。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261224.0728', items: [
+  '整個網站重新設計：滿版照片、大字、細線，每一頁先看一件事。',
+  '有星空和藍天兩個版本，每次打開隨機出現一種；藍天版有 13 張飛機照片。',
+  '毛玻璃全部拿掉，滑動更順，停下來也不會變樣子。',
+  '選單改成一頁文字：搜尋、日期和工具都收在「更多」。',
+  '球員頁先看五個數字，中線是隊平均，往右比較好。',
+  '指定打擊改成打線頁上方的小開關，不再獨立一頁。',
+  '投手排行多了被安打率、被上壘率和無保送半局；投手表點表頭可以排序。',
+  '覆盤新增全場落點圖，打線各段和每位打者都能對隊平均。',
+  '兩人比較改成左右對開的長條，哪邊長一看就知道。',
+    ]},
     {v: 'v261224.0519', items: [
   '投球都歸到投手區：投手頁分成總覽、個人、排行、比較，球員區只看打擊；舊連結會自動帶過去。',
   '投手區畫面上只用一個比較基準：隊平均。',

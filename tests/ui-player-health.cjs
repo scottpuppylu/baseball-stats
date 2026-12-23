@@ -83,7 +83,7 @@ async function save(p,bats) {
       await p.mouse.move(0,0);
       const layoutSize = () => portrait.evaluate(el=>({width:el.offsetWidth,height:el.offsetHeight}));
       const withInfo = await layoutSize();
-      assert.deepEqual([withInfo.width,withInfo.height],width<768 ? [120,120] : [144,144]);
+      assert.deepEqual([withInfo.width,withInfo.height],width<768 ? [136,136] : [144,144]);
       await bio.evaluate(el=>el.remove());
       const withoutInfo = await layoutSize();
       assert.deepEqual([withInfo.width,withInfo.height],[withoutInfo.width,withoutInfo.height],'health info must not resize the original avatar');
@@ -91,7 +91,7 @@ async function save(p,bats) {
       assert.equal(await p.locator('#playerProfileBio [data-profile-health]').count(),1,'rerender never duplicates health information');
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'profile health fits viewport');
       await portrait.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
-      await p.locator('#playerProfileBio').screenshot({path:path.join(output,`${engine}-${width}-profile-health.png`)});
+      await p.screenshot({path:path.join(output,`${engine}-${width}-profile-health.png`)});
       await open(p);
       await p.reload();await ready(p);await open(p);await p.locator('[data-health-player]').selectOption(name);
       assert.equal(await p.locator('[name="heightCm"]').inputValue(),'178.5');assert.equal(await p.locator('[name="bats"]').inputValue(),'L');

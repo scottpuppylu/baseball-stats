@@ -27,7 +27,7 @@ fs.mkdirSync(output, {recursive: true});
         const [value, name] = await shown();
         assert.equal(name, value, 'the identity head shows the selected player');
         const boxes = await page.evaluate(() => ['[data-step="-1"]', '.pf-pick-label', '[data-step="1"]'].map(s => document.querySelector(`#playerPick ${s}`).getBoundingClientRect().x));
-        assert.ok(boxes[0] < boxes[1] && boxes[1] < boxes[2], `‹ name › in that order (${boxes})`);
+        assert.ok(boxes[1] < boxes[0] && boxes[0] < boxes[2], `name ‹ › in that order (WO-37: the name starts on the page's left line) (${boxes})`);
         await page.locator('#playerPick [data-step="1"]').click();
         await page.waitForFunction(old => document.getElementById('playerSelect').value !== old, value);
         const [value2, name2] = await shown();

@@ -685,8 +685,8 @@
     }
     lensObserver.observe(el);
   };
+  if (chromium) root.classList.add('fl-refract'); // off-screen sections are skipped with or without glass; content-visibility (ui-comfort.css) stays Chromium-only: WebKit crashed with it
   if (glassOn) {
-    if (chromium) root.classList.add('fl-refract'); // content-visibility (ui-comfort.css) stays Chromium-only: WebKit crashed with it
     ['.ui-mobile-nav', '#mainNavigation', '#appHeader', '.fl-subnav', '.ui-section-bar'].forEach(sel => window.flRefract(document.querySelector(sel)));
     [contrastQuery, reduceMotion, coarsePointer].forEach(q => q.addEventListener('change', () => { tracked.forEach((v, el) => { if (!el.isConnected) { tracked.delete(el); return; } tracked.set(el, 'stale'); applyLens(el); }); }));
     // Glass v2 (WO-20 G2): the lens is rebuilt when the v2 class is turned on or off, and when the system asks for reduced

@@ -1,6 +1,7 @@
 // Isolated preview only: the 2026/10/10 review fix set (expected stats, leaderboard, glossary, pitching,
 // custom-lineup model, live diamond, runner-out undo, FC outs, opponent line score, corrupted storage).
 const assert=require('node:assert/strict');
+const {openPageFromMenu} = require('./helpers/menu.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
@@ -13,8 +14,7 @@ async function click(page,selector){
   await target.click();
 }
 async function tab(page,name){
-  if (await page.locator('#uiDrawerToggle').isVisible()) await click(page,'#uiDrawerToggle');
-  await click(page,`#btnTab${name}`);
+  await openPageFromMenu(page,name);
 }
 const state=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rebas_active_game')));
 // B8-3：場記只有新版（scorebook-v2）。真的點按鍵；點之前清掉防連點 400 ms，點完等 sheet 動畫停下。
@@ -49,7 +49,7 @@ async function sit(page,...selectors){
       const ok=async href=>{const r=await fetch(href);return r.ok&&/^image\//.test(r.headers.get('content-type')||'');};
       // Flight design (2026/10/25): on a desktop with a mouse the badge moves from the header into the glass sidebar.
       const sidebarBadge=getComputedStyle(document.getElementById('mainNavigation'),'::before').backgroundImage.includes('logo-256.webp')&&document.getElementById('mainNavigation').getBoundingClientRect().width>0;
-      return {header:img.naturalWidth>0&&(img.getBoundingClientRect().width>0||sidebarBadge),
+      return {header:img.naturalWidth>0&&(img.getBoundingClientRect().width>0||sidebarBadge||document.querySelector('#flTopbar .fl-top-logo img').getBoundingClientRect().width>0),
         icon:await ok(document.querySelector('link[rel="icon"]').href),touch:await ok(document.querySelector('link[rel="apple-touch-icon"]').href),
         sidebar:getComputedStyle(document.getElementById('mainNavigation'),'::before').backgroundImage.includes('logo-256.webp'),
         sidebarFile:await ok('assets/logo-128.webp'),imageFile:await ok('assets/logo-256.webp')};

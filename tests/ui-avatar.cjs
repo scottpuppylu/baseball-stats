@@ -1,5 +1,6 @@
 // Focused regression for mobile portrait size, unobstructed photo, and upload access.
 const assert = require('node:assert/strict');
+const {openPageFromMenu} = require('./helpers/menu.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -17,8 +18,7 @@ fs.mkdirSync(output,{recursive:true});
         const page=await context.newPage();
         await page.goto(process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321');
         await page.waitForFunction(()=>window.teamRecords && PlayerHealthStore.status().ready && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
-        if(width<768) await page.locator('#uiMoreNavigation').click();
-        await page.locator('#btnTabProfile').click();
+        await openPageFromMenu(page,'Profile');
         assert.equal(await page.getByRole('button',{name:'更換選手照片',exact:true}).count(),0,'redundant photo button is removed');
         const portrait=page.locator('#playerProfileBio div[onclick="triggerAvatarUpload()"]');
         await portrait.scrollIntoViewIfNeeded();
@@ -28,7 +28,7 @@ fs.mkdirSync(output,{recursive:true});
         const photo=await portrait.locator(':scope > :first-child').boundingBox();
         const camera=await portrait.locator(':scope > :last-child').boundingBox();
         assert.ok(photo.width>=120 && photo.height>=120,'portrait should be large enough to recognize');
-        assert.deepEqual([photo.width,photo.height],width<768 ? [120,120] : [144,144],'preserve the approved avatar dimensions');
+        assert.deepEqual([photo.width,photo.height],width<768 ? [136,136] : [144,144],'preserve the approved avatar dimensions');
         if(width<768) {
           // Beside or below the photo, never on top of it.
           assert.ok(camera.x>=photo.x+photo.width||camera.y>=photo.y+photo.height,'camera must not overlap portrait');
