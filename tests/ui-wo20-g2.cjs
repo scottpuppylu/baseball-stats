@@ -1,8 +1,8 @@
 // Isolated preview only: WO-20 G2 版面與動線 (G1 R1–R15, 總監 D2/D3/D4/Q6, UX flow audit L-02/L-05/L-20/L-26/L-27).
 // Locks where the controls now live and the new flows, so a later layout pass cannot quietly move them back:
 // R1  主頁: the four numbers come before the buttons; the second button is 「查個人成績」 (Q6 → PO-68①).
-// 新增1 設為我: kept in localStorage only; then the bottom 球員 and 主頁「查個人成績」 open that player's 檔案.
-// R5  檔案: mode row (☆ 設為我・比較 ›), one main number with 「100＝隊平均」; 擊球方向 merged into 擊球分布.
+// PO-320 (12/24): 設為我 is gone everywhere; 主頁「查個人成績」 opens 檔案 with the player list.
+// R5  檔案: mode row (比較 ›・投球 ›), one main number with 「100＝隊平均」; 擊球方向 merged into 擊球分布.
 // R6  排行 (D3/D4 B): one row 打擊｜投球＋本季／生涯 chip＋指標; the first number in the top 25% at 390; 生涯 from 隊史.
 // R7  比較: both pickers on one row with their first numbers (top 25% at 390); 打擊｜投球.
 // R8  名冊 first, 「＋新增球員」 opens the overview's add form in place and gives it back on leave.
@@ -46,36 +46,32 @@ const BANNER = 40;
     await go(page, 'Home');
     const home = await page.evaluate(() => {
       const c = document.querySelector('.fl-hero-inner .fl-hero-cta'), t = document.querySelector('.fl-hero > .fl-telemetry');
-      const me = document.querySelector('[data-go="me"]');
+      const me = document.querySelector('.fl-hero-cta [data-go="player"]');
       return {order: t && c ? Boolean(c.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) : null, me: me && me.textContent.trim()};
     });
     assert.equal(home.order, true, 'PO-284: the buttons sit in the hero, the four numbers are their own row after it');
     assert.match(home.me || '', /^查個人成績/, 'Q6: the second home button is 查個人成績');
 
-    // 新增1: not set → 查個人成績 opens 檔案 (the list is one tap away); set → bottom 球員 and 查個人成績 open that player.
-    await page.click('[data-go="me"]');
+    // PO-320: 查個人成績 opens 檔案 (the list open); no 設為我 anywhere, and the old stored key is dropped on load.
+    await page.evaluate(() => localStorage.setItem('fl_me_player', 'x'));
+    await page.reload();
+    await page.waitForFunction(() => window.wo20 && document.body.dataset.page && allGames.length);
     await page.waitForTimeout(500);
-    assert.equal(await page.evaluate(() => document.body.dataset.page), 'Profile', '查個人成績 opens 檔案 when 我 is not set');
+    assert.equal(await page.evaluate(() => localStorage.getItem('fl_me_player')), null, 'PO-320: the old key is removed');
+    await go(page, 'Home');
+    await page.click('.fl-hero-cta [data-go="player"]');
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => document.body.dataset.page), 'Profile', '查個人成績 opens 檔案');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
     const names = await page.evaluate(() => [...document.getElementById('playerSelect').options].map(o => o.value).filter(Boolean));
     assert.ok(names.length >= 2, 'fixture has players');
     const target = names[names.length - 1];
     await page.evaluate(n => { selectedPlayerName = n; switchMainTab('tabOverview'); switchMainTab('tabProfile'); }, target);
     await page.waitForTimeout(500);
-    assert.ok(await visible(page, '.fl-profile-modes [data-me]'), 'R5: 設為我 sits in the profile head');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('[data-me], [data-go="me"]').length + (/設為我|這是我|我的檔案/.test(document.getElementById('panelProfile').textContent) ? 1 : 0)), 0, 'PO-320: no 設為我');
     assert.ok(await visible(page, '.fl-profile-modes [data-go-compare]'), 'R5: 比較 › sits in the profile head');
     assert.match(await page.textContent('.fl-pf-main'), /OPS\+\s*\d.*(100＝隊平均)?/, 'R5: one main number beside the photo'); // G3 round 2 (總監 on PO-292): the code OPS+, not 攻擊指數
-    await page.click('.fl-profile-modes [data-me]');
-    assert.equal(await page.evaluate(() => localStorage.getItem('fl_me_player')), target, '設為我 is kept on this device');
-    assert.equal(await page.getAttribute('.fl-profile-modes [data-me]', 'aria-pressed'), 'true');
-    await page.evaluate(n => { selectedPlayerName = n; }, names[0]);
-    await go(page, 'Overview');
-    await page.click('.ui-mobile-nav [data-group="球員"]');
-    await page.waitForTimeout(500);
-    assert.deepEqual(await page.evaluate(() => [document.body.dataset.page, selectedPlayerName]), ['Profile', target], 'bottom 球員 opens my own 檔案');
-    await go(page, 'Home');
-    await page.click('[data-go="me"]');
-    await page.waitForTimeout(500);
-    assert.deepEqual(await page.evaluate(() => [document.body.dataset.page, selectedPlayerName]), ['Profile', target], '查個人成績 opens my own 檔案');
     // L-02: tapping the current tab again scrolls back to the top.
     await page.evaluate(() => scrollTo(0, 1200));
     await page.waitForTimeout(200);
@@ -100,22 +96,13 @@ const BANNER = 40;
       return b && {seg: [...b.querySelectorAll('[data-seg="排行對象"]')].map(x => x.textContent), span: b.querySelector('[data-lb-span]').textContent, metric: b.contains(document.getElementById('leaderboardMetricSelect'))};
     });
     // G3 round 2 (AUDIT_1215 54): 本季／生涯 is a two-button switch now (was one chip that flipped).
-    assert.deepEqual(bar, {seg: ['打擊', '投球'], span: '本季生涯', metric: true}, 'R6: 打擊｜投球＋本季／生涯＋指標 in one row');
+    assert.deepEqual(bar, {seg: [], span: '本季生涯', metric: true}, 'R6: 本季／生涯＋指標 in one row; 投球 lives in 投手 (PO-318)');
     const lbNum = await top(page, '#leaderboardPodium > div .flex-1 > div:last-child > span:last-child');
     assert.ok(lbNum !== null && lbNum - BANNER <= 844 * 0.25 + 1, `R6: the leaderboard's first number is in the top 25% (${lbNum - BANNER}px)`);
     await page.click('#flLbBar [data-seg="排行範圍"][data-v="career"]');
     await page.waitForTimeout(300);
     assert.ok(await visible(page, '#leaderboardCareer'), 'R15: 生涯 ranks open on 排行');
     assert.equal(await visible(page, '#leaderboardPodium'), false);
-    await page.click('#flLbBar [data-seg="排行對象"][data-v="pitch"]');
-    await page.waitForTimeout(300);
-    // G3 round 2 (AUDIT_1215 76): with no pitcher rows the panel is one empty line instead of a header-only table.
-    if (await page.$('#leaderboardPitching [data-pitch-empty]')) assert.ok(await visible(page, '#leaderboardPitching [data-pitch-empty]'), '投球: one empty line');
-    else {
-      assert.ok(await visible(page, '#leaderboardPitching .fl-lb-note'), 'R6: 投球 ranks with the one-sentence range note');
-      assert.match(await page.textContent('#leaderboardPitching .fl-lb-note'), /2～4/);
-    }
-    await page.click('#flLbBar [data-seg="排行對象"][data-v="bat"]');
     await page.click('#flLbBar [data-seg="排行範圍"][data-v="season"]');
 
     // 新增2: 「和他比 ›」 in a leaderboard row's detail.
@@ -141,13 +128,9 @@ const BANNER = 40;
       return h && {sameRow: Math.abs(a.top - b.top) < 2, inHead: h.contains(document.getElementById('comparePlayerA')) && h.contains(document.getElementById('comparePlayerB')),
         seg: [...h.querySelectorAll('[data-seg="比較內容"]')].map(x => x.textContent)};
     });
-    assert.deepEqual(cmp, {sameRow: true, inHead: true, seg: ['打擊', '投球']}, 'R7: A 對 B on one row, 打擊｜投球');
+    assert.deepEqual(cmp, {sameRow: true, inHead: true, seg: []}, 'R7: A 對 B on one row; pitchers are compared in 投手 (PO-318)');
     const cmpNum = await top(page, '.fl-cmp-num');
     assert.ok(cmpNum - BANNER <= 844 * 0.25 + 1, `R7: compare's first number in the top 25% (${cmpNum - BANNER}px)`);
-    await page.click('[data-seg="比較內容"][data-v="pitch"]');
-    await page.waitForTimeout(300);
-    assert.ok(await visible(page, '#comparePitching'), 'R7: pitchers can be compared');
-    await page.click('[data-seg="比較內容"][data-v="bat"]');
 
     // R8: roster first, 「＋新增球員」 borrows the overview form and gives it back.
     await go(page, 'Health');
@@ -171,14 +154,14 @@ const BANNER = 40;
     await page.click('.fl-cc-toggle');
     assert.ok(await visible(page, '#flCustomChartSettings'));
 
-    // R14: team view with 投手排行 ›.
+    // R14 / PO-318: 投手 has four views: 總覽, 個人, 排行, 比較; the old 排行 → 投球 address opens the ranking there.
     await go(page, 'Pitching');
-    assert.ok(await visible(page, '#flPitchTeam [data-go="pitch-rank"]'), 'R14: 投手排行 ›');
     assert.ok(await visible(page, '#flPitchTeam [data-pitch-line]'), 'R14: one observation line');
     assert.equal(await visible(page, '#pitchingTacticalAdvisoryCard'), false, 'R14: 投手方針 folded into the line');
-    await page.click('#flPitchTeam [data-go="pitch-rank"]');
-    await page.waitForTimeout(400);
-    assert.ok(await visible(page, '#leaderboardPitching'), '投手排行 › opens 排行 → 投球');
+    await page.evaluate(() => { location.hash = '#/leaderboard?what=pitch'; });
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(() => [document.body.dataset.page, location.hash.split('?')[0]]), ['Pitching', '#/pitching/rank'], 'old 投球 ranks open in 投手 → 排行');
+    assert.ok(await visible(page, '#pitcherRank'), '投手排行 shows');
 
     // PO-318: anyone who faced even a few batters has 「投球 ›」 on the profile; it, and the old address, open him in 投手.
     const pitched = await page.evaluate(() => {

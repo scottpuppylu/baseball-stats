@@ -233,7 +233,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
         [`/#/game/${encodeURIComponent(data.game)}`, {page: 'Games', check: () => gameAnalysis.current()}, data.game],
         ['/#/glossary/ops', {page: 'Glossary', check: () => document.getElementById('gloss-ops') && location.hash}, '#/glossary/ops'],
         [`/#/compare/${encodeURIComponent(p1)}/${encodeURIComponent(p2)}`, {page: 'Compare', check: () => [comparePlayerA.value, comparePlayerB.value].join('|')}, `${p1}|${p2}`],
-        ['/#/leaderboard?what=pitch', {page: 'Leaderboard', check: () => document.querySelector('#flLbBar [data-seg="排行對象"][aria-pressed="true"]')?.dataset.v}, 'pitch'],
+        ['/#/pitching/rank?k=kRate', {page: 'Pitching', check: () => !!document.getElementById('pitcherRank').getClientRects().length}, true], // PO-318: pitcher ranks live in 投手
         ['/#/leaderboard?span=career', {page: 'Leaderboard', check: () => !document.getElementById('leaderboardCareer').hidden}, true],
         [`/#/leaderboard?m=${encodeURIComponent(data.metric)}`, {page: 'Leaderboard', check: () => document.getElementById('leaderboardMetricSelect').value}, data.metric],
         ...[['overview', 'Overview'], ['analytics', 'Analytics'], ['lineup', 'Lineup'], ['scorebook', 'Scorebook'], ['pitching', 'Pitching'], ['records', 'Records'],

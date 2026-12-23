@@ -17,7 +17,7 @@ test('mixed-handed team shares a valid direction denominator and keeps physical 
   const before=JSON.stringify(pts),s=H.summarize(pts,profiles);
   assert.deepEqual(s,{pull:2,cent:1,oppo:0,known:3,unknown:2,left:1,center:1,right:2});
   assert.match(H.fieldAdvice(H.summarize([{batterName:'L',x:.8}],profiles)),/向右/);
-  assert.match(H.tendencyText(H.summarize(pts,{})),/尚未設定/);
+  assert.match(H.tendencyText(H.summarize(pts,{})),/還沒設定左右打/);
   assert.equal(JSON.stringify(pts),before,'coordinates remain untouched');
 });
 test('blank profiles stay optional; units and real calendar dates are validated',() => {

@@ -158,7 +158,8 @@ test('D-4 ③: the card says what each threshold decides (15 = bars and 跟自�
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const card = ctx.pitcherCardHtml(byName(list, 'P09'), {list});
-  assert.match(card, /data-pitcher-thresholds>面對滿 15 位打者：畫長條、跟自己前後期比；滿 20 位：才和隊友排名次。/);
+  const p09 = byName(list, 'P09'), ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list}); // 總監 12/24: it opens in 細項
+  assert.match(ov.slice(ov.indexOf('<template')), /data-pitcher-thresholds>面對滿 15 位打者：畫長條、跟自己前後期比；滿 20 位：才和隊友排名次。/);
   const trend = card.slice(card.indexOf('data-pitcher-trend'));
   assert.match(trend, /只跟自己比：.*每半面對滿 15 位打者就能比（和隊友排名次是另一個門檻：滿 20 位）/);
 });
@@ -173,7 +174,7 @@ test('D-4 ④: the overview bar ends say in plain words what they stand for; the
   // WO-31 R-M04 (PO-161 c): the main number is the walk rate itself on its fixed scale (0 … scaleHi); the 0.575-based
   // conversion moved to the detail layer, labelled 借用、相對出局, and is never shown as runs on the surface.
   assert.ok(ov.includes(`<div class="wo28p-scale" aria-hidden="true"><span>0.0%</span><span>${(bb.scaleHi * 100).toFixed(1)}%</span></div>`), 'walk-rate scale ends');
-  assert.ok(ov.includes(`left:${(bb.teamAvg / bb.scaleHi * 100).toFixed(1)}%" data-team-avg`), 'team line on the walk-rate scale');
+  assert.ok(ov.includes(`left:${(bb.teamAll / bb.scaleHi * 100).toFixed(1)}%" data-team-avg`), 'team line on the walk-rate scale');
   assert.ok(!/ 分（|換算/.test(ov), 'no run value on the surface');
   const full = ctx.pitcherOverviewHtml(p, ctl, {list});
   const conv = (full.match(/<li data-walk-conv>[^<]*<\/li>/) || [''])[0];
@@ -208,7 +209,7 @@ test('D-4 ⑥: tablet and desktop (≥768px) open the pitcher detail layer in th
 function chartCtx() {
   const ctx = vm.createContext({Math, Number, String, NO_DATA: '無資料', RATE_KEYS: ['avg', 'obp', 'slg', 'iso', 'babip', 'woba', 'seca', 'ops'],
     statMissing: v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v))});
-  for (const f of ['wobaPlusText', 'formatMetric', 'customChartValue', 'customChartText', 'customChartName']) vm.runInContext(extract(f), ctx);
+  for (const f of ['statFix', 'wobaPlusText', 'formatMetric', 'customChartValue', 'customChartText', 'customChartName']) vm.runInContext(extract(f), ctx);
   return ctx;
 }
 test('PA 0: the custom chart drops the woba_idx point / bar and writes 「—」; other players and keys are untouched', () => {
@@ -221,7 +222,7 @@ test('PA 0: the custom chart drops the woba_idx point / bar and writes 「—」
   assert.equal(ctx.customChartText('woba_idx', null, 0), '—');
   assert.equal(ctx.customChartText('woba_idx', 0, 0), '—');
   assert.equal(ctx.customChartText('woba_idx', 119.6, 30), '120');
-  assert.equal(ctx.customChartText('avg', 0.3, 30), '0.300');
+  assert.equal(ctx.customChartText('avg', 0.3, 30), '.300'); // 總監 12/24 (REVIEW 20): no leading zero
   assert.equal(ctx.customChartName(zero, ['woba_idx']), 'P20（—）', 'bar-chart axis label');
   assert.equal(ctx.customChartName(zero, ['avg']), 'P20');
   assert.equal(ctx.customChartName(one, ['woba_idx']), 'P09');

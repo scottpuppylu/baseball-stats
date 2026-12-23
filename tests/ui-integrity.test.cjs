@@ -191,7 +191,8 @@ const BASELINE = {
     // line are gone (the ITEM_NOTE table goes with it). Text only; handlers and ids unchanged.
     // WO-20 fixes (12/24, PO-313~315, PO-317, PO-318): radar and spray wording and colours, 逐場保送 bars, bare tag ×.
     // Display only; handlers and ids unchanged.
-    "script": "02644cf2be50e9286d8b41e423b60b9aac703f3c7eb5758446c8c99e35abb32c",
+    // WO-20 FIX2 (12/24, design review): titles say 落點圖, 兩人比較, 全隊; the cross chart opens on 保送率 × 長打率. Text and defaults only.
+    "script": "51aee46d8dfd1ef8850e07bddbd650054eaaadbfb92ac8bb26d2d38e3d08f11b",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 270,
   "ids": "0fd7cec9b0561589d27c69bac29394c8c4e6363cf4e0f76a1c76ed1002a195ac"

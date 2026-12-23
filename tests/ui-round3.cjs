@@ -182,7 +182,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.waitForFunction(() => document.querySelector('[data-v2-rec]')?.dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer'), null, {timeout: 20000});
     await page.waitForFunction(() => typeof window.analyzeLineupOrder === 'function' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
     const hooks = await page.evaluate(() => siteHooks.list());
-    // WO-20 G2 (版面與動線): ui-app.js 'wo20-flow' draws the profile's first number, 打擊｜投球 and 設為我 after the profile.
+    // WO-20 G2 (版面與動線): ui-app.js 'wo20-flow' draws the profile's first number, 比較 and 投球 after the profile.
     assert.deepEqual(hooks.after.renderPlayerProfile, ['player-health', 'team-insights', 'team-records', 'wo20-flow']);
     assert.deepEqual(hooks.after.switchMainTab, ['ui-comfort', 'player-health', 'game-analysis', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app-chip', 'ui-app-lens', 'wo20-live-bar', 'wo20-flow', 'wo20-route', 'ui-delight', 'ui-delight-search', 'lineup-recommender']); // ui-comfort (WO-20 G2): table folding + section bar in the switch's own task, before the first frame (no late layout shift); lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, chart card, live-game bar (WO-20 G2); wo20-route: page addresses and Back (WO-20 G2); ui-delight: home effects, search closes on page change
     assert.deepEqual(hooks.after.renderLineupAnalysis, ['lineup-recommender']);
@@ -253,7 +253,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // R72 (WO-20 G3 round 2, 總監 on PO-292 12/19): the advanced numbers show their codes again (OPS+), each with a detail;
     // common names stay Chinese (打擊率). Baseline changed: the y-axis title and the tooltip read 「OPS+」, not 「攻擊指數」.
     assert.deepEqual([chart.x, chart.y], ['打擊率', 'OPS+']);
-    assert.match(chart.tip, /：打擊率 \d\.\d{3}、OPS\+ \d+(\.\d)?$/);
+    assert.match(chart.tip, /：打擊率 \d?\.\d{3}、OPS\+ \d+(\.\d)?$/);
     checks.push('20-chart-labels');
 
     // ---------- 21. CSV and full backup ----------

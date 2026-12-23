@@ -65,7 +65,8 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   const html = ctx.pitcherCardHtml(byName(list, 'P09'), {list, gate: {ready: false, waitText: 'x'}, team: null});
   const rows = [...html.matchAll(/data-pitcher-row="(\w+)"/g)].map(m => m[1]);
   // WO-20 G3 (D-DATAVIZ DVZ-71): 保送率 is shown once, as the overview's main number, so the card starts at 平均每局保送.
-  assert.deepEqual(rows, ['bbPer3', 'kRate', 'onBase', 'bipOut', 'rPer3', 'goFo']);
+  // 總監 12/24: 平均每局保送 is the same thing per inning, so it opens the 看更多 list.
+  assert.deepEqual(rows, ['kRate', 'bbPer3', 'onBase', 'bipOut', 'rPer3', 'goFo']);
   // DVZ-70: one line under each bar; the range and the rank open in the tap layer.
   assert.match(html, /data-pitcher-row="kRate" data-touch-detail="三振率：大約 [^"]*（有 95% 把握）。主力 2 人/);
   // R72 WO-28 G3 director ruling 5: standard stats no longer carry 「越高／越低越好」 (PO-137); the hint row stays.
@@ -74,22 +75,22 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.ok(more > html.indexOf('data-pitcher-row="kRate"') && more < html.indexOf('data-pitcher-row="onBase"'), 'rows 4-7 sit inside a closed details');
   assert.doesNotMatch(html.slice(more, more + 80), /\bopen\b/);
   assert.match(html, /登板期間每三出局失分<small>結果，含守備與運氣<\/small>/);
-  assert.match(html, /隊上平均，非外部標準/);
+  assert.match(html, /wo28p-lg-avg"><\/span>隊平均</);
   // D4: the line sits at the real team average, not at the middle.
-  const fsP = byName(list, 'P09').fixedScale.metrics.kRate;
-  assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAvg.toFixed(4)}"`));
-  assert.match(html, new RegExp(`left:${(fsP.teamAvg / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
+  const fsP = byName(list, 'P09').fixedScale.metrics.kRate; // 總監 12/24: one 隊平均 on the page, himself included (teamAll)
+  assert.match(html, new RegExp(`data-team-avg="${+fsP.teamAll.toFixed(4)}"`));
+  assert.match(html, new RegExp(`left:${(fsP.teamAll / fsP.scaleHi * 100).toFixed(1)}%" data-team-avg`));
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
   // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.
   assert.match(html, /主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）/);
-  assert.match(html, /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/);
   // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule, so a clear gap gives one place, as for
   // batters (wo23-ability 「clear gaps give a single rank」). P09 5/55 vs P12 13/54 BB: apart -> 第 1 名; the K rate
   // above still overlaps and keeps 先不排名. Before WO-31 both read 1～2.
   // WO-20 G3 (DVZ-71): the 保送率 rank now sits once in the overview tile's detail layer (the card no longer repeats it).
   const p09 = byName(list, 'P09');
   const ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list, gate: {ready: false, waitText: 'x'}});
+  assert.match(ov.slice(ov.indexOf('<template')), /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/); // 總監 12/24: in 細項, not on the card
   assert.match(ov, /data-pitcher-bb-rank>保送率名次：主力 2 人中 第 1 名/);
   assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 0, 'the card has no single-place rank left (K rate overlaps)');
   // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
@@ -105,7 +106,8 @@ test('item 10: BF tiers - under 15 one line of counts, 15-19 bars without rank, 
   const short = ctx.pitcherCardHtml(p14, {list});
   assert.match(short, /data-tier="counts"/);
   assert.doesNotMatch(short, /wo28p-bar/);
-  assert.match(short, /面對打者 14 人（未滿 15 人，先不畫長條）：出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
+  // 總監 12/24: why there are no bars is said once, by the overview above (checked below).
+  assert.match(short, /data-pitcher-short>出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
   // The overview under 15 BF: the counts line only, no big number.
   const ov = ctx.pitcherOverviewHtml(p14, ctx.pitcherControllable(p14), {list, gate: {ready: false, waitText: 'x'}});
   const ovSurface = ov.slice(0, ov.indexOf('<template'));
