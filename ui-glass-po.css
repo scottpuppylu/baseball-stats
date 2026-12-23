@@ -203,7 +203,8 @@
 
 /* PO-308：首頁主按鈕與球員標籤原本是白色／琥珀色實心，改成 GPT 短膠囊玻璃（字留亮色），和全站按鈕一致 */
 @layer fl {
-  html.ui-flight.g3n:not(.g3n-rt) .fl-cta:not(#g3x):not(#g3y) { background: transparent !important; color: var(--n-ink, #f4f6fb) !important; box-shadow: none !important; border: 0 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .55) !important; }
+  html.ui-flight.g3n .fl-cta:not(#g3x):not(#g3y) { background: #f5f5f7 !important; color: #1d1d1f !important; box-shadow: none !important; border: 0 !important; text-shadow: none !important; } /* PO-333: one solid button per page, the rest stay quiet */
+  html.ui-flight .fl-cta > [data-lg-layer] { display: none !important; }
   html.ui-flight.g3n:not(.g3n-rt) .fl-cta.fl-star-border > :is(.fl-orbit-ring, .fl-orbit-glow) { display: none !important; }
   html.ui-flight.g3n:not(.g3n-rt) .pf-tags > span:not(#g3x) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: #fcd99a !important; }
 }
@@ -598,25 +599,27 @@ html.ui-flight #flTools #syncStatusBadge .fl-sync-n { white-space: nowrap; flex:
 #panelPitching .is-empty { min-height: 140px; } /* a section under 120 px gets no tab */
 @media (max-width: 767.98px) { #viewSummary th:nth-child(16) { min-width: 54px; } } /* the code OPS+ stood 4 px past its column at 360 */
 
-/* PO-328/331/332 (12/24): one still material for every surface (liquid-glass.js adds the layer). Smoked, neutral, with a single
-   hairline that is a touch brighter along the top edge. No glow, no coloured rim, no box inside a box; it looks the same at rest and
-   while scrolling, and costs nothing to scroll. Only the bars that stay in place frost what passes under them. */
+/* PO-328/331/332/333 (12/24): one still material for every surface (liquid-glass.js adds the layer), after what apple.com and
+   spacex.com measured: a flat plate, no border, no shadow, no gradient; groups inside a card are parted by one hairline, never by a
+   second box; it looks the same at rest and while scrolling. Only the bars that stay in place frost what passes under them. */
 @layer fl {
-  html.ui-flight { --m-card: rgba(19, 20, 24, .72); --m-key: rgba(255, 255, 255, .075); --m-track: rgba(255, 255, 255, .055); --m-on: rgba(255, 255, 255, .17); --m-line: rgba(255, 255, 255, .095); --m-bar: rgba(15, 16, 19, .74); }
+  html.ui-flight { --m-card: rgba(27, 27, 30, .94); --m-key: #2c2c30; --m-track: #26262a; --m-on: #48484d; --m-line: rgba(240, 240, 250, .13); --m-bar: rgba(22, 22, 25, .8); }
   html.ui-flight.g3n body [data-lg-host] > [data-lg-layer]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { position: absolute !important; inset: 0 !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important; }
-  html.ui-flight [data-lg-layer] { z-index: -1; display: block; border: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; user-select: none; background: var(--m-card); box-shadow: inset 0 0 0 1px var(--m-line), inset 0 1px 0 rgba(255, 255, 255, .07); }
+  html.ui-flight [data-lg-layer] { z-index: -1; display: block; border: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; user-select: none; background: var(--m-card); }
   html.ui-flight [data-lg-layer] > span { display: none; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; }
   /* a card inside a card is only a group: no second plate */
-  html.ui-flight main [data-lg-host] :is(section, div)[data-lg-host]:not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens) > [data-lg-layer] { background: rgba(255, 255, 255, .028); box-shadow: none; }
+  html.ui-flight main [data-lg-host] :is(section, div)[data-lg-host]:not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens) > [data-lg-layer] { display: none; }
+  html.ui-flight.g3n main [data-lg-host] :is(section, div)[data-lg-host]:not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+  html.ui-flight.g3n main [data-lg-host] :is(section, div)[data-lg-host] + :is(section, div)[data-lg-host]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(.fl-seg):not(.g3-sel-lens):not(.g3-lg-wrap) { box-shadow: 0 -1px 0 var(--m-line) !important; }
   /* buttons and small capsules */
-  html.ui-flight :is(button, a, .g3-lg-wrap, .fl-lens, .fl-chip)[data-lg-host] > [data-lg-layer] { background: var(--m-key); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  html.ui-flight :is(button, a, .g3-lg-wrap, .fl-lens, .fl-chip)[data-lg-host] > [data-lg-layer] { background: var(--m-key); }
   /* a track of words, and the chosen word on it */
   html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar)[data-lg-host] > [data-lg-layer] { background: var(--m-track); box-shadow: none; }
   html.ui-flight.g3n body :is(.fl-seg, .fl-subnav, .ui-section-bar, .v2r-tabs) > button > [data-lg-layer]:not(#g3x):not(#g3y) { display: none !important; }
-  html.ui-flight .g3-sel-lens[data-lg-host] > [data-lg-layer] { background: var(--m-on); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 1px 3px rgba(0, 0, 0, .28); }
+  html.ui-flight .g3-sel-lens[data-lg-host] > [data-lg-layer] { background: var(--m-on); }
   /* the bars that stay in place over moving content */
-  html.ui-flight :is(.ui-mobile-nav, #appHeader)[data-lg-host] > [data-lg-layer] { background: var(--m-bar); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
-  html.ui-flight .ui-section-bar[data-lg-host] > [data-lg-layer] { background: rgb(30, 31, 35); }
+  html.ui-flight :is(.ui-mobile-nav, #appHeader)[data-lg-host] > [data-lg-layer] { background: var(--m-bar); }
+  html.ui-flight .ui-section-bar[data-lg-host] > [data-lg-layer] { background: var(--m-track); }
   html.ui-flight :is(.ui-mobile-nav, #appHeader)[data-lg-host] > [data-lg-layer] > span { display: block; z-index: -1; -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
   /* PO-329: one head row, one ground */
   html.ui-flight.g3n main table thead th:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background: none !important; }

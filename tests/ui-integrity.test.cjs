@@ -194,10 +194,12 @@ const BASELINE = {
     // WO-20 FIX2 (12/24, design review): titles say 落點圖, 兩人比較, 全隊; the cross chart opens on 保送率 × 長打率; the base-order card says when its number appears. Text and defaults only.
     // WO-20 FIX3 (12/24, PO-324~327): the DH switch is one row on the lineup page (dhStatusExplanation gone, lineupRules added);
     // player-against-team charts are one bar from the team average, the compare chart is two bars back to back. Display only.
-    "script": "7de6f81a52775f8ec6c253c2c5247870fef1337c87ee17e70a4cc0babb4ae29b",
+    // WO-20 FIX4 (12/24, PO-328~333): 左右並排 is the default cross chart (customPairs), plus 安打組成 and 最近誰在打 (teamHitMixCard,
+    // teamFormGridCard); the quadrant chart names its players. Three additive ids; display only.
+    "script": "5470bdda6000626ea57445e94725114070ec39d0464c4969ae909831afa7ae06",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 270,
-  "ids": "65178ee84a359ef5612f220b1332849aa25fb296be107404d06c200b926ec51f"
+  "idCount": 250,
+  "ids": "f3a16e41ae358b5d7ac6a3208c93fddfd88d66b117ffb579abfc0810133c4555"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

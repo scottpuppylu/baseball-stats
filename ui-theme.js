@@ -862,9 +862,9 @@
           r = box.getBoundingClientRect(); br = bar.getBoundingClientRect();
         }
         tight = scrolls;
-        h = Math.round(tight ? br.height : br.height * 124 / 98); ly = br.top - (h - br.height) / 2;
+        h = Math.round(br.height - 6); ly = br.top + 3; // PO-333: the chosen capsule lies inside its track with an even 3 px edge
         w = Math.round(Math.min(br.width, Math.max(h, r.width * 194 / 154)));
-        const lim0 = Math.max(2, br.left), lim1 = Math.min(vw - 2, br.right);
+        const lim0 = Math.max(2, br.left + 3), lim1 = Math.min(vw - 2, br.right - 3);
         lx = Math.max(lim0, Math.min(lim1 - w, r.left + r.width / 2 - w / 2));
       } else {
         lx = Math.max(0, br.left + IN, r.left - EX); w = Math.round(Math.min(vw, br.right - IN, r.right + EX) - lx);
@@ -874,7 +874,7 @@
         const textBox = el => { const rg = document.createRange(); rg.selectNodeContents(el); const q = rg.getBoundingClientRect(); return q.width ? q : el.getBoundingClientRect(); };
         const own = textBox(item), cx = own.left + own.width / 2;
         const sib = [...bar.children].filter(c => !c.contains(item) && c.tagName === 'BUTTON' && c.getClientRects().length).map(textBox);
-        const past = bar.matches('.ui-mobile-nav') || tight ? 0 : 4; // a drop may stand 4 px past the end, as it does past the top
+        const past = -3;
         const leftLim = Math.max(2, br.left - past, ...sib.filter(q => q.right <= own.left).map(q => q.right + 8));
         const rightLim = Math.min(vw - 2, br.right + past, ...sib.filter(q => q.left >= own.right).map(q => q.left - 8));
         const half = Math.max(h / 2, Math.min(w / 2, cx - leftLim, rightLim - cx));

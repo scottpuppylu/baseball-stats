@@ -193,7 +193,7 @@
      700-800 drew the same font files as 900, 560-650 the same as 600. */
   --fl-w-regular: 400;
   --fl-w-semi: 600;
-  --fl-w-heavy: 900;
+  --fl-w-heavy: 600; /* PO-333: measured on apple.com, spacex.com: headings 600, nothing heavier */
   --fl-fw-400: var(--fl-w-regular);
   --fl-fw-500: var(--fl-w-regular);
   --fl-fw-560: var(--fl-w-semi);
@@ -2761,7 +2761,7 @@ html.ui-flight .fl-live-bar[hidden] { display: none; }
   --fl-ls-display: 0; --fl-ls-num-lg: -.02em; --fl-ls-num-md: -.01em; --fl-ls-body: 0; --fl-ls-caps: .08em;
   --fl-lh-title: 1.2; --fl-lh-num: 1.05; --fl-lh-label: 1.35; --fl-lh-body: 1.7;
   --fl-sp-16: 64px; --fl-sp-24: 96px; --fl-section-gap: 48px;
-  --fl-w-title: 700; --fl-w-title-2: 600;
+  --fl-w-title: 600; --fl-w-title-2: 600;
   --fl-raise: #1a1d23; --fl-line: rgba(255, 255, 255, .08);
   --fl-r-card: 18px; --fl-r-inner: 12px; --fl-r-pill: 999px;
   /* radius by role: the old per-size aliases fold onto the three roles */
