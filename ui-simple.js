@@ -51,7 +51,13 @@
       manage.innerHTML = '<summary>管理</summary><div class="ua-manage-body"><button type="button" data-ua-photo>換照片</button></div>';
       const body = manage.lastElementChild;
       for (const el of [...info.children]) if (!el.matches('.fl-pf-main')) body.append(el);
-      manage.querySelector('[data-ua-photo]').addEventListener('click', () => document.querySelector('#playerProfileBio .pf-camera')?.click());
+      manage.querySelector('[data-ua-photo]').addEventListener('click', event => {
+        document.querySelector('#playerProfileBio .pf-camera')?.click();
+        const menu = document.querySelector('.pf-avatar-menu'); if (!menu) return;
+        const r = event.currentTarget.getBoundingClientRect(), m = menu.getBoundingClientRect(); // the camera is hidden now: open beside 換照片
+        menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - m.width - 8))}px`;
+        menu.style.top = `${Math.max(8, Math.min(r.bottom + 4, innerHeight - m.height - 8))}px`;
+      });
       info.append(manage);
     }
     const section = card?.closest('section'); if (!section) return;

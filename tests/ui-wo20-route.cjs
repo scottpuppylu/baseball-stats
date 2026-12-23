@@ -148,7 +148,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
       }
       // A search result replaces the search's entry: one entry for search + result, Back returns to 主頁.
       const beforeSearch = await at(page);
-      await page.locator('#flSearchButton').click();
+      await openTool(page, 'flSearchButton');
       await page.waitForFunction(() => document.getElementById('flSearch'));
       await settled(page);
       await page.locator('#flSearch input').fill('指標說明');

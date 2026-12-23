@@ -241,7 +241,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       assert.deepEqual(look.us, [false, '600'], `${name}: R4 score in the site's plain face`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);
       assert.deepEqual(look.key, {radius: '12px', layers: 2, inset: true, drop: true, rim: true}, `${name}: R7 keycap (two-layer face, rim mask, top highlight + drop shadow), radius stays 12`);
-      assert.deepEqual(look.font, {first: 'Serif Flight', gothicBeforeMincho: true, weight: '600', small: '400', /* WO-19 C4/D-05: weights 400/600/900, scorebook digits 600 */ loaded: [true, true], check: [true, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);
+      assert.deepEqual(look.font, {first: 'TK Gothic', gothicBeforeMincho: true, weight: '600', small: '400', /* WO-37: one plain face on the whole site */ loaded: [false, true], check: [false, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);
       assert.deepEqual([look.line, look.diamond], ['1.5px', '1.75px'], `${name}: R8 field lines 1.5 / infield 1.75`);
       // PO-49（REVISION 4）：外野草地綠；內野整片紅土（菱形不填色，壘間與投手丘都是土），都壓暗。
       const rgb = c => c.match(/[\d.]+/g).map(Number);

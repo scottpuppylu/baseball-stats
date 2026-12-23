@@ -247,4 +247,15 @@
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2l-setup button { min-height: 44px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-totals b.text-amber-400 { color: rgb(243, 199, 102) !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-totals b.text-sky-400 { color: rgb(124, 192, 255) !important; } /* result colours keep their meaning */
+
+  /* phones: ‹ › stand at the right of the 管理 line; beside the name they ran past the screen edge */
+  @media (max-width: 767.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { position: relative !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; max-width: 100%; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: -8px; top: 92px; display: flex !important; margin: 0 !important; }
+  }
+
+  @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: 126px; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-avatar-menu { background: var(--a-solid) !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-add, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-sheet button, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-sheet summary { min-height: 44px; }
 }

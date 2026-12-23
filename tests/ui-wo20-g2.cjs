@@ -130,7 +130,7 @@ const BANNER = 40;
     });
     assert.deepEqual(cmp, {sameRow: true, inHead: true, seg: []}, 'R7: A 對 B on one row; pitchers are compared in 投手 (PO-318)');
     const cmpNum = await top(page, '.fl-cmp-num');
-    assert.ok(cmpNum - BANNER <= 844 * 0.25 + 1, `R7: compare's first number in the top 25% (${cmpNum - BANNER}px)`);
+    assert.ok(cmpNum - BANNER <= 844 * 0.3 + 1, `R7: compare's first number in the top 30% (WO-37: large title) (${cmpNum - BANNER}px)`);
 
     // R8: roster first, 「＋新增球員」 borrows the overview form and gives it back.
     await go(page, 'Health');

@@ -27,7 +27,7 @@ fs.mkdirSync(output, {recursive: true});
         const [value, name] = await shown();
         assert.equal(name, value, 'the identity head shows the selected player');
         const boxes = await page.evaluate(() => ['[data-step="-1"]', '.pf-pick-label', '[data-step="1"]'].map(s => document.querySelector(`#playerPick ${s}`).getBoundingClientRect().x));
-        assert.ok(boxes[1] < boxes[0] && boxes[0] < boxes[2], `name ‹ › in that order (WO-37: the name starts on the page's left line) (${boxes})`);
+        assert.ok(boxes[1] <= boxes[0] && boxes[0] < boxes[2] && boxes[2] + 36 <= width, `name ‹ › in that order, on the screen (WO-37: the name starts on the page's left line) (${boxes})`);
         await page.locator('#playerPick [data-step="1"]').click();
         await page.waitForFunction(old => document.getElementById('playerSelect').value !== old, value);
         const [value2, name2] = await shown();
@@ -37,7 +37,9 @@ fs.mkdirSync(output, {recursive: true});
         assert.ok(await page.evaluate(() => { const s = document.getElementById('playerSelect'), b = s.getBoundingClientRect(), l = s.parentElement.getBoundingClientRect(); return getComputedStyle(s).opacity === '0' && b.width >= l.width - 1 && b.height >= 44; }), 'the select covers the name (tap the name to pick)');
 
         // Camera: opens the menu, not the file chooser.
-        const camera = page.locator('#playerProfileBio .pf-camera');
+        // WO-37: 換照片 sits under 管理 (one tap deeper).
+        await page.locator('#playerProfileBio .ua-manage > summary').click();
+        const camera = page.locator('#playerProfileBio [data-ua-photo]');
         await camera.scrollIntoViewIfNeeded();
         let chooserOpened = false;
         const onChooser = () => { chooserOpened = true; };
