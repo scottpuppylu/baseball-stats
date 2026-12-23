@@ -99,4 +99,52 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody img, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody td > div[class*="rounded-full"] { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody td { height: 64px; font-size: 17px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody [data-leaderboard-place] { background: none !important; color: var(--a-sub) !important; font-size: 15px !important; font-weight: 400 !important; padding: 0 !important; }
+
+  /* one left edge for everything on the page */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace { padding-left: var(--a-gut) !important; padding-right: var(--a-gut) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace > main { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; max-width: none !important; width: 100% !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { left: 0 !important; justify-content: flex-start !important; gap: 4px; overflow-x: auto; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar > button { flex: none !important; width: auto !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > #uiDatePill { align-self: flex-start !important; margin: 0 !important; width: auto !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] .ui-page-heading, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] #uiDatePill { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] #appWorkspace { padding-top: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] .ui-page-heading > div:first-child { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body::after, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body::before { display: none !important; }
+
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity > .fl-step, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .fl-step { position: static !important; transform: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label { order: 1; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { order: 2; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-select { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label { position: relative !important; }
+
+  @media (min-width: 1280px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace { padding: 136px 80px 96px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar { max-width: 1440px; margin: 0 auto !important; padding: 0 80px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav { right: max(80px, calc((100vw - 1440px) / 2 + 80px)) !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { margin: 0 0 32px !important; }
+    /* a list page: the title stands left, the list right */
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace { display: grid !important; grid-template-columns: 340px minmax(0, 1fr); column-gap: 80px; grid-auto-rows: min-content; align-items: start; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace > * { grid-column: 1; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace > main { grid-column: 2; grid-row: 1 / span 12; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace > .fl-subnav { flex-wrap: wrap; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Records"], [data-page="Glossary"], [data-page="Health"]) #appWorkspace > .ui-section-bar { flex-direction: column; align-items: flex-start !important; height: auto !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading h1 { font-size: 80px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { grid-template-columns: 176px minmax(0, 1fr); }
+  }
+
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav::after { display: none !important; }
+
+  /* the name opens the list of players; ‹ › stand after it as plain signs */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step > button { display: flex !important; width: 36px !important; min-width: 36px; height: 44px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; font-size: 26px !important; order: 2 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+  /* no frames: whatever the older looks drew around things is off (panels, rims, edge fades); hairlines come from ui-art.css */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.fl-scroll-edge, .g3-band, .g3-sel-conic, .fl-tab-glow) { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-mobile-nav *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading * { box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main :is(section, article, details, form, div)::after { background-image: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main :is(section, article, details, form, div[class*="rounded"], div[class*="bg-"], .fl-card, .v2r-card, .fl-g2-tile, .health-roster-card) { background-image: none !important; background-color: transparent !important; border-color: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main > div > section { padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main :is(select) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--a-line) !important; border-radius: 0 !important; color: var(--a-ink) !important; font-size: 17px !important; font-weight: 600; min-height: 44px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardMetricSelect, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-cmp-tile select { border-bottom: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { -webkit-mask: none !important; mask: none !important; scrollbar-width: none; }
 }

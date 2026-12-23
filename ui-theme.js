@@ -370,7 +370,7 @@
   // what kept the drawer animation fast (measured: p95 67 ms with a live lens, 11 ms with the stand-in).
   const coarsePointer = window.matchMedia('(pointer: coarse)');
   // PO-302: GPT's refraction core (liquid-glass.js) also runs on Safari (its own canvas engine), so glass is no longer Chromium-only
-  const lgCore = Boolean(window.LiquidGlass), glassOn = chromium || lgCore; // GPT 網站套用版：Safari 也用 GPT 核心
+  const lgCore = Boolean(window.LiquidGlass), glassOn = false; // PO-332~342: no glass anywhere — flat type and hairlines on the photograph (ui-art.css, ui-simple.css)
   const lensEnabled = () => glassOn && !contrastQuery.matches; // 減少動態照樣折射：折射是靜態畫面，不是動態（總監決定，WO-05B9）
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)'); // content-panel lenses: mouse devices only
   const channel = k => [0, 1, 2].map(row => [0, 1, 2, 3, 4].map(col => (row === k && col === k ? 1 : 0)).join(' ')).join(' ') + ' 0 0 0 1 0';

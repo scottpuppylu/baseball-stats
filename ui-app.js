@@ -52,7 +52,7 @@
     const result = !recorded ? '<span class="fl-tag">未記比分</span>'
       : `<span class="fl-score ${us > opp ? 'is-win' : us < opp ? 'is-loss' : ''}">${us}<i>:</i>${opp}</span>`;
     return `<button type="button" class="fl-card" data-game="${esc(game.id)}"><span class="fl-card-date">${shortDate(game.date)}</span>
-      <span class="fl-card-title">對 ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
+      <span class="fl-card-title">vs ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
   }
   function leaderCard(label, leaders, value) {
     // C15/G15: players tied on the shown value share the title; nobody leads with 0 HR.
@@ -109,7 +109,7 @@
         <div class="fl-hero-inner">
           <p class="fl-eyebrow">淡江大學航太系・壘球隊</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
-          <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} 對 ${esc(latest.opponent || '對手')}</button>。` : '。'}` : '從第一場比賽開始記錄。'}</p>
+          <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} vs ${esc(latest.opponent || '對手')}</button>。` : '。'}` : '從第一場比賽開始記錄。'}</p>
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
             <button type="button" class="fl-more-link" data-go="player">查個人成績 ›</button>
@@ -941,12 +941,22 @@
   }
   const batOnly = () => (lbSection ? [lbMetric, lbAfter, document.getElementById('leaderboardPodium'),
     document.getElementById('leaderboardTableBody')?.closest('table')?.parentElement, lbSection.querySelector('[data-leaderboard-footnote]')].filter(Boolean) : []);
+  // PO-258 補2 (asked 12/15, missed until 12/24): five ways to rank, not two. The two rates keep the error-range ranks of
+  // StatsCore.pitcherRankIntervals; the other three are ordered by value among pitchers with enough batters faced.
+  const PITCH_KEYS = [
+    {key: 'bbRate', label: '保送率', low: true}, {key: 'kRate', label: '三振率', low: false},
+    {key: 'hitRate', label: '被安打率', low: true, field: true, of: p => p.tbf ? p.hits / p.tbf : null},
+    {key: 'onRate', label: '被上壘率', low: true, field: true, of: p => p.tbf ? (p.hits + p.bb) / p.tbf : null},
+    {key: 'free', label: '無保送半局', low: false, of: p => p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}];
   const renderPitchRank = () => {
-    const pkey = seg('投球指標', [['bbRate', '保送率'], ['kRate', '三振率']], lbPitchKey);
+    const pkey = seg('投球指標', PITCH_KEYS.map(k => [k.key, k.label]), lbPitchKey);
     if (pkeyBox.innerHTML !== pkey) pkeyBox.innerHTML = pkey;
     const rows = pitchers().filter(p => p.tbf > 0).map(p => ({...p.rankInputs, name: p.name, free: p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}));
-    const lower = lbPitchKey === 'bbRate';
-    const ranks = window.StatsCore && typeof StatsCore.pitcherRankIntervals === 'function' ? StatsCore.pitcherRankIntervals(rows, lbPitchKey, lower) : [];
+    const def = PITCH_KEYS.find(k => k.key === lbPitchKey) || PITCH_KEYS[0], lower = def.low;
+    if (def.of) for (const p of pitchers()) { const r = rows.find(x => x.name === p.name); if (r) r.rankBy = {...r.rankBy, [def.key]: def.of(p)}; }
+    const valued = def.of ? rows.filter(r => r.eligible && r.rankBy[def.key] !== null && Number.isFinite(Number(r.rankBy[def.key]))) : [];
+    const ranks = def.of ? valued.map(r => { const v = r.rankBy[def.key], n = 1 + valued.filter(x => lower ? x.rankBy[def.key] < v : x.rankBy[def.key] > v).length; return {name: r.name, value: v, rankLo: n, rankHi: n}; })
+      : window.StatsCore && typeof StatsCore.pitcherRankIntervals === 'function' ? StatsCore.pitcherRankIntervals(rows, lbPitchKey, lower) : [];
     const byName = new Map(ranks.map(r => [r.name, r]));
     const sorted = rows.slice().sort((a, b) => {
       const ra = byName.get(a.name), rb = byName.get(b.name);
@@ -960,15 +970,15 @@
       if (lbPitch.innerHTML !== empty) lbPitch.innerHTML = empty;
       return;
     }
-    const html = (first ? `<div class="fl-g2-lead"><span>${esc(sorted[0].name)}</span><b class="font-mono">${pct(first.value)}</b><span>${lower ? '保送率最低' : '三振率最高'}</span></div>` : '')
-      + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${lower ? '保送率' : '三振率'}</th><th>無保送半局</th></tr></thead><tbody>`
+    const html = (first ? `<div class="fl-g2-lead"><span>${esc(sorted[0].name)}</span><b class="font-mono">${pct(first.value)}</b><span>${def.label}${lower ? '最低' : '最高'}</span></div>` : '')
+      + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${def.label}</th><th>無保送半局</th></tr></thead><tbody>`
       + sorted.map(r => {
         const k = byName.get(r.name);
         const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '未排';
         return `<tr><td class="font-mono">${rank}</td><td><button type="button" data-pitcher="${esc(r.name)}">${esc(r.name)}</button></td><td class="font-mono">${r.bf}</td><td class="font-mono">${pct(r.rankBy && r.rankBy[lbPitchKey])}</td><td class="font-mono">${r.free === null ? '—' : pct(r.free)}</td></tr>`;
       }).join('') + '</tbody></table></div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
-      + `<p class="fl-lb-note">名次寫成「2～4」是差距在誤差內、分不出先後${rows.some(r => !r.eligible) ? '；面對打者還不夠多的投手排在最後、不排名次' : ''}。</p>`;
+      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : '名次寫成「2～4」是差距在誤差內、分不出先後'}${rows.some(r => !r.eligible) ? '；面對打者還不夠多的投手排在最後、不排名次' : ''}。</p>`;
     if (lbPitch.innerHTML !== html) lbPitch.innerHTML = html;
   };
   const renderCareerRank = () => {
@@ -1071,7 +1081,7 @@
   });
   const pitchState = () => ({view: pitchView, key: lbPitchKey, a: pair[0], b: pair[1]});
   const openPitchView = (view, o = {}) => {
-    if (o.key) lbPitchKey = o.key === 'kRate' ? 'kRate' : 'bbRate';
+    if (o.key) lbPitchKey = PITCH_KEYS.some(k => k.key === o.key) ? o.key : 'bbRate';
     if (o.a) pair[0] = o.a;
     if (o.b) pair[1] = o.b;
     showPitch(view);
