@@ -66,7 +66,7 @@
   html.art-sky body > canvas, html.art-sky body[data-page="Home"] #appWorkspace { background-image: none !important; }
 
   /* one left edge: 24 px on a phone, wider from a laptop up */
-  @media (max-width: 767px) { html[class*="art-"].ui-flight body:not([data-page="Scorebook"]):not([data-page="Home"]) #appWorkspace main:not(#g3x):not(#g3y) { padding-left: 20px !important; padding-right: 20px !important; } }
+  @media (max-width: 767px) { html[class*="art-"].ui-flight body:not([data-page="Scorebook"]):not([data-page="Home"]) #appWorkspace main:not(#g3x):not(#g3y) { padding-left: 0 !important; padding-right: 0 !important; } }
   html[class*="art-"].ui-flight main :is(table, thead, tbody, tr, th, td, .overflow-x-auto, .overflow-auto):not(#g3x):not(#g3y):not(#g3z) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
   html[class*="art-"].ui-flight main :is(.ui-section-bar, .fl-subnav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { box-shadow: none !important; border-color: transparent !important; }
 
@@ -99,4 +99,108 @@
   /* one ink: links and secondary buttons are white words, not blue ones */
   html[class*="art-"].ui-flight :is(.fl-more-link, .fl-hero-latest):not(#g3x):not(#g3y) { color: var(--a-ink) !important; }
   html[class*="art-"].ui-flight #appHeader:not(#g3x)::after, html[class*="art-"].ui-flight #appHeader:not(#g3x)::before { box-shadow: none !important; border: 0 !important; }
+
+  /* ===== PO-339: every page is laid out again, not only re-lit ===== */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) { --fl-font: "TK Gothic", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; --fl-display: var(--fl-font); --n-serif: var(--fl-font); --n-sans: var(--fl-font); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body :is(h1, h2, h3) { font-family: var(--fl-font) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) main :is(td, th, dd, [data-summary-val], .font-mono, .tabular-nums) { font-family: var(--fl-font) !important; font-variant-numeric: tabular-nums lining-nums; }
+  /* icons and links are one ink */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.ui-mobile-nav, #mainNavigation) button svg { color: inherit !important; stroke: currentColor; filter: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.ui-mobile-nav, #mainNavigation) button { box-shadow: none !important; }
+  /* a row of choices: words and one quiet capsule, nothing around the row */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg, .fl-lb-span), html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg, .fl-lb-span)::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg, .fl-lb-span)::after,
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg) > [data-lg-layer], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg) > [data-lg-layer]::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) :is(.fl-subnav, .ui-section-bar:not(.is-docked), .fl-seg) > [data-lg-layer]::after { background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
+
+  /* page title: a real title on every screen, above its tabs */
+  @media (max-width: 1023.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; margin: 24px 0 16px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { position: static !important; width: 100% !important; height: auto !important; flex: 0 0 100%; clip: auto !important; clip-path: none !important; overflow: visible !important; margin: 0 !important; padding: 0 10px !important; order: -1; white-space: normal !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: var(--a-hero) !important; line-height: 1.1 !important; letter-spacing: 0 !important; margin: 0 !important; text-shadow: none !important; }
+  }
+  @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: var(--a-hero) !important; line-height: 1.05 !important; text-shadow: none !important; } }
+
+  /* overview: one number owns the screen, the other five are lines under it */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div { display: flex !important; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0 !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div::before { content: ""; display: block !important; position: absolute; inset: 0 0 auto; width: auto; height: 1px; background: var(--a-line) !important; border: 0; border-radius: 0; box-shadow: none; opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > .shrink-0 { order: -1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > .shrink-0 img { width: 48px; height: 48px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; flex: 1 1 0; padding: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > div:first-child > span:first-child { font-size: 16px !important; line-height: 1.5; color: var(--a-ink) !important; font-weight: 500; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards [data-summary-val] { grid-column: 2; grid-row: 1 / span 3; margin: 0 !important; font-size: 32px !important; line-height: 1.1 !important; font-weight: 600 !important; color: var(--a-ink) !important; text-align: right; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > div:first-child > :not(span) { grid-column: 1; max-width: 180px; margin: 4px 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div > div:first-child > span:last-child { grid-column: 1; font-size: 12px !important; line-height: 1.4; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child { min-height: 0; padding: 8px 0 32px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child > div { display: block; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child [data-summary-val] { font-size: 104px !important; line-height: 1 !important; letter-spacing: -.02em; text-align: left; margin: 0 0 8px -6px !important; overflow: visible; }
+  @media (min-width: 1024px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) !important; column-gap: 64px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div { grid-column: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child { grid-column: 1; grid-row: 1 / span 5; align-self: start; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:first-child [data-summary-val] { font-size: 176px !important; margin-left: -10px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #teamSummaryCards > div:nth-child(2)::before { display: none !important; }
+  }
+
+  /* leaderboard: the leader owns the screen; second and third are lines */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div { min-height: 72px; padding: 12px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: 0 -1px 0 var(--a-line) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child { box-shadow: none !important; padding: 16px 0 24px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium [class*="text-amber"], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium [class*="text-slate"] { color: var(--a-ink) !important; }
+
+  /* one left line for the whole page on a phone */
+  @media (max-width: 767px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) #appWorkspace { padding-left: 24px !important; padding-right: 24px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { padding: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) .fl-subnav, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main > div > .ui-section-bar, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #appWorkspace > .ui-section-bar { margin-left: -14px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) main .overflow-x-auto { margin-left: 0 !important; margin-right: 0 !important; }
+  }
+  /* leader */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium [data-leaderboard-place] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:first-child { width: 24px; font-size: 16px !important; font-weight: 500 !important; color: var(--a-sub) !important; text-align: left; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium img { width: 48px; height: 48px; border: 0 !important; box-shadow: none !important; border-radius: 50% !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:last-of-type { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:last-of-type > div { display: contents; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:last-of-type > div:first-child > span:first-child { grid-column: 1; grid-row: 1; font-size: 16px !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:last-of-type > div:last-child > span:first-child { grid-column: 1; grid-row: 2; font-size: 14px !important; color: var(--a-sub) !important; margin: 0; padding: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div > div:last-of-type > div:last-child > span:last-child { grid-column: 2; grid-row: 1 / span 2; font-size: 28px !important; font-weight: 600 !important; line-height: 1.1; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > div:first-child { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child { gap: 24px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > * { margin-left: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child img { width: 112px; height: 112px; border-radius: 26px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > div:last-of-type { display: flex; flex-direction: column; align-items: flex-start; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > div:last-of-type > div:last-child > span:last-child { order: -1; font-size: 64px !important; line-height: 1 !important; letter-spacing: -.02em; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > div:last-of-type > div:first-child > span:first-child { font-size: 21px !important; }
+  @media (min-width: 1024px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) !important; column-gap: 64px !important; align-items: center; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child { grid-row: 1 / span 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:not(:first-child) { grid-column: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:nth-child(2) { box-shadow: none !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child img { width: 176px; height: 176px; border-radius: 40px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #leaderboardPodium > div:first-child > div:last-of-type > div:last-child > span:last-child { font-size: 112px !important; }
+  }
+  /* words that open something are white, never blue; medals and ranks are plain numbers */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) main :is([class*="text-sky"], [class*="text-blue"], [class*="text-cyan"], [class*="text-amber"], summary):not(.fl-good):not(.fl-bad):not(button[class*="bg-"]) { color: var(--a-ink) !important; }
+
+  /* the date sits on the title's line, at its right end */
+  @media (max-width: 1023.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > div:first-child { flex: 1 1 0; width: auto !important; min-width: 0; white-space: nowrap !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > #uiDatePill { order: -1; margin: 0 !important; font-size: 14px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]):not([data-page="Scorebook"]) .ui-page-heading > .fl-subnav { flex: 0 0 auto; width: calc(100% + 14px) !important; }
+  }
+  @media (max-width: 379.98px) { html[class*="art-"] { --a-hero: 40px; } }
+
+  /* player page: name as the title of the person, a rounded portrait, one big number */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-pick { justify-content: flex-start !important; gap: 8px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-pick .pf-pick-label { margin: 0 auto 0 0 !important; padding-left: 0 !important; background: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-pick .pf-pick-label > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-pick .pf-pick-name { font-size: var(--a-h2) !important; line-height: 1.15 !important; font-weight: 700 !important; letter-spacing: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-pick .pf-pick-jersey { font-size: 16px !important; font-weight: 500 !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-head { gap: 24px !important; align-items: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-head > .relative > img, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-head > .relative > div { border-radius: 28px !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-head > .relative > img { width: 136px !important; height: 136px !important; }
+  @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .pf-head > .relative > img { width: 176px !important; height: 176px !important; border-radius: 40px !important; } }
+
+  /* record holders: rows, not tiles */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) main [data-lg-host]:is(section, div, details, article) { box-shadow: none; }
 }
