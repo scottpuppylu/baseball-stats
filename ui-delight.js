@@ -1179,7 +1179,7 @@
     },
     async hop(t, opts) {
       // Bounces along the lower edge of the screen (it can be caught).
-      spawn(90, opts);
+      spawn(BEHIND, opts);
       const ltr = Math.random() < .5, vw = window.innerWidth;
       C.el.dataset.flip = ltr ? '1' : '';
       const y = lowEdge();
@@ -1199,7 +1199,7 @@
     async flyby(t, opts) { await pass(t, opts, true); },
     async rocket(t, opts) {
       // Rides a little rocket across the top of the screen, helmet on (a nod to the site's space theme).
-      spawn(90, {face: 'star', ...opts, outfit: opts.outfit || 'astronaut'});
+      spawn(BEHIND, {face: 'star', ...opts, outfit: opts.outfit || 'astronaut'});
       setProp('rocket');
       C.el.classList.add('is-passing');
       const ltr = Math.random() < .5, vw = window.innerWidth, y = Math.max(8, (visibleRect(document.getElementById('appHeader'))?.bottom || 60) - H + 10);
@@ -1245,9 +1245,12 @@
     const bar = visibleRect(document.querySelector('.ui-mobile-nav'));
     return Math.round((bar && bar.top > window.innerHeight / 2 ? bar.top : window.innerHeight) - H + 6);
   }
+  // What passes through goes BEHIND the page (the sky is at -1 too, but earlier in the page): cards, names, links and bars
+  // are drawn over it, so it never hides any of them; it can be caught where nothing lies over it.
+  const BEHIND = -1;
   // Straight past the screen: a quick dash (it can be caught), or a big blurry one right past the "camera".
   async function pass(t, opts, near) {
-    spawn(near ? 98 : 90, opts);
+    spawn(BEHIND, opts);
     C.el.classList.add('is-walking');
     if (near) C.el.classList.add('is-near', 'is-passing');
     const ltr = Math.random() < .5, vw = window.innerWidth, vh = window.innerHeight;

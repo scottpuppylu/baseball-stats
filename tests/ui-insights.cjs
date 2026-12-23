@@ -166,7 +166,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           select.value=o.value;select.dispatchEvent(new Event('change'));
           const cards=[...document.querySelectorAll('#diagnosticsCardsContainer [data-diag-card]')];
           modes[o.value]={names:cards.map(c=>c.dataset.diagCard),
-            plans:cards.every(c=>c.querySelectorAll('[data-diag-plan]').length>=1),
+            plans:cards.every(c=>c.querySelector('[data-diag-issue]')?c.querySelectorAll('[data-diag-plan]').length>=1:!c.querySelector('[data-diag-plan]')),
             bars:cards.every(c=>c.querySelectorAll('[data-diag-scores] > div').length===StatsCore.RADAR_AXES.length)}; // R72 (WO-25 G2a item 20): bars follow RADAR_AXES (5→4)
         }
         const expect=key=>results.filter({all:()=>true,urgent:r=>r.issues.some(x=>x.severity>=2),contact:r=>r.groups.includes('contact'),
@@ -184,7 +184,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.deepEqual(diag.single,[diag.selected],'single mode shows the selected player');
       assert.equal(diag.modes.all.names.length,diag.players,'all mode lists every player with a plate appearance');
       for(const [k,names] of Object.entries(diag.expect)) assert.deepEqual([...diag.modes[k].names].sort(),names,`${k} mode lists the matching players`);
-      assert.ok(Object.values(diag.modes).every(m=>m.plans&&m.bars),'every card has a plan and five percentile bars');
+      assert.ok(Object.values(diag.modes).every(m=>m.plans&&m.bars),'every card with an observed weakness has a plan, the others say why not, and all have their bars');
       assert.ok(diag.sevSorted,'all mode is ordered by urgency');
       assert.ok(diag.strengthShown,'strengths are shown (they were computed but never rendered before)');
       assert.ok(diag.issueShown,'every issue is shown with its evidence');

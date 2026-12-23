@@ -39,7 +39,7 @@ async function save(p,bats) {
         return {photo:[photo.offsetWidth,photo.offsetHeight],fits:card.scrollWidth<=card.clientWidth+1 && box.left>=0 && box.right<=innerWidth};
       }));
       assert.ok(rosterLayout.length>0);
-      for(const card of rosterLayout){assert.deepEqual(card.photo,[96,96]);assert.equal(card.fits,true,'roster card contents fit viewport');}
+      for(const card of rosterLayout){assert.deepEqual(card.photo,[44,44] /* 12/24 REVIEW 26: half as tall */);assert.equal(card.fits,true,'roster card contents fit viewport');}
       assert.ok(!/公開讀取/.test(await p.locator('#panelHealth').textContent()),'no public-read notice');
       assert.match(await p.locator('[data-health-summary]').textContent(),/打擊側已設定 \d+／\d+ 位/);
       assert.equal(await p.locator('#btnTabCompare').evaluate(e=>e.nextElementSibling.id),'btnTabHealth','健康 sits in the 球員 group after 比較');

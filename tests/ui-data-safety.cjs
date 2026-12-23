@@ -231,7 +231,7 @@ const cloud = (page, file) => page.evaluate(async file => {
       selectedPitcherName = allGames[0].pitcherName; renderPitchingStudio();
       const p = getAggregatedPitcherStats().find(x => x.name === allGames[0].pitcherName);
       const mixed = {tracked: p.tracked, outs: p.outs, tbf: p.tbf, zcr: p.zcr, untracked: p.untrackedHalves, halves, otherHalves,
-        note: !!document.querySelector('[data-pitching-untracked]'), heroText: pitchingHeroCards.textContent.replace(/\s+/g, ' '),
+        note: !!pitchingHeroCards.querySelector('template[data-pitcher-detail]')?.content.querySelector('[data-pitching-untracked]') /* 12/24: it opens in 細項 */, heroText: pitchingHeroCards.textContent.replace(/\s+/g, ' '),
         detailText: (pitchingHeroCards.querySelector('template[data-pitcher-detail]')?.innerHTML || '').replace(/\s+/g, ' ')};
       // A game with no recorded pitcher: its events are not credited to anyone.
       allGames = window.allGames = original.map(g => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = ''; c.innings.forEach(inn => { if (!isInningOurBat(c.ourRole, inn.topBottom)) inn.defensiveEvents = [{type: 'GO', outsAdded: 1}]; }); return c; });

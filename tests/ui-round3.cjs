@@ -140,7 +140,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
         // R72 (WO-28 RENAME_TABLE): old 每局創造得分 / RC/3出局; A05: 每局失分 (R/3出局) -> 登板期間每三出局失分.
         // WO-20 G3 (PO-264): the glossary card shows the Chinese name only, no RC/3 on screen.
         rcPer3: pages.Leaderboard.includes('每 3 出局估計得分') && pages.Glossary.includes('每 3 出局估計得分') && !pages.Glossary.includes('RC/3'),
-        pitchingHeader: /每局保送/.test(pages.Pitching) && /登板期間\s*每三出局失分/.test(pages.Pitching), // R72 (WO-28 G3 fix2 B-06): the column head is split on two lines (登板期間 / 每三出局失分)
+        // 12/24 (REVIEW fix): with no pitcher in the fixture the full table is hidden, so its head is read from the page itself.
+        pitchingHeader: /每局保送/.test(document.getElementById('panelPitching').textContent) && /登板期間\s*每三出局失分/.test(document.getElementById('panelPitching').textContent), // R72 (WO-28 G3 fix2 B-06): the column head is split on two lines (登板期間 / 每三出局失分)
         claim: Object.values(pages).some(t => /統計證實|\+0\.42|\.700\+|\(\.680\)/.test(t)),
         ownRates: pages.Analytics.includes('依本隊場記實際結果') && playerProfileCard.innerText.includes('本隊安打率'),
         rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), profileType
@@ -175,7 +176,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // B8-3：打線頁只有新版，進頁不載入模型；按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec）之後才 loaded。
     await page.evaluate(() => switchMainTab('tabLineup'));
     await page.waitForFunction(() => !document.getElementById('panelLineup').classList.contains('hidden') && document.querySelector('.v2lu-more'));
-    for (const sel of ['.v2lu-more', '.v2lu-layer [data-lu="rec"]', '.v2lu-layer [data-lu="calc"]']) {
+    for (const sel of ['.v2lu-more', '.v2lu-layer [data-lu="calc"]']) {
       await page.locator(sel).first().click({timeout: 5000});
       await page.waitForFunction(() => !document.querySelector('.v2lu-layer') || !document.querySelector('.v2lu-layer').getAnimations({subtree: true}).some(a => a.playState === 'running'));
     }

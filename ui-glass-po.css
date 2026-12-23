@@ -592,3 +592,6 @@ html.ui-flight .s3-row { flex-wrap: wrap; overflow-x: visible; }
 .fl-rec-row > span > [data-record-player] { width: max-content !important; max-width: 100%; align-self: flex-start; }
 .fl-small-sample[role="button"] { margin-left: 6px; }
 @media (max-width: 767.98px) { td > .fl-small-sample[role="button"] { display: flex; width: max-content; margin: 2px auto 0; } }
+
+#pitcherRank.is-empty > :not(:first-child):not(#leaderboardPitching) { display: none !important; }
+@media (max-width: 767.98px) { html.ui-flight.g3n body .v2r-tabs:not(#g3x):not(#g3y):not(#g3z) { padding-inline: 5px !important; } }

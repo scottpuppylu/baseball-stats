@@ -264,7 +264,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await page.click('#btnRuleNoDh');
       // B8-3：打線頁只有新版；建議打線區塊不在開頁時顯示，改走「更多 → 建議打線 → 計算」（同 ui-lineup／ui-v2-lineup-rec），再按套用。
       await page.waitForFunction(()=>document.querySelector('.v2lu-more'));
-      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
         await page.locator(sel).first().click({timeout:5000});
         await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
       }

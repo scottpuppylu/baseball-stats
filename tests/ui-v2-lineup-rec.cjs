@@ -96,7 +96,6 @@ function countModelCalls(names) {
   const calculate = async page => {
     const click = clicker(page);
     await click('.v2lu-more');
-    await click('.v2lu-layer [data-lu="rec"]');
     await click('.v2lu-layer [data-lu="calc"]');
     await page.waitForFunction(() => document.querySelector('[data-v2-rec]')?.dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer'));
     return click.n;
@@ -135,7 +134,7 @@ function countModelCalls(names) {
       passed.push(`AC-2 新版打線頁首次載入：recommender 請求 0、算法呼叫 0（${Object.keys(before.calls).join('、')}）`);
 
       clicks = await calculate(page);
-      assert.equal(clicks, 3, 'more → 建議打線 → 計算 is three clicks');
+      assert.equal(clicks, 2, '建議打線 → 計算 is two clicks (12/24, REVIEW 25)');
       assert.equal(requests.length, 1, `lineup-recommender.js requested once after 計算: ${requests}`);
       assert.match(new URL(requests[0]).pathname, /\/lineup-recommender\.js$/, 'the same file the old page loads (unversioned, served from the release by path)');
       const after = await page.evaluate(() => ({calls: {...window.__modelCalls}, analyze: typeof window.analyzeLineupOrder, focus: document.activeElement?.id}));
@@ -147,7 +146,6 @@ function countModelCalls(names) {
       // 再按一次（重新計算）：不再請求檔案，結果一樣。
       const again = clicker(page);
       await again('.v2lu-more');
-      await again('.v2lu-layer [data-lu="rec"]');
       assert.match(await page.locator('.v2lu-layer [data-lu="calc"]').textContent(), /重新計算/);
       await again('.v2lu-layer [data-lu="calc"]');
       await page.waitForFunction(() => !document.querySelector('.v2lu-layer'));
@@ -274,10 +272,7 @@ function countModelCalls(names) {
         // 升起動畫：與覆盤 sheet 同一個（1.75 倍速）；記下時間長度，等它停下再量。
         const rise = await page.evaluate(() => document.querySelector('.v2lu-layer').getAnimations({subtree: true}).map(a => Math.round(a.effect.getComputedTiming().duration)));
         await page.waitForFunction(() => !document.querySelector('.v2lu-layer').getAnimations({subtree: true}).some(a => a.playState === 'running'));
-        await check('more-menu', ['.v2lu-layer .v2s-item', '.v2lu-layer .v2s-x']);
-        await page.locator('.v2lu-layer [data-lu="rec"]').click();
-        await page.waitForFunction(() => !document.querySelector('.v2lu-layer').getAnimations({subtree: true}).some(a => a.playState === 'running'));
-        await check('rec-sheet', ['.v2lu-layer [data-lu="calc"]', '.v2lu-layer [data-lu="back"]', '.v2lu-layer .v2s-x']);
+        await check('rec-sheet', ['.v2lu-layer [data-lu="calc"]', '.v2lu-layer .v2s-secondary[data-lu="close"]', '.v2lu-layer .v2s-x']);
         await page.locator('.v2lu-layer [data-lu="calc"]').click();
         await page.waitForFunction(() => document.querySelector('[data-v2-rec]').dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer'));
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

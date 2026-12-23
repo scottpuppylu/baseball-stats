@@ -166,7 +166,7 @@ async function sit(page,...selectors){
     await click(page,'button[onclick="selectAllAttendance()"]');
     await click(page,'#btnRuleWithDh');
     // B8-3：新版打線頁進頁不算推薦；先按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），再套用到自訂打線。
-    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="rec"]','.v2lu-layer [data-lu="calc"]']) {
+    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
       await page.locator(sel).first().click({timeout:5000});
       await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
     }

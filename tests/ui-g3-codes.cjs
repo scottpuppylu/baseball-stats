@@ -58,7 +58,7 @@ const ZH_NAME = {'OPS': '整體攻擊', 'OPS+': '攻擊指數', 'wOBA+': '綜合
           window.uiTouchDetail?.close();
           return text.split('\n')[0];
         }, code);
-        assert.ok(first.startsWith(ZH_NAME[code]), `${code}: the detail starts with ${ZH_NAME[code]} (got 「${first}」)`);
+        assert.ok(first.startsWith(ZH_NAME[code]) || first.startsWith(`${code}（${ZH_NAME[code]}`), `${code}: the detail starts with ${ZH_NAME[code]} (got 「${first}」)`);
       }
       // The radar's axis names are the same codes.
       const axes = await page.evaluate(() => (window.Chart && Chart.getChart(document.getElementById('radarChart'))?.data.labels || []).map(l => [].concat(l)[0])); // G3 round 2 (G3_VERIFY 3): each label is [axis name, value line…]

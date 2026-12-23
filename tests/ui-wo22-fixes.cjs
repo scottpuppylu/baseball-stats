@@ -120,7 +120,7 @@ const diskBefore = hashes();
       gameAnalysis.open(id);
       const panel = document.getElementById('panelGames');
       const line = panel.querySelector('.ga-batter-line')?.textContent || '';
-      const pitch = [...panel.querySelectorAll('.ga-ksplit')].map(e => e.textContent.trim());
+      const pitch = [...panel.querySelectorAll('.ga-table [data-k-split]')].map(e => e.dataset.touchDetail);
       allGames.splice(allGames.indexOf(game), 1);
       return {profile, line, pitch};
     });
@@ -128,7 +128,7 @@ const diskBefore = hashes();
     assert.ok(g113.profile.includes('界外2／揮空1'), 'G113: the batter card lists the split under the total');
     checks.push('G113: batter page shows 合計3／界外2／揮空1 (card and discipline panel)');
     assert.match(g113.line, /3 三振（界外2／揮空1）/, `G113 game analysis batter: ${g113.line}`);
-    assert.deepEqual(g113.pitch, ['界外2／揮空1']);
+    assert.deepEqual(g113.pitch, ['三振 界外2／揮空1']); // 12/24 (REVIEW 10): the cell is the count; the kinds open with a tap
     checks.push('G113: game analysis batter line and pitcher table list 界外2／揮空1');
     // R63 on the review page users see (review v2, PO-51): the note under 「這場沒有記錄比分」, empty score boxes in
     // 比賽資訊, and typing 0 and 0 makes it a real 0:0 (scoreTracked:true).
