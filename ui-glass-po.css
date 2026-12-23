@@ -567,7 +567,7 @@ html.ui-flight.g3n body .fl-meter-bar[role="button"]::after { content: ""; posit
 .fl-form-more > div { font-size: 13px; line-height: 1.6; color: var(--n-ink-2, #b4bcc8); }
 .fl-form-more > div > p { margin: 0 0 6px; font-size: 13px !important; }
 @layer fl {
-  html.ui-flight.g3n body .fl-admin-menu:not(.is-open):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { display: none !important; }
+  @media (max-width: 1279.98px) { html.ui-flight.g3n body .fl-admin-menu:not(.is-open):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { display: none !important; } }
   @media (max-width: 767.98px) { html.ui-flight.g3n body #recordsSingle .grid:not(#g3x):not(#g3y):not(#g3z) { grid-template-columns: minmax(0, 1fr) !important; } }
 }
 table th[aria-sort] { cursor: pointer; }

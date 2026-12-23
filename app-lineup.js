@@ -900,7 +900,7 @@
       const analysis = typeof window.analyzeLineupOrder === 'function' ? window.analyzeLineupOrder(customLineup.slice(0, targetSize), pList) : null;
       // WO-28 第 14 項：只講相對差（和基準打序、和模型找到的打序），不顯示每場得分絕對值；差不到 0.05 分寫「一樣」。
       const relText = typeof window.lineupRelativeRunsText === 'function' ? window.lineupRelativeRunsText : null;
-      const vsBase = analysis && relText && analysis.baseRuns != null ? relText(analysis.runs - analysis.baseRuns, '基準打序') : '無資料';
+      const vsBase = analysis && relText && analysis.baseRuns != null ? relText(analysis.runs - analysis.baseRuns, '基準打序') : '按「建議打線」算過才有';
       const vsModel = analysis && relText ? relText(analysis.runs - analysis.recommendedRuns, '模型找到的打序') : '模型還沒算好';
       const SAME_SHOWN = 0.05;
 

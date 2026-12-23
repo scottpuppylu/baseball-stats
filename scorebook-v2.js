@@ -1709,7 +1709,7 @@
     gapStyle.id = 'v2lu-more-gap';
     document.head.append(gapStyle);
     const setGap = px => {
-      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z) { margin-right: ${px}px !important; } }` : '';  // G5: same layer as the site CSS
+      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z) { margin-right: ${px}px !important; max-width: calc(100% - ${px}px) !important; } }` : '';  // G5: same layer as the site CSS
       if (gapStyle.textContent !== text) gapStyle.textContent = text;
     };
     // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
@@ -1755,7 +1755,9 @@
       const gap0 = next ? next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom : 0;
       sectionBar.after(more);
       // 按鍵右緣放在 r5 同一個位置：那排原本的右緣往內一個右內距。
-      const bar = getComputedStyle(sectionBar), barMr = parseFloat(bar.marginRight) || 0, padR = parseFloat(bar.paddingRight) || 0;
+      // 總監 12/24: a glass bar is as wide as its items and has no right margin of its own; reading one back can return the gap set last time,
+      // which pushed the button onto the tabs. So the glass bar counts as 0.
+      const bar = getComputedStyle(sectionBar), barMr = document.documentElement.classList.contains('g3n') ? 0 : parseFloat(bar.marginRight) || 0, padR = parseFloat(bar.paddingRight) || 0;
       const right = barMr + padR, w = more.offsetWidth;
       more.style.setProperty('--v2lu-right', `${right}px`);
       // 讓出「按鍵寬＋8 px」：那排右緣停在按鍵左緣再往左 8 px。
@@ -1772,7 +1774,8 @@
         const off = gap0 - (next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom);
         if (Math.abs(off) > 0.01) more.style.setProperty('--v2lu-down', `${barH - inset - h + gap0 + off}px`);
       }
-      if (sectionBar.scrollWidth > sectionBar.clientWidth + 1) toHeading();
+      // the glass bar scrolls sideways when it runs out of room (360 px); only the plain bar gives the button up to the heading
+      if (!document.documentElement.classList.contains('g3n') && sectionBar.scrollWidth > sectionBar.clientWidth + 1) toHeading();
     }
     let placeQueued = false;
     const queuePlace = () => {

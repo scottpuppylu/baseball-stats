@@ -518,8 +518,6 @@ async function go(page, tab) {
       for (const size of [DESKTOP, {width: 1280, height: 800}]) {
         const s = await openPage(browser, size);
         await go(s.page, 'tabOverview');
-        await s.page.locator('.fl-admin-toggle').click(); // 12/24 (REVIEW 15): folded under 管理 on desktops too
-        await s.page.waitForTimeout(300);
         const r = await s.page.evaluate(() => ['toggleAddLogBtn', 'toggleAddPlayerBtn', 'downloadBackupBtn'].map(id => { const d = __ki.drawn(document.getElementById(id)); return d ? {id, h: d.height, top: d.top} : {id, h: 0, top: NaN}; }));
         const hs = r.map(b => b.h);
         assert.ok(hs.every(h => h > 0), `${T}: the three overview buttons are shown at ${sizeName(size)} (${JSON.stringify(r)})`);

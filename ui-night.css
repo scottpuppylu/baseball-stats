@@ -903,7 +903,7 @@ span.g3-keep { white-space: nowrap; }
 @layer fl {
   /* KI-AUD1215-47 (丁): the tap-detail layer is glass like the cards (sheen + rim, no navy plate) and opens right under the
      tapped card; it lies over other numbers, so its tint is dense enough that they don't read through (no blur, PO-289) */
-  html.ui-flight .ui-touch-detail:not(.wo28p-detail):not(#g3x) {
+  html.ui-flight .ui-touch-detail:not(#g3x) {
     background: var(--n-fill), rgba(14, 16, 22, .9) !important; border: 1px solid var(--n-hair) !important;
     box-shadow: var(--fl-liquid-shadow) !important; border-radius: 18px !important; color: var(--n-ink) !important;
   }

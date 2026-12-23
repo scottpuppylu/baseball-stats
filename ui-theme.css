@@ -2312,9 +2312,10 @@ html.ui-flight.ui-conn-bar body[data-page="Home"] #appWorkspace { overflow-ancho
   html.ui-flight .fl-home > .fl-band:not(.fl-band-all) .fl-rail { grid-auto-columns: calc((100% - 32px) / 2.2); gap: 16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px;
     -webkit-mask-image: linear-gradient(to right, var(--fl-c-000) calc(100% - 56px), transparent); mask-image: linear-gradient(to right, var(--fl-c-000) calc(100% - 56px), transparent); }
 }
-/* 全隊總覽: the admin actions are folded under 「管理」 at every width (ui-delight.js; 總監 12/24, REVIEW 15: none is removed, PO-106). */
+/* 全隊總覽: phones and tablets fold the admin actions under 「管理」 (ui-delight.js); desktops show them, no button (PO-89). */
 html.ui-flight .fl-admin-toggle { align-self: flex-start; margin-top: 0; }
-html.ui-flight .fl-admin-menu:not(.is-open) { display: none !important; }
+@media (max-width: 1279.98px) { html.ui-flight .fl-admin-menu:not(.is-open) { display: none !important; } }
+@media (min-width: 1280px) { html.ui-flight.g3n body .fl-admin-toggle:not(#g3x):not(#g3y):not(#g3z):not(#g3w) { display: none !important; } }
 /* 球員名冊: save / restore / retry stay pinned to the bottom while the form is in view (on phones above the tab bar).
    Phones and tablets show 編輯 and 名冊 as section tabs, so the side-by-side layout is desktop only: the list on the left,
    tap a player and the editor on the right (it stays at hand while the list scrolls). */
