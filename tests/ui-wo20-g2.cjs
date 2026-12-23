@@ -150,7 +150,7 @@ const BANNER = 40;
     // R13: 設定 fold with a summary line.
     await go(page, 'Analytics');
     assert.equal(await visible(page, '#flCustomChartSettings'), false, 'R13: the four pickers wait under 設定');
-    assert.ok((await page.textContent('.fl-cc-sum')).includes('橫軸'), 'R13: one summary line');
+    assert.ok(/橫軸|左右並排：左/.test(await page.textContent('.fl-cc-sum')), 'R13: one summary line');
     await page.click('.fl-cc-toggle');
     assert.ok(await visible(page, '#flCustomChartSettings'));
 

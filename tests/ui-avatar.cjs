@@ -28,11 +28,12 @@ fs.mkdirSync(output,{recursive:true});
         const photo=await portrait.locator(':scope > :first-child').boundingBox();
         const camera=await portrait.locator(':scope > :last-child').boundingBox();
         assert.ok(photo.width>=120 && photo.height>=120,'portrait should be large enough to recognize');
-        assert.deepEqual([photo.width,photo.height],width<768 ? [136,136] : [144,144],'preserve the approved avatar dimensions');
+        assert.deepEqual([photo.width,photo.height],width<1280 ? [136,136] : [160,160],'preserve the approved avatar dimensions');
         if(width<768) {
-          // Beside or below the photo, never on top of it.
-          assert.ok(camera.x>=photo.x+photo.width||camera.y>=photo.y+photo.height,'camera must not overlap portrait');
-          assert.ok(camera.x+camera.width<=width,'camera remains inside viewport');
+          // WO-37: 換照片 waits under 管理, beside the photo.
+          assert.equal(camera,null,'no camera button on the photo');
+          const manage=await page.locator('#playerProfileBio .ua-manage > summary').boundingBox();
+          assert.ok(manage.x>=photo.x+photo.width&&manage.x+manage.width<=width,'管理 sits beside the photo, on the screen');
           assert.equal(await portrait.locator(':scope > :nth-child(2)').isVisible(),false,'touch hover overlay must not obscure portrait');
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'page must not overflow');

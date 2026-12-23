@@ -91,6 +91,7 @@ fs.mkdirSync(output, {recursive: true});
           if (await page.locator('#playerProfileBio .pf-fill').count()) { filled = n; break; }
         }
         if (filled) {
+          if (!await page.locator('#playerProfileBio .pf-fill').isVisible()) await page.locator('#playerProfileBio .ua-manage > summary').click();
           await page.locator('#playerProfileBio .pf-fill').click();
           await page.waitForFunction(() => document.body.dataset.page === 'Health');
           await page.waitForTimeout(200);

@@ -76,6 +76,8 @@ const {build} = require('../scripts/build-pwa.cjs');
 function previewRelease() {
   const readPreview = file => {
     let content = fs.readFileSync(path.join(root, file));
+    // PO-336 draws one of two looks at random; tests need the same one every run (UI_LOOK=sky checks the other).
+    if (file === 'boot.js') content = Buffer.from(content.toString().replace('Math.floor(Math.random() * LOOKS.length)', process.env.UI_LOOK === 'sky' ? '1' : '0'));
     if (file === 'app-config.js' && configDisabled) content = Buffer.from(content.toString().replace(/^\s*serviceWorker: true\s*$/m, '  serviceWorker: false'));
     if (file === 'index.html') {
       const html = content.toString();

@@ -132,7 +132,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
         const card = getComputedStyle(setup);
         const small = [...document.querySelectorAll('.v2-setup-host button, .v2-setup-host input')].filter(b => { const r = (b.closest('label') || b).getBoundingClientRect(); return r.width && r.height < 44; }) /* 輸入框的觸控範圍是整個 label（點哪裡都聚焦） */.map(b => b.textContent.trim() || b.dataset.su);
         return {
-          inPanel: panel.contains(setup), title: vis(document.getElementById('uiPageTitle')), header: vis(document.getElementById('appHeader')),
+          inPanel: panel.contains(setup), title: vis(document.getElementById('uiPageTitle')) || vis(setup.querySelector('.v2u-title')) /* WO-37: one title on the page */, header: vis(document.getElementById('appHeader')),
           mobileNav: vis(nav), legacy, liveHidden: document.querySelector('.v2-live').hidden,
           sideways: document.documentElement.scrollWidth > innerWidth, radius: card.borderTopLeftRadius, shadow: card.boxShadow !== 'none', bg: card.backgroundImage,
           g3: document.documentElement.classList.contains('g3n') ? {lg: setup.hasAttribute('data-lg-host'), want: Math.max(14, Math.min(36, Math.round(Math.min(setup.offsetWidth, setup.offsetHeight) * .235))) + 'px'} : null,

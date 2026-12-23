@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 
+const MIN_SPREAD = 4; // brightness difference between the light and dark parts of the background (0 = one flat colour)
 const SIZES = [['phone-390', 390, 844, true], ['tablet-768', 768, 1024, true], ['tablet-1024', 1024, 768, true], ['desktop-1440', 1440, 900, false]];
 
 async function openPage(browser, width, height, touch, query, reduce) {
@@ -109,6 +110,33 @@ const state = page => page.evaluate(() => {
             assert.deepEqual(errors, [], `${name} frost: runtime errors`);
       await context.close();
       results.push({name, passed: true});
+    }
+    // PO-344/345: a redesign once painted every inner page black while the computed styles still named a photo. So look at the
+    // pixels: hide the content, take a picture, and every page of both looks must show a photo behind it.
+    for (const look of ['star', 'sky']) {
+      const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}), page = await context.newPage();
+      await page.goto(`${url}/?look=${look}`);
+      await page.waitForFunction(() => typeof window.switchMainTab === 'function' && !document.documentElement.classList.contains('fl-booting'));
+      await page.addStyleTag({content: '#appWorkspace > *, body > :not(#appWorkspace):not(script) { visibility: hidden !important; } #appWorkspace > * * { visibility: hidden !important; }'});
+      const plain = [];
+      for (const key of ['Home', 'Profile', 'Leaderboard', 'Compare', 'Health', 'Scorebook', 'Games', 'Lineup', 'Overview', 'Analytics', 'Pitching', 'Records', 'Glossary', 'Changelog']) {
+        await page.evaluate(k => { window.switchMainTab(`tab${k}`); scrollTo(0, 0); }, key);
+        await page.waitForTimeout(900);
+        const shot = (await page.screenshot({type: 'png'})).toString('base64');
+        const spread = await page.evaluate(async b64 => {
+          const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+          const c = document.createElement('canvas'); c.width = 39; c.height = 84;
+          const g = c.getContext('2d'); g.drawImage(img, 0, 0, 39, 84);
+          const d = g.getImageData(0, 0, 39, 84).data, l = [];
+          for (let i = 0; i < d.length; i += 4) l.push(.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]);
+          l.sort((a, b) => a - b);
+          return Math.round((l[Math.floor(l.length * .97)] - l[Math.floor(l.length * .03)]) * 10) / 10;
+        }, shot);
+        if (process.env.UI_SHOW_SPREAD) console.log(look, key, spread);
+        if (spread < MIN_SPREAD) plain.push(`${key} ${spread}`);
+      }
+      assert.deepEqual(plain, [], `${look}: every page shows its photo`);
+      await context.close();
     }
   } finally { await browser.close(); }
   console.log(JSON.stringify({passed: results.length, results}));

@@ -10,7 +10,8 @@
   @media (min-width: 1024px) { html[class*="art-"] { --a-hero: 80px; --a-h2: 48px; --a-h3: 28px; --a-body: 17px; } }
 
   /* ground: the photograph is the depth; one even veil keeps words readable over it */
-  html.art-star body:not([data-page="Home"]) #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil); pointer-events: none; }
+  html.art-star body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .1) 150px, rgba(0, 0, 0, .42) 60%); }
+  html.art-star body:not([data-page="Home"]) #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil), var(--scene-url) center / cover no-repeat, #000; pointer-events: none; } /* PO-344: every page keeps its space photo */
 
   /* cards become sections: no plate, one hairline on top, on the page's one left edge */
   html[class*="art-"].ui-flight.g3n main [data-lg-host]:is(section, div, details, article):not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) {
@@ -28,7 +29,7 @@
   html[class*="art-"].ui-flight main :is(h2, h3):not(#g3x) { letter-spacing: 0 !important; }
 
   /* PO-338: daylight is as frameless as space: one of the PO's aircraft photographs fills the screen, one deep-blue veil, white words */
-  html.art-sky { --a-bg: #0b1c38; --a-ink: #fff; --a-sub: rgba(255, 255, 255, .8); --a-line: rgba(255, 255, 255, .28); --a-sel: rgba(255, 255, 255, .22); --a-key: rgba(255, 255, 255, .15);
+  html.art-sky { --a-bg: #0b1c38; --a-ink: #fff; --a-sub: rgba(255, 255, 255, .9); --a-line: rgba(255, 255, 255, .28); --a-sel: rgba(255, 255, 255, .22); --a-key: rgba(255, 255, 255, .15);
     --a-btn: #fff; --a-btn-ink: #0b1c38; --a-bar: rgba(9, 24, 50, .8); --a-sheet: #0f2240; --a-title: "TK Gothic", "Noto Sans TC", sans-serif; --a-veil: linear-gradient(rgba(8, 22, 48, .34), rgba(8, 22, 48, .78) 46%); }
   html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-d.webp"); }
   html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-d.webp"); }

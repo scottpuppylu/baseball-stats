@@ -223,7 +223,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
             // WO-06（PO-44）：開賽設定放在場記頁裡（網站標題列、導覽照常），手機上卡片會捲；開始鍵貼在畫面下緣，一直看得到，且不被底部導覽列蓋住。
             fits: (() => {
               const nav = [...document.querySelectorAll('.ui-mobile-nav')].map(n => n.getBoundingClientRect()).find(r => r.height > 0 && r.top > innerHeight / 2); // WO-37: on a desktop the same bar stands at the top
-              const title = document.getElementById('uiPageTitle');
+              const title = [document.getElementById('uiPageTitle'), setup.querySelector('.v2u-title')].find(e => e && e.getClientRects().length); // WO-37: one title on the page
               return start.top >= 0 && start.bottom <= (nav ? nav.top : innerHeight) && document.documentElement.scrollWidth <= innerWidth
                 && !!title && title.getClientRects().length > 0 && setup.closest('#panelScorebook') !== null;
             })(),

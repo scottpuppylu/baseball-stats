@@ -1,6 +1,7 @@
 // Run against tests/ui-preview-server.cjs only. Playwright may be provided via NODE_PATH.
 // Example: UI_CDP_URL=http://127.0.0.1:7293 node tests/ui-responsive.cjs
 const assert = require('node:assert/strict');
+const {openPageFromMenu} = require('./helpers/menu.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -33,9 +34,7 @@ const contexts = [];
     await page.waitForFunction(() => document.getElementById('uiPageTitle') && document.getElementById('syncStatusBadge').textContent.includes('同步') && window.teamRecords && !document.documentElement.classList.contains('fl-booting'));
     const visited = [];
     for (const name of pages) {
-      if (width < 768) await page.locator('#uiMoreNavigation').click();
-      else if (await page.locator('#uiDrawerToggle').isVisible()) await page.locator('#uiDrawerToggle').click();
-      await page.locator(`#btnTab${name}`).click();
+      await openPageFromMenu(page, name);
       await page.waitForFunction(name => !document.getElementById(`panel${name}`).classList.contains('hidden') && document.querySelector(`#btnTab${name}[aria-current="page"]`), name);
       await settled(page);
       const found = await page.evaluate(readPage);
@@ -106,7 +105,7 @@ const contexts = [];
     if (width < 768) { // the 數據 tab reopens the group's last page; the segmented control picks 總覽
       await page.locator('.ui-mobile-nav [data-group="球隊數據"]').click();
       if (!(await page.locator('#panelOverview').isVisible())) await page.locator('.fl-subnav [data-sub="Overview"]').click();
-    } else { if (await page.locator('#uiDrawerToggle').isVisible()) await page.locator('#uiDrawerToggle').click(); await page.locator('#btnTabOverview').click(); }
+    } else await openPageFromMenu(page, 'Overview');
     await page.locator('#uiSummaryColumns').selectOption('all');
     // R72 (WO-23 item 3): the wRC+ column was retired from the summary table (23 -> 22).
     // R72 (WO-24 G2): the SDI column was taken off the summary table (item 7, ruling 7) (22 -> 21).

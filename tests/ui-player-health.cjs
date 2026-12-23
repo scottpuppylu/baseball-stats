@@ -83,7 +83,7 @@ async function save(p,bats) {
       await p.mouse.move(0,0);
       const layoutSize = () => portrait.evaluate(el=>({width:el.offsetWidth,height:el.offsetHeight}));
       const withInfo = await layoutSize();
-      assert.deepEqual([withInfo.width,withInfo.height],width<768 ? [136,136] : [144,144]);
+      assert.deepEqual([withInfo.width,withInfo.height],width<1280 ? [136,136] : [160,160]);
       await bio.evaluate(el=>el.remove());
       const withoutInfo = await layoutSize();
       assert.deepEqual([withInfo.width,withInfo.height],[withoutInfo.width,withoutInfo.height],'health info must not resize the original avatar');

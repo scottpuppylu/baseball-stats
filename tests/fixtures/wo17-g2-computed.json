@@ -1,53 +1,57 @@
 {
  "phone390": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-57-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -61,7 +65,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-03-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -75,7 +79,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-42-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -89,7 +93,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-10-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -103,7 +107,7 @@
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-25-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -117,7 +121,7 @@
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-30-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -131,7 +135,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-15-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -145,7 +149,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-13-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -159,7 +163,7 @@
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-04-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -173,7 +177,7 @@
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-59-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -187,7 +191,7 @@
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-58-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -234,7 +238,7 @@
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
-   "background-image": "bg-overview-portrait.webp\"), none"
+   "background-image": "sky-47-m.webp\"), none"
   },
   "motion #mainNavigation": {
    "transition-duration": "0s",
@@ -341,53 +345,57 @@
  },
  "tabletP": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-57-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -401,7 +409,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-03-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -415,7 +423,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-42-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -429,7 +437,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-10-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -443,7 +451,7 @@
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-25-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -457,7 +465,7 @@
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-30-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -471,7 +479,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-15-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -485,7 +493,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-13-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -499,7 +507,7 @@
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-04-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -513,7 +521,7 @@
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-59-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -527,7 +535,7 @@
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-58-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -574,7 +582,7 @@
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
-   "background-image": "bg-overview-portrait.webp\"), none"
+   "background-image": "sky-47-m.webp\"), none"
   },
   "motion #mainNavigation": {
    "transition-duration": "0s",
@@ -681,48 +689,52 @@
  },
  "tabletL": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
@@ -1021,48 +1033,52 @@
  },
  "desktop": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
@@ -1247,7 +1263,7 @@
    }
   },
   "mobileNav": {
-   "display": "none",
+   "display": "flex",
    "visibility": "visible"
   },
   "scene": {
@@ -1361,48 +1377,52 @@
  },
  "phone390-motion": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
@@ -1701,53 +1721,57 @@
  },
  "desktop-motion": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-57-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1761,7 +1785,7 @@
   "scene Pitching": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-03-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1775,7 +1799,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-42-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1789,7 +1813,7 @@
   "scene Leaderboard": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-10-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1803,7 +1827,7 @@
   "scene Compare": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-25-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1817,7 +1841,7 @@
   "scene Health": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-30-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1831,7 +1855,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-15-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1845,7 +1869,7 @@
   "scene Lineup": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-13-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1859,7 +1883,7 @@
   "scene Glossary": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-04-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1873,7 +1897,7 @@
   "scene Changelog": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-59-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1887,7 +1911,7 @@
   "scene Profile": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.66), rgba(8, 22, 48, 0.6) 160px, rgba(8, 22, 48, 0.82) 42%), sky-58-d.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1927,14 +1951,14 @@
    }
   },
   "mobileNav": {
-   "display": "none",
+   "display": "flex",
    "visibility": "visible"
   },
   "scene": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1), linear",
-   "background-image": "bg-overview.webp\"), none"
+   "background-image": "sky-47-d.webp\"), none"
   },
   "motion #mainNavigation": {
    "transition-duration": "0s",
@@ -2041,53 +2065,57 @@
  },
  "phone390-reduce": {
   "Home title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "700"
+   "family": "\"TK Gothic\"",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "\"TK Mincho\"",
-   "weight": "900"
+   "family": "\"TK Gothic\"",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-57-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2101,7 +2129,7 @@
   "scene Pitching": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-pitching-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-03-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2115,7 +2143,7 @@
   "scene Records": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-42-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2129,7 +2157,7 @@
   "scene Leaderboard": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-leaderboard-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-10-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2143,7 +2171,7 @@
   "scene Compare": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-compare-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-25-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2157,7 +2185,7 @@
   "scene Health": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-health-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-30-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2171,7 +2199,7 @@
   "scene Games": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-15-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2185,7 +2213,7 @@
   "scene Lineup": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-lineup-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-13-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2199,7 +2227,7 @@
   "scene Glossary": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-glossary-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-04-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2213,7 +2241,7 @@
   "scene Changelog": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-changelog-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-59-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2227,7 +2255,7 @@
   "scene Profile": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-profile-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(8, 22, 48, 0.62), rgba(8, 22, 48, 0.5) 130px, rgba(8, 22, 48, 0.8) 46%), sky-58-m.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2274,7 +2302,7 @@
    "animation-name": "none",
    "animation-duration": "0s",
    "animation-timing-function": "ease",
-   "background-image": "bg-overview-portrait.webp\"), none"
+   "background-image": "sky-47-m.webp\"), none"
   },
   "motion #mainNavigation": {
    "transition-duration": "1e-05s",
@@ -2381,48 +2409,52 @@
  },
  "webkit-desktop-motion": {
   "Home title 0": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
@@ -2607,7 +2639,7 @@
    }
   },
   "mobileNav": {
-   "display": "none",
+   "display": "flex",
    "visibility": "visible"
   },
   "scene": {
@@ -2721,48 +2753,52 @@
  },
  "webkit-phone390-motion": {
   "Home title 0": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 1": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 2": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Home title 3": {
-   "family": "TK Mincho",
-   "weight": "700"
+   "family": "TK Gothic",
+   "weight": "600"
   },
   "Overview title 0": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
+  },
+  "Overview title 1": {
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 0": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 1": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 2": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 3": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 4": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "Profile title 5": {
-   "family": "TK Mincho",
-   "weight": "900"
+   "family": "TK Gothic",
+   "weight": "700"
   },
   "scene Analytics": {
    "animation-name": "fl-scene-in, fl-scene-drift",
