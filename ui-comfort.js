@@ -747,7 +747,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     detail.className = 'ui-touch-detail';
     detail.setAttribute('role', 'status');
     const content = document.createElement('span');
-    content.textContent = text;
+    content.textContent = window.g3Detail ? window.g3Detail(text) : text; // codes as on the page, the Chinese name beside the first one
     const close = document.createElement('button');
     close.type = 'button';
     close.textContent = '×';
@@ -1186,6 +1186,17 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       if (card.querySelectorAll('p').length >= 2) foldable(card);
     });
   }
+  // 總監 12/24 (REVIEW 6): a glossary title is the name the pages show; the Chinese name stands small beside it. PO-314: 場內安打率
+  // keeps its Chinese name. (U+2060 keeps the text converter of ui-night.js from reading 「wOBA」 as a word to translate.)
+  Object.entries({ops: 'OPS', iso: 'ISO', woba: 'w\u2060OBA', 'woba-plus': 'w\u2060OBA+', 'ops-plus': 'OPS+'}).forEach(([key, code]) => {
+    const title = document.querySelector(`#panelGlossary [data-gloss-key="${key}"] span.font-bold`);
+    if (!title) return;
+    title.dataset.uiGloss = '';
+    const zhName = document.createElement('small');
+    zhName.className = 'fl-gloss-zh';
+    zhName.textContent = title.textContent.replace(/\s*[（(].*$/, '');
+    title.replaceChildren(code, ' ', zhName);
+  });
   // ---------- Navigation groups: the sidebar, drawer and 「更多」 sheet list every page under NAV_GROUPS ----------
   function arrangeNav() {
     const want = [];
@@ -1321,7 +1332,10 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     measure.forEach(({table, rows, labels, widths, areaWidth, hint}) => {
       // A slot / rank first column always brings the name next to it; the name column wraps at about 120px.
       const slotFirst = widths[0] < 72 || /^(棒次|名次|#|排名)$/.test(labels[0]);
-      const identity = slotFirst && labels.length > 3 ? [0, 1] : [0];
+      // A log's first column is its date, the same on every line of a game day: on a phone the player comes first (the date stands
+      // small under the name) and 打數 opens with the row.
+      const dated = /日期|時間/.test(labels[0]) ? labels.findIndex(label => /^(選手|球員)/.test(label)) : -1;
+      const identity = dated > 0 ? [dated] : slotFirst && labels.length > 3 ? [0, 1] : [0];
       const NAME_MAX = 150;
       // Only a real name column wraps (a player with avatar, or the metric names of a comparison); dates do not.
       const last = identity[identity.length - 1];
@@ -1346,7 +1360,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
       // A single game's box score reads as at-bats, hits and RBI rather than rates.
       const boxScore = labels.includes('打席歷程') && labels.includes('打數');
       const BOX = ['打數', '安打', '得分', '三振', '保送'];
-      labels.map((label, i) => ({i, rank: boxScore && BOX.includes(label) ? -0.5 + BOX.indexOf(label) / 10 : keyRank(label)})).filter(c => !keep.has(c.i)).sort((a, b) => a.rank - b.rank || a.i - b.i)
+      labels.map((label, i) => ({i, rank: dated > 0 && label === '打數' ? 200 : boxScore && BOX.includes(label) ? -0.5 + BOX.indexOf(label) / 10 : keyRank(label)})).filter(c => !keep.has(c.i)).sort((a, b) => a.rank - b.rank || a.i - b.i)
         .forEach(c => { if (used + widths[c.i] <= areaWidth - 18) { keep.add(c.i); used += widths[c.i]; } });
       if (keep.size === labels.length) { table.classList.add('ui-wrap-table'); return; } // everything fits once the desktop min-width goes
       table.classList.add('ui-fold-table');

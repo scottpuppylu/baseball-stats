@@ -200,7 +200,7 @@
         <h4 class="text-sm font-black text-slate-100">${title}</h4>
         ${rows.length ? `<ol class="space-y-1.5">${rows.map((x, i) => {
           const no = gameNumberText(order, x.g.key);
-          return `<li class="flex items-start gap-2.5 ${i === 0 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${x.v}">
+          return `<li class="fl-rec-row flex items-start gap-2.5 ${i === 0 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${x.v}">
             <b class="font-mono w-8 shrink-0 text-center ${i === 0 ? 'text-xl text-amber-200' : 'text-base text-slate-200'}">${x.v}</b>
             <span class="flex flex-col min-w-0 flex-1">
               <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 text-left">${renderAvatarElement(x.p.name, 'w-7 h-7 text-[10px] ring-1 ring-slate-700')}<span class="text-xs font-bold text-white ui-record-wrap">${esc(x.p.name)}</span></button>

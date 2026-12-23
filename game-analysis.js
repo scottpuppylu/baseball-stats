@@ -371,7 +371,7 @@
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
     const oppHalves = a.halves.filter(h => !h.ours);
     return `<div class="overflow-x-auto"><table class="ga-table"><thead><tr><th>投手</th><th>局數</th><th>面對打者</th><th>被安打</th><th>保送</th><th>三振</th><th>失分</th></tr></thead>
-        <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}<small class="ga-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false) : '')}</small></td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
+        <tbody>${a.pitchers.map(p => `<tr><th>${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k ? `<span role="button" tabindex="0" class="cursor-pointer" data-k-split data-touch-detail="三振 ${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false) : p.k}" data-touch-detail-label="關閉三振細項">${p.k}</span>` : 0}</td><td>${p.runs}</td></tr>`).join('')}</tbody></table></div>
       <div class="flex flex-wrap gap-1.5">${oppHalves.map(h => chip(`${h.num} 局${a.scored ? ` 失 ${h.runs}` : ''}・被 ${h.defs.filter(d => d.type === 'HIT').length} 安`, h.runs ? '#fb7185' : '#34d399')).join('')}</div>
       ${pitchingTimeline(a.game)}
       <p class="text-[11px] text-slate-500">依場記的防守事件計算；面對打者不算跑壘出局和單獨記錄的失分事件。</p>`;
@@ -488,7 +488,7 @@
     panel.insertAdjacentHTML('afterbegin', pickerSection(games));
     const sub = (title, note, body) => `<div class="ga-sub"><h3 class="text-base font-black text-white">${title}</h3>${note ? `<p class="text-xs text-slate-400 mt-1">${note}</p>` : ''}<div class="mt-3">${body}</div></div>`;
     reviewSection.insertAdjacentHTML('beforebegin', [
-      section('比賽總覽', '', hero(a) + sub('關鍵時刻', '這場比賽最值得記住的打席與半局。', moments.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${moments.map(m => `<div class="ga-moment" style="border-color:${m.color}55"><span class="text-xl">${m.icon}</span><div><b class="text-sm" style="color:${m.color}">${esc(m.title)}</b><p class="text-xs text-slate-300 mt-0.5">${esc(m.text)}</p></div></div>`).join('')}</div>` : empty('這場比賽沒有特別的紀錄。')) + sub('比分走勢', a.scored ? '每個半局結束後的比分。' : '', scoreChart(a) + (a.scored && a.halves.length ? '<p class="ga-inning-note text-[11px] text-slate-400 mt-1">逐局得分可能不準，終場為準。</p>' : '') + lineScore(a)), part),
+      section('比賽總覽', '', hero(a) + sub('關鍵時刻', '這場比賽最值得記住的打席與半局。', moments.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${moments.map(m => `<div class="ga-moment" style="border-color:${m.color}55"><span class="text-xl">${m.icon}</span><div><b class="text-sm" style="color:${m.color}">${esc(m.title)}</b><p class="text-xs text-slate-300 mt-0.5">${esc(m.text)}</p></div></div>`).join('')}</div>` : empty('這場比賽沒有特別的紀錄。')) + sub(a.scored ? '比分走勢' : '每局安打', a.scored ? '每個半局結束後的比分。' : '', scoreChart(a) + (a.scored && a.halves.length ? '<p class="ga-inning-note text-[11px] text-slate-400 mt-1">逐局得分可能不準，終場為準。</p>' : '') + lineScore(a)), part),
       section('逐局經過', '依時間順序列出每個打席與防守事件；圓點是打席結束時的出局數。', `<div class="space-y-3">${timeline(a)}</div>`, part),
       section('打者表現', '每位打者依序的打席結果。', batters(a), part),
       section('擊球與出局', '本場擊球落點、擊球型態與出局方式。', battedBalls(a), part),

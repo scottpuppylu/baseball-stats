@@ -311,8 +311,7 @@
       c.font = `900 ${size}px ${MINCHO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#f43f5e'; c.fillText('K', 0, 0);
       c.lineWidth = 1.5 * k; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.strokeText('K', 0, 0);
-      c.font = `700 ${size * 0.13}px ${SANS}`; c.fillStyle = '#fecdd3';
-      c.fillText(play.pa.result === 'K' ? '三振' : '界外三振', 0, size * 0.62);
+      // 總監 12/24 (REVIEW 22): the K stands alone; who and what kind are in the strip at the top left.
       c.restore();
     }
     function pill(text, x, y, color, k, size = 13) {
@@ -363,7 +362,7 @@
       c.fillStyle = out ? '#f43f5e' : '#f8fafc'; 
       c.beginPath(); c.arc(q.x, q.y, 5 * k, 0, 7); c.fill();
       c.font = `700 ${12 * k}px ${SANS}`; c.textAlign = 'center'; c.fillStyle = '#f8fafc';
-      c.fillText(play.pa.batterName, q.x, q.y - 10 * k);
+      if (!play.strikeout) c.fillText(play.pa.batterName, q.x, q.y - 10 * k); // a strikeout shows only the K; the strip has the name
       c.globalAlpha = 1;
     }
 

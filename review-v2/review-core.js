@@ -244,7 +244,7 @@
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
     return `${mvp}<section class="v2r-card"><h3 class="v2r-h">關鍵時刻</h3>${moments}</section>`
-      + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">比分走勢</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
+      + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">${s.scored ? '比分走勢' : '每局安打'}</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
   }
   function paRow(g, innIdx, paIdx, pa) {
     const runner = isRunnerOut(pa);
@@ -267,14 +267,15 @@
   const DEF_TONE = {K: 'hit', '界外K': 'hit', GO: 'hit', FO: 'hit', DP: 'hit', RUNNER_OUT: 'hit', HIT: 'out', RUN: 'out', E: 'out', BB: 'on'};
   const DEF_OUTS = {K: 1, '界外K': 1, GO: 1, FO: 1, RUNNER_OUT: 1, DP: 2};
   const DEF_STOCK = /^(內野滾地刺殺|外野高飛\/平飛接殺|投手送出漂亮三振|投手好投逼出對手界外三振|內野俐落雙殺|我方守備觸殺\/刺殺對方跑壘者出局|投手投出..保送|被擊出安打|我方失誤，打者上壘|對方進攻得分|壘上跑者 遭觸殺)/;
-  function defRow(g, innIdx, i, d) {
+  // 總監 12/24 (REVIEW 24): the half's own pitcher is in its head; a row names a pitcher only when it is another one.
+  function defRow(g, innIdx, i, d, halfPitcher = '') {
     const tag = d.type === 'RUN' && d.runs ? `失 ${d.runs} 分` : (DEF_NAME[d.type] || d.type || '—');
     const outs = Number(d.outsAdded) || 0, desc = String(d.desc || '').trim();
     const extra = [outs && outs !== DEF_OUTS[d.type] ? `${outs} 出局` : '', d.type !== 'RUN' && Number(d.runs) ? `失 ${d.runs} 分` : '', desc && !DEF_STOCK.test(desc) ? desc : ''].filter(Boolean);
     const pitcher = d.pitcher || g.pitcherName || '';
-    const sub = (pitcher ? ['投手', ...extra] : extra).join('・');
-    return `<button type="button" class="v2r-row" data-r="def" data-inn="${innIdx}" data-i="${i}">`
-      + `<span class="v2r-slot">${i + 1}</span><span class="v2r-who"><b>${esc(pitcher || '本隊防守')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
+    const named = pitcher && pitcher !== halfPitcher, sub = (named ? ['投手', ...extra] : extra).join('・');
+    return `<button type="button" class="v2r-row${named || sub ? '' : ' is-short'}" data-r="def" data-inn="${innIdx}" data-i="${i}">`
+      + `<span class="v2r-slot">${i + 1}</span><span class="v2r-who">${named ? `<b>${esc(pitcher)}</b>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
       + `<span class="v2r-tag tone-${DEF_TONE[d.type] || 'neutral'}">${esc(tag)}</span><span class="v2r-go" aria-hidden="true">›</span></button>`;
   }
   function inningsPanel(g, s) {
@@ -284,12 +285,19 @@
     return gapNote(s) + order.map(idx => {
       const inn = g.innings[idx], ours = ourBat(g, inn);
       const list = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
+      const halfPitcher = ours ? '' : (list.find(d => d.pitcher) || {}).pitcher || g.pitcherName || '';
       const head = `<div class="v2r-half-h"><span class="v2r-half-n">${halfName(inn.inningNum, inn.topBottom)}</span>`
-        + `<span class="v2r-half-k">${ours ? '本隊進攻' : '防守'}${s.scored ? `・${ours ? '得' : '失'} ${Number(inn.runs) || 0} 分` : ''}・${Number(inn.hits) || 0} 安打</span>`
+        + `<span class="v2r-half-k">${ours ? '本隊進攻' : `防守${halfPitcher ? `・投手 ${esc(halfPitcher)}` : ''}`}${s.scored ? `・${ours ? '得' : '失'} ${Number(inn.runs) || 0} 分` : ''}・${Number(inn.hits) || 0} 安打</span>`
         + (editable ? `<button type="button" class="v2r-add" data-r="${ours ? 'add-pa' : 'add-def'}" data-inn="${idx}" aria-label="${halfName(inn.inningNum, inn.topBottom)}補${ours ? '打席' : '防守事件'}">${ours ? '＋補打席' : '＋補防守'}</button>` : '') + '</div>';
-      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x) : defRow(g, idx, i, x))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
+      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x) : defRow(g, idx, i, x, halfPitcher))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
       return `<section class="v2r-half v2r-card${ours ? ' v2r-half-us' : ''}" data-half="${inn.inningNum}-${inn.topBottom}">${head}<div class="v2r-rows">${rows}</div></section>`;
     }).join('') + (editable ? '' : '<p class="v2r-note">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>');
+  }
+  // 總監 12/24 (REVIEW 10): the cell is the count alone; which kind opens with a tap (the at-bat tags under the row say it too).
+  function kCell(k, foul, swing) {
+    if (!k || typeof StatsCore === 'undefined') return String(k || 0);
+    const split = StatsCore.kSplitText(k, foul, swing, false).replace('界外', '界外三振 ').replace('揮空', '揮空 ');
+    return `<span role="button" tabindex="0" class="v2r-k" data-k-split data-touch-detail="三振 ${k}：${esc(split)}" data-touch-detail-label="關閉三振細項">${k}</span>`;
   }
   function battersPanel(g, s) {
     if (!s.rows.length) return '<p class="v2r-empty">這場沒有打席紀錄。</p>';
@@ -303,7 +311,7 @@
     const body = s.rows.map(r => {
       const mvp = s.mvp && s.mvp.name === r.name;
       const chips = (byName.get(r.name) || []).map(p => `<span class="v2r-chip tone-${TONE[p.result] || 'out'}">${p.inning}局 ${esc(RESULT_NAME[p.result] || p.result)}</span>`).join('');
-      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${r.k}${r.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(r.k, r.kf, r.k - r.kf, false).replace('界外', '界外三振 ').replace('揮空', '揮空 ').replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td></tr>`
+      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${kCell(r.k, r.kf, r.k - r.kf)}</td></tr>`
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;
@@ -311,7 +319,7 @@
   function pitchingPanel(g, s) {
     if (!s.pitchers.length) return '<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><p class="v2r-empty">這場沒有防守事件紀錄。</p></section>';
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
-    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${p.k}${p.k ? `<small class="v2r-ksplit" data-k-split>${(typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf, p.ks, false).replace('界外', '界外三振 ').replace('揮空', '揮空 ').replace(/／/g, '／<wbr>') : '')}</small>` : ''}</td><td>${p.runs}</td></tr>`).join('');
+    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${kCell(p.k, p.kf, p.ks)}</td><td>${p.runs}</td></tr>`).join('');
     const halves = s.halves.filter(h => !h.ours).map(h => `<span class="v2r-chip tone-${h.runs ? 'run' : 'hit'}">${halfName(h.num, h.half)}${s.scored ? ` 失 ${h.runs}` : ''}・被 ${h.hits} 安</span>`).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><div class="v2r-table" tabindex="0" role="region" aria-label="投手成績"><table><thead><tr><th scope="col">投手</th><th scope="col">局數</th><th scope="col">面對</th><th scope="col">被安打</th><th scope="col">保送</th><th scope="col">三振</th><th scope="col">失分</th></tr></thead><tbody>${rows}</tbody></table></div>`
       + `<div class="v2r-chips">${halves}</div>${timeline(g)}<p class="v2r-note">依場記的防守事件計算；面對打席和投手頁一樣，不含跑者出局，也不含另外單獨記下的失分（例如暴投讓跑者回來）。</p></section>`;

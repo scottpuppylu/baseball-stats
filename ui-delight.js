@@ -597,8 +597,8 @@
   document.getElementById('tabSummaryBtn')?.parentElement.classList.add('fl-seg');
   document.getElementById('tabSummaryBtn')?.parentElement.parentElement.classList.add('fl-seg-row'); // the control on top, the actions under it
   document.getElementById('toggleAddLogBtn')?.parentElement.classList.add('fl-actions');
-  // WO-03 B11: phones and tablets fold the three admin actions (登記日誌、新增球員、完整備份) under one 「管理」 button, so
-  // the summary table comes first; desktops keep them in view (ui-theme.css hides the button there).
+  // WO-03 B11: the three admin actions (登記日誌、新增球員、完整備份) fold under one 「管理」 button, so the summary table
+  // comes first; since 12/24 (REVIEW 15) on desktops too.
   const adminRow = document.getElementById('toggleAddLogBtn')?.parentElement;
   if (adminRow) {
     const admin = document.createElement('button');
@@ -1178,11 +1178,11 @@
       void sway;
     },
     async hop(t, opts) {
-      // Bounces across the lower part of the screen (it can be caught).
+      // Bounces along the lower edge of the screen (it can be caught).
       spawn(90, opts);
       const ltr = Math.random() < .5, vw = window.innerWidth;
       C.el.dataset.flip = ltr ? '1' : '';
-      const y = rand(window.innerHeight * .5, window.innerHeight * .68);
+      const y = lowEdge();
       C.el.style.top = `${y}px`;
       const n = Math.max(4, Math.round(vw / 120)), frames = [];
       for (let i = 0; i <= n; i++) {
@@ -1202,7 +1202,7 @@
       spawn(90, {face: 'star', ...opts, outfit: opts.outfit || 'astronaut'});
       setProp('rocket');
       C.el.classList.add('is-passing');
-      const ltr = Math.random() < .5, vw = window.innerWidth, y = rand(window.innerHeight * .16, window.innerHeight * .34);
+      const ltr = Math.random() < .5, vw = window.innerWidth, y = Math.max(8, (visibleRect(document.getElementById('appHeader'))?.bottom || 60) - H + 10);
       C.el.dataset.flip = ltr ? '' : '1';
       C.el.style.top = `${y}px`;
       const a = ltr ? -W * 1.6 : vw + W * .6, b = ltr ? vw + W * .6 : -W * 1.6;
@@ -1239,6 +1239,12 @@
       await leave(t);
     }
   };
+  // 總監 12/24 (REVIEW 17): a pass goes along the edge, on the tab bar's top line (or the foot of the screen), never across the
+  // middle of the page where it covered names, links and bars.
+  function lowEdge() {
+    const bar = visibleRect(document.querySelector('.ui-mobile-nav'));
+    return Math.round((bar && bar.top > window.innerHeight / 2 ? bar.top : window.innerHeight) - H + 6);
+  }
   // Straight past the screen: a quick dash (it can be caught), or a big blurry one right past the "camera".
   async function pass(t, opts, near) {
     spawn(near ? 98 : 90, opts);
@@ -1246,7 +1252,7 @@
     if (near) C.el.classList.add('is-near', 'is-passing');
     const ltr = Math.random() < .5, vw = window.innerWidth, vh = window.innerHeight;
     C.el.dataset.flip = ltr ? '1' : '';
-    C.el.style.top = `${near ? vh - H * 2.2 : rand(vh * .35, vh * .7)}px`;
+    C.el.style.top = `${near ? vh - H * 2.2 : lowEdge()}px`;
     const span = near ? W * 3 : W;
     C.mood = 'moving';
     C.el.style.left = '0px';

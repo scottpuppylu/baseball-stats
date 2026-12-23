@@ -484,7 +484,7 @@
             <td class="p-2.5 text-center font-bold text-emerald-400 font-mono">${p.h}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold font-mono">${p.r}</td>
             <td class="p-2.5 text-center text-slate-300 font-mono">${p.bb}</td>
-            <td class="p-2.5 text-center text-rose-400 font-mono">${p.k}<span class="block text-[9px] text-slate-500 font-sans" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf || 0, p.k - (p.kf || 0), false) : ''}</span></td>
+            <td class="p-2.5 text-center text-rose-400 font-mono">${p.k ? `<span role="button" tabindex="0" class="cursor-pointer" data-k-split data-touch-detail="三振 ${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(p.k, p.kf || 0, p.k - (p.kf || 0), false) : p.k}" data-touch-detail-label="關閉三振細項">${p.k}</span>` : 0}</td>
             <td class="p-2.5 text-center text-emerald-400 font-mono">${avg}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold font-mono">${ops}</td>
             <td class="p-2.5 text-slate-400 text-[11px] truncate max-w-[140px] font-mono">${p.details.join(', ') || '-'}</td>
@@ -507,7 +507,7 @@
           <td class="p-2.5 text-center font-mono text-emerald-400">${teamTotalH}</td>
           <td class="p-2.5 text-center font-mono text-sky-400">${teamTotalR}</td>
           <td class="p-2.5 text-center font-mono">${teamTotalBb}</td>
-          <td class="p-2.5 text-center font-mono text-rose-400">${teamTotalK}<span class="block text-[9px] text-slate-500 font-sans" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(teamTotalK, teamTotalKf, teamTotalK - teamTotalKf, false) : ''}</span></td>
+          <td class="p-2.5 text-center font-mono text-rose-400">${teamTotalK ? `<span role="button" tabindex="0" class="cursor-pointer" data-k-split data-touch-detail="三振 ${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(teamTotalK, teamTotalKf, teamTotalK - teamTotalKf, false) : teamTotalK}" data-touch-detail-label="關閉三振細項">${teamTotalK}</span>` : 0}</td>
           <td class="p-2.5 text-center font-mono text-emerald-400">${teamAvg}</td>
           <td class="p-2.5 text-center font-mono text-sky-400">${teamOps}</td>
           <td class="p-2.5 text-slate-400 text-[11px] font-mono">-</td>
@@ -540,7 +540,7 @@
         <!-- 逐局記分板 -->
         <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-3 shadow-xl">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-xs font-bold text-slate-300 font-mono">📊 逐局線上記分板 (Line Score)</span>
+            <span class="text-xs font-bold text-slate-300 font-mono">逐局比分</span>
             <span class="text-xs text-sky-400 font-mono font-bold">${game.date} | ${game.tag}</span>
           </div>
           <div class="overflow-x-auto rounded-xl border border-slate-800">
@@ -590,7 +590,7 @@
         <!-- 盒式打擊數據表 -->
         <div class="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-3 shadow-xl">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-xs font-bold text-slate-300 font-mono">⚾ 全場打者打擊成績表 (Box Score)</span>
+            <span class="text-xs font-bold text-slate-300 font-mono">打者成績</span>
             <span class="text-xs text-amber-300 font-mono font-bold">全隊打席：${totalPAs} PA・出賽打者：${orderedBatters.length} 人</span>
           </div>
           ${(() => { const n = countOffRosterPa(game); return n > 0 ? `<p class="text-[11px] text-amber-200/90">有 ${n} 個打席的打者不在正式名單（外援、名字不符或替補未登錄），只列在這張表，不計入個人與全隊統計。</p>` : ''; })()}
@@ -624,7 +624,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-6 bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 shadow-xl">
             <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span class="text-xs font-bold text-slate-300 font-mono">🎯 本場全隊擊球落點噴流圖</span>
+              <span class="text-xs font-bold text-slate-300 font-mono">落點圖</span>
               <span class="text-[11px] text-emerald-400 font-mono">${isSprayChartArchived(game) ? '推估座標已封存，不納入噴流圖；守位與成績保留' : `共 ${gamePoints.length} 顆擊球`}</span>
             </div>
             <div class="relative w-full max-w-[340px] mx-auto aspect-square select-none">

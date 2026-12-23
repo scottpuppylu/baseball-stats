@@ -64,7 +64,7 @@
   // WO-28 item 8 (B17): descriptive sentences only (counts this period); no drill or defence-shift advice.
   function tendencyText(s) {
     if (!s.known && !s.unknown) return '還沒有擊球落點。';
-    if (!s.known) return '尚未設定打擊側，暫不判定拉打／推打；請至「球員健康資料」補填，左右開弓者須補記各打席實際側。';
+    if (!s.known) return '還沒設定左右打，不能分拉打、推打；在「名冊」補上就會算。';
     return `本期拉 ${s.pull}／中 ${s.cent}／推 ${s.oppo} 球。`;
   }
   function fieldAdvice(s) {

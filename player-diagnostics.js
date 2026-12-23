@@ -335,7 +335,11 @@
     }).join('')}</div>`;
   }
 
+  // 總監 12/24 (REVIEW 21): bars under the team line with 「沒有明顯弱點」 and 「維持目前打法」 below them read as a contradiction. With
+  // nothing observed the card says why in one line; 優勢, 弱點 and 改善 show only when they have something. The rules are unchanged.
   function card(r, p, wide, model) {
+    const nothing = !r.strengths.length && !r.issues.length, plain = nothing && r.archetype.label === '均衡發展型';
+    const plan = r.issues.length ? r.plan : [];
     const list = (items, cls, render) => items.length ? `<ul class="space-y-1.5">${items.map(render).join('')}</ul>` : `<p class="text-[11px] text-slate-500">${cls}</p>`;
     return `<div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800/80 space-y-3 shadow-lg ${wide ? 'md:col-span-2' : ''}" data-diag-card="${esc(r.name)}">
       <div class="flex items-center gap-3 border-b border-slate-800/80 pb-3">
@@ -343,33 +347,33 @@
         <div class="flex-1 min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-black text-white text-sm sm:text-base">#${esc(NAME_TO_JERSEY[r.name] ?? '--')} ${esc(r.name)}</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>
+            ${plain ? '' : `<span class="text-[10px] px-2 py-0.5 rounded-full border ${TONES[r.archetype.tone]}" data-diag-archetype>${esc(r.archetype.label)}</span>`}
             <span class="text-[10px] px-1.5 py-0.5 rounded border ${REL_TONES[r.reliability.level]}" title="${esc(r.reliability.note)}">${esc(r.reliability.label)}</span>
           </div>
-          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${typedView(p).bip || 0} 球・打擊率 <span class="font-mono">${(p.avg || 0).toFixed(3)}</span>・整體攻擊 (OPS) <span class="font-mono">${(p.ops || 0).toFixed(3)}</span>${Number.isFinite(p.ops_plus) ? `・攻擊指數 ${p.ops_plus.toFixed(0)}（隊平均 100）` : ''}</div>
-          ${ARCHETYPE_WHY[r.archetype.label] ? `<div class="text-[10px] text-slate-500" data-diag-archetype-why>${esc(r.archetype.label)}：${ARCHETYPE_WHY[r.archetype.label]}</div>` : ''}
+          <div class="text-[10px] text-slate-400">${p.pa} 打席・擊球型態 ${typedView(p).bip || 0} 球・打擊率 <span class="font-mono">${r3(p.avg)}</span>・整體攻擊 (OPS) <span class="font-mono">${r3(p.ops)}</span>${Number.isFinite(p.ops_plus) ? `・攻擊指數 ${p.ops_plus.toFixed(0)}（隊平均 100）` : ''}</div>
+          ${!plain && ARCHETYPE_WHY[r.archetype.label] ? `<div class="text-[10px] text-slate-500" data-diag-archetype-why>${esc(r.archetype.label)}：${ARCHETYPE_WHY[r.archetype.label]}</div>` : ''}
         </div>
       </div>
       ${bars(r.scores, p.pa, p, model)}
       ${r.reliability.level !== 'high' ? `<p class="text-[11px] text-amber-200/80 bg-amber-950/20 border border-amber-900/40 rounded-lg px-2.5 py-1.5">${esc(r.reliability.note)}</p>` : ''}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
+      ${nothing ? '<p class="text-xs text-slate-300" data-diag-none>差距還在誤差內，先不下結論。</p>' : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        ${r.strengths.length ? `<div>
           <div class="text-[11px] font-bold text-emerald-400 mb-1">優勢</div>
           ${list(r.strengths, '暫無明顯突出的項目', s => `<li class="bg-emerald-950/20 border border-emerald-900/30 rounded-lg p-2" data-diag-strength><b class="text-emerald-300 text-[11px] block">${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.evidence)}</span></li>`)}
-        </div>
-        <div>
+        </div>` : ''}
+        ${r.issues.length ? `<div>
           <div class="text-[11px] font-bold text-rose-400 mb-1">弱點</div>
           ${list(r.issues, '沒有明顯弱點', s => `<li class="bg-rose-950/20 border border-rose-900/30 rounded-lg p-2" data-diag-issue="${esc(s.key)}"><b class="text-rose-300 text-[11px] block">${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.evidence)}</span></li>`)}
-        </div>
-      </div>
+        </div>` : ''}
+      </div>`}
       ${r.insights.length ? `<div>
         <div class="text-[11px] font-bold text-purple-300 mb-1">交叉判讀</div>
         <ul class="space-y-1.5">${r.insights.map(s => `<li class="bg-purple-950/20 border border-purple-900/30 rounded-lg p-2" data-diag-insight><b class="text-purple-200 text-[11px] block">${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.text)}</span></li>`).join('')}</ul>
       </div>` : ''}
-      <div class="border-t border-slate-800/80 pt-2.5">
+      ${plan.length ? `<div class="border-t border-slate-800/80 pt-2.5">
         <div class="text-[11px] font-bold text-sky-300 mb-1">改善方針（依優先順序）</div>
-        <ol class="space-y-1.5">${r.plan.map((s, i) => `<li class="text-[11px] text-slate-300" data-diag-plan><b class="text-sky-200">${i + 1}. ${esc(s.focus)}</b>：${esc(s.drill)}<span class="block text-[10px] text-sky-300/80 font-mono">目標：${esc(s.target)}</span></li>`).join('')}</ol>
-      </div>
+        <ol class="space-y-1.5">${plan.map((s, i) => `<li class="text-[11px] text-slate-300" data-diag-plan><b class="text-sky-200">${i + 1}. ${esc(s.focus)}</b>：${esc(s.drill)}<span class="block text-[10px] text-sky-300/80 font-mono">目標：${esc(s.target)}</span></li>`).join('')}</ol>
+      </div>` : ''}
     </div>`;
   }
 

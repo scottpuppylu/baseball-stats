@@ -177,6 +177,21 @@
       .replace(/(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP) \1(?![A-Za-z0-9+])/g, '$1');
     return out;
   }
+  // The tap layer uses the page's codes too; the first of each keeps its Chinese name in brackets: 「OPS+（攻擊指數）194」.
+  window.g3Detail = text => {
+    let out = String(text || '');
+    const names = [];
+    CODES.forEach(([zhName, code]) => {
+      if (code === 'wRC+') return;
+      let first = true;
+      out = out.replace(new RegExp(`${zhName}(?:\\s*[（(]${code.replace('+', '\\+')}[)）])?`, 'g'), m => {
+        if (!first) return code;
+        first = false; names.push(`${code}（${m.replace(/\s*[（(].*$/, '')}）`);
+        return `\u0001${names.length - 1}\u0002`;
+      });
+    });
+    return out.replace(/\u0001(\d+)\u0002/g, (m, i) => names[i]).replace(/([\u3400-\u9fff])(?=(?:wOBA|OPS|ISO|WHIP|FIP))/g, '$1 ').replace(/(OPS|ISO|WHIP|FIP|\+)(?=[\u3400-\u9fff])/g, '$1 ');
+  };
   window.g3Codes = codes; // canvas labels (radar axes) are drawn by the page script, not text nodes
   function codeTaps(scope) {
     if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP) || scope.closest?.(CODE_KEEP_ZH) || scope.closest?.(CODE_NO_TAP)) return;

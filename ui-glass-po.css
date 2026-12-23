@@ -552,3 +552,43 @@ html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .te
     background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 45%), rgba(19, 22, 28, .95) !important;
   }
 }
+
+/* 總監 12/24 (REVIEW 2, 6, 7) */
+.fl-log-date { display: none; }
+@media (max-width: 767.98px) { tr > .ui-col-folded:first-child ~ td .fl-log-date { display: block; font-size: 12px; font-weight: 400; color: var(--n-ink-3, #8e98a6); } }
+.fl-gloss-zh { font-size: 13px; font-weight: 400; color: var(--n-ink-2, #b4bcc8); margin-left: 4px; }
+/* a meter bar that opens a note is a bar, not a button: its tap band is a clear strip around it */
+html.ui-flight.g3n body .fl-meter-bar[role="button"]:not(#g3x):not(#g3y):not(#g3z):not(#g3w) { height: 6px !important; min-height: 0 !important; border-radius: 3px !important; padding: 0 !important; }
+html.ui-flight.g3n body .fl-meter-bar[role="button"]::after { content: ""; position: absolute; inset: -18px 0; }
+
+/* 總監 12/24 (REVIEW 9, 11, 13, 15, 16, 22) */
+.fl-form-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 13px; color: var(--fl-c-7dd3fc, #7dd3fc); cursor: pointer; }
+.fl-form-more > div { font-size: 13px; line-height: 1.6; color: var(--n-ink-2, #b4bcc8); }
+.fl-form-more > div > p { margin: 0 0 6px; font-size: 13px !important; }
+@layer fl {
+  html.ui-flight.g3n body .fl-admin-menu:not(.is-open):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { display: none !important; }
+  @media (max-width: 767.98px) { html.ui-flight.g3n body #recordsSingle .grid:not(#g3x):not(#g3y):not(#g3z) { grid-template-columns: minmax(0, 1fr) !important; } }
+}
+table th[aria-sort] { cursor: pointer; }
+table th[aria-sort="descending"]::after { content: " ▾"; } table th[aria-sort="ascending"]::after { content: " ▴"; }
+.v2u-startbar { display: contents; }
+@media (max-width: 767px) {
+  .v2u-startbar { display: block; position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 26px 8px calc(74px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(8, 10, 16, 0), rgb(8, 10, 16) 26px); pointer-events: none; }
+  html.ui-flight.g3n.g3n body .v2u-startbar > .v2u-start:not(#g3x) { position: static; width: 100%; pointer-events: auto; }
+}
+html.ui-flight .s3-row { flex-wrap: wrap; overflow-x: visible; }
+
+/* 總監 12/24 (REVIEW 10, 11, 13, 24, 26, 27) */
+.v2r-k, [data-k-split][role="button"] { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; margin: -8px 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.v2r-row.is-short { min-height: 44px; }
+.fl-rec-row > span > button { justify-content: flex-start !important; text-align: left !important; }
+.fl-roster-row .health-player-avatar { width: 44px !important; height: 44px !important; font-size: 18px !important; }
+@media (max-width: 767.98px) { html.ui-flight #flTopbar.fl-pf-on > .fl-status-light:not(#g3x):not(#g3y) { display: none !important; } }
+@media (min-width: 1280px) { html.ui-flight .fl-home > .fl-band-all:not(#g3x) { display: none; } }
+@media (min-width: 1280px) { html.ui-flight.g3n body .fl-cmp-radar { position: sticky; top: 96px; } }
+
+.v2r-row.is-short > .v2r-who { display: none; }
+.v2r-row.is-short > .v2r-go { margin-left: auto; }
+.fl-rec-row > span > [data-record-player] { width: max-content !important; max-width: 100%; align-self: flex-start; }
+.fl-small-sample[role="button"] { margin-left: 6px; }
+@media (max-width: 767.98px) { td > .fl-small-sample[role="button"] { display: flex; width: max-content; margin: 2px auto 0; } }

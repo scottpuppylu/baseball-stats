@@ -441,7 +441,7 @@
       const pct = v => Math.max(0, Math.min(100, Number(v) / max * 100)).toFixed(1);
       const lo = r && r.range ? r.range[0] : null, hi = r && r.range ? r.range[1] : null;
       const band = lo === null ? '' : `<span class="fl-meter-band${r.fewHr ? ' is-dashed' : ''}" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span>`;
-      const f = v => Number(v).toFixed(3);
+      const f = v => statFix(v, 3);
       const detail = lo === null ? '' : `${label} ${f(value)}，95% 範圍 ${f(lo)}～${f(hi)}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。分不出運氣與實力' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
       return `<span class="fl-meter-bar${lo === null ? '' : ' has-band'}"${detail ? ` role="button" tabindex="0" data-touch-detail="${detail}" data-touch-detail-label="關閉範圍說明"` : ''} aria-label="${detail || label + ' ' + f(value)}" data-range-bar="${kind}"${r && r.fewHr ? ' data-few-hr' : ''}>${band}<span class="fl-meter-fill" style="width:${pct(value)}%"></span>${statMissing(avg) ? '' : `<span class="fl-meter-avg" style="left:${pct(avg)}%"></span>`}</span>`;
     }
@@ -518,7 +518,9 @@
       return cmp.direction === 'better' ? 'a' : 'b';
     }
     function statMissing(v) { return v === null || v === undefined || v === '' || !Number.isFinite(Number(v)); }
-    function statFix(v, digits) { return statMissing(v) ? NO_DATA : Number(v).toFixed(digits); }
+    // 總監 12/24 (REVIEW 20): three decimals are the rates (打擊率, 上壘率, 長打率, ISO, BABIP, OPS): below 1 the leading zero is
+    // dropped everywhere (.485, 1.217), the way the box score and the home page already wrote them.
+    function statFix(v, digits) { return statMissing(v) ? NO_DATA : digits === 3 ? Number(v).toFixed(3).replace(/^(-?)0\./, '$1.') : Number(v).toFixed(digits); }
     function statPct(v, digits) { return statMissing(v) ? NO_DATA : (Number(v) * 100).toFixed(digits) + '%'; }
     // WO-28 item 4 (NUMBER_INVENTORY rows 61-91): below the data-layer thresholds (rateEligible / typeEligible, set in
     // getAggregatedStats) a rate is collapsed to 「資料累積中（目前 n／需要 m）」; the counts stay listed. Display only.
@@ -533,31 +535,31 @@
     const typeShort = p => p && p.typeEligible === false;
     function rateAccum(p) { return accumText(p.bipCount, batterBipNeed('rate'), ' 顆擊球'); }
     function typeAccum(p) { return accumText(p.typeBip, batterBipNeed('type'), ' 顆有型態的擊球'); } // WO-31 R-M08
-    function rateFix(p, key) { return rateShort(p) ? `<span class="text-slate-500 font-sans font-normal" data-accum>${rateAccum(p)}</span>` : statFix(p[key], 3); }
-    // narrow table cell: the same words on two short lines
-    function rateFixCell(p, key) {
-      if (!rateShort(p)) return statFix(p[key], 3);
-      // phone width: the full sentence made the narrow table 18 px too wide, so the cell shows 「累積中 / n／m」 and keeps the full words for screen readers and the tooltip.
-      return `<span class="inline-block text-[11px] leading-tight text-slate-500 font-sans font-normal whitespace-nowrap" data-accum title="${rateAccum(p)}"><span aria-hidden="true">滿 ${batterBipNeed('rate')} 顆才算<br>目前 ${Math.max(0, Number(p.bipCount) || 0)}</span><span class="wo28-sr-only">${rateAccum(p)}</span></span>`;
-    }
+    // 總監 12/24 (REVIEW 14): the radar and the card both show the number; under the batted-ball threshold it carries 「樣本少」 (the count opens with a tap).
+    function rateFix(p, key) { return !rateShort(p) || statMissing(p[key]) ? statFix(p[key], 3) : `${statFix(p[key], 3)}<span class="fl-small-sample" role="button" tabindex="0" data-accum data-touch-detail="${rateAccum(p)}" data-touch-detail-label="關閉樣本說明">樣本少</span>`; }
+    // table cell: the number, 「樣本少」 under it
+    function rateFixCell(p, key) { return rateFix(p, key); }
     function typeFixCell(p) {
-      return `<span class="inline-block text-[11px] leading-tight text-slate-500 font-sans font-normal whitespace-nowrap" data-accum title="${typeAccum(p)}"><span aria-hidden="true">滿 ${batterBipNeed('type')} 顆才算<br>目前 ${Math.max(0, Number(p.bip) || 0)}</span><span class="wo28-sr-only">${typeAccum(p)}</span></span>`;
+      return `<span class="inline-block text-[11px] leading-tight text-slate-500 font-sans font-normal whitespace-nowrap" data-accum title="${typeAccum(p)}"><span aria-hidden="true">滿 ${batterBipNeed('type')} 顆才算<br>目前 ${Math.max(0, Number(p.typeBip) || 0)}</span><span class="wo28-sr-only">${typeAccum(p)}</span></span>`;
     }
     // WO-28 G3 (D-03, NUMBER_INVENTORY 89): hit types by Chinese name with their counts only.
     function hitTypeLabels(p) {
       return [['一壘安打', p.h1], ['二壘安打', p.h2], ['三壘安打', p.h3], ['全壘打', p.hr]].map(([name, n]) => `${name} ${Number(n) || 0}`);
     }
-    // WO-28 G3 (D-03/D-04): a chart below its data threshold shows one sentence over the empty plot area.
+    // WO-28 G3 (D-03/D-04), 總監 12/24 (REVIEW 8): below its data threshold there is no chart, only one line under the title.
     function chartAccumNote(canvas, text) {
       const box = canvas && canvas.parentElement;
-      if (!box) return;
-      let note = box.querySelector(':scope > [data-chart-accum]');
+      if (!box || !box.parentElement) return;
+      let note = box.parentElement.querySelector(':scope > [data-chart-accum]');
+      const caption = box.nextElementSibling && box.nextElementSibling !== note ? box.nextElementSibling : note && note.nextElementSibling;
+      box.style.display = text ? 'none' : '';
+      if (caption) caption.style.display = text ? 'none' : '';
       if (!text) { if (note) note.remove(); return; }
       if (!note) {
-        note = document.createElement('div');
+        note = document.createElement('p');
         note.setAttribute('data-chart-accum', '');
-        note.className = 'absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-400 leading-relaxed';
-        box.appendChild(note);
+        note.className = 'text-xs text-slate-400';
+        box.after(note);
       }
       note.textContent = text;
     }
@@ -646,7 +648,7 @@
       const v = Number(value);
       if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
       if (key === 'woba_idx' || key === 'rc3_idx') return String(Math.round(v)); // WO-28 PO-130 / WO-31 R-M13: an integer index (100 = team average)
-      if (RATE_KEYS.includes(key)) return v.toFixed(3);
+      if (RATE_KEYS.includes(key)) return statFix(v, 3);
       if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
       if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
       return String(Math.round(v * 100) / 100);
@@ -675,7 +677,7 @@
       // WO-28 G3 (D-13): a shared title says which place is shared (「n 人並列第 1 名」). A range from sampling error is not
       // written here: no interface gives one for the batting average leader yet (WO25_INTERFACE_MAP 128, WO-20).
       const leadSub = (lead, extra) => lead.length > 1 ? `${lead.length} 人並列第 1 名${extra}` : `#${NAME_TO_JERSEY[lead[0].name] ?? ''} ${lead[0].name}${extra}`;
-      const NUM = v => (statMissing(v) ? NO_DATA : Number(v).toFixed(3));
+      const NUM = v => (statMissing(v) ? NO_DATA : statFix(v, 3));
 
       // WO-28 G3 (D-09, PO-124): one number per tile; the breakdown that used to sit under it opens in the tap layer
       // (.ui-touch-detail via [data-touch-detail], B39). D-01: the sixth tile says how far above the team average the
@@ -684,12 +686,12 @@
       // G3 round 2 (G3_VERIFY 7, AUDIT 14, PO-124): the leader tiles show the number and who; 「滿 20 打席才列入」 moved to the
       // tap layer (it broke as 「滿 20／打席才列入」 beside the avatar and crowded the tile).
       const cards = [
-        { label: '團隊打擊率', val: agg.teamAvg.toFixed(3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${agg.teamAvg.toFixed(3)}：安打 ${agg.totalH}`, player: null },
-        { label: '團隊整體攻擊 (OPS)', val: agg.teamOps.toFixed(3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${agg.teamOps.toFixed(3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
+        { label: '團隊打擊率', val: statFix(agg.teamAvg, 3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${statFix(agg.teamAvg, 3)}：安打 ${agg.totalH}`, player: null },
+        { label: '團隊整體攻擊 (OPS)', val: statFix(agg.teamOps, 3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${statFix(agg.teamOps, 3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
         { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
-          chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`) : '',
-          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${agg.teamAvg.toFixed(3)}（灰色虛線刻度）；滿 ${minPa} 打席才列入` : '' },
+          chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${statFix(agg.teamAvg, 3)}`) : '',
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}（灰色虛線刻度）；滿 ${minPa} 打席才列入` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
         { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
           chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
@@ -974,15 +976,15 @@
         { group: '綜合產值' },
         { key: 'ops_plus', label: '攻擊指數（隊平均＝100）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
-        { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => v.toFixed(3) },
+        { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => statFix(v, 3) },
         { key: 'rc', label: '創造分 (RC)', fmt: v => v.toFixed(1), neutral: true },
         { key: 'rc3_idx', label: '每 3 出局估計得分指數', sub: '100＝隊平均', fmt: v => v.toFixed(0) }, // WO-31 R-M13
         { group: '打擊三圍與長打' },
-        { key: 'avg', label: '打擊率 (AVG)', fmt: v => v.toFixed(3), range: 'avg' },
-        { key: 'obp', label: '上壘率 (OBP)', fmt: v => v.toFixed(3), range: 'obp' },
-        { key: 'slg', label: '長打率 (SLG)', fmt: v => v.toFixed(3), range: 'slg' },
-        { key: 'iso', label: '長打力 (ISO)', fmt: v => v.toFixed(3), range: 'iso' },
-        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => v.toFixed(3), neutral: true },
+        { key: 'avg', label: '打擊率 (AVG)', fmt: v => statFix(v, 3), range: 'avg' },
+        { key: 'obp', label: '上壘率 (OBP)', fmt: v => statFix(v, 3), range: 'obp' },
+        { key: 'slg', label: '長打率 (SLG)', fmt: v => statFix(v, 3), range: 'slg' },
+        { key: 'iso', label: '長打力 (ISO)', fmt: v => statFix(v, 3), range: 'iso' },
+        { key: 'babip', label: '場內安打率 (BABIP)', fmt: v => statFix(v, 3), neutral: true },
         { group: '紀律與接觸' },
         { key: 'bb_pct', label: '保送率 (BB%)', fmt: v => (v * 100).toFixed(1) + '%', range: 'bb_pct' },
         { key: 'k_pct', label: '三振率 (K%)', fmt: v => (v * 100).toFixed(1) + '%', lowerBetter: true, range: 'k_pct' },
@@ -1028,7 +1030,7 @@
         // the summary chart sits above the note and the table (PO-270: a table only with a chart that sums it up)
         let db = table.parentElement.querySelector(':scope > [data-compare-dumbbell-box]');
         if (!db) { db = document.createElement('div'); db.dataset.compareDumbbellBox = ''; note.before(db); }
-        const f3 = v => v.toFixed(3);
+        const f3 = v => statFix(v, 3);
         db.innerHTML = flDumbbell([
           { label: '打擊率', a: pA.avg, b: pB.avg, team: agg.teamAvg, fmt: f3 },
           { label: '上壘率', a: pA.obp, b: pB.obp, team: agg.teamObp, fmt: f3 },
@@ -1146,6 +1148,7 @@
           [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);
         radarScaleBox(radarCanvas, emptyBoth ? '' : radarScaleHtml(radarModel));
         const dvR = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', s2: '#7aa7ff', avg: '#8e98a6', ink2: '#b4bcc8'};
+        const PAIR_INK = {a: '#38bdf8', b: '#fbbf24'}; // 總監 12/24: the left player is blue and the right one gold on the whole page (.fl-db-dot); grey dashes = team average
         compareRadarChartInst = upsertChart(compareRadarChartInst, radarCtx, {
           type: 'radar',
           data: {
@@ -1156,8 +1159,8 @@
                 data: rA,
                 valueTexts: radarModel.texts(pA),
                 fill: false,
-                borderColor: dvR.neutral,
-                pointBackgroundColor: dvR.neutral,
+                borderColor: PAIR_INK.a,
+                pointBackgroundColor: PAIR_INK.a,
                 borderWidth: 2
               },
               {
@@ -1165,10 +1168,9 @@
                 data: rB,
                 valueTexts: radarModel.texts(pB),
                 fill: false,
-                borderColor: dvR.s2,
-                pointBackgroundColor: dvR.s2,
+                borderColor: PAIR_INK.b,
+                pointBackgroundColor: PAIR_INK.b,
                 pointStyle: 'rectRot',
-                borderDash: [6, 4],
                 borderWidth: 2
               },
               radarAvgRing(dvR)
@@ -1179,9 +1181,8 @@
             maintainAspectRatio: false,
             scales: { r: radarScaleOpts(dvR, rA, rB) },
             plugins: {
-              legend: { display: false },
+              legend: { display: true, position: 'top', onClick: null, labels: { filter: i => i.text !== '隊平均', color: '#cbd5e1', usePointStyle: true, pointStyle: 'line', boxWidth: 22, font: { size: 12, weight: '600' }, padding: 12 } },
               title: radarTitle(),
-              subtitle: { display: true, text: `${pA.name}：實線　${pB.name}：虛線`, color: '#cbd5e1', font: { size: 11, weight: '600' }, padding: { bottom: 4 } },
               tooltip: { enabled: false }
             },
             layout: { padding: { bottom: 30, left: 6, right: 6 } }
@@ -1304,8 +1305,9 @@
       const tile = (label, cls, body) => `<div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[11px]">${label}</span><b class="${cls}">${body}</b></div>`;
       const dir = (n, pct) => !p.directionTracked ? NO_DATA : rateShort(p) ? `${Number(n) || 0} 球` : `${(pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(n) || 0} 球</span>`;
       const ld = !p.tracked ? NO_DATA : typeShort(p) ? `${Number(p.typeLd) || 0} 球` : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(p.typeLd) || 0} 球</span>`;
-      return tile('拉打', 'text-slate-100', dir(p.pull, p.pull_pct)) + tile('中間', 'text-slate-100', dir(p.cent, p.cent_pct))
-        + tile('推打', 'text-slate-100', dir(p.oppo, p.oppo_pct)) + tile('平飛', 'text-slate-100', ld)
+      return (p.directionTracked ? tile('拉打', 'text-slate-100', dir(p.pull, p.pull_pct)) + tile('中間', 'text-slate-100', dir(p.cent, p.cent_pct))
+        + tile('推打', 'text-slate-100', dir(p.oppo, p.oppo_pct)) : '') + // without a batting side the line below the two fields says so once
+         tile('平飛', 'text-slate-100', ld)
         // 批 7 (DVZ-67/68/100): the card shows one 樣本少 badge; the threshold sentence and its denominator open under it.
         + (p.directionTracked && rateShort(p) ? `<details class="col-span-full text-[11px] text-slate-500 font-sans" data-accum="dual-direction"><summary class="cursor-pointer"><span class="fl-small-sample">樣本少</span></summary>比例：${rateAccum(p)}；分母是有記落點方向的擊球</details>` : '');
     }
@@ -1352,9 +1354,9 @@
       const ptsListA = extractPoints(pA.name);
       const ptsListB = extractPoints(pB.name);
 
-      // 批 7 (DVZ-100): say what the count is. Old: 「17 球」.
-      if (countA) countA.textContent = `落點 ${ptsListA.length} 球（有記方向的）`;
-      if (countB) countB.textContent = `落點 ${ptsListB.length} 球（有記方向的）`;
+      // 批 7 (DVZ-100): say what the count is. A place on the field is not a direction (pull / oppo needs the batting side).
+      if (countA) countA.textContent = `落點 ${ptsListA.length} 球`;
+      if (countB) countB.textContent = `落點 ${ptsListB.length} 球`;
 
       const renderSvgDots = (pts) => {
         if (pts.length === 0) return '<text x="200" y="260" text-anchor="middle" fill="#64748b" font-size="12">尚無場記落點</text>';
@@ -1394,7 +1396,7 @@
         summary.innerHTML = `
           <div class="flex items-center space-x-2 mb-1">
             <span class="font-bold text-amber-300">兩人擊球方向比較：</span>
-            ${noDir ? `<span class="text-slate-400">兩人的${noPts ? '落點和' : ''}方向都還沒記。</span>` : `<span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
+            ${noDir ? `<span class="text-slate-400">${noPts ? '兩人的落點都還沒記。' : '還沒設定左右打，不能分拉打、推打。'}</span>` : `<span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
             <span class="text-slate-500">VS</span>
             <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>`}
           </div>
@@ -1494,7 +1496,7 @@
     // the vertex text is the real number of the stat behind the axis (三振率 is the strikeout rate itself)
     function radarVertexText(q, axis) {
       const v = StatsCore.radarValue(q, axis);
-      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : radarNum(axis, v);
+      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : `${radarNum(axis, v)}${axis.key === 'babip' && q.rateEligible === false ? ' 樣本少' : ''}`;
     }
     function radarScaleSource(sc, n) {
       return sc.source.startsWith('pool') ? `滿 ${n} 打席的 ${sc.n} 人`
@@ -1616,7 +1618,7 @@
       if (!container || !metricsCard) return;
 
       if (titleEl) {
-        titleEl.innerHTML = `<span>🎯</span> 【${playerName}】個人場上記錄落點噴流`;
+        titleEl.innerHTML = `落點圖`;
       }
 
       const points = [];
@@ -1689,6 +1691,7 @@
             <span class="text-[11px] font-mono text-slate-400">${noSpot ? `<span data-no-spot>${total + noSpot} 顆擊球中，${total} 顆記了落點</span><span class="block text-slate-500">圖上只畫記了落點的 ${total} 顆</span>` : `有落點的球：${total} 顆`}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 text-xs">
+            ${!directionStats.known ? '<p class="col-span-full text-slate-400" data-no-direction>還沒設定左右打，不能分拉打、推打。</p>' : `
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">拉打比例</span>
               <span class="text-amber-400 font-mono font-black text-lg block">${dirCell(pullCount, pullPct)}</span>
@@ -1703,7 +1706,7 @@
               <span class="text-slate-400 text-[10px] block">推打方向比例</span>
               <span class="text-emerald-400 font-mono font-black text-lg block">${dirCell(oppoCount, oppoPct)}</span>
               <span class="text-[9px] text-slate-500">依本打席打擊側判定反方向</span>
-            </div>
+            </div>`}
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">滾地球比飛球</span>
               <span class="${typeShortHere ? 'text-slate-400 font-sans text-xs' : 'text-purple-400 font-mono font-black text-lg'} block" data-accum-type>${typeShortHere ? accumText(typedCount, batterBipNeed('type'), ' 顆有型態的擊球') : goAo}</span>
@@ -2045,15 +2048,15 @@ function renderPlayerProfile(agg) {
               <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-xl border border-slate-800/80 text-center">
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">打擊率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>${flMeterBar(p.avg, agg.teamAvg, Math.max(0.6, Number(p.avg) || 0), `打擊率 ${statFix(p.avg, 3)}，隊平均 ${agg.teamAvg.toFixed(3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.avg, 3)}</span>${flMeterBar(p.avg, agg.teamAvg, Math.max(0.6, Number(p.avg) || 0), `打擊率 ${statFix(p.avg, 3)}，隊平均 ${statFix(agg.teamAvg, 3)}`)}
                 </div>
                 <div class="px-0.5 border-x border-slate-800">
                   <span class="text-[10px] text-slate-400 block font-sans">上壘率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>${flMeterBar(p.obp, agg.teamObp, Math.max(0.7, Number(p.obp) || 0), `上壘率 ${statFix(p.obp, 3)}，隊平均 ${agg.teamObp.toFixed(3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.obp, 3)}</span>${flMeterBar(p.obp, agg.teamObp, Math.max(0.7, Number(p.obp) || 0), `上壘率 ${statFix(p.obp, 3)}，隊平均 ${statFix(agg.teamObp, 3)}`)}
                 </div>
                 <div class="px-0.5">
                   <span class="text-[10px] text-slate-400 block font-sans">長打率</span>
-                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>${flMeterBar(p.slg, agg.teamSlg, Math.max(1, Number(p.slg) || 0), `長打率 ${statFix(p.slg, 3)}，隊平均 ${agg.teamSlg.toFixed(3)}`)}
+                  <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.slg, 3)}</span>${flMeterBar(p.slg, agg.teamSlg, Math.max(1, Number(p.slg) || 0), `長打率 ${statFix(p.slg, 3)}，隊平均 ${statFix(agg.teamSlg, 3)}`)}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-1" data-pf-rate-row>
@@ -2080,7 +2083,7 @@ function renderPlayerProfile(agg) {
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
                 <span>攻擊指數：用整體攻擊跟隊平均比</span>
-                <span class="text-slate-400">隊平均整體攻擊 ${agg.teamOps.toFixed(3)}</span>
+                <span class="text-slate-400">隊平均整體攻擊 ${statFix(agg.teamOps, 3)}</span>
               </div>
             </div>
 
@@ -2140,7 +2143,7 @@ function renderPlayerProfile(agg) {
               <span class="text-xs font-mono text-slate-400">有記型態的擊球: <b class="text-sky-400">${p.typeBip}</b> 顆</span>
             </div>
 
-            ${typeShort(p) ? `<div class="text-xs text-slate-400 bg-slate-900/70 p-3 rounded-xl border border-slate-800" data-accum="type">擊球型態次數：平飛 ${p.typeLd}、滾地 ${p.typeGb}、高飛 ${p.typeFb}、內野高飛 ${p.typePu} 球。<span class="block text-slate-500">要滿 ${batterBipNeed('type')} 顆才換算成比例（目前 ${Math.max(0, Number(p.bip) || 0)} 顆）</span></div>` : `
+            ${typeShort(p) ? `<div class="text-xs text-slate-400 bg-slate-900/70 p-3 rounded-xl border border-slate-800" data-accum="type">擊球型態次數：平飛 ${p.typeLd}、滾地 ${p.typeGb}、高飛 ${p.typeFb}、內野高飛 ${p.typePu} 球。<span class="block text-slate-500">要滿 ${batterBipNeed('type')} 顆才換算成比例（目前 ${Math.max(0, Number(p.typeBip) || 0)} 顆）</span></div>` : `
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
               <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span class="text-[11px] text-slate-400 block font-sans">平飛球比例</span>
@@ -2322,8 +2325,9 @@ function renderPlayerProfile(agg) {
 
       // WO-28 G3 (D-03, NUMBER_INVENTORY 90/91): below the data-layer flags the type and direction charts are collapsed
       // to the same sentence as the cards (「資料累積中（目前 n／需要 m）」); the counts stay in the card above.
-      chartAccumNote(bbCanvas, p.tracked && typeShort(p) ? `擊球型態 ${typeAccum(p)}` : '');
-      chartAccumNote(polarCanvas, p.directionTracked && rateShort(p) ? `方向圖 ${rateAccum(p)}` : '');
+      const typedNeed = batterBipNeed('type') - Math.max(0, Number(p.typeBip) || 0), dirNeed = batterBipNeed('rate') - Math.max(0, Number(p.direction_n) || 0);
+      chartAccumNote(bbCanvas, !p.tracked || typeShort(p) ? `再記 ${Math.max(1, typedNeed)} 顆就會有圖。` : '');
+      chartAccumNote(polarCanvas, !p.directionTracked ? '還沒設定左右打，不能分拉打、推打。' : rateShort(p) ? `再記 ${Math.max(1, dirNeed)} 顆就會有圖。` : '');
 
       // ★★★ 4. 渲染個人專屬球場落點噴流圖 (Interactive Spray Chart) ★★★
       renderPlayerStudioSprayChart(p.name);
@@ -2501,7 +2505,7 @@ function renderTeamSpatialLab(agg) {
       // 球員選單每次依目前名單重建（日期範圍或名單變了也跟著更新），保留原本選的人；那人不在名單時回到全隊。
       if (playerFilter) {
         const keep = playerFilter.value || 'all';
-        playerFilter.innerHTML = '<option value="all">全隊所有打者 (總體空間散佈)</option>'
+        playerFilter.innerHTML = '<option value="all">全隊</option>'
           + pList.map(p => `<option value="${escHtml(p.name)}">#${escHtml(NAME_TO_JERSEY[p.name] ?? '')} ${escHtml(p.name)}</option>`).join('');
         playerFilter.value = pList.some(p => p.name === keep) ? keep : 'all';
       }
@@ -2568,7 +2572,7 @@ function renderTeamSpatialLab(agg) {
       const teamTypeShort = total < batterBipNeed('type');
       const teamDirCell = (n, pct) => !directionStats.known ? NO_DATA : teamDirShort ? `${n} 球` : pct + '%';
       // WO-28 B02-2: the P/O ratio left; the header lists the counts (拉／中／推 各 n 球).
-      const dirCounts = directionStats.known ? `拉 ${pull}／中 ${cent}／推 ${oppo} 球` : NO_DATA;
+      const dirCounts = directionStats.known ? `拉 ${pull}／中 ${cent}／推 ${oppo} 球` : '';
 
       const shiftAdvice = PlayerHealth.fieldAdvice(directionStats);
       const shiftClass = 'bg-sky-950/40 border-sky-700/60 text-sky-300';
@@ -2582,6 +2586,7 @@ function renderTeamSpatialLab(agg) {
           ${directionStats.known ? '' : `<p class="text-[11px] text-slate-400" data-team-dir-why>拉打／推打要先知道打者是左打還是右打才能算；目前${directionStats.unknown ? `有落點的 ${directionStats.unknown} 球` : '的擊球'}都還沒記打擊側，所以先不算（落點圖上的左／中／右照常顯示）。</p>`}
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+            ${directionStats.known ? `
             <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
               <span class="text-slate-400 block text-[10px] font-sans">拉打比例</span>
               <span class="text-amber-400 font-black text-sm block">${teamDirCell(pull, pullPct)}</span>
@@ -2594,6 +2599,7 @@ function renderTeamSpatialLab(agg) {
               <span class="text-slate-400 block text-[10px] font-sans">推打方向比例</span>
               <span class="text-emerald-400 font-black text-sm block">${teamDirCell(oppo, oppoPct)}</span>
             </div>
+            ` : ''}
             <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
               <span class="text-slate-400 block text-[10px] font-sans">平飛球比例</span>
               <span class="text-purple-300 font-black text-sm block" data-team-ld>${teamTypeShort ? `${ld} 球` : `${(ld / total * 100).toFixed(1)}%`}</span>
@@ -2673,7 +2679,13 @@ function renderCustomChart(agg) {
           rText = correlationText(r, n);
         }
       }
-      document.getElementById('correlationIndicator').textContent = rText;
+      // 總監 12/24 (REVIEW 18): one line says how clear the relation is and from how many people; r and its range open with a tap.
+      const corrEl = document.getElementById('correlationIndicator');
+      const said = String(rText).match(/^r＝[^，]*，([^（]*)（只有 (\d+) 人/);
+      const corrShort = said ? `${/看不出有沒有關係$/.test(rText) ? '看不出有沒有關係' : said[1]}（${said[2]} 人）` : rText;
+      corrEl.textContent = corrShort;
+      if (said) { corrEl.dataset.touchDetail = rText; corrEl.dataset.touchDetailLabel = '關閉相關說明'; corrEl.setAttribute('role', 'button'); corrEl.tabIndex = 0; }
+      else { delete corrEl.dataset.touchDetail; corrEl.removeAttribute('role'); corrEl.removeAttribute('tabindex'); }
 
 
       // G3 round 2 (G3_VERIFY 4): the y axis is named too — written flat above the axis like the quadrant chart (DVZ-85: no
@@ -2683,7 +2695,7 @@ function renderCustomChart(agg) {
         c.save(); c.font = `500 12px ${window.flDataViz ? flDataViz.colors().font : 'sans-serif'}`; c.fillStyle = '#cbd5e1';
         c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(text, chartArea.left, chartArea.top - 6); c.restore(); } });
       if (type === 'bubble') {
-        document.getElementById('correlationIndicator').textContent = `${rText}\n點越大＝${labelOf(zKey)}越多`;
+        document.getElementById('correlationIndicator').textContent = `${corrShort}・點越大＝${labelOf(zKey)}越多`;
         const zValue = d => { const v = customChartValue(d, zKey); return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null; };
 
 
@@ -2792,11 +2804,31 @@ function renderCustomChart(agg) {
     }
 
 
+    const SUMMARY_SORT_KEYS = ['name', 'pa', 'ab', 'h', 'h1', 'h2', 'h3', 'hr', 'bb', 'sf', 'k', 'avg', 'obp', 'slg', 'ops', 'ops_plus', 'woba_idx', 'iso', 'babip', 'rc', 'rc3_idx'];
+    let summarySort = {key: 'ops_plus', dir: -1};
     function renderSummaryTable(agg) {
       try { // 結束後執行各模組登記的後續繪製（siteHooks）
       const tbody = document.getElementById('summaryTableBody');
       tbody.innerHTML = '';
-      agg.players.forEach(p => {
+      // 總監 12/24 (REVIEW 15): best first by OPS+; a tap on a column name sorts by it, a second tap turns it round. No value goes last.
+      const {key: sortKey, dir} = summarySort;
+      const sortValue = p => { const v = sortKey === 'name' ? null : Number(p[sortKey]); return p[sortKey] === null || p[sortKey] === undefined || !Number.isFinite(v) ? null : v; };
+      const rows = agg.players.slice().sort((a, b) => {
+        if (sortKey === 'name') return dir * ((Number(NAME_TO_JERSEY[a.name]) || 999) - (Number(NAME_TO_JERSEY[b.name]) || 999));
+        const x = sortValue(a), y = sortValue(b);
+        return x === null || y === null ? (x === null) - (y === null) : dir * (x - y);
+      });
+      [...(tbody.closest('table')?.tHead?.rows[0]?.cells || [])].forEach((th, i) => {
+        if (!SUMMARY_SORT_KEYS[i]) return;
+        th.tabIndex = 0;
+        th.setAttribute('aria-sort', SUMMARY_SORT_KEYS[i] !== sortKey ? 'none' : dir < 0 ? 'descending' : 'ascending');
+        if (th.dataset.sortReady) return;
+        th.dataset.sortReady = '';
+        const sort = () => { summarySort = {key: SUMMARY_SORT_KEYS[i], dir: summarySort.key === SUMMARY_SORT_KEYS[i] ? -summarySort.dir : SUMMARY_SORT_KEYS[i] === 'name' ? 1 : -1}; renderSummaryTable(getAnalysisAgg()); };
+        th.addEventListener('click', event => { if (!event.target.closest('[data-touch-detail]')) sort(); });
+        th.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sort(); } });
+      });
+      rows.forEach(p => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/60 transition cursor-pointer';
         tr.onclick = () => {
@@ -2894,7 +2926,7 @@ function renderCustomChart(agg) {
           <td class="p-3">${displayTag}</td>
           <td class="p-3 font-bold text-white flex items-center space-x-3">
             ${renderAvatarElement(l.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
-            <span>${NAME_TO_JERSEY[l.name] !== undefined ? `<span class="text-slate-400 font-mono text-xs mr-1">#${NAME_TO_JERSEY[l.name]}</span>` : ''}${l.name}</span>
+            <span>${NAME_TO_JERSEY[l.name] !== undefined ? `<span class="text-slate-400 font-mono text-xs mr-1">#${NAME_TO_JERSEY[l.name]}</span>` : ''}${l.name}<span class="fl-log-date">${String(l.date).slice(5).replace('-', '/')}</span></span>
           </td>
           <td class="p-3 text-center font-mono tabular-nums">${l.pa}</td>
           <td class="p-3 text-center font-mono font-bold text-slate-200 tabular-nums">${l.ab}</td>

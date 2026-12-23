@@ -206,6 +206,9 @@
   // WO-31 G2 (R-M09 wording): the longer 「之前的比賽上壘率 .500」 split as 「上壘／率」 on a tablet; 「之前的比賽上壘率 …」 stays on one line.
   const keepLastRate = t => { const i = t.lastIndexOf('之前的比賽上壘率') >= 0 ? t.lastIndexOf('之前的比賽上壘率') : t.lastIndexOf('上壘率'); return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<span class="whitespace-nowrap">${esc(t.slice(i))}</span>`; };
   const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；之前的比賽上壘率 ${base ? rate(base.obp) : '無資料'}`;
+  const sameWhy = c => c.text === '跟平常看不出差別' ? `<p data-form-verdict-why>${FORM_SAME_WHY.slice(1)}</p>` : '';
+  const verdictHtml = (c, cls = '') => `<span class="${cls} ${c.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(c.text)}</span>`;
+  const formMore = (html, title = '細節') => `<details class="fl-form-more"><summary>${title}</summary><div>${html}</div></details>`;
   // B09: who the recent games were against (game record field `opponent`, else the scorebook tag 「賽事 vs 對手」) and
   // any rule change the data keeps (only the DH switch is recorded).
   function opponentOf(g) {
@@ -231,7 +234,7 @@
   const opponentLines = c => `<span class="block">${esc(c.opponents)}</span><span class="block">${esc(c.rule)}</span>`;
 
   // Recent form against the whole period; season summaries never count as recent games.
-  function form(games) {
+  function form(games, extra = '') {
     const played = games.filter(g => !g.summary);
     // WO-25 item 5a: the period number shown next to 近況 is the same single-game baseline the diff is taken against
     // (G112 A11a); before, the card showed toDate incl. the summary row while the diff used base, so the sign could
@@ -250,8 +253,8 @@
     const compare = played.length <= RECENT_GAMES ? {separated: false, text: `只有 ${played.length} 場，還不能跟之前的比賽比`}
       : formCompare(recent, base, recentCount);
     const numbers = recent ? formNumbersText(recent, base, recentCount) : '';
-    const trend = `<span class="block text-slate-300" data-form-numbers>${esc(numbers)}</span>`
-      + `<span class="block ${compare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" data-form-verdict>${esc(compare.text)}${compare.text === '跟平常看不出差別' ? `<span data-form-verdict-why>${FORM_SAME_WHY}</span>` : ''}</span>`;
+    // 總監 12/24 (REVIEW 9): the card is the recent line and one conclusion; the counts, the reason and the opponents open under it.
+    const trend = verdictHtml(compare, 'block') + formMore(`<p data-form-numbers>${esc(numbers)}</p>${sameWhy(compare)}${extra}`);
     // WO-28 G3 fix1 (LAYMAN_R1 §6-1/§4-5): the reason is appended in the display only; formCompare's text stays (PO-127a).
     return {season, base, played, recentCount, recent, diff, trend, compare, numbers};
   }
@@ -273,7 +276,8 @@
       section.innerHTML = '<p class="text-xs text-slate-500">此日期範圍內沒有逐場紀錄。</p>';
       return;
     }
-    const {season, played, recentCount, recent, trend} = form(games);
+    const contextHtml = c => `<p data-form-opponents>${opponentLines(c)}</p>`;
+    const {season, played, recentCount, recent, trend} = form(games, contextHtml(recentContextText(games.filter(g => !g.summary))));
     const marksByGame = new Map();
     for (const m of milestones(careerGamesOf(name))) marksByGame.set(m.key, [...(marksByGame.get(m.key) || []), m.text]);
     const rows = games.slice().reverse().map(g => `
@@ -299,8 +303,7 @@
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
-          <div class="text-xs mt-1 space-y-0.5">${trend}</div>
-          ${(c => `<div class="text-[11px] text-slate-400 mt-1" data-form-opponents>${opponentLines(c)}</div>`)(recentContextText(played))}` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
+          <div class="text-xs mt-1 space-y-0.5">${trend}</div>` : '<div class="text-xs text-slate-400">此範圍只有年度彙總，沒有單場紀錄可看近況。</div>'}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400 ui-pair"><span${games.length > played.length ? ' style="white-space:normal"' : ''}>${games.length > played.length ? `逐場合計（${season.pa} 打席，<span style="white-space:nowrap">不含年度彙總）</span>` : `本期全部（${season.pa} 打席）`}</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
@@ -321,7 +324,7 @@
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
       </div>
-      <p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「到這場為止」＝本期從第一場加到這一場的打擊率和 OPS；打數＝打席扣掉保送、高飛犧牲打，與全站算法相同。</p>`;
+      ${formMore(`<p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「到這場為止」＝本期從第一場加到這一場的打擊率和 OPS；打數＝打席扣掉保送、高飛犧牲打，與全站算法相同。</p>`, '這一頁怎麼算')}`;
   }
 
   // ---------- 2. Small-sample notes ----------
@@ -357,7 +360,7 @@
   }
 
   // ---------- 2b. Head-to-head game log and recent form (compare page) ----------
-  const COLORS = {a: '#7aa7ff', b: '#bca7ff'}; // WO-20 圖表段 (A3): amber only marks a small sample, so 乙 is the second series colour s3
+  const COLORS = {a: '#38bdf8', b: '#fbbf24'}; // 總監 12/24: 甲 blue, 乙 gold, as on the rest of the page. Before: // WO-20 圖表段 (A3): amber only marks a small sample, so 乙 is the second series colour s3
 
   // Both players' cumulative OPS on one timeline of every game either of them played.
   function dualSparkline(timeline, byKeyA, byKeyB) {
@@ -623,9 +626,7 @@
     // WO-28 item 5: the same rule as the player card (numbers first; a quantity sentence only when the ranges are apart).
     const teamCompare = games.length <= RECENT_GAMES ? {separated: false, text: `只有 ${games.length} 場，還不能跟之前的比賽比`}
       : formCompare(recent, beforeTeam, recentGames.length);
-    const trend = `<span class="text-slate-300" style="white-space:normal" data-form-numbers>${keepLastRate(formNumbersText(recent, beforeTeam, recentGames.length))}</span>`
-      + `<span class="${teamCompare.separated ? 'text-sky-300 font-bold' : 'text-slate-400'}" style="white-space:normal" data-form-verdict>${esc(teamCompare.text)}${teamCompare.text === '跟平常看不出差別' ? `<span data-form-verdict-why>${FORM_SAME_WHY}</span>` : ''}</span>`
-      + `<span class="text-[11px] text-slate-400" style="white-space:normal" data-form-opponents>${opponentLines(recentContextText(games))}</span>`;
+    const trend = verdictHtml(teamCompare) + formMore(`<p data-form-numbers>${keepLastRate(formNumbersText(recent, beforeTeam, recentGames.length))}</p>${sameWhy(teamCompare)}<p data-form-opponents>${opponentLines(recentContextText(games))}</p>`);
     // A 0:0 final means no score was kept for that game (not a real softball result).
     const hasScore = g => isGameScoreRecorded(g.game);
     const scored = games.filter(hasScore);
@@ -690,7 +691,8 @@
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-season>
           <div class="text-[11px] text-slate-400 ui-pair"><span data-team-season-head>全隊本期有打擊紀錄的 ${games.length} 場（${season.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
           <div class="font-mono font-black text-slate-200 text-lg">${line(season)}</div>
-          <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}<span class="block" data-team-bat-range>打擊數字用本期有打擊紀錄的全部 ${games.length} 場。</span>${scored.length ? `<span class="block" data-team-record>戰績（比分確認的 ${scored.length} 場）：${recordText(record)}</span>` : ''}${unconfirmed ? `<span class="block" data-team-unconfirmed>本期另有 ${unconfirmed} 場比分未確認，不算勝負、不選 MVP</span>` : ''}</div>
+          <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}${scored.length ? `<span class="block" data-team-record>戰績（比分確認的 ${scored.length} 場）：${recordText(record)}</span>` : ''}</div>
+          ${formMore(`<p data-team-bat-range>打擊數字用本期有打擊紀錄的全部 ${games.length} 場。</p>${unconfirmed ? `<p data-team-unconfirmed>本期另有 ${unconfirmed} 場比分未確認，不算勝負、不選 MVP</p>` : ''}`)}
         </div>
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">由舊到新 <span class="text-slate-400">▮ 單場整體攻擊</span><span class="text-slate-200">● 累計整體攻擊</span></div>
@@ -716,7 +718,7 @@
           </table>
         </div>
       </div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`;
+      ${formMore(`<p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`, '這一頁怎麼算')}`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------

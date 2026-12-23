@@ -53,10 +53,10 @@
     syncing = upload();
     try {
       await syncing;
-      setStatusBadge('[連線正常] 球員健康資料已同步','success');
+      setStatusBadge('[連線正常] 名冊資料已同步','success');
       return true;
     } catch (error) {
-      setStatusBadge('[尚未同步] 球員健康資料保留在本機','warning');
+      setStatusBadge('[尚未同步] 名冊資料保留在本機','warning');
       throw error;
     } finally { busy = false; syncing = null; syncAllGamesToTeamLogs(); renderAll(); notify(); }
   }

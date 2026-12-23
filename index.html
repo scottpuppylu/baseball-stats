@@ -411,7 +411,7 @@
             <div class="lg:col-span-6 bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
               <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-white flex items-center gap-1.5" id="profileSprayTitle">
-                  <span>🎯</span> 個人場上記錄落點
+                  落點圖
                 </span>
                 <div class="fl-spray-legend" data-spray-legend aria-label="記號說明">
                 </div>
@@ -643,13 +643,13 @@
                   <select id="customXVar" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
                     <optgroup label="打擊三圍與長打">
                       <option value="avg">打擊率 (AVG)</option>
-                      <option value="obp" selected>上壘率 (OBP)</option>
+                      <option value="obp">上壘率 (OBP)</option>
                       <option value="slg">長打率 (SLG)</option>
                       <option value="iso">長打力 (ISO)</option>
                       <option value="babip">場內安打率 (BABIP)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
-                      <option value="bb_pct">保送率 (BB%)</option>
+                      <option value="bb_pct" selected>保送率 (BB%)</option>
                       <option value="k_pct">三振率 (K%)</option>
                       <option value="contact_pct">沒被三振的打數比例</option>
                     </optgroup>
@@ -671,7 +671,7 @@
                   <label for="customYVar" class="block text-[10px] text-slate-400 mb-0.5">Y 軸變量</label>
                   <select id="customYVar" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
                     <optgroup label="綜合產值">
-                      <option value="ops_plus" selected>攻擊指數 (OPS+)</option>
+                      <option value="ops_plus">攻擊指數 (OPS+)</option>
                       <option value="woba_idx">綜合打擊指數 (wOBA+)</option>
                       <option value="ops">整體攻擊 (OPS)</option>
                       <option value="rc">創造分 (RC)</option>
@@ -679,7 +679,7 @@
                     </optgroup>
                     <optgroup label="打擊三圍與長打">
                       <option value="avg">打擊率 (AVG)</option>
-                      <option value="slg">長打率 (SLG)</option>
+                      <option value="slg" selected>長打率 (SLG)</option>
                       <option value="iso">長打力 (ISO)</option>
                     </optgroup>
                     <optgroup label="紀律與接觸">
@@ -724,7 +724,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="teamSprayPlayerFilter" onchange="renderTeamSpatialLab(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-emerald-500 font-medium">
-                <option value="all" selected>全隊所有打者 (總體空間散佈)</option>
+                <option value="all" selected>全隊</option>
               </select>
               <select id="teamSprayTypeFilter" onchange="renderTeamSpatialLab(getAnalysisAgg())" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1 text-emerald-300 focus:outline-none focus:border-emerald-500 font-bold">
                 <option value="all" selected>全部擊球 (All)</option>
@@ -740,7 +740,7 @@
             <div class="lg:col-span-6 bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
               <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <span>🗺️</span> 慢壘球場空間落點與防守扇形區
+                  落點圖
                 </span>
                 <span class="text-[10px] font-mono text-emerald-400" id="teamSpatialSampleCount">樣本: 0 球</span>
               </div>
@@ -772,7 +772,7 @@
               <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">HEAD TO HEAD</span>
               <h2 class="text-xl font-black text-purple-300 tracking-tight">指標對決</h2>
             </div>
-            <p class="text-xs text-slate-400 mt-1">選取任意兩位球員進行全維度攻守數據對決、優勢指標標記與四維雷達重疊對比</p>
+            <p class="text-xs text-slate-400 mt-1">兩人比較</p>
           </div>
 
 
@@ -816,7 +816,7 @@
             </div>
 
 
-            <div class="lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
+            <div class="fl-cmp-radar lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
               <div class="w-full flex justify-between items-center mb-2">
                 <span class="text-xs font-bold text-slate-300">四項能力重疊雷達</span>
                 <span class="text-[10px] text-slate-500 ">點旁是實際數字</span>

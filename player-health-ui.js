@@ -94,13 +94,13 @@
       const height = profile.heightCm == null ? '' : `身高 ${profile.heightCm} cm`;
       const weight = profile.weightKg == null ? '' : `體重 ${profile.weightKg} kg`;
       const hand = handedness(profile);
-      return `<button type="button" data-health-name="${esc(n)}" aria-pressed="${n === selected}" class="health-roster-card rounded-lg border ${n === selected ? 'border-sky-400 bg-sky-950/40' : 'border-slate-700'} p-3 text-sm text-left">
+      return `<button type="button" data-health-name="${esc(n)}" aria-pressed="${n === selected}" class="health-roster-card fl-roster-row rounded-lg border ${n === selected ? 'border-sky-400 bg-sky-950/40' : 'border-slate-700'} p-3 text-sm text-left">
         ${renderAvatarElement(n,'health-player-avatar text-3xl')}
         <span class="health-roster-details">
           <span class="text-slate-100 font-bold block break-words">${esc(n)}</span>
           <span data-roster-birthday class="health-roster-facts text-xs text-slate-400">${facts(info.age, info.sign)}</span>
           <span data-roster-measurements class="health-roster-facts text-xs text-slate-300">${facts(height, weight)}</span>
-          <span data-roster-bats class="${hand.missing ? 'text-amber-300' : 'text-sky-300'} block mt-1">${hand.text}</span>
+          ${hand.missing ? '' : `<span data-roster-bats class="text-sky-300 block mt-1">${hand.text}</span>`}
         </span>
       </button>`;
     }).join('');
@@ -151,7 +151,7 @@
     try {
       const raw = Object.fromEntries(new FormData(form));
       await PlayerHealthStore.save(selected,raw);
-      dirty=false; render(); showToast('球員健康資料已同步');
+      dirty=false; render(); showToast('名冊資料已同步');
     } catch (error) { state(); status.textContent += ` ${error.message}`; showToast(`儲存未完成：${error.message}`,'error'); }
   });
   panel.querySelector('[data-health-retry]').addEventListener('click',async () => {

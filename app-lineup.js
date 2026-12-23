@@ -140,6 +140,7 @@
       const btnSetupDhOn = document.getElementById('btnSetupDhOn');
       const setupDhExpl = document.getElementById('setupDhExplanation');
 
+      [[btnNoDh, !isDhEnabled], [btnWithDh, isDhEnabled], [btnSetupDhOff, !isDhEnabled], [btnSetupDhOn, isDhEnabled]].forEach(([b, on]) => b?.setAttribute('aria-pressed', String(!!on)));
       if (!isDhEnabled) {
         if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
@@ -154,9 +155,9 @@
         if (recTitleEl) recTitleEl.textContent = '推薦棒次（無指定打擊：10 人都打擊也都守備）';
         if (recSubtitleEl) recSubtitleEl.textContent = '融合慢壘得分期望值模型與各守位排名，推算 10 位攻守合一打者與守備位置 （歷史 14 打席以上）';
       } else {
-        if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
+        if (btnWithDh) btnWithDh.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnNoDh) btnNoDh.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
-        if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white shadow transition';
+        if (btnSetupDhOn) btnSetupDhOn.className = 'text-xs px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow transition';
         if (btnSetupDhOff) btnSetupDhOff.className = 'text-xs px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
         if (explanationEl) {
           explanationEl.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="font-bold text-amber-400">【有指定打擊 DH (11 棒打線)】</span><span class="text-slate-300">10 位守備員（含投手 P）全員打擊 + 1 位純打擊 DH，總共 11 棒打線！投手依然要打！</span></span>';
@@ -626,7 +627,7 @@
 
         return `
           <tr class="hover:bg-slate-800/60 transition ${item.posInfo.isDh ? 'bg-amber-950/15' : ''}">
-            <td class="p-3 text-center font-mono font-black ${item.posInfo.isDh ? 'text-amber-400' : 'text-rose-400'} text-sm tabular-nums">${item.slot}</td>
+            <td class="p-3 text-center font-mono font-black ${item.posInfo.isDh ? 'text-amber-400' : 'text-slate-400'} text-sm tabular-nums">${item.slot}</td>
             <td class="p-3 font-bold text-white flex items-center space-x-3">
               ${renderAvatarElement(item.player.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
               <div>
@@ -677,7 +678,6 @@
               <span class="flex items-center gap-1.5">
                 <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
               </span>
-              <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
             </div>
           `;
         }
@@ -802,11 +802,11 @@
               : 'bg-slate-950 border-slate-800'
           }">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-black ${isCurrentDh ? 'text-amber-400' : 'text-rose-400'}">第 ${slot} 棒</span>
+              <span class="text-xs font-mono font-black ${isCurrentDh ? 'text-amber-400' : 'text-slate-400'}">第 ${slot} 棒</span>
               ${
                 isCurrentDh
                   ? '<span class="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-600/70">DH (純打)</span>'
-                  : `<span class="text-[10px] text-slate-500">第 ${slot} 棒</span>`
+                  : ''
               }
             </div>
             <select onchange="updateCustomLineupSlot(${i}, this.value)" class="w-full bg-slate-900 border text-slate-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none font-medium ${
@@ -909,10 +909,28 @@
       const stdDevOps = Math.sqrt(variance);
 
       // 渲染 8 大核心戰力指標卡片
+      // 總監 12/24 (REVIEW 19): two cards answer 「好不好」 (全打線 OPS, 和基準打序比); the other six open under 「看各段數字」.
+      const moreOpen = document.querySelector('#lineupEvalMetrics details')?.open;
       document.getElementById('lineupEvalMetrics').innerHTML = `
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">全打線平均 OPS (${targetSize}棒)</span>
+          <div class="flex items-baseline space-x-1.5">
+            <span class="font-mono text-white font-black text-lg block tabular-nums">${statFix(totalOps, 3)}</span>
+            <span class="text-[10px] font-mono text-slate-400">
+              (隊平均 ${statFix(Number(agg.teamOps) || 0, 3)})
+            </span>
+          </div>
+          <span class="text-[10px] text-slate-500 block">先發各棒 OPS 的平均</span>
+        </div>
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比（模擬比賽估算）</span>
+          <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
+          ${analysis && relText ? `<span class="text-[10px] text-slate-500 block">${vsModel}</span>` : ''}
+        </div>
+        <details class="col-span-full fl-form-more"${moreOpen ? ' open' : ''}><summary>看各段數字</summary><div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 1～2 棒上壘率 (OBP)</span>
-          <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${topObp.toFixed(3)}</span>
+          <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${statFix(topObp, 3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>保送率 ${statPct(topBb, 1)}</span>
             <span data-contact-name>沒被三振的打數比例 ${(topContact * 100).toFixed(0)}%</span>
@@ -920,15 +938,15 @@
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 3～5 棒長打率 (SLG)</span>
-          <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${coreSlg.toFixed(3)}</span>
+          <span class="font-mono text-sky-400 font-black text-lg block tabular-nums">${statFix(coreSlg, 3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>長打力 ${coreIso.toFixed(3)}</span>
+            <span>長打力 ${statFix(coreIso, 3)}</span>
             <span>全壘打 ${coreHr} 支</span>
           </div>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 6～8 棒 OPS</span>
-          <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${midOps.toFixed(3)}</span>
+          <span class="font-mono text-amber-400 font-black text-lg block tabular-nums">${statFix(midOps, 3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>攻擊指數: ${midWrc.toFixed(1)}</span>
             <span>三振率: ${(midK * 100).toFixed(1)}%</span>
@@ -936,21 +954,11 @@
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">${isDhEnabled ? '第 11 棒上壘率 (OBP)' : '第 10 棒上壘率 (OBP)'}</span>
-          <span class="font-mono text-rose-400 font-black text-lg block tabular-nums">${pLastObp.toFixed(3)}</span>
+          <span class="font-mono text-rose-400 font-black text-lg block tabular-nums">${statFix(pLastObp, 3)}</span>
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-            <span>第 9～${isDhEnabled ? 11 : 10} 棒平均: ${turnObp.toFixed(3)}</span>
-            <span>隊平均: ${(Number(agg.teamObp) || 0).toFixed(3)}</span>
+            <span>第 9～${isDhEnabled ? 11 : 10} 棒平均: ${statFix(turnObp, 3)}</span>
+            <span>隊平均: ${statFix(Number(agg.teamObp) || 0, 3)}</span>
           </div>
-        </div>
-        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">全打線平均 OPS (${targetSize}棒)</span>
-          <div class="flex items-baseline space-x-1.5">
-            <span class="font-mono text-white font-black text-lg block tabular-nums">${totalOps.toFixed(3)}</span>
-            <span class="text-[10px] font-mono text-slate-400">
-              (隊平均 ${(Number(agg.teamOps) || 0).toFixed(3)})
-            </span>
-          </div>
-          <span class="text-[10px] text-slate-500 block">先發各棒 OPS 的平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">全打線平均攻擊指數 (${targetSize}棒)</span>
@@ -958,15 +966,11 @@
           <span class="text-[10px] text-slate-500 block">100 = 全隊平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比（模擬比賽估算）</span>
-          <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
-          <span class="text-[10px] text-slate-500 block">${vsModel}</span>
-        </div>
-        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">各棒差距</span>
-          <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">${stdDevOps.toFixed(3)}</span>
+          <span class="font-mono text-emerald-300 font-black text-lg block tabular-nums">${statFix(stdDevOps, 3)}</span>
           <span class="text-[10px] text-slate-500 block">各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多</span>
         </div>
+        </div></details>
       `;
 
       // 守備位置媒合 (自訂打線)
@@ -1008,7 +1012,7 @@
 
         return `
           <tr class="hover:bg-slate-800/60 transition ${posInfo.isDh ? 'bg-amber-950/15' : ''}">
-            <td class="p-2.5 text-center font-bold ${posInfo.isDh ? 'text-amber-400' : 'text-rose-400'}">${slot}</td>
+            <td class="p-2.5 text-center font-bold ${posInfo.isDh ? 'text-amber-400' : 'text-slate-400'}">${slot}</td>
             <td class="p-2.5 font-bold text-white flex items-center space-x-2 font-sans">
               ${renderAvatarElement(p.name, 'w-8 h-8 text-xs ring-1 ring-slate-700')}
               <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}</span>
@@ -1059,7 +1063,6 @@
               <span class="flex items-center gap-1.5">
                 <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
               </span>
-              <span class="text-[11px] text-slate-400 font-mono">無 DH 制・10 棒全打全守</span>
             </div>
           `;
         }

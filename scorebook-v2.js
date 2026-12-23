@@ -1049,7 +1049,7 @@
       + `<button type="button" class="v2u-clear" data-act="su-clear"${filled ? '' : ' disabled'}>清空</button></div>`
       + `<ol class="v2u-list">${rows}</ol></div>`
       + `<p class="v2u-err" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`
-      + '<button type="button" class="v2s-primary tone-white v2u-start" data-act="su-start" data-v2-fb data-v2-hap>開始比賽</button>';
+      + '<div class="v2u-startbar"><button type="button" class="v2s-primary tone-white v2u-start" data-act="su-start" data-v2-fb data-v2-hap>開始比賽</button></div>';
     els.setup.hidden = false;
     haptics.attach(els.setup);
   }
@@ -1701,7 +1701,7 @@
     more.dataset.lu = 'more';
     more.setAttribute('aria-haspopup', 'dialog');
     more.innerHTML = '<span aria-hidden="true">⋯</span>更多';
-    more.addEventListener('click', () => openSheet('menu'));
+    more.addEventListener('click', () => openSheet('rec')); // 總監 12/24 (REVIEW 25): one tap to 「計算」, no menu with a single item
     const sectionBar = document.querySelector('.ui-section-bar');
     const heading = document.querySelector('.ui-page-heading');
     // 那排讓出的空間：只寫在自己的 <style>，不動 bar 的 class／style（ui-comfort.js 會看那排的 class）。
@@ -1812,7 +1812,7 @@
       rec: () => head('建議打線')
         + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在打線頁。資料或出席有變動會自動重算；也可以再算一次。' : '打線頁不會自動算。按「計算」才載入算法，依目前的出席名單和 DH 設定排出棒次與守位，結果顯示在打線頁。'}</p>`
         + '<p class="v2lu-status" role="status" aria-live="polite"></p>'
-        + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="back">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
+        + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="close">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
     };
     function openSheet(name) {
       // 點擊光暈一起收掉（同覆盤 sheet）。
