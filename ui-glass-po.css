@@ -524,6 +524,7 @@ html.ui-flight [id$="Modal"] button[onclick^="close"]:is(.text-lg, .text-xl, .te
   html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding-left: 12px !important; padding-right: 12px !important; }
   html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; padding: 0 12px !important; }
   html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { flex: 1 1 auto !important; }
+  @media (min-width: 768px) { html.ui-flight.g3n body main .v2r-tabs:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { padding-left: 24px !important; padding-right: 24px !important; } }
   @media (min-width: 768px) { html.ui-flight.g3n body .fl-seg:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) > button { padding: 0 18px !important; } }
   @media (min-width: 768px) { html.ui-flight.g3n body .ui-section-bar:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) > button { padding-left: 18px !important; padding-right: 18px !important; } }
   /* the ways on from a profile stay on one row */
@@ -570,7 +571,8 @@ html.ui-flight.g3n body .fl-meter-bar[role="button"]::after { content: ""; posit
   @media (max-width: 767.98px) { html.ui-flight.g3n body #recordsSingle .grid:not(#g3x):not(#g3y):not(#g3z) { grid-template-columns: minmax(0, 1fr) !important; } }
 }
 table th[aria-sort] { cursor: pointer; }
-table th[aria-sort="descending"]::after { content: " ▾"; } table th[aria-sort="ascending"]::after { content: " ▴"; }
+table th[aria-sort="descending"]::after, table th[aria-sort="ascending"]::after { content: "▾"; display: inline-block; width: 10px; margin-right: -10px; font-size: 10px; text-align: center; } /* adds no width */
+table th[aria-sort="ascending"]::after { content: "▴"; }
 .v2u-startbar { display: contents; }
 @media (max-width: 767px) {
   .v2u-startbar { display: block; position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 26px 8px calc(74px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(8, 10, 16, 0), rgb(8, 10, 16) 26px); pointer-events: none; }
@@ -600,3 +602,4 @@ html.ui-flight #panelPitching .is-empty > :not(:first-child):not(.fl-pitch-none)
 html.ui-flight #flTools #syncStatusBadge .fl-sync-n { white-space: nowrap; flex: none; }
 @media (max-width: 767.98px) { .fl-rec-row > span > .ui-record-game { margin-left: -40px; width: calc(100% + 40px) !important; } }
 #panelPitching .is-empty { min-height: 140px; } /* a section under 120 px gets no tab */
+@media (max-width: 767.98px) { #viewSummary th:nth-child(16) { min-width: 54px; } } /* the code OPS+ stood 4 px past its column at 360 */
