@@ -312,4 +312,16 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row { border-top: 1px solid var(--a-line); min-height: 56px; align-items: center; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row > button { background: none !important; border: 0 !important; box-shadow: none !important; justify-content: flex-start !important; text-align: left; font-size: 16px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row > .v2u-pos { justify-content: flex-end !important; text-align: right; color: var(--a-sub) !important; }
+
+  /* smallest text is 12 px */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .ui-mobile-nav > button, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .ui-mobile-nav > button > * { font-size: 12px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) main :is(.fl-detail-hint, [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) { font-size: 12px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #appWorkspace button { min-height: 36px; }
+  /* tools: the look switch and the photo credits */
+  .ua-looks { display: flex; gap: 8px; }
+  .ua-looks button { min-height: 44px; padding: 0 20px; border-radius: 99px; background: transparent; color: var(--a-ink); font-size: 16px; }
+  .ua-looks button[aria-pressed="true"] { background: var(--a-sel); font-weight: 700; }
+  .ua-note, .ua-credits { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--a-sub); }
+  .ua-credits summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+  .ua-credits a { color: var(--a-ink); text-decoration: underline; text-underline-offset: 3px; }
 }
