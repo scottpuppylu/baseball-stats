@@ -943,7 +943,7 @@
   const renderPitchRank = () => {
     const pkey = seg('投球指標', [['bbRate', '保送率'], ['kRate', '三振率']], lbPitchKey);
     if (pkeyBox.innerHTML !== pkey) pkeyBox.innerHTML = pkey;
-    const rows = pitchers().filter(p => p.tbf > 0).map(p => ({...p.rankInputs, name: p.name}));
+    const rows = pitchers().filter(p => p.tbf > 0).map(p => ({...p.rankInputs, name: p.name, free: p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}));
     const lower = lbPitchKey === 'bbRate';
     const ranks = window.StatsCore && typeof StatsCore.pitcherRankIntervals === 'function' ? StatsCore.pitcherRankIntervals(rows, lbPitchKey, lower) : [];
     const byName = new Map(ranks.map(r => [r.name, r]));
@@ -960,11 +960,11 @@
       return;
     }
     const html = (first ? `<div class="fl-g2-lead"><span>${esc(sorted[0].name)}</span><b class="font-mono">${pct(first.value)}</b><span>${lower ? '保送率最低' : '三振率最高'}</span></div>` : '')
-      + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${lower ? '保送率' : '三振率'}</th></tr></thead><tbody>`
+      + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${lower ? '保送率' : '三振率'}</th><th>無保送半局</th></tr></thead><tbody>`
       + sorted.map(r => {
         const k = byName.get(r.name);
         const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '未排';
-        return `<tr><td class="font-mono">${rank}</td><td><button type="button" data-pitcher="${esc(r.name)}">${esc(r.name)}</button></td><td class="font-mono">${r.bf}</td><td class="font-mono">${pct(r.rankBy && r.rankBy[lbPitchKey])}</td></tr>`;
+        return `<tr><td class="font-mono">${rank}</td><td><button type="button" data-pitcher="${esc(r.name)}">${esc(r.name)}</button></td><td class="font-mono">${r.bf}</td><td class="font-mono">${pct(r.rankBy && r.rankBy[lbPitchKey])}</td><td class="font-mono">${r.free === null ? '—' : pct(r.free)}</td></tr>`;
       }).join('') + '</tbody></table></div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
       + `<p class="fl-lb-note">名次寫成「2～4」是差距在誤差內、分不出先後${rows.some(r => !r.eligible) ? '；面對打者還不夠多的投手排在最後、不排名次' : ''}。</p>`;
@@ -1055,7 +1055,8 @@
       html = flDumbbell([
         {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct},
         {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct},
-        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct}
+        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct},
+        {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: sum(p => p.walkFree?.halves) ? sum(p => p.walkFree?.walkFree) / sum(p => p.walkFree?.halves) : null, fmt: pct}
       ], a.name, b.name) // eslint-disable-line no-undef
         + `<p class="fl-lb-note">${esc(a.name)} 面對 ${a.tbf} 位打者、${esc(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。</p>`;
     }

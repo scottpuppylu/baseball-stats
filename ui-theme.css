@@ -1462,7 +1462,7 @@ html.ui-flight #appHeader button::after { content: none !important; }
 @font-face { font-family: "TK Mincho"; src: url("vendor/fonts/tk-serif-700.woff2") format("woff2"); font-weight: 651 800; font-display: swap; }
 @font-face { font-family: "TK Mincho"; src: url("vendor/fonts/tk-serif-900.woff2") format("woff2"); font-weight: 801 900; font-display: swap; }
 html.ui-flight :is(h1, h2, h3, .ui-page-heading h1, [id$="Modal"] h3, .fl-hero-title, .fl-band-head h2, .fl-tile h3, .fl-top-title, #mainNavigation > .fl-side-brand, .fl-tools-head h2) {
-  font-family: var(--fl-mincho) !important; font-weight: var(--fl-fw-900) !important; font-feature-settings: "palt" 1; text-wrap: balance;
+  font-family: var(--fl-mincho) !important; font-weight: var(--fl-w-title, 700) !important; font-feature-settings: "palt" 1; text-wrap: balance;
 }
 html.ui-flight .fl-hero-title { letter-spacing: 0 !important; text-indent: .1em; }
 html.ui-flight :is(h1, h2, .ui-page-heading h1) { letter-spacing: 0 !important; }

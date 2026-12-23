@@ -647,3 +647,4 @@ html.ui-flight #flTools #syncStatusBadge .fl-sync-n { white-space: nowrap; flex:
 .fl-form .fl-shape-head span { text-align: center; } .fl-form .fl-shape-head .fl-shape-name { text-align: left; }
 .fl-shape-more > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 13px; color: var(--n-link, #8ab8ee); list-style: none; }
 .fl-shape-note { margin: 2px 0 6px; font-size: 13px; line-height: 1.5; color: var(--n-ink-3, #9aa4b2); }
+.fl-ksplit { display: flex; gap: 2px; width: 34px; height: 4px; margin: 3px auto 0; } .fl-ksplit i { border-radius: 2px; background: #6aa9f4; } .fl-ksplit i.is-foul { background: #c9d1dc; }

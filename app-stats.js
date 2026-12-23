@@ -2031,7 +2031,7 @@ function renderPlayerProfile(agg) {
                 <div><span class="text-slate-500 block text-[9px] font-sans">安打</span><b class="text-emerald-400 text-sm">${p.h}</b></div>
                 <div><span class="text-slate-500 block text-[9px] font-sans">全壘打</span><b class="text-amber-400 text-sm">${p.hr}</b></div>
                 <div><span class="text-slate-500 block text-[9px] font-sans">保送</span><b class="text-sky-400 text-sm">${p.bb}</b></div>
-                <div role="button" tabindex="0" class="cursor-pointer" data-touch-detail="三振 ${batterKSplit(p).full}" data-touch-detail-label="關閉三振細項" aria-label="三振 ${p.k}，點開看界外和揮空"><span class="text-slate-500 block text-[9px] font-sans">三振</span><b class="text-rose-400 text-sm">${p.k}</b><span class="wo28-sr-only" data-k-split>${batterKSplit(p).plain}</span></div>
+                <div role="button" tabindex="0" class="cursor-pointer" data-touch-detail="三振 ${batterKSplit(p).full}" data-touch-detail-label="關閉三振細項" aria-label="三振 ${p.k}，點開看界外和揮空"><span class="text-slate-500 block text-[9px] font-sans">三振</span><b class="text-rose-400 text-sm">${p.k}</b><span class="wo28-sr-only" data-k-split>${batterKSplit(p).plain}</span>${p.k > 0 && (Number(p.k_foul) || Number(p.k_swing)) ? `<span class="fl-ksplit" aria-hidden="true"><i style="flex:${Number(p.k_swing) || 0}"></i><i class="is-foul" style="flex:${Number(p.k_foul) || 0}"></i></span>` : ''}</div>
               </div>
             </div>
           </div>
