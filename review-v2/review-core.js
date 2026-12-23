@@ -314,7 +314,11 @@
       return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${kCell(r.k, r.kf, r.k - r.kf)}</td></tr>`
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
-    return `<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;
+    // PO-272 (missed until 12/24): where all of our balls of this game went, on one field.
+    const balls = [...byName.values()].flat().filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && p.trajectory !== 'none');
+    const field = balls.length && typeof sprayDotsSvg === 'function'
+      ? `<section class="v2r-card" data-game-spray><h3 class="v2r-h">全場落點</h3><p class="v2r-fact">有記落點的 ${balls.length} 球</p><svg class="v2r-field" viewBox="0 0 400 400" role="img" aria-label="全場 ${balls.length} 球的落點">${typeof FIELD_BASE_SVG === 'string' ? FIELD_BASE_SVG : ''}${sprayDotsSvg(balls, {scale: 1.2, opacity: 1})}</svg></section>` : '';
+    return `${field}<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;
   }
   function pitchingPanel(g, s) {
     if (!s.pitchers.length) return '<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><p class="v2r-empty">這場沒有防守事件紀錄。</p></section>';

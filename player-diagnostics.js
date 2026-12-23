@@ -325,8 +325,16 @@
     return `${AbilityCard.VS_AVG_KEY}<div class="space-y-2" data-diag-scores>${dimensions().map(([key, label], i) => {
       const v = radii[i] === undefined ? null : radii[i], own = v === null ? 50 : Math.max(0, Math.min(100, v));
       const text = v === null ? ((Number(pa) || 0) < need ? `樣本少（${Number(pa) || 0}／${need} 打席）` : '無資料') : String(texts[i] || '').replace(/^(保送|三振) /, '');
-      return `<div class="fl-diag-row"><span class="text-xs text-slate-300">${esc(label)}</span>${AbilityCard.vsAvgBarHtml(own, 50, v === null || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below')}<b class="text-xs tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</b></div>`;
+      return `<div class="fl-diag-row"><span class="text-xs text-slate-300">${esc(label)}</span>${AbilityCard.vsAvgBarHtml(own, 50, v === null || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below')}<b class="text-xs tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</b></div>${/三振/.test(label) ? kParts(p) : ''}`;
     }).join('')}</div>`;
+  }
+  // PO-124a (missed until 12/24): under the strikeout row, how the strikeouts came about, as one thin two-part line (from 10 K).
+  function kParts(p) {
+    const s = p && window.StatsCore && typeof StatsCore.kSplit === 'function' ? StatsCore.kSplit(p.k, p.k_foul, p.k_swing) : null;
+    if (!s || !s.ratioEligible) return '';
+    const foul = Number(p.k_foul) || 0, swing = Number(p.k_swing) || 0, sum = foul + swing;
+    if (!sum) return '';
+    return `<div class="fl-ksplit" data-diag-ksplit role="img" aria-label="三振裡界外 ${foul} 次、揮空 ${swing} 次"><span style="flex:${foul}"></span><span style="flex:${swing}"></span></div><p class="fl-ksplit-note"><span>界外 ${foul}</span><span>揮空 ${swing}</span></p>`;
   }
 
   // 總監 12/24 (REVIEW 21): bars under the team line with 「沒有明顯弱點」 and 「維持目前打法」 below them read as a contradiction. With

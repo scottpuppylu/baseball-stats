@@ -81,7 +81,7 @@
 
   #uaCore { margin: 0 0 64px; }
   .ua-key { display: flex; justify-content: space-between; margin: 0 0 12px; font-size: 14px; color: var(--a-sub); }
-  .ua-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--a-line); font-size: 17px; font-weight: 600; color: var(--a-ink); }
+  .ua-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--a-line); font-size: 17px; font-weight: 600; color: var(--a-ink); }
   .ua-row > b { text-align: right; font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .ua-row small { display: block; font-size: 13px; font-weight: 400; color: var(--a-sub); }
   .ua-bar { position: relative; height: 16px; }
@@ -147,4 +147,50 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main :is(select) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--a-line) !important; border-radius: 0 !important; color: var(--a-ink) !important; font-size: 17px !important; font-weight: 600; min-height: 44px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardMetricSelect, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-cmp-tile select { border-bottom: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { -webkit-mask: none !important; mask: none !important; scrollbar-width: none; }
+
+  /* strikeouts by kind: one thin line in two parts */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit { display: flex; gap: 2px; height: 3px; margin: 6px 0 4px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span { background: var(--a-ink); min-width: 2px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span + span { opacity: .4; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit-note { display: flex; justify-content: space-between; margin: 0; font-size: 12px !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th.fl-sortable { cursor: pointer; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort]::after { content: " ↓"; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort="ascending"]::after { content: " ↑"; }
+  /* a label that cannot be pressed is plain words, not a pill */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main span[class*="rounded"][class*="px-"]:not([role="button"]):not([tabindex]) { background: none !important; border: 0 !important; padding: 0 !important; border-radius: 0 !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-fold-table tbody tr > td:first-child::before { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .g3-lb-rowmark { display: none; }
+
+  @media (min-width: 1280px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace > .ui-section-bar { overflow: visible !important; max-height: none !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] .ui-page-heading { display: none !important; }
+  }
+
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill * { border: 0 !important; background: none !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill { padding: 0 !important; min-height: 36px; }
+  /* boxes lost their frame, so they lose the frame's inner margin too: one left edge */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main > :not(#panelScorebook) div[class*="border"][class*="rounded"]:not([class*="rounded-full"]) { padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { display: flex !important; align-items: center !important; gap: 6px !important; flex-wrap: nowrap !important; justify-content: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; padding: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { min-width: max-content !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-name { overflow: visible !important; }
+
+  @media (min-width: 1280px) {
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .5), rgba(8, 22, 48, .8) 42%); }
+  }
+
+  #uaTeam, [data-part-bars] { margin: 24px 0 48px; }
+  #uaTeam > .ua-title { margin: 0 0 16px; font-size: 22px; font-weight: 700; color: var(--a-ink); }
+  .ua-note { margin: 12px 0 0; font-size: 13px; color: var(--a-sub); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-row button { padding: 0 !important; min-height: 44px; background: none !important; border: 0 !important; font-size: 17px !important; font-weight: 600 !important; color: var(--a-ink) !important; text-align: left; justify-content: flex-start !important; white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleDiagCollapseBtn, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #diagFilterMode { font-size: 15px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleDiagCollapseBtn { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-field { max-width: 420px; display: block; margin: 0 auto; }
+
+  #uaTeam { grid-column: 1 / -1; }
+  /* the page's own tabs stay at the top while reading: one plain band, edge to edge */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar.is-docked { top: 0 !important; background: var(--a-bg) !important; box-shadow: 0 0 0 100vmax var(--a-bg) !important; clip-path: inset(0 -100vmax); z-index: 30; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main select { padding-left: 0 !important; }
+  @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar.is-docked { position: static !important; box-shadow: none !important; background: none !important; clip-path: none; } }
+
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #uiDatePill::after { display: none !important; }
+  /* one pair of colours for every bar beside the team average: white = better, blue = lower */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-vsavg-fill.is-above { background: var(--a-ink) !important; }
 }

@@ -894,6 +894,9 @@
 
       // 渲染 8 大核心戰力指標卡片
       // 總監 12/24 (REVIEW 19): two cards answer 「好不好」 (全打線 OPS, 和基準打序比); the other six open under 「看各段數字」.
+      // PO-272 (missed until 12/24): each part of the order beside the team average, middle line = team, right = better.
+      const partMean = (a, b) => { const g = lineupPlayers.slice(a, b); return g.reduce((t, p) => t + p.ops, 0) / g.length; };
+      const partBars = Number(agg.teamOps) > 0 && typeof window.flTeamRows === 'function' ? `<div data-part-bars>${window.flTeamRows([['1～2 棒', partMean(0, 2)], ['3～5 棒', partMean(2, 5)], ['6～8 棒', partMean(5, 8)], [`9～${targetSize} 棒`, partMean(8, targetSize)]], Number(agg.teamOps), 3)}</div>` : '';
       const moreOpen = document.querySelector('#lineupEvalMetrics details')?.open;
       document.getElementById('lineupEvalMetrics').innerHTML = `
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
@@ -911,7 +914,7 @@
           <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
           ${analysis && relText ? `<span class="text-[10px] text-slate-500 block">${vsModel}</span>` : ''}
         </div>
-        <details class="col-span-full fl-form-more"${moreOpen ? ' open' : ''}><summary>看各段數字</summary><div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <details class="col-span-full fl-form-more"${moreOpen ? ' open' : ''}><summary>看各段數字</summary>${partBars}<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">第 1～2 棒上壘率 (OBP)</span>
           <span class="font-mono text-emerald-400 font-black text-lg block tabular-nums">${statFix(topObp, 3)}</span>
