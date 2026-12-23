@@ -164,11 +164,6 @@ html.ui-flight.g3n.g3n-rt body[data-page]:not([data-page="Scorebook"]) :is(main 
 }
 /* PO-288: small text on clear glass is at least 500 weight (research §5: the worst boxes are 13 px labels) */
 html.ui-flight.g3n:not(.g3n-rt) body[data-page]:not([data-page="Scorebook"]) main :is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\]):not(.font-bold):not(.font-semibold):not(.font-extrabold):not(.font-black):not(.font-medium) { font-weight: 500; }
-/* R2-B: the canvas (ui-night.js) draws the whole glass body — bend, colour split, lift, adaptive dim, highlight — so the
-   card draws no fill and no band; the 1 px rim stays in CSS */
-html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y) { background: none !important; }
-html.ui-flight.g3n.g3-gl body[data-page] .g3-gl-card:not(#g3x):not(#g3y)::before { content: none; }
-html.ui-flight.g3n .g3-gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; transition: opacity .12s linear; }
 /* a card inside a card has no glass layers of its own (審查 15) */
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::before,
 html.ui-flight.g3n body[data-page] main :is(section, section.grid > div) :is(section, section.grid > div):not(#teamSummaryCards > div):not(#g3x)::after { content: none; }

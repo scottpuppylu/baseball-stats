@@ -598,38 +598,52 @@ html.ui-flight #flTools #syncStatusBadge .fl-sync-n { white-space: nowrap; flex:
 #panelPitching .is-empty { min-height: 140px; } /* a section under 120 px gets no tab */
 @media (max-width: 767.98px) { #viewSummary th:nth-child(16) { min-width: 54px; } } /* the code OPS+ stood 4 px past its column at 360 */
 
-/* PO-328 (12/24): light glass (liquid-glass.js). Every surface is painted once: a cool translucent body, a soft sheen from the top
-   left, and a 1 px rim lit at the top left and bottom right like a bevelled edge. Nothing here reads the page behind it, so
-   scrolling costs nothing. Only the bars that stay in place frost what passes under them. */
+/* PO-328/331/332 (12/24): one still material for every surface (liquid-glass.js adds the layer). Smoked, neutral, with a single
+   hairline that is a touch brighter along the top edge. No glow, no coloured rim, no box inside a box; it looks the same at rest and
+   while scrolling, and costs nothing to scroll. Only the bars that stay in place frost what passes under them. */
 @layer fl {
-  html.ui-flight [data-lg-layer] { position: absolute !important; inset: 0 !important; grid-area: auto !important; width: auto !important; height: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; z-index: -1; display: block; border: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; user-select: none;
-    background: radial-gradient(120% 90px at 12% 0, rgba(190, 212, 255, .11), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018) 46px), rgba(15, 19, 30, .5);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -12px 24px -18px rgba(150, 185, 255, .22); }
-  html.ui-flight [data-lg-layer]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; padding: 1px;
-    background: linear-gradient(135deg, rgba(214, 228, 255, .42), rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .06) 70%, rgba(170, 198, 255, .3));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  html.ui-flight { --m-card: rgba(19, 20, 24, .72); --m-key: rgba(255, 255, 255, .075); --m-track: rgba(255, 255, 255, .055); --m-on: rgba(255, 255, 255, .17); --m-line: rgba(255, 255, 255, .095); --m-bar: rgba(15, 16, 19, .74); }
+  html.ui-flight.g3n body [data-lg-host] > [data-lg-layer]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { position: absolute !important; inset: 0 !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important; }
+  html.ui-flight [data-lg-layer] { z-index: -1; display: block; border: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; user-select: none; background: var(--m-card); box-shadow: inset 0 0 0 1px var(--m-line), inset 0 1px 0 rgba(255, 255, 255, .07); }
   html.ui-flight [data-lg-layer] > span { display: none; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; }
-  /* list-spacing rules of the host (「every child after the first」) must not push the layer off its frame */
-  html.ui-flight.g3n body [data-lg-host] > [data-lg-layer]:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v):not(#g3u) { margin: 0 !important; padding: 0 !important; inset: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; }
-  /* PO-329: a word inside a track never has a frame of its own */
+  /* a card inside a card is only a group: no second plate */
+  html.ui-flight main [data-lg-host] :is(section, div)[data-lg-host]:not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens) > [data-lg-layer] { background: rgba(255, 255, 255, .028); box-shadow: none; }
+  /* buttons and small capsules */
+  html.ui-flight :is(button, a, .g3-lg-wrap, .fl-lens, .fl-chip)[data-lg-host] > [data-lg-layer] { background: var(--m-key); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  /* a track of words, and the chosen word on it */
+  html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar)[data-lg-host] > [data-lg-layer] { background: var(--m-track); box-shadow: none; }
   html.ui-flight.g3n body :is(.fl-seg, .fl-subnav, .ui-section-bar, .v2r-tabs) > button > [data-lg-layer]:not(#g3x):not(#g3y) { display: none !important; }
-  /* a card whose bend the canvas draws (ui-night.js) keeps a thinner body, the same while scrolling and at rest */
-  html.ui-flight.g3-gl .g3-gl-card > [data-lg-layer] { background: radial-gradient(120% 90px at 12% 0, rgba(190, 212, 255, .08), transparent 70%), rgba(13, 17, 27, .3); }
-  /* buttons and small capsules: a little lighter than the card they sit on */
-  html.ui-flight :is(button, .g3-lg-wrap, .fl-lens, .fl-chip) > [data-lg-layer] { background: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .02) 55%, rgba(255, 255, 255, .06)), rgba(12, 15, 23, .3); }
-  /* a track of words: recessed, no lit rim */
-  html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar) > [data-lg-layer] { background: rgba(8, 11, 19, .62); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45); }
-  html.ui-flight :is(.fl-seg, .v2r-tabs, .fl-subnav, .ui-section-bar) > [data-lg-layer]::before { background: rgba(255, 255, 255, .085); }
-  /* the chosen drop */
-  /* clear in the middle; the light gathers in two arcs along the top and bottom, as at the thick edge of a real lens */
-  html.ui-flight .g3-sel-lens > [data-lg-layer] { background: linear-gradient(180deg, rgba(235, 242, 255, .2), rgba(255, 255, 255, .05) 22%, rgba(255, 255, 255, .025) 60%, rgba(200, 218, 255, .13)), rgba(16, 20, 30, .28);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .03), inset 0 0 12px rgba(200, 220, 255, .1), 0 3px 12px rgba(0, 0, 0, .4); }
-  html.ui-flight .g3-sel-lens > [data-lg-layer]::before { background: linear-gradient(135deg, rgba(236, 243, 255, .62), rgba(255, 255, 255, .16) 35%, rgba(255, 255, 255, .1) 65%, rgba(200, 220, 255, .5)); }
-  html.ui-flight .g3-sel-lens > [data-lg-layer]::after { content: ""; position: absolute; inset: 4px; border-radius: inherit; padding: 1px;
-    background: radial-gradient(42% 60% at 50% 0, rgba(240, 246, 255, .55), transparent), radial-gradient(42% 60% at 50% 100%, rgba(205, 222, 255, .42), transparent);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  html.ui-flight .g3-sel-lens[data-lg-host] > [data-lg-layer] { background: var(--m-on); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 1px 3px rgba(0, 0, 0, .28); }
   /* the bars that stay in place over moving content */
-  html.ui-flight :is(.ui-mobile-nav, #appHeader, .ui-section-bar.is-docked) > [data-lg-layer] { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), rgba(11, 14, 23, .66); }
-  html.ui-flight :is(.ui-mobile-nav, #appHeader, .ui-section-bar.is-docked) > [data-lg-layer] > span { display: block; z-index: -1; -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); }
+  html.ui-flight :is(.ui-mobile-nav, #appHeader)[data-lg-host] > [data-lg-layer] { background: var(--m-bar); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+  html.ui-flight .ui-section-bar[data-lg-host] > [data-lg-layer] { background: rgb(30, 31, 35); }
+  html.ui-flight :is(.ui-mobile-nav, #appHeader)[data-lg-host] > [data-lg-layer] > span { display: block; z-index: -1; -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+  /* PO-329: one head row, one ground */
+  html.ui-flight.g3n main table thead th:not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) { background: none !important; }
 }
-@media (prefers-contrast: more) { html.ui-flight [data-lg-layer] { background: #141821 !important; } html.ui-flight [data-lg-layer]::before { background: #ededed !important; } }
+@media (prefers-contrast: more) { html.ui-flight [data-lg-layer] { background: #17181b !important; box-shadow: inset 0 0 0 2px #ededed !important; } }
+
+/* PO-330 (12/24): charts that name the player and say what they show */
+.fl-shape { display: grid; gap: 2px; margin: 6px 0 0; }
+.fl-shape-row { display: grid; align-items: center; gap: 10px; min-height: 28px; font-size: 13px; color: var(--n-ink-2, #c9d1dc); font-variant-numeric: tabular-nums; }
+.fl-shape-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--n-ink, #f4f6fb); }
+.fl-shape-head { min-height: 22px; font-size: 12px; color: var(--n-ink-3, #9aa4b2); }
+.fl-shape-head .fl-shape-name { color: inherit; }
+.fl-pair .fl-shape-row { grid-template-columns: 4em 1fr 1fr; }
+.fl-pair-cell { display: grid; grid-template-columns: 1fr 3.4em; align-items: center; gap: 8px; }
+.fl-pair-cell b { font-weight: 600; text-align: right; color: var(--n-ink, #f4f6fb); }
+.fl-pair-bar { display: block; height: 10px; border-radius: 3px; background: #c9d1dc; min-width: 2px; }
+.fl-pair-cell.is-b .fl-pair-bar { background: #7fb0e6; }
+.fl-mix .fl-shape-row { grid-template-columns: 4em 1fr 2.4em; }
+.fl-mix-bar { display: flex; gap: 2px; height: 14px; }
+.fl-mix-bar i { display: block; border-radius: 3px; min-width: 3px; }
+.fl-mix-row-n { text-align: right; font-weight: 600; color: var(--n-ink, #f4f6fb); }
+.fl-shape-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12px; color: var(--n-ink-3, #9aa4b2); }
+.fl-shape-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.fl-form .fl-shape-row { grid-template-columns: 4em repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+.fl-form-cell { display: grid; place-items: center; height: 26px; border-radius: 5px; font-size: 12px; font-weight: 600; color: #f4f6fb; background: rgba(255, 255, 255, .05); }
+.fl-form-cell.h1 { background: rgba(255, 138, 122, .3); } .fl-form-cell.h2 { background: rgba(255, 138, 122, .55); } .fl-form-cell.h3 { background: #ff8a7a; color: #1a0f0d; }
+.fl-form-cell.none { background: none; color: var(--n-ink-3, #9aa4b2); font-weight: 400; }
+.fl-form .fl-shape-head span { text-align: center; } .fl-form .fl-shape-head .fl-shape-name { text-align: left; }
+.fl-shape-more > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 13px; color: var(--n-link, #8ab8ee); list-style: none; }
+.fl-shape-note { margin: 2px 0 6px; font-size: 13px; line-height: 1.5; color: var(--n-ink-3, #9aa4b2); }

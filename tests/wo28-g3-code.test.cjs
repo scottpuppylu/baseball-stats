@@ -385,7 +385,7 @@ test('E (perf): the 「樣本還不多」 hint sits beside the title on the same
 test('WO-20 圖表段 DVZ-66 (supersedes D-01 tile 6): 「攻擊指數最高」 shows the index itself with a bar from 100, no 「成」 sentence', () => {
   const st = read('app-stats.js');
   assert.ok(st.includes("label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA"));
-  assert.ok(st.includes("chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : ''"));
+  assert.ok(st.includes("chart: topWrc ? flVsTeamBar(topWrc.ops_plus, 100, v => String(Math.round(v)), '攻擊指數') : ''")); // PO-327: same bar as the player tiles
   assert.ok(!/比隊平均高 \$\{|隊平均的 \$\{/.test(st), 'no conversion sentence left (PO-153)');
   const src = st.slice(st.indexOf('function flDivergeBar('), st.indexOf('// A value bar from 0'));
   const fn = new Function('statMissing', `${src}; return flDivergeBar;`)(v => v == null || !Number.isFinite(Number(v)));

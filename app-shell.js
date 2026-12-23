@@ -330,6 +330,7 @@
         const anaAgg = analysisAgg();
         renderQuadrantChart(anaAgg);
         renderCustomChart(anaAgg);
+        renderTeamShapes(anaAgg, getAnalysisLogs());
         renderTeamSpatialLab(anaAgg);
         renderLuckRegressionChart(anaAgg);
       } else if (tabId === 'tabCompare') {

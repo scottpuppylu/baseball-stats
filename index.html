@@ -613,7 +613,7 @@
                   </select>
                 </div>
               </div>
-              <p class="text-xs text-slate-400 mb-3" id="quadrantDescText">十字虛線是隊平均；點圓點看那位球員。</p>
+              <p class="text-xs text-slate-400 mb-3" id="quadrantDescText">越靠右上越好；虛線是隊平均。點圓點看那位球員。</p>
             </div>
             <div class="h-72 sm:h-80 relative w-full">
               <canvas id="quadrantChart" role="img" aria-label="象限散布圖（尚無資料）"></canvas>
@@ -633,7 +633,8 @@
                 <div>
                   <label for="customChartType" class="block text-[10px] text-slate-400 mb-0.5">圖表型態</label>
                   <select id="customChartType" class="w-full bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1">
-                    <option value="bubble" selected>散布圖＋第三項（點的大小）</option>
+                    <option value="pair" selected>左右並排</option>
+                    <option value="bubble">散布圖＋第三項（點的大小）</option>
                     <option value="scatter">散布圖</option>
                     <option value="bar">單項長條圖</option>
                   </select>
@@ -709,7 +710,10 @@
             <div class="h-72 sm:h-80 relative w-full">
               <canvas id="customChart" role="img" aria-label="交叉比對圖（尚無資料）"></canvas>
             </div>
+            <div id="customPairs" hidden></div>
           </div>
+          <div id="teamHitMixCard" class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl backdrop-blur-sm"></div>
+          <div id="teamFormGridCard" class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl backdrop-blur-sm"></div>
         </section>
         <!-- ★★★ 全隊空間落點噴流與防守佈陣實驗室 (Team Spatial Spray & Shift Lab) ★★★ -->
         <section class="bg-slate-900/80 border border-emerald-900/50 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5 backdrop-blur-sm">

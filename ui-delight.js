@@ -1034,7 +1034,7 @@
   const BARS = '#appHeader, .ui-mobile-nav, #mainNavigation';
   // KI-PO1215-CLAWD-PHONE: nor on a card's glass, even its empty part (a phone card is nearly the full width, so on a
   // phone it rests only in a gap or passes through)
-  const CARDS = 'main section:not(.grid), main section.grid > div, #teamSummaryCards > div, .g3-gl-card';
+  const CARDS = 'main section:not(.grid), main section.grid > div, #teamSummaryCards > div';
   function roomAt(x, y, w, h, z) {
     // Text is tested by overlap with the whole box (padded), not by the sample point alone: a short number such as "34"
     // can sit between two sample points (WO-19 G2 batch 4: 3 such rests in 350). Each element met under a sample point is

@@ -1092,7 +1092,8 @@
     sum.className = 'fl-cc-sum';
     const label = id => { const s = document.getElementById(id); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim() : ''; };
     const paintSum = () => {
-      const parts = [['橫軸', 'customXVar'], ['縱軸', 'customYVar']];
+      const pair = document.getElementById('customChartType')?.value === 'pair';
+      const parts = [[pair ? '左' : '橫軸', 'customXVar'], [pair ? '右' : '縱軸', 'customYVar']];
       if (document.getElementById('customChartType')?.value === 'bubble') parts.push(['第三項', 'customZVar']);
       const text = `${label('customChartType')}：` + parts.map(([t, id]) => `${t} ${label(id)}`).join('・');
       if (sum.dataset.text === text) return;

@@ -693,11 +693,11 @@
         { label: '團隊整體攻擊 (OPS)', val: statFix(agg.teamOps, 3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${statFix(agg.teamOps, 3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
         { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
-          chart: topAvg ? flMeterBar(topAvg.avg, agg.teamAvg, Math.max(0.6, topAvg.avg), `打擊率 ${statFix(topAvg.avg, 3)}，隊平均 ${statFix(agg.teamAvg, 3)}`) : '',
+          chart: topAvg ? flVsTeamBar(topAvg.avg, agg.teamAvg, v => statFix(v, 3), '打擊率') : '',
           detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}；滿 ${minPa} 打席才列入` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
         { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
-          chart: topWrc ? flDivergeBar(topWrc.ops_plus, '攻擊指數') : '',
+          chart: topWrc ? flVsTeamBar(topWrc.ops_plus, 100, v => String(Math.round(v)), '攻擊指數') : '',
           detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）；滿 ${minPa} 打席才列入。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
@@ -2357,14 +2357,16 @@ function renderPlayerProfile(agg) {
       let xKey = 'obp', yKey = 'slg';
       let xLabel = '上壘率', yLabel = '長打率';
       let xAvg = agg.teamObp, yAvg = agg.teamSlg;
-      let quadrantDesc = '十字虛線是隊平均；點圓點看那位球員。'; // G3 round 2 (AUDIT_1215 11): one short line
+      let quadrantDesc = '越靠右上越好；虛線是隊平均。點圓點看那位球員。'; // G3 round 2 (AUDIT_1215 11): one short line
+      let zones = ['長打多、上壘少', '會上壘也會長打', '兩項都低於平均', '會上壘、長打少']; // PO-330: the four corners in words (top left, top right, bottom left, bottom right)
 
       if (preset === 'wrc_iso') {
         xKey = 'iso'; yKey = 'ops_plus';
         xLabel = 'ISO'; yLabel = 'OPS+'; // G3 round 2 (總監 on PO-292): advanced numbers show their codes
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
-        quadrantDesc = '十字虛線是隊平均；右上＝兩項都高於隊平均。';
+        quadrantDesc = '越靠右上越好；虛線是隊平均。點圓點看那位球員。';
+        zones = ['攻擊好、長打少', '攻擊好、長打多', '兩項都低於平均', '長打多、攻擊低'];
       }
 
       if (descEl) descEl.textContent = quadrantDesc;
@@ -2381,6 +2383,8 @@ function renderPlayerProfile(agg) {
 
       points = points.filter(d => !statMissing(d[xKey]) && !statMissing(d[yKey])); // WO-22: no sample, no dot (not a dot at 0)
       qCanvas.dataset.flSummary = `${xLabel}對${yLabel}，${points.length} 位球員；兩項都高於隊平均的有 ${points.filter(topRight).length} 位：${points.filter(topRight).map(d => d.name).join('、') || '無'}`;
+      // PO-330: the axes fit the players (0 to 1 left most of the plot empty and piled the dots up), the average always inside.
+      const span = (key, avg) => { const v = points.map(d => Number(d[key])).concat(Number(avg)), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo || 0.1) * (key === yKey ? 0.2 : 0.1); return {min: lo - pad, max: hi + pad}; }; // room for the corner words above and below the dots
       // DVZ-96: the top-right dots are solid in the above colour, the rest hollow neutral rings (shape and colour, not
       // colour alone). DVZ-85: the y title sits flat above the axis. DVZ-75: on a phone only the crosshair, no grid.
       quadrantChartInst = upsertChart(quadrantChartInst, ctx, {
@@ -2409,14 +2413,16 @@ function renderPlayerProfile(agg) {
           },
           scales: {
             x: {
+              ...span(xKey, xAvg),
               title: { display: true, text: xLabel, color: dvq.ink3 },
-              grid: { display: !phone, color: 'rgba(255,255,255,0.05)' },
-              ticks: phone ? { maxTicksLimit: 3 } : {}
+              grid: { display: false },
+              ticks: { maxTicksLimit: 4, includeBounds: false, callback: v => v < 0 ? '' : formatVal(v, xKey) }
             },
             y: {
+              ...span(yKey, yAvg),
               title: { display: false },
-              grid: { display: !phone, color: 'rgba(255,255,255,0.05)' },
-              ticks: phone ? { maxTicksLimit: 3 } : {}
+              grid: { display: false },
+              ticks: { maxTicksLimit: 4, includeBounds: false, callback: v => v < 0 ? '' : formatVal(v, yKey) }
             }
           },
           onClick: (evt, elements) => {
@@ -2432,6 +2438,16 @@ function renderPlayerProfile(agg) {
         },
         plugins: [{
           id: 'quadrantCrosshair',
+          beforeDatasetsDraw(chart) { // PO-330: the good corner is lightly lit and every corner says what it means
+            const { ctx, chartArea: a, scales } = chart; if (!a) return;
+            const px = scales.x.getPixelForValue(xAvg), py = scales.y.getPixelForValue(yAvg);
+            ctx.save(); ctx.fillStyle = 'rgba(255, 138, 122, .07)'; ctx.fillRect(px, a.top, a.right - px, py - a.top);
+            ctx.font = `500 12px ${dvq.font}`; ctx.fillStyle = 'rgba(170, 180, 195, .8)';
+            ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillText(zones[0], a.left + 6, a.top + 6);
+            ctx.textAlign = 'right'; ctx.fillText(zones[1], a.right - 6, a.top + 6);
+            ctx.textBaseline = 'bottom'; ctx.fillText(zones[3], a.right - 6, a.bottom - 6);
+            ctx.textAlign = 'left'; ctx.fillText(zones[2], a.left + 6, a.bottom - 6); ctx.restore();
+          },
           afterDraw(chart) {
             const { ctx, chartArea, scales } = chart;
             if (!chartArea || !scales.x || !scales.y) return;
@@ -2480,6 +2496,20 @@ function renderPlayerProfile(agg) {
               const text = `隊平均 ${formatVal(yAvg, yKey)}`, w = ctx.measureText(text).width;
               put(text, [[chartArea.right - w - 2, yPixel - 16], [chartArea.right - w - 2, yPixel + 3], [chartArea.left + 4, yPixel - 16], [chartArea.left + 4, yPixel + 3]]);
             }
+            // PO-330: each dot carries the player's name where it fits without touching another name, dot or corner word.
+            const zw = zones.map(z => ctx.measureText(z).width), A = chartArea;
+            const taken = [[A.left + 6, A.top + 6, zw[0], 13], [A.right - 6 - zw[1], A.top + 6, zw[1], 13], [A.left + 6, A.bottom - 19, zw[2], 13], [A.right - 6 - zw[3], A.bottom - 19, zw[3], 13], [A.right - 80, yPixel - 16, 80, 13]];
+            const clear = (x, y, w, h, self) => x >= A.left && x + w <= A.right + 4 && y >= A.top - 4 && y + h <= A.bottom && taken.every(r => x + w < r[0] || x > r[0] + r[2] || y + h < r[1] || y > r[1] + r[3]) && dots.every((d, i) => i === self || d.x + 7 < x || d.x - 7 > x + w || d.y + 7 < y || d.y - 7 > y + h);
+            ctx.setLineDash([]); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            points.map((d, i) => i).sort((a, b) => topRight(points[b]) - topRight(points[a]) || (Number(points[b].pa) || 0) - (Number(points[a].pa) || 0)).forEach(i => {
+              const d = dots[i], text = points[i].name; if (!d) return;
+              const w = ctx.measureText(text).width, h = 13;
+              const at = [[d.x + 10, d.y - 7], [d.x - w - 10, d.y - 7], [d.x - w / 2, d.y - 23], [d.x - w / 2, d.y + 10], [d.x + 8, d.y - 20], [d.x + 8, d.y + 7], [d.x - w - 8, d.y - 20], [d.x - w - 8, d.y + 7]].find(([x, y]) => clear(x, y, w, h, i));
+              if (!at) return;
+              taken.push([at[0], at[1], w, h]);
+              ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12, 13, 16, .85)'; ctx.strokeText(text, at[0], at[1]);
+              ctx.fillStyle = topRight(points[i]) ? '#f4f6fb' : '#c3cad6'; ctx.fillText(text, at[0], at[1]);
+            });
             ctx.restore();
           }
         }]
@@ -2626,6 +2656,38 @@ function customChartPairs(players, xKey, yKey, minPa) {
 }
 if (typeof window !== 'undefined') window.customChartPairs = customChartPairs;
 
+const shapeEsc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+// PO-330 (12/24): charts read at a glance. HTML rows, so every name and number is real text.
+const flShapeMore = (rows, keep, unit) => rows.length <= keep ? rows.join('') : `${rows.slice(0, keep).join('')}<details class="fl-shape-more"><summary>看全部 ${rows.length} ${unit}</summary>${rows.slice(keep).join('')}</details>`;
+function flShapeCard(id, title, note, body) {
+  const box = document.getElementById(id); if (!box) return;
+  box.innerHTML = `<h3 class="text-sm font-bold text-slate-200">${title}</h3><p class="fl-shape-note">${note}</p>${body}`;
+}
+// Two numbers side by side for every player, sorted by the first: when the right bars shrink with the left ones, the two go together.
+function renderCustomPairs(host, rows, a, b) {
+  const max = k => Math.max(...rows.map(r => r[k]), 0) || 1, ma = max('a'), mb = max('b');
+  const cell = (r, k, m) => `<span class="fl-pair-cell is-${k}"><i class="fl-pair-bar" style="width:${(Math.max(0, r[k]) / m * 100).toFixed(1)}%"></i><b>${r[k + 'Text']}</b></span>`;
+  const list = rows.map(r => `<div class="fl-shape-row"><span class="fl-shape-name">${shapeEsc(r.name)}</span>${cell(r, 'a', ma)}${cell(r, 'b', mb)}</div>`);
+  host.innerHTML = rows.length ? `<p class="fl-shape-note">照${a}由高到低排。右邊也跟著一路變短，兩項才有關係。</p><div class="fl-shape fl-pair"><div class="fl-shape-row fl-shape-head"><span class="fl-shape-name">球員</span><span>${a}</span><span>${b}</span></div>${flShapeMore(list, 8, '人')}</div>` : '<p class="fl-shape-note">目前沒有兩項都有數字的球員。</p>';
+}
+// How each player's hits split, longest first; then hits game by game.
+function renderTeamShapes(agg, logs) {
+  const kinds = [['h1', '1H'], ['h2', '2H'], ['h3', '3H'], ['hr', 'HR']].map(([k, r]) => ({k, ...SPRAY_DOT_STYLE[r]}));
+  const mix = agg.players.filter(p => p.h > 0 && !p.typesUnknown).sort((a, b) => b.h - a.h), top = mix.length ? mix[0].h : 1;
+  const sum = k => mix.reduce((n, p) => n + p[k], 0), total = kinds.reduce((n, x) => n + sum(x.k), 0);
+  const long = total ? Math.round((total - sum('h1')) / total * 100) : 0;
+  const mixRows = mix.map(p => `<div class="fl-shape-row" role="img" aria-label="${shapeEsc(p.name)}：${kinds.map(x => `${x.label} ${p[x.k]}`).join('、')}"><span class="fl-shape-name">${shapeEsc(p.name)}</span><span class="fl-mix-bar">${kinds.filter(x => p[x.k]).map(x => `<i style="width:${(p[x.k] / top * 100).toFixed(1)}%;background:${x.ink}"></i>`).join('')}</span><span class="fl-mix-row-n">${p.h}</span></div>`);
+  flShapeCard('teamHitMixCard', '安打組成', total ? `全隊 ${total} 支安打，${long}% 是長打。長條越長，安打越多。` : '這段期間還沒有安打。',
+    total ? `<p class="fl-shape-key">${kinds.map(x => `<span><i style="background:${x.ink}"></i>${x.label}</span>`).join('')}</p><div class="fl-shape fl-mix">${flShapeMore(mixRows, 8, '人')}</div>` : '');
+  const days = [...new Set(logs.filter(l => l.date && Number(l.pa) > 0).map(l => l.date))].sort().slice(-6);
+  const by = {}; logs.forEach(l => { if (!days.includes(l.date)) return; const c = (by[l.name] = by[l.name] || {})[l.date] = (by[l.name][l.date] || {h: 0, pa: 0}); c.h += Number(l.h) || 0; c.pa += Number(l.pa) || 0; });
+  const names = Object.keys(by).map(n => ({n, h: Object.values(by[n]).reduce((a, c) => a + c.h, 0)})).sort((a, b) => b.h - a.h);
+  const formRows = names.map(({n}) => `<div class="fl-shape-row"><span class="fl-shape-name">${shapeEsc(n)}</span>${days.map(d => { const c = by[n][d]; return c && c.pa ? `<span class="fl-form-cell${c.h ? ` h${Math.min(3, c.h)}` : ''}" title="${c.pa} 打席 ${c.h} 安打">${c.h}</span>` : '<span class="fl-form-cell none" title="沒上場">–</span>'; }).join('')}</div>`);
+  flShapeCard('teamFormGridCard', '最近誰在打', days.length ? `最近 ${days.length} 個比賽日的安打數，顏色越亮打得越多；「–」是沒上場。` : '這段期間還沒有比賽。',
+    days.length ? `<div class="fl-shape fl-form" style="--n:${days.length}"><div class="fl-shape-row fl-shape-head"><span class="fl-shape-name">球員</span>${days.map(d => `<span>${d.slice(5).replace('-', '/')}</span>`).join('')}</div>${flShapeMore(formRows, 8, '人')}</div>` : '');
+}
+if (typeof window !== 'undefined') window.renderTeamShapes = renderTeamShapes;
+
 function renderCustomChart(agg) {
       const type = document.getElementById('customChartType').value;
       const xKey = metricSelectKey(document.getElementById('customXVar').value);
@@ -2688,6 +2750,15 @@ function renderCustomChart(agg) {
       if (said) { corrEl.dataset.touchDetail = rText; corrEl.dataset.touchDetailLabel = '關閉相關說明'; corrEl.setAttribute('role', 'button'); corrEl.tabIndex = 0; }
       else { delete corrEl.dataset.touchDetail; corrEl.removeAttribute('role'); corrEl.removeAttribute('tabindex'); }
 
+
+      const pairHost = document.getElementById('customPairs');
+      if (pairHost) { pairHost.hidden = type !== 'pair'; cCanvas.parentElement.style.display = type === 'pair' ? 'none' : ''; }
+      if (type === 'pair') {
+        const rows = pList.filter(d => (Number(d.pa) || 0) > 0).map(d => ({name: d.name, a: customChartValue(d, xKey), b: customChartValue(d, yKey), aText: customChartText(xKey, customChartValue(d, xKey), d.pa), bText: customChartText(yKey, customChartValue(d, yKey), d.pa)}))
+          .filter(r => r.a !== null && r.a !== undefined && r.b !== null && r.b !== undefined).sort((p, q) => q.a - p.a);
+        if (pairHost) renderCustomPairs(pairHost, rows, labelOf(xKey), labelOf(yKey));
+        return;
+      }
 
       // G3 round 2 (G3_VERIFY 4): the y axis is named too — written flat above the axis like the quadrant chart (DVZ-85: no
       // turned title), in the same brighter grey as the x title (AUDIT_1215 75).
