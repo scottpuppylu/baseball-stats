@@ -138,17 +138,17 @@ async function computedSnapshot(page) {
     {
       const {context, page, errors} = await openPage(browser, 1440, 900);
       const team = await page.evaluate(() => { const a = getAggregatedStats(allLogs); return {ops: a.teamOps, obp: a.teamObp, avg: a.teamAvg}; });
-      const f3 = x => Number(x).toFixed(3);
+      const f3 = x => Number(x).toFixed(3), bare = x => f3(x).replace(/^0/, '');
       await page.evaluate(() => switchMainTab('tabProfile'));
       await page.waitForTimeout(1200);
       const profileOps = await page.evaluate(() => (document.getElementById('playerProfileCard').innerText.match(/隊平均\s*(?:OPS|整體攻擊) (\d+\.\d{3})/) || [])[1]);
       await page.evaluate(() => switchMainTab('tabLineup'));
       await page.waitForTimeout(1200);
-      const lineup = await page.evaluate(() => { const t = document.getElementById('lineupEvalMetrics').innerText; return {ops: (t.match(/\(隊平均 (\d+\.\d{3})\)/) || [])[1], obp: (t.match(/隊平均: (\d+\.\d{3})/) || [])[1]}; });
+      const lineup = await page.evaluate(() => { const box = document.getElementById('lineupEvalMetrics'); box.querySelectorAll('details').forEach(d => { d.open = true; }); const t = box.innerText; return {ops: (t.match(/\(隊平均 (\d*\.\d{3})\)/) || [])[1], obp: (t.match(/隊平均: (\d*\.\d{3})/) || [])[1]}; }); // 12/24: the on-base card opens under 看各段數字; rates drop the leading 0
       report.teamAverage = {team, profileOps, lineup};
       assert.equal(profileOps, f3(team.ops), 'Profile team OPS = aggregate');
       assert.equal(lineup.ops, f3(team.ops), 'Lineup team OPS = aggregate');
-      assert.equal(lineup.obp, f3(team.obp), 'Lineup team OBP = aggregate');
+      assert.equal(lineup.obp, bare(team.obp), 'Lineup team OBP = aggregate');
       assert.deepEqual(errors, []);
       await context.close();
     }
