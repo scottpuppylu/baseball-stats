@@ -9,6 +9,13 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const appUrl = `${url}/baseball-stats/`;
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 const ready = page => page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));
+// Asks an async question in the page until the answer is true (waitForFunction takes an async predicate's promise as a yes).
+const until = async (page, ask, arg, timeout = 30000) => {
+  for (const end = Date.now() + timeout; ; await page.waitForTimeout(200)) {
+    if (await page.evaluate(ask, arg)) return;
+    if (Date.now() > end) throw new Error(`still false after ${timeout} ms: ${ask}`);
+  }
+};
 
 (async () => {
   fs.mkdirSync(output, {recursive: true});
@@ -116,10 +123,15 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !document
     await page.close();
     const reopened = await context.newPage();
     await reopened.goto(`${url}/__preview/release`);
-    await reopened.waitForFunction(async app => !(await navigator.serviceWorker.getRegistration(app))?.waiting, appUrl);
+    // 12/24: waitForFunction does not poll an async predicate (its promise is already truthy), so this used to go on while
+    // the old release still held the app; on a busy machine the reopened page then stayed on it. Ask again until it is true.
+    await until(reopened, async app => !(await navigator.serviceWorker.getRegistration(app))?.waiting, appUrl);
     await reopened.goto(`${appUrl}?pwa`);
     await ready(reopened);
-    await reopened.waitForFunction(version => document.querySelector('meta[name="baseball-release"]').content === version, newVersion);
+    await reopened.waitForFunction(version => document.querySelector('meta[name="baseball-release"]').content === version, newVersion).catch(async error => {
+      const state = await reopened.evaluate(async app => { const r = await navigator.serviceWorker.getRegistration(app); const st = w => w && w.state; return {meta: document.querySelector('meta[name="baseball-release"]')?.content, controller: st(navigator.serviceWorker.controller), active: st(r?.active), waiting: st(r?.waiting), installing: st(r?.installing), caches: await caches.keys()}; }, appUrl);
+      throw new Error(`reopened page is not on the new release: ${JSON.stringify({oldVersion, newVersion, pages: context.pages().map(x => x.url()), ...state})} (${error.message.split('\n')[0]})`);
+    });
     page = reopened;
     const keys = await page.evaluate(() => caches.keys());
     assert.equal(keys.length, 1, `old cache removed (${keys})`);
@@ -131,7 +143,13 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !document
     // Kill switch: serviceWorker false (here: the preview without ?pwa) removes the worker and its cache.
     await page.goto(appUrl);
     await ready(page);
-    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistrations()).length === 0 && (await caches.keys()).length === 0, null, {timeout: 20000});
+    // No worker and not one cached file is left. An empty cache of the last release can remain: the worker being removed still
+    // answers this page's late script requests and its caches.open() makes the name again (KI-PWA-EMPTY-CACHE; harmless).
+    await until(page, async () => {
+      let files = 0;
+      for (const key of await caches.keys()) files += (await (await caches.open(key)).keys()).length;
+      return files === 0 && (await navigator.serviceWorker.getRegistrations()).length === 0;
+    }, null, 20000);
     checks.push('kill-switch');
 
     assert.deepEqual(errors, []);

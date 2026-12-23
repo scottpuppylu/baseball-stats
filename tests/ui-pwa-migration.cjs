@@ -40,7 +40,8 @@ const output=process.env.UI_QA_OUTPUT||os.tmpdir();
   assert.equal(await p.locator('meta[name="baseball-release"]').count(),0,'legacy unguarded update does not force refresh');
   assert.equal(await p.evaluate(()=>JSON.stringify(activeGame)),game);
   await p.close();p=await c.newPage();await p.goto(base+'/__preview/release');
-  await p.waitForFunction(async app=>!(await navigator.serviceWorker.getRegistration(app))?.waiting,base+'/baseball-stats/');
+  // polled by hand: waitForFunction takes an async predicate's promise as a yes
+  for(let i=0;await p.evaluate(async app=>Boolean((await navigator.serviceWorker.getRegistration(app))?.waiting),base+'/baseball-stats/');i++){assert.ok(i<150,'the new release never took over');await p.waitForTimeout(200);}
   await p.goto(base+'/baseball-stats/?pwa');
   await p.waitForFunction(()=>window.__pwaRegistration&&window.teamRecords);
   assert.equal(await p.locator('meta[name="baseball-release"]').getAttribute('content'),next);
