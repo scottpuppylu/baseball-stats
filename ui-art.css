@@ -1,0 +1,102 @@
+/* WO-37 (PO-334~337): the site's art direction. Loaded last. Two complete looks share one layout and one type scale; only
+   colour, typeface and photograph differ. html.art-star = space, html.art-sky = daylight; boot.js picks one at random on every open.
+   Sizes and positions were measured on apple.com, spacex.com, starlink.com, formula1.com, toraya-group.co.jp (WO-37 TYPE_RULES).
+   No card, frame, glass, glow or shadow: groups are parted by one hairline and by space, the same at rest and while scrolling. */
+@layer fl {
+  html.art-star { --a-bg: #000; --a-ink: #f5f5f7; --a-sub: rgba(245, 245, 247, .7); --a-line: rgba(245, 245, 247, .2); --a-sel: rgba(245, 245, 247, .17); --a-key: rgba(245, 245, 247, .1);
+    --a-btn: #f5f5f7; --a-btn-ink: #111; --a-bar: rgba(0, 0, 0, .78); --a-sheet: #101013; --a-title: "TK Gothic", "Noto Sans TC", sans-serif; --a-veil: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .66) 60%); }
+  html[class*="art-"] { --a-gut: 24px; --a-hero: 48px; --a-h2: 32px; --a-h3: 21px; --a-body: 16px;
+    --m-card: transparent; --m-key: var(--a-key); --m-track: transparent; --m-on: var(--a-sel); --m-line: var(--a-line); --m-bar: var(--a-bar); --fl-mincho: var(--a-title); }
+  @media (min-width: 1024px) { html[class*="art-"] { --a-hero: 80px; --a-h2: 48px; --a-h3: 28px; --a-body: 17px; } }
+
+  /* ground: the photograph is the depth; one even veil keeps words readable over it */
+  html.art-star body:not([data-page="Home"]) #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil); pointer-events: none; }
+
+  /* cards become sections: no plate, one hairline on top, on the page's one left edge */
+  html[class*="art-"].ui-flight.g3n main [data-lg-host]:is(section, div, details, article):not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) {
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  html[class*="art-"].ui-flight main [data-lg-host]:is(section, div, details, article):not(.g3-lg-wrap):not(.fl-seg):not(.g3-sel-lens) > [data-lg-layer] { display: none; }
+  html[class*="art-"].ui-flight.g3n main > * > [data-lg-host]:is(section, div, details, article):not(.g3-lg-wrap):not(.fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w):not(#g3v) {
+    padding: 24px 0 0 !important; box-shadow: 0 -1px 0 var(--a-line) !important; }
+
+  /* choices: the chosen word gets one quiet capsule; the row itself has no track */
+  html[class*="art-"].ui-flight :is(.ui-section-bar, .fl-subnav, .fl-seg, .g3-lg-wrap) > [data-lg-layer] { background: none !important; }
+  html[class*="art-"].ui-flight .ui-section-bar.is-docked > [data-lg-layer], html[class*="art-"].ui-flight .ui-mobile-nav > [data-lg-layer] { background: var(--a-bar) !important; }
+
+  /* type */
+  html[class*="art-"] body { font-size: var(--a-body); }
+  html[class*="art-"].ui-flight main :is(h2, h3):not(#g3x) { letter-spacing: 0 !important; }
+
+  /* PO-338: daylight is as frameless as space: one of the PO's aircraft photographs fills the screen, one deep-blue veil, white words */
+  html.art-sky { --a-bg: #0b1c38; --a-ink: #fff; --a-sub: rgba(255, 255, 255, .8); --a-line: rgba(255, 255, 255, .28); --a-sel: rgba(255, 255, 255, .22); --a-key: rgba(255, 255, 255, .15);
+    --a-btn: #fff; --a-btn-ink: #0b1c38; --a-bar: rgba(9, 24, 50, .8); --a-sheet: #0f2240; --a-title: "TK Gothic", "Noto Sans TC", sans-serif; --a-veil: linear-gradient(rgba(8, 22, 48, .34), rgba(8, 22, 48, .78) 46%); }
+  html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-d.webp"); }
+  html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-d.webp"); }
+  html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-d.webp"); }
+  html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-d.webp"); }
+  html.art-sky body[data-page="Health"] { --a-photo: url("assets/sky-30-d.webp"); }
+  html.art-sky body[data-page="Overview"] { --a-photo: url("assets/sky-47-d.webp"); }
+  html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-d.webp"); }
+  html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-d.webp"); }
+  html.art-sky body[data-page="Records"] { --a-photo: url("assets/sky-42-d.webp"); }
+  html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-d.webp"); }
+  html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-d.webp"); }
+  html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-d.webp"); }
+  html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/sky-04-d.webp"); }
+  html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-d.webp"); }
+  @media (orientation: portrait) {
+    html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-m.webp"); }
+    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-m.webp"); }
+    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-m.webp"); }
+    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-m.webp"); }
+    html.art-sky body[data-page="Health"] { --a-photo: url("assets/sky-30-m.webp"); }
+    html.art-sky body[data-page="Overview"] { --a-photo: url("assets/sky-47-m.webp"); }
+    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-m.webp"); }
+    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-m.webp"); }
+    html.art-sky body[data-page="Records"] { --a-photo: url("assets/sky-42-m.webp"); }
+    html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-m.webp"); }
+    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-m.webp"); }
+    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-m.webp"); }
+    html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/sky-04-m.webp"); }
+    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-m.webp"); }
+  }
+  html.art-sky.ui-flight body[data-page] { --scene-url: var(--a-photo); --scene-veil: var(--a-veil); }
+  html.art-sky body #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil), var(--a-photo) center / cover no-repeat, var(--a-bg); pointer-events: none; }
+  html.art-sky body[data-page="Home"] { --a-veil: linear-gradient(rgba(8, 22, 48, .04) 34%, rgba(8, 22, 48, .82) 76%); }
+  html.art-sky body > canvas, html.art-sky body[data-page="Home"] #appWorkspace { background-image: none !important; }
+
+  /* one left edge: 24 px on a phone, wider from a laptop up */
+  @media (max-width: 767px) { html[class*="art-"].ui-flight body:not([data-page="Scorebook"]):not([data-page="Home"]) #appWorkspace main:not(#g3x):not(#g3y) { padding-left: 20px !important; padding-right: 20px !important; } }
+  html[class*="art-"].ui-flight main :is(table, thead, tbody, tr, th, td, .overflow-x-auto, .overflow-auto):not(#g3x):not(#g3y):not(#g3z) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  html[class*="art-"].ui-flight main :is(.ui-section-bar, .fl-subnav, .fl-seg):not(#g3x):not(#g3y):not(#g3z):not(#g3w) { box-shadow: none !important; border-color: transparent !important; }
+
+  /* the home photograph belongs to the look, not to the old cover */
+  html[class*="art-"].ui-flight body .fl-home:not(#g3x), html[class*="art-"].ui-flight body .fl-home :is(.fl-hero, .fl-cover):not(#g3x) { background: none !important; }
+  html.art-star body[data-page="Home"] { --a-photo: url("assets/bg-orbit.webp"); --a-veil: linear-gradient(rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .7) 80%); }
+  @media (orientation: portrait) { html.art-star body[data-page="Home"] { --a-photo: url("assets/bg-orbit-portrait.webp"); } }
+  html.art-star body[data-page="Home"] #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil), var(--a-photo) center / cover no-repeat, var(--a-bg); pointer-events: none; }
+  html[class*="art-"].ui-flight.g3n body[data-page="Home"] .fl-hero:not(#g3x):not(#g3y):not(#g3z) { -webkit-mask-image: none; mask-image: none; }
+  /* home: the photograph keeps the upper part to itself; every word stands on one left edge at the bottom */
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero:not(#g3x):not(#g3y):not(#g3z) { justify-content: flex-end; align-items: flex-start; gap: 32px; text-align: left; padding: 0 var(--a-gut) calc(var(--a-nav, 0px) + 32px); }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-inner:not(#g3x) { align-items: flex-start; max-width: none; width: 100%; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-title:not(#g3x):not(#g3y) { font-size: var(--a-hero) !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-indent: 0 !important; margin: 8px 0; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-sub:not(#g3x) { letter-spacing: 0 !important; line-height: 1.5; color: var(--a-sub); }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-latest { margin-left: 0 !important; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-cta:not(#g3x) { flex-direction: row; justify-content: flex-start; gap: 16px; margin-top: 24px; width: auto; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero-cta > *:not(#g3x):not(#g3y) { width: auto !important; min-width: 0 !important; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry:not(#g3x):not(#g3y) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; width: 100%; margin: 0; padding-top: 16px; box-shadow: 0 -1px 0 var(--a-line); text-align: left; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry > *:not(#g3x):not(#g3y) { padding: 0 !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; text-align: left; align-items: flex-start; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry > *:not(#g3x)::before, html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry > *:not(#g3x)::after { display: none; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry dd:not(#g3x):not(#g3y) { font-size: var(--a-h3) !important; line-height: 1.2; margin: 4px 0 0; }
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-hero > .fl-telemetry dt:not(#g3x):not(#g3y) { display: block; width: auto; margin: 0; padding: 0; text-align: left; text-indent: 0; font-size: 14px !important; letter-spacing: 0 !important; line-height: 1.45; }
+  @media (max-width: 1023.98px) { html[class*="art-"] body[data-page="Home"] { --a-nav: 64px; } }
+  /* the two fixed bars fade into the photograph instead of standing on it as plates */
+  html[class*="art-"].ui-flight #appHeader > [data-lg-layer] { background: linear-gradient(var(--a-bar), transparent) !important; }
+  html[class*="art-"].ui-flight #appHeader > [data-lg-layer] > span { display: none; }
+  html[class*="art-"].ui-flight #appHeader:not(#g3x):not(#g3y) { box-shadow: none !important; border: 0 !important; background: none !important; }
+
+  html[class*="art-"].ui-flight body[data-page="Home"] .fl-eyebrow:not(#g3x):not(#g3y) { font-size: 14px !important; letter-spacing: 0 !important; text-indent: 0 !important; margin: 0; padding: 0; color: var(--a-sub); }
+  /* one ink: links and secondary buttons are white words, not blue ones */
+  html[class*="art-"].ui-flight :is(.fl-more-link, .fl-hero-latest):not(#g3x):not(#g3y) { color: var(--a-ink) !important; }
+  html[class*="art-"].ui-flight #appHeader:not(#g3x)::after, html[class*="art-"].ui-flight #appHeader:not(#g3x)::before { box-shadow: none !important; border: 0 !important; }
+}
