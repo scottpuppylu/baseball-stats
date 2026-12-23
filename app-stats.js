@@ -1184,7 +1184,7 @@
               subtitle: { display: true, text: `${pA.name}：實線　${pB.name}：虛線`, color: '#cbd5e1', font: { size: 11, weight: '600' }, padding: { bottom: 4 } },
               tooltip: { enabled: false }
             },
-            layout: { padding: { bottom: 30 } }
+            layout: { padding: { bottom: 30, left: 6, right: 6 } }
           },
           plugins: [radarPrLabelPlugin]
         });
@@ -2206,7 +2206,7 @@ function renderPlayerProfile(agg) {
           responsive: true,
           maintainAspectRatio: false,
           scales: { r: radarScaleOpts(dvR, radarR) },
-          layout: { padding: { bottom: 26 } },
+          layout: { padding: { bottom: 26, left: 6, right: 6 } },
           plugins: { legend: { display: false }, title: radarTitle(), tooltip: { enabled: false } }
         },
         plugins: [radarPrLabelPlugin]

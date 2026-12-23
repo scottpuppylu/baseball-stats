@@ -1,6 +1,6 @@
 // Isolated preview only: WO-20 G3 round 2 (總監 on PO-292, 12/19). The advanced numbers keep their codes on screen
-// (OPS, OPS+, wOBA+, wRC+, ISO, BABIP, WHIP, FIP); every code shown has a detail (a tap opens it, first line = the Chinese
-// name) or sits in a chart or a chart's picker; the Chinese names of those eight are left only in the glossary and in the
+// (OPS, OPS+, wOBA+, wRC+, ISO, WHIP, FIP); every code shown has a detail (a tap opens it, first line = the Chinese
+// name) or sits in a chart or a chart's picker; the Chinese names of those codes are left only in the glossary and in the
 // detail itself; one place never says both (「OPS（整體攻擊）」). Common names stay Chinese (打擊率, 上壘率, 長打率…).
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');

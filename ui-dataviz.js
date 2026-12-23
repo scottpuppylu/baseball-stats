@@ -91,7 +91,14 @@ if (typeof window !== 'undefined') (() => {
         meta.data.forEach((bar, i) => {
           const v = ds.data[i]; if (v === null || v === undefined || Number.isNaN(v)) return;
           const text = opts.format(v, i, di); if (!text) return;
-          if (horizontal) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, bar.x + 6, bar.y); }
+          if (horizontal) {
+            // PO-317: the dashed average never runs through a number; a number it would cross starts after it.
+            const line = chart.options.plugins.flAvgLine, tick = chart.options.plugins.flAvgTick;
+            const avg = line && Number.isFinite(line.value) ? line.value : tick && Array.isArray(tick.values) ? tick.values[i] : null;
+            const p = Number.isFinite(avg) ? chart.scales.x.getPixelForValue(avg) : null;
+            const x = p !== null && p > bar.x + 1 && p < bar.x + 9 + ctx.measureText(text).width ? p + 6 : bar.x + 6;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, bar.y);
+          }
           else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(text, bar.x, bar.y - 4); }
         });
       });

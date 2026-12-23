@@ -382,8 +382,8 @@
 ` : '';
     // PO-317: both end values stand in one column right of the plot, at least a line apart, so neither is cut or covered.
     const ends = series.map((sr, i) => sr.length ? {color: i ? COLORS.b : COLORS.a, v: sr[sr.length - 1].v, y: Number(xy(sr[sr.length - 1]).split(',')[1]) + 4} : null).filter(Boolean).sort((p, q) => p.y - q.y);
-    if (ends.length === 2 && ends[1].y - ends[0].y < 14) { const mid = Math.min(50, Math.max(18, (ends[0].y + ends[1].y) / 2)); ends[0].y = mid - 7; ends[1].y = mid + 7; }
-    const endLabels = ends.map(e => `<text x="308" y="${Math.min(57, Math.max(11, e.y)).toFixed(1)}" font-size="12" font-weight="700" fill="${e.color}">${rate(e.v)}</text>`).join('');
+    if (ends.length === 2 && ends[1].y - ends[0].y < 14) { const mid = Math.min(50, Math.max(21, (ends[0].y + ends[1].y) / 2)); ends[0].y = mid - 7; ends[1].y = mid + 7; }
+    const endLabels = ends.map(e => `<text x="308" y="${Math.min(57, Math.max(14, e.y)).toFixed(1)}" font-size="12" font-weight="700" fill="${e.color}">${rate(e.v)}</text>`).join('');
     const endText = (sr, who) => sr.length ? `${who}到 ${rate(sr[sr.length - 1].v)}` : `${who}沒有紀錄`;
     return `<svg viewBox="-4 0 358 60" class="w-full h-16" role="img" aria-label="兩人累計整體攻擊走勢：${endText(series[0], '甲')}、${endText(series[1], '乙')}">${draw(series[0], COLORS.a)}${draw(series[1], COLORS.b, true)}${endLabels}</svg>`;
   }

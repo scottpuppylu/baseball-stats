@@ -703,7 +703,7 @@
   if (glassOn && window.LiquidGlass) {
     const LG_BTN = 'main button, main select, main input[type="number"], main input[type="search"], main .pf-tags > span, main .pf-pick-label, .ui-back-top, #uiDatePill, #appHeader button'; // PO-308: the player's tags are short capsules too
     const LG_BARE_X = '.fl-bare-x, .v2r-qx, .fl-point-close'; // PO-317: a small × inside a chip or a box is only an icon (ui-glass-po.css)
-    const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
+    const LG_IN_BAR = '.ui-section-bar, .fl-subnav, .fl-seg, .v2u-seg, .v2r-tabs, .ui-mobile-nav, #mainNavigation, #flTools, table, .g3-sel-lens, .fl-top-logo';
     const LG_CARD = 'main section, main div, main li, main article, main details, main aside';
     const LG_NOT_CARD = 'button, a, table, svg, canvas, img, input, select, textarea, label, .g3-sel-lens, .ui-section-bar, .fl-subnav, .fl-seg, .v2r-tabs, .fl-chart, .fl-lb-after > div, [data-lg-ignore]';
     const alphaOf = c => { const m = c.match(/rgba?\(([^)]*)\)/); if (!m) return 0; const v = m[1].split(/[ ,/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
