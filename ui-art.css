@@ -266,4 +266,50 @@
   /* section titles inside a page: the same size everywhere, and no title that only repeats the chosen tab */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main section :is(h2, h3) { font-size: 21px !important; line-height: 1.2 !important; font-weight: 700 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) body:not([data-page="Home"]) main .border-b { border-color: transparent !important; padding-bottom: 0 !important; }
+
+  /* nothing may be wider than the screen: the section row's thumb pushed some pages 5 px wide and cut the bottom bar */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) #appWorkspace { overflow-x: clip; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .ui-page-heading > .fl-subnav { max-width: calc(100vw - 20px); }
+
+  /* game review: which game is one line, the score is the hero */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2-shell, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2-shell > .v2-body { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > button { height: 44px !important; min-height: 44px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > button > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > .v2r-step { width: 40px; flex: 0 0 40px; font-size: 21px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > .v2r-cur { flex: 1 1 0; display: flex !important; align-items: center; gap: 8px; padding: 0 !important; white-space: nowrap; overflow: hidden; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-cur > .v2r-gopp { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 16px !important; font-weight: 700; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-cur > :is(.v2r-gscore, .v2r-pill) { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero { padding: 24px 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score { display: grid !important; grid-template-columns: auto auto auto 1fr; align-items: baseline; justify-content: start; column-gap: 12px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score > b { font-size: 104px !important; line-height: 1 !important; font-weight: 600 !important; letter-spacing: -.03em; color: var(--a-ink) !important; grid-row: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score > .v2r-colon { font-size: 64px !important; line-height: 1 !important; font-weight: 400; color: var(--a-sub); grid-row: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score > .v2r-team { grid-row: 2; font-size: 14px !important; color: var(--a-sub) !important; white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score > .v2r-us { grid-column: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-hero .v2r-score > .v2r-team:last-child { grid-column: 3 / -1; }
+
+  /* compare: two people, two numbers, one line between */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: end; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-tile { display: flex !important; flex-direction: column-reverse; gap: 0; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; height: auto !important; align-items: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-tile .fl-cmp-num { font-size: 80px !important; line-height: 1 !important; font-weight: 600 !important; letter-spacing: -.02em; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-tile .fl-cmp-unit { font-size: 12px !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-tile select { background: none !important; padding-left: 0 !important; font-size: 18px !important; font-weight: 700 !important; text-align: left; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-vs { color: var(--a-sub); padding-bottom: 10px; }
+  @media (min-width: 1024px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fl-cmp-tile .fl-cmp-num { font-size: 144px !important; } }
+
+  /* pre-game: flat fields on lines; the way of working is unchanged */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2l-setup { background: none !important; border: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2l-setup > [data-lg-layer], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row > button > [data-lg-layer] { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-title { font-size: var(--a-hero) !important; line-height: 1.1 !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-head { height: auto !important; margin: 16px 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-f, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-f input { background: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-f { border: 0 !important; border-bottom: 1px solid var(--a-line) !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-f input { border: 0 !important; padding: 0 !important; font-size: 18px !important; font-weight: 600; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-f > span { font-size: 12px !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-seg { background: none !important; box-shadow: none !important; border: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-seg > button { border-radius: 99px !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-list { gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row { border-top: 1px solid var(--a-line); min-height: 56px; align-items: center; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row > button { background: none !important; border: 0 !important; box-shadow: none !important; justify-content: flex-start !important; text-align: left; font-size: 16px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2u-row > .v2u-pos { justify-content: flex-end !important; text-align: right; color: var(--a-sub) !important; }
 }
