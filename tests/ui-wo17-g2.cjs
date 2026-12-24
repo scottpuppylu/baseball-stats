@@ -221,15 +221,25 @@ async function computedSnapshot(page) {
         // WebKit: the per-page scene keyframes (fl-scene-<page>) are what plays where scroll-driven animations are missing.
         ['webkit-desktop-motion', 1440, 900, '?motion', {engine: 'webkit'}], ['webkit-phone390-motion', 390, 844, '?motion', {engine: 'webkit'}]]) {
         const {engine, ...opts} = extra;
-        const b = engine === 'webkit' ? (webkitBrowser ||= await webkit.launch({headless: true})) : browser;
-        const context = await b.newContext({viewport: {width: w, height: h}, isMobile: engine !== 'webkit' && w < 768, hasTouch: w < 1200, ...opts});
-        await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
-        const page = await context.newPage();
-        await page.goto(url + '/' + q);
-        await page.waitForFunction(() => window.teamRecords && typeof allLogs !== 'undefined' && allLogs.length && !document.documentElement.classList.contains('fl-booting'), null, {timeout: 60000});
-        await page.evaluate(() => document.fonts.ready);
-        got[name] = await computedSnapshot(page);
-        await context.close();
+        // The browser itself sometimes dies on the online test machine (KI-G3-WEBKIT-CRASH). Only a dead browser gets one
+        // fresh start, and the log says which layout; a wrong value never reaches this path and still fails.
+        for (let attempt = 1; ; attempt++) try {
+          const b = engine === 'webkit' ? (webkitBrowser ||= await webkit.launch({headless: true})) : browser;
+          const context = await b.newContext({viewport: {width: w, height: h}, isMobile: engine !== 'webkit' && w < 768, hasTouch: w < 1200, ...opts});
+          await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
+          const page = await context.newPage();
+          await page.goto(url + '/' + q);
+          await page.waitForFunction(() => window.teamRecords && typeof allLogs !== 'undefined' && allLogs.length && !document.documentElement.classList.contains('fl-booting'), null, {timeout: 60000});
+          await page.evaluate(() => document.fonts.ready);
+          got[name] = await computedSnapshot(page);
+          await context.close();
+          break;
+        } catch (e) {
+          console.log(`SNAP ${name} attempt ${attempt}: ${e.message.split('\n')[0]}`);
+          if (attempt > 1 || engine !== 'webkit' || !/Page crashed|has been closed/.test(e.message)) throw e;
+          await webkitBrowser?.close().catch(() => {});
+          webkitBrowser = null;
+        }
       }
       report.snapshot = got;
       if (process.env.WO17_SNAPSHOT_WRITE === '1') {
