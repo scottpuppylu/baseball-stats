@@ -7,6 +7,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {chromium} = require('playwright');
+const {openMenu} = require('./helpers/menu.cjs');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 
@@ -267,6 +268,7 @@ async function go(page, tab) {
       await closePage(s1, T);
       const s2 = await openPage(browser, DESKTOP);
       await go(s2.page, 'tabOverview');
+      await openMenu(s2.page); // WO-37: the full menu opens from 更多
       const side = await s2.page.evaluate(read, '#mainNavigation');
       const sideFam = await s2.page.evaluate(() => { const b = [...document.querySelectorAll('#mainNavigation > button')].find(x => __ki.drawn(x) && x.textContent.trim()); return b && __ki.family(b); });
       assert.ok(side.n >= 5, `${T}: desktop sidebar text found (${side.n})`);
@@ -317,11 +319,14 @@ async function go(page, tab) {
       const T = 'test_ki_wo15_e2_clawd_not_over_segment_or_title';
       const RESTING = ['bar-peek', 'header-hang', 'side-peek', 'edge-peek', 'drop', 'sleep'];
       let rests = 0, passes = 0;
-      for (const [size, tab, tablet] of [[PHONE, 'tabOverview', false], [PHONE, 'tabLeaderboard', false], [TABLET_P, 'tabOverview', true], [TABLET_L, 'tabOverview', true]]) {
+      for (const [size, tab, tablet] of [[PHONE, 'tabOverview', false], [PHONE, 'tabLeaderboard', false], [TABLET_P, 'tabOverview', true], [TABLET_L, 'tabOverview', true],
+        // WO-37: list pages run edge to edge and leave few gaps, so the pages that do have room are sampled too
+        [PHONE, 'tabHome', false], [DESKTOP, 'tabHome', false], [DESKTOP, 'tabOverview', false]]) {
         const s = await openPage(browser, size, '?clawd');
         await s.page.waitForFunction(() => window.flClawd);
         await s.page.evaluate(() => flClawd.quiet());
         await go(s.page, tab);
+        await s.page.evaluate(() => document.getElementById('previewNotice')?.remove());
         await s.page.waitForTimeout(300);
         const scenes = (await s.page.evaluate(() => flClawd.scenes())).filter(k => RESTING.includes(k));
         assert.ok(scenes.length >= 2, `${T}: resting scenes available at ${sizeName(size)} ${tab} (${scenes})`);

@@ -214,7 +214,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         const cs = (el, p) => getComputedStyle(el, p);
         const key = live.querySelector('.v2l-pad [data-act="off"][data-code="GO"]');
         const before = cs(key, '::before');
-        const mat = ['.v2l-board', '.v2l-card', '.v2l-recent', '.v2l-field'].map(s => { const e = live.querySelector(s); return [s, cs(e).backgroundColor === (s === '.v2l-field' ? 'rgba(14, 17, 23, 0.08)' : 'rgba(14, 17, 23, 0.56)'), cs(e).borderTopLeftRadius, {bg: cs(e).backgroundImage.slice(0, 160), cls: e.className, flash: e.dataset.flash || ''}]; });
+        const mat = ['.v2l-board', '.v2l-card', '.v2l-recent', '.v2l-field'].map(s => { const e = live.querySelector(s); return [s, cs(e).backgroundColor === 'rgba(0, 0, 0, 0)' && cs(e).backgroundImage === 'none' && cs(e).boxShadow === 'none', cs(e).borderTopLeftRadius, {bg: cs(e).backgroundImage.slice(0, 160), cls: e.className, flash: e.dataset.flash || ''}]; });
         const fams = cs(key.querySelector('b')).fontFamily;
         return {
           bg: cs(live).backgroundImage,
@@ -222,7 +222,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
           us: [cs(live.querySelector('[data-v2-us]')).fontFamily.includes('TK Mincho'), cs(live.querySelector('[data-v2-us]')).fontWeight], // WO-19 C7/D-05: the big score is the title Mincho
           stat: [...live.querySelectorAll('.v2l-card .v2l-stat')].map(s => cs(s).borderTopLeftRadius),
           key: {radius: cs(key).borderTopLeftRadius, layers: (cs(key).backgroundImage.match(/linear-gradient/g) || []).length, inset: cs(key).boxShadow.includes('inset'),
-            drop: /rgba\(0, 0, 0, 0\.9\) 0px 12px 26px -14px/.test(cs(key).boxShadow), rim: before.content !== 'none' && (before.webkitMaskComposite || before.maskComposite || '') !== '' && before.backgroundImage.includes('linear-gradient')},
+            drop: /rgba\(0, 0, 0, 0\.9\) 0px 12px 26px -14px/.test(cs(key).boxShadow), rim: before.display !== 'none' && before.content !== 'none' && (before.webkitMaskComposite || before.maskComposite || '') !== '' && before.backgroundImage.includes('linear-gradient')},
           font: {first: fams.split(',')[0].replace(/"/g, '').trim(), gothicBeforeMincho: fams.indexOf('TK Gothic') >= 0 && (fams.indexOf('Mincho') < 0 || fams.indexOf('TK Gothic') < fams.indexOf('Mincho')), weight: cs(key.querySelector('b')).fontWeight, small: cs(key.querySelector('small')).fontWeight,
             loaded: ['Serif Flight', 'TK Gothic'].map(f => [...document.fonts].some(ff => ff.family.replace(/"/g, '') === f && ff.status === 'loaded')),
             check: [document.fonts.check('700 22px "Serif Flight"', '1H'), document.fonts.check('700 22px "TK Gothic"', '滾地')]},
@@ -236,11 +236,12 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         };
       });
       assert.match(look.bg, /bg-scorebook-live/, `${name}: R1 background is the scorebook's own in-game scene (PO-58: not the cover's bg-orbit)`);
-      for (const [s, glass, radius, seen] of look.mat) assert.deepEqual([glass, radius], [true, '18px'], `${name}: R2 ${s} translucent material, radius 18 (PO-244 §11) — actual ${JSON.stringify([glass, radius, seen])}`);
+      // WO-37 (PO-338/348): no plates; the blocks stand on the photo and hairlines separate them.
+      for (const [s, plain, radius, seen] of look.mat) assert.deepEqual([plain, radius], [true, '0px'], `${name}: R2 ${s} has no plate — actual ${JSON.stringify([plain, radius, seen])}`);
       // WO-37 (PO-334~343): one plain face on the whole site; the score is the largest number, no serif.
       assert.deepEqual(look.us, [false, '600'], `${name}: R4 score in the site's plain face`);
       assert.ok(look.stat.length >= 1 && look.stat.every(r => r === '999px'), `${name}: R5 stat chips are capsules`);
-      assert.deepEqual(look.key, {radius: '12px', layers: 2, inset: true, drop: true, rim: true}, `${name}: R7 keycap (two-layer face, rim mask, top highlight + drop shadow), radius stays 12`);
+      assert.deepEqual(look.key, {radius: '14px', layers: 0, inset: false, drop: false, rim: false}, `${name}: R7 WO-37 flat key (one plain face, no rim or shadow), radius 14`);
       assert.deepEqual(look.font, {first: 'TK Gothic', gothicBeforeMincho: true, weight: '600', small: '400', /* WO-37: one plain face on the whole site */ loaded: [false, true], check: [false, true]}, `${name}: AC-7 key fonts (D4) — actual ${JSON.stringify(look.font)}`);
       assert.deepEqual([look.line, look.diamond], ['1.5px', '1.75px'], `${name}: R8 field lines 1.5 / infield 1.75`);
       // PO-49（REVISION 4）：外野草地綠；內野整片紅土（菱形不填色，壘間與投手丘都是土），都壓暗。

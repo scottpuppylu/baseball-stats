@@ -2,9 +2,9 @@
 // tablets with ☰ 更多 in the top line. Tests go through the same taps a person makes.
 async function openMenu(page) {
   if (await page.locator('body.ui-nav-open').count()) return;
-  await page.waitForFunction(() => ['uiMoreNavigation', 'uiDrawerToggle'].some(id => document.getElementById(id)?.getClientRects().length)); // the bar is built after load
-  const more = page.locator('#uiMoreNavigation');
-  await ((await more.isVisible()) ? more : page.locator('#uiDrawerToggle')).click();
+  // Which button opens it goes by width, not by which one happens to be drawn first while the page is still building.
+  const tablet = await page.evaluate(() => innerWidth >= 768 && innerWidth < 1280);
+  await page.locator(tablet ? '#uiDrawerToggle' : '#uiMoreNavigation').click();
   await page.locator('#mainNavigation').waitFor({state: 'visible'});
 }
 async function openPageFromMenu(page, key) { await openMenu(page); await page.locator(`#btnTab${key}`).click(); }

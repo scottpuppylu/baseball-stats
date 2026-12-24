@@ -152,7 +152,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
       for (const [i, code] of look.order.entries()) if (['GO', 'FO', 'LO', 'K', 'DP', 'FC', 'SF', '界外K', 'RO'].includes(code)) assert.equal(look.tones[i], 'tone-out', `${name}: ${code} is in the red (out) family`);
       assert.ok(look.minH >= 60, `${name}: keys ≥60 px tall (${look.minH})`);
       assert.ok(look.gap >= 7 && look.gap <= 8, `${name}: key gap 7–8 px (${look.gap})`);
-      assert.equal(look.radius, '12px', `${name}: key radius 12`);
+      assert.equal(look.radius, '14px', `${name}: key radius 14 (WO-37)`);
       assert.deepEqual([look.stacked, look.baseline, look.scoreRight], [true, [true, true], true], `${name}: two teams stacked, name and score on one line, scores right-aligned`);
       assert.equal(look.capFull, true, `${name}: sync capsule shows its full text`);
       assert.equal(look.card, true, `${name}: batter card has two lines (name / this game's stats)`);
@@ -202,11 +202,11 @@ const LONG_NAME = '司馬歐陽長名字測試員';
         const items = [...s.querySelectorAll('.v2s-item')];
         const on = s.querySelector('.v2s-item.on');
         return {radius: getComputedStyle(s).borderTopLeftRadius, h: items.map(i => Math.round(i.getBoundingClientRect().height)), bg: [...new Set(items.map(i => getComputedStyle(i).backgroundColor))],
-          on: on && getComputedStyle(on).borderTopColor, onIdx: items.indexOf(on), cur: activeGame.currentBatterIdx};
+          on: Boolean(on) && items.filter(i => i !== on).every(i => getComputedStyle(i).backgroundColor !== getComputedStyle(on).backgroundColor || getComputedStyle(i).borderTopColor !== getComputedStyle(on).borderTopColor), onIdx: items.indexOf(on), cur: activeGame.currentBatterIdx};
       });
       assert.equal(sheet.radius, '22px', `${name}: sheet top radius 22`); // a sheet is control layer: DESIGN §11 keeps control-layer radii (PO-244)
       for (const hh of sheet.h) assert.ok(hh >= 52 && hh <= 56, `${name}: roster row 52–56 px (${hh})`);
-      assert.deepEqual([sheet.onIdx, sheet.on], [sheet.cur, 'rgb(124, 192, 255)'], `${name}: current batter has a blue border`);
+      assert.deepEqual([sheet.onIdx, sheet.on], [sheet.cur, true], `${name}: the current batter's row stands out (WO-37: a fill, not a blue border)`);
       await tap(page, '.v2l-sheet [data-act="close"]');
 
       // ---------- 高對比模式（WO-09 起，實底與 ≥7:1 只在高對比模式檢查（高對比本來就是 #000）；一般模式由 ui-v2-premium.cjs 依 R4～R9 檢查） ----------

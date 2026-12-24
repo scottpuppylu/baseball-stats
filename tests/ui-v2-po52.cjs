@@ -194,7 +194,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
         const label = getComputedStyle(rec, '::before');
         return {recent: box(rec), field: box(document.querySelector('.v2-live .v2l-field')), card: box(document.querySelector('.v2-live .v2l-card')),
           caps: caps.map(box), first: caps[0].getAttribute('aria-label'), dir: getComputedStyle(rec).flexDirection,
-          label: label.content, labelWhite: label.whiteSpace, n: rec.dataset.n,
+          label: label.display === 'none' ? 'hidden' : label.content, labelWhite: label.whiteSpace, n: rec.dataset.n, frame: (c => [c.borderTopWidth, c.paddingTop, c.borderBottomWidth, c.paddingBottom, c.rowGap, label.height])(getComputedStyle(rec)),
           // 平板：每一列不是整列在可見框（內距框）裡，就是整列在外面——底邊不露出半列；打者卡姓名沒被截。
           partial: (() => { const cs = getComputedStyle(rec), rb = rec.getBoundingClientRect(); const top = rb.top + parseFloat(cs.borderTopWidth), bot = rb.bottom - parseFloat(cs.borderBottomWidth); return caps.map(c => c.getBoundingClientRect()).filter(c => c.bottom > top + 0.5 && c.top < bot - 0.5 && (c.top < top - 0.5 || c.bottom > bot + 0.5)).length; })(),
           nameCut: (() => { const n = document.querySelector('.v2-live .v2l-card-name'); return n ? n.scrollWidth > n.clientWidth + 1 : false; })(), scrollL: rec.scrollLeft, scrollT: rec.scrollTop, overX: rec.scrollWidth > rec.clientWidth};
@@ -202,7 +202,7 @@ const LONG_NAME = '司馬歐陽長名字測試員';
       if (w < 768) assert.equal(m.label, '"本半局"', `${name}: 本半局 label`);
       else {
         assert.ok(m.label === `"本半局${m.n}"` && m.n === ` · ${m.caps.length} 筆`, `${name}: 本半局 label shows the row count (${m.label} / ${m.n})`);
-        assert.equal(m.partial, 0, `${name}: no half-visible row at the bottom edge`);
+        assert.equal(m.partial, 0, `${name}: no half-visible row at the bottom edge ${JSON.stringify([m.recent, m.caps.map(c => [c.t, c.h]), m.frame])}`);
       }
       assert.equal(m.nameCut, false, `${name}: the batter name is not cut`);
       assert.ok(m.caps.every(c => c.h >= 48), `${name}: every row / capsule ≥48 px (${m.caps.map(c => Math.round(c.h))})`);
