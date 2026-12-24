@@ -51,7 +51,8 @@
       `<span class="fc-part is-${p.tone}" style="flex:${p.n} 1 0;min-width:${[...p.label].length * 13 + 4}px"><b>${p.n}</b><i>${esc(p.label)}</i></span>`).join('')}</div>`;
   }
   // rows: [{label, value (0..max), text, on, name}] — sorted bars; avg draws one dashed line with its words.
-  function rankBars(rows, {max, avg, avgText, tap = ''} = {}) {
+  function rankBars(rows, {max, avg, avgText, tap = '', keep = 0} = {}) {
+    if (keep && rows.length > keep + 2) { const m = max || Math.max(...rows.map(r => r.value), avg || 0) || 1; return `${rankBars(rows.slice(0, keep), {max: m, avg, avgText, tap})}<details class="fl-shape-more"><summary>看全部 ${rows.length} 人</summary>${rankBars(rows.slice(keep), {max: m, tap})}</details>`; }
     const top = max || Math.max(...rows.map(r => r.value), avg || 0) || 1;
     return `<div class="fc-rank${avg === undefined ? '' : ' has-avg'}"${avg === undefined ? '' : ` style="--avg:${(avg / top).toFixed(4)}"`}>${avg === undefined ? '' : `<p class="fc-avg"><span>${esc(avgText)}</span></p>`}${rows.map(r => {
       const tag = r.name && tap ? 'button' : 'div', act = r.name && tap ? ` type="button" ${tap}="${esc(r.name)}"` : '';
@@ -90,7 +91,7 @@
   function slope(rows, {fromText, toText}) {
     const pos = v => (4 + 92 * v).toFixed(1);
     return `<div class="fc-slope"><p class="fc-key"><i class="is-from"></i>${esc(fromText)}<i class="is-to"></i>${esc(toText)}</p>${rows.map(r =>
-      `<div class="fc-row${r.to > r.from ? ' is-on' : ''}"><span class="fc-name">${esc(r.label)}</span><span class="fc-line"><u style="left:${pos(Math.min(r.from, r.to))}%;width:${(92 * Math.abs(r.to - r.from)).toFixed(1)}%"></u><i class="is-from" style="left:${pos(r.from)}%"></i><i class="is-to" style="left:${pos(r.to)}%"></i></span><span class="fc-val">${esc(r.text)}</span></div>`).join('')}</div>`;
+      `<button type="button" data-fc-player="${esc(r.label)}" class="fc-row${r.to > r.from ? ' is-on' : ''}"><span class="fc-name">${esc(r.label)}</span><span class="fc-line"><u style="left:${pos(Math.min(r.from, r.to))}%;width:${(92 * Math.abs(r.to - r.from)).toFixed(1)}%"></u><i class="is-from" style="left:${pos(r.from)}%"></i><i class="is-to" style="left:${pos(r.to)}%"></i></span><span class="fc-val">${esc(r.text)}</span></button>`).join('')}</div>`;
   }
   const card = (id, title, sub, body, more = '') => `<div class="fc-card" data-chart="${id}"><h4 class="fc-title">${esc(title)}</h4><p class="fc-sub">${esc(sub)}</p>${body}${more ? `<details class="fc-more"><summary>看詳細</summary><div>${more}</div></details>` : ''}</div>`;
   const table = (head, rows) => `<table class="fc-table"><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -150,7 +151,7 @@
     streaky(rows) {
       const t = [...new Set(rows.map(r => r.name))].map(name => { const v = rows.filter(r => r.name === name), g = new Set(v.map(r => r.gameId)), h = new Set(v.filter(r => r.kind === 'h').map(r => r.gameId)); return {name, g: g.size, h: h.size}; }).filter(x => x.g).sort((a, b) => b.h / b.g - a.h / a.g || b.g - a.g);
       const main = t.filter(x => x.g >= 5), first = (main.length ? main : t)[0], rest = t.filter(x => !main.includes(x)); if (!first) return '';
-      return card('streaky', `${first.name} ${first.g} 場有 ${first.h} 場打安打`, '長條越長，越常有安打', rankBars([...main, ...rest].map(x => ({head: main.length && x === rest[0] ? '上場不到 5 場' : '', label: x.name, name: x.name, value: x.h / x.g, text: `${x.h}／${x.g} 場`, on: x === first})), {max: 1, tap: 'data-fc-player'}));
+      return card('streaky', `${first.name} ${first.g} 場有 ${first.h} 場打安打`, '長條越長，越常有安打', rankBars([...main, ...rest].map(x => ({head: main.length && x === rest[0] ? '上場不到 5 場' : '', label: x.name, name: x.name, value: x.h / x.g, text: `${x.h}／${x.g} 場`, on: x === first})), {max: 1, tap: 'data-fc-player', keep: 8}));
     },
     better(rows) {
       const games = [...new Set(rows.map(r => r.game))], cut = games[Math.floor(games.length / 2)]; if (games.length < 2) return '';
@@ -289,7 +290,7 @@
       paint('fcTrend', after($('insightTeamGameLogSection')?.firstElementChild), [C.better(d.bat)]);
       paint('fcZones', before($('teamSpatialShiftAdvisoryCard')?.closest('.grid')), [C.zones(d.bat)]);
     },
-    Lineup() { paint('fcSlots', before($('customLineupPickersContainer')), [C.slots(rows().bat)]); },
+    Lineup() { paint('fcSlots', after($('customLineupPickersContainer')), [C.slots(rows().bat)]); },
     Compare() { paint('fcVersus', el => { const side = document.querySelector('#panelCompare .rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
     Pitching() {
       const d = rows();

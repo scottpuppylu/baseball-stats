@@ -1177,6 +1177,9 @@
         const r3 = window.flDataViz ? flDataViz.rate : v => Number(v).toFixed(3);
         const flowNames = lineupPlayers.map((p, i) => `${i + 1}棒 ${p.name}${isDhEnabled && (i + 1) === customDhSlot ? '（指定打擊）' : ''}`);
         canvas.dataset.flSummary = `各棒整體攻擊（攻擊指數）：${lineupPlayers.map((p, i) => `${flowNames[i]} ${r3(p.ops)}（${Math.round(p.ops_plus)}）`).join('、')}；隊平均 ${r3(agg.teamOps)}`;
+        const flowTitle = document.getElementById('lineupFlowTitle');
+        const above = lineupPlayers.filter(p => p.ops >= agg.teamOps).length;
+        if (flowTitle) flowTitle.textContent = `${lineupPlayers.length} 棒裡，${above} 棒高過隊平均`;
         const flowBox = canvas.parentElement;
         if (flowBox) flowBox.style.setProperty('height', `${Math.max(200, lineupPlayers.length * 28 + 30)}px`, 'important'); // beats the phone 220 px rule (ui-comfort.css:327)
         lineupFlowChartInst = upsertChart(lineupFlowChartInst, ctx, {
@@ -1186,10 +1189,10 @@
             datasets: [{
               label: '整體攻擊',
               data: lineupPlayers.map(p => p.ops),
-              backgroundColor: dvl.neutral,
+              backgroundColor: lineupPlayers.map(p => p.ops >= agg.teamOps ? '#f5f5f7' : '#8b9099'),
               borderWidth: 0,
               borderRadius: 4,
-              barThickness: 16
+              barThickness: 8
             }]
           },
           options: {

@@ -823,7 +823,7 @@
           type: 'bar',
           data: {
             labels: outNames,
-            datasets: [{ data: outVals, backgroundColor: dvp.neutral, borderWidth: 0, borderRadius: 4, barThickness: 14 }]
+            datasets: [{ data: outVals, backgroundColor: dvp.neutral, borderWidth: 0, borderRadius: 4, barThickness: 8 }]
           },
           options: {
             indexAxis: 'y',

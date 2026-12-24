@@ -786,11 +786,16 @@
       if (filtered.length) document.getElementById('leaderboardMetricCard').insertAdjacentHTML('beforeend', `<p class="text-[10px] text-slate-400" data-leaderboard-bar-key>${LB_INDEX.includes(realKey) ? '長條從 100（隊平均）往右是高於、往左是低於' : statMissing(LB_TEAM[realKey]) ? '長條：數值（最長＝本榜最高）' : `長條：數值｜灰色虛線：隊平均 ${formatVal(LB_TEAM[realKey], realKey)}`}</p>`);
       const tbody = document.getElementById('leaderboardTableBody');
       tbody.innerHTML = '';
+      // WO-38 (SPEC 排行): the team line stands above the first ranked row on the other side of the team value.
+      const lbLevel = LB_INDEX.includes(realKey) ? 100 : LB_TEAM[realKey];
+      const lbSide = p => Math.sign(Number(p[realKey]) - lbLevel);
+      const lbCross = statMissing(lbLevel) || !filtered.length ? -1 : filtered.findIndex(p => lbSide(p) && lbSide(filtered[0]) && lbSide(p) !== lbSide(filtered[0]));
       [...filtered, ...waiting].forEach((p, idx) => {
         const wait = idx >= filtered.length;
         const place = wait ? null : places[idx];
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/60 transition cursor-pointer';
+        if (wait) tr.dataset.lbWait = '';
         tr.onclick = () => {
           selectedPlayerName = p.name;
           switchMainTab('tabProfile');
@@ -821,6 +826,7 @@
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
           <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${zeroK ? `<span class="text-[11px] text-slate-400 font-sans font-normal whitespace-nowrap" data-no-k>沒被三振（保送 ${Number(p.bb) || 0} 次）</span>` : `${formatVal(p[realKey], realKey)}${lbBar(p).replace('class="fl-', 'data-lb-bar class="fl-')}`}</td>
         `;
+        if (idx === lbCross) { tr.dataset.lbTeam = ''; tr.lastElementChild.dataset.lbNote = `隊平均 ${LB_INDEX.includes(realKey) ? '100' : formatVal(lbLevel, realKey)}`; }
         tbody.appendChild(tr);
       });
     }

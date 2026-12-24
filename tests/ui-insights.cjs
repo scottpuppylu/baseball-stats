@@ -290,6 +290,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       await page.locator('#insightTeamGameLogSection').scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(output,`${width}-AnalyticsGameLog.png`)});
       // A name opens that player's profile and game log.
+      await page.evaluate(()=>document.querySelectorAll('#insightTeamGameLogSection details.fl-all').forEach(d=>{d.open=true;}));
       await page.locator(`#insightTeamGameLogSection [data-insight-player="${team.first}"]`).click();
       assert.ok(await page.locator('#panelProfile').isVisible(),'name opens the profile');
       assert.match(await page.locator('#insightGameLogSection h3').textContent(),new RegExp(team.first));

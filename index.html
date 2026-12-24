@@ -163,8 +163,8 @@
               <button id="tabLogsBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg font-medium shrink-0">詳細賽事日誌</button>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
-              <button id="toggleAddLogBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition font-medium self-start md:self-auto">+ 登記賽事日誌</button>
-              <button id="toggleAddPlayerBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition font-medium self-start md:self-auto">+ 新增球隊球員</button>
+              <button id="toggleAddLogBtn" class="text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition font-medium self-start md:self-auto">+ 登記賽事日誌</button>
+              <button id="toggleAddPlayerBtn" class="text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition font-medium self-start md:self-auto">+ 新增球隊球員</button>
               <button id="downloadBackupBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition font-medium self-start md:self-auto" title="下載全部資料（日誌、賽事、頭像、標籤、守位、支援名冊）的 JSON 備份">⬇ 完整備份</button>
             </div>
           </div>
@@ -975,7 +975,7 @@
 
           <!-- 自訂打線 1~10 棒選單網格 -->
           <div id="customDhControlBar" class="mb-2"></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="customLineupPickersContainer"></div>
+          <div class="lu-duo"><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="customLineupPickersContainer"></div></div>
 
 
           <!-- 打線戰力總評儀表 (8大核心維度) -->
@@ -1020,7 +1020,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-7 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span class="text-xs font-bold text-slate-200">各棒整體攻擊</span>
+                <span class="fc-title" id="lineupFlowTitle">各棒整體攻擊</span>
                 <span class="text-[10px] text-slate-500">括號內是攻擊指數，只列數字不評好壞</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">

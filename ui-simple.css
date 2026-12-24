@@ -92,7 +92,7 @@
   .ua-bar > i.is-low { background: #7f9ccb; }
 
   /* ---- leaderboard: one table ---- */
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardPodium, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard [data-lb-bar], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .ui-table-hint { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardPodium, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard [data-lb-bar], html:is(.art-star, .art-sky) #panelLeaderboard [data-leaderboard-bar-key], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .ui-table-hint { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard > section { display: flex !important; flex-direction: column; gap: 24px; padding-top: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard > section > * { margin: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard .fl-lb-after { order: 3; }
@@ -616,4 +616,22 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-record-card="全隊單場紀錄"] ul.grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightCompareGameLogSection > .fc-host .fc-card { max-width: none !important; }
   @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel li { grid-template-columns: 56px minmax(0, 1fr) 56px minmax(0, 1fr) 56px; min-height: 44px; } }
+  /* 排行: the team line between the rows it falls between; players below the plate-appearance bar one step quieter */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td { border-top: 0 !important; background: linear-gradient(var(--a-sub), var(--a-sub)) 0 0 / 100% 1px no-repeat !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child { position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td { padding-top: 28px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child::after { content: attr(data-lb-team); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child { position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child::after { content: attr(data-lb-note); position: absolute; top: 5px; right: 0; white-space: nowrap; font-size: 13px; font-weight: 400; color: var(--a-sub); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-wait] > td { opacity: .72; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #lineupFlowTitle { font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--a-ink); }
+  /* 打線 (SPEC: 名單): one row per batting slot, the slot's on-base chart beside it on a wide screen */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-duo { display: grid; gap: 32px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; align-content: start; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 4px 0 !important; margin: 0; border: 0 !important; border-bottom: 1px solid var(--a-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer > div > * { margin: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer > div > div { display: block; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer select { border: 0 !important; background-color: transparent !important; box-shadow: none !important; }
+  @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-duo { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-duo > .fc-host:not(#f1):not(#f2) { grid-column: 2 !important; margin: 0 !important; padding-top: 0; border-top: 0; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleAddLogBtn, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleAddPlayerBtn { color: var(--a-ink) !important; }
 }
