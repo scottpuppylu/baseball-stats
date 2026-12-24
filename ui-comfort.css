@@ -334,7 +334,6 @@ table.ui-measure thead th img, table.ui-fold-table thead th img { display: none;
      to recognise (120px, see 手機頭像後續調整) and the camera stays outside it. */
   #playerProfileBio { padding: 10px; }
   #playerProfileBio > div > div:first-child { flex-direction: row; align-items: flex-start; text-align: left; gap: 16px; }
-  #playerProfileBio div[onclick="triggerAvatarUpload()"] { margin-bottom: 42px; }
   #playerProfileBio div[onclick="triggerAvatarUpload()"] > :first-child { width: 120px; height: 120px; font-size: var(--fl-fs-42); }
   #playerProfileBio div[onclick="triggerAvatarUpload()"] > :last-child { left: calc(50% - 18px); right: auto; top: calc(100% + 4px); bottom: auto; width: 36px; height: 36px; padding: 8px; }
   #playerProfileBio > div > div:first-child > div:last-child { width: auto; flex: 1; min-width: 0; }

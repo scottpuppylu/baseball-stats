@@ -231,6 +231,7 @@ let externalGitHub = 0;
       // At least three pitchers make the pitching table fold rather than become a two-row card.
       await page.setViewportSize({width: 390, height: 900});
       await page.evaluate(() => { allGames = window.allGames = allGames.map((g, i) => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = ['盧宣嘉', '田耕宇', '洪銘駿'][i % 3]; c.innings.forEach(inn => { if (!isInningOurBat(c.ourRole, inn.topBottom)) inn.defensiveEvents = [{pitcher: c.pitcherName, type: 'GO', outsAdded: 1}]; }); return c; }); switchMainTab('tabPitching'); renderPitchingStudio(); });
+      await page.evaluate(() => { pitchingTableBody.closest('details').open = true; }); // the full table opens under the ranking
       await page.waitForFunction(() => pitchingTableBody.closest('table').classList.contains('ui-fold-table'));
       const pitcherRow = page.locator('#pitchingTableBody tr').first();
       const pitcherCol = await pitcherRow.evaluate(r => [...r.cells].findIndex((c, i) => !c.classList.contains('ui-col-folded') && i !== Number(r.closest('table').dataset.uiNameCol) - 1));

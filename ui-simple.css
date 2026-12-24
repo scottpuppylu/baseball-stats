@@ -686,4 +686,29 @@
   /* room for wider system fonts (win.sh) */
   @media (min-width: 820px) and (max-width: 859.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard table :is(th, td):not(:first-child) { padding-left: 4px !important; padding-right: 4px !important; } }
   @media (max-width: 367.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary :is(th, td):not(:first-child) { padding-left: 2px !important; padding-right: 2px !important; } }
+  /* pitcher ranking: rank, who, bar against the team line, value */
+  .fl-prank-title { font-size: 22px; font-weight: 600; line-height: 1.35; color: var(--a-ink); margin: 28px 0 16px; }
+  .fl-prank-row { display: grid; grid-template-columns: 40px 76px minmax(0, 1fr) 58px; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0; border: 0; background: none; color: var(--a-ink); text-align: left; font: inherit; }
+  .fl-prank > [role="listitem"] { border-top: 1px solid var(--a-line); }
+  .fl-prank-team { min-height: 28px; }
+  .fl-prank-team i { position: absolute; bottom: -4px; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 13px; color: var(--a-sub); }
+  .fl-prank-team i[data-end] { transform: translateX(-80%); }
+  .fl-prank-no { font-size: 15px; color: var(--a-sub); font-variant-numeric: tabular-nums; }
+  .fl-prank-who b { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .fl-prank-who small { display: block; font-size: 13px; color: var(--a-sub); }
+  .fl-prank-bar { position: relative; display: block; height: 8px; }
+  .fl-prank-row:not(.fl-prank-team) .fl-prank-bar { background: rgba(255, 255, 255, .12); border-radius: 4px; }
+  .fl-prank-bar u { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .5); text-decoration: none; }
+  .fl-prank-bar u[data-key] { background: var(--a-ink); }
+  .fl-prank-bar em { position: absolute; top: -8px; bottom: -8px; width: 1.5px; background: var(--a-ink); }
+  .fl-prank-val { font-size: 17px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .fl-prank-row.is-few :is(b, .fl-prank-no) { color: var(--a-sub); }
+  .fl-prank-row:focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }
+  @media (min-width: 768px) { .fl-prank-row { grid-template-columns: 56px 120px minmax(0, 1fr) 72px; } .fl-prank { max-width: 820px; } }
+  @media (max-width: 389.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank .fl-lb-pkey button { padding: 0 9px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank .fl-prank-title { font-size: 22px !important; margin: 28px 0 16px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank .fl-prank-row:not(.fl-prank-team) { min-height: 64px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the tab above already says it */
+  /* KI-G4-PHOTO-LOGO: the airline's name sits under the big number; the left side fades to the deep blue, the plane comes out of it */
+  @media (orientation: landscape) and (min-width: 768px) { html.art-sky body[data-page="Overview"] { --a-veil: linear-gradient(95deg, rgba(8, 22, 48, .97) 34%, rgba(8, 22, 48, .62) 58%, rgba(8, 22, 48, .7)); } }
 }

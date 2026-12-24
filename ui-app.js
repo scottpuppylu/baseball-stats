@@ -923,12 +923,16 @@
     const head = pitchRank.firstElementChild, title = head.querySelector('h3'), note = head.querySelector('p');
     if (title) title.textContent = '投手排行';
     head.after(pkeyBox, lbPitch);
-    const all = document.createElement('div'); // the full table's own small head
-    all.className = 'fl-prank-all';
-    all.innerHTML = '<h4>全部數據</h4>';
+    // KI-G4-PITCH-RANK-MESSY: the ranking answers first; the full table opens under it, with its own two notes.
+    const all = document.createElement('details');
+    all.className = 'fl-all fl-prank-all';
+    all.innerHTML = '<summary>看全部數字</summary>';
     if (note) all.append(note);
     const base = head.querySelector(':scope > span');
     if (base) all.append(base);
+    const full = document.getElementById('pitchingTableBody');
+    if (full) all.append(full.closest('.overflow-x-auto'));
+    all.addEventListener('toggle', () => { if (all.open) window.dispatchEvent(new Event('resize')); }); // the table folds its columns to the width it now has
     lbPitch.after(all);
   }
   const batOnly = () => (lbSection ? [lbMetric, lbAfter, document.getElementById('leaderboardPodium'),
@@ -936,12 +940,12 @@
   // PO-258 補2 (asked 12/15, missed until 12/24): five ways to rank, not two. The two rates keep the error-range ranks of
   // StatsCore.pitcherRankIntervals; the other three are ordered by value among pitchers with enough batters faced.
   const PITCH_KEYS = [
-    {key: 'bbRate', label: '保送率', low: true}, {key: 'kRate', label: '三振率', low: false},
-    {key: 'hitRate', label: '被安打率', low: true, field: true, of: p => p.tbf ? p.hits / p.tbf : null},
-    {key: 'onRate', label: '被上壘率', low: true, field: true, of: p => p.tbf ? (p.hits + p.bb) / p.tbf : null},
-    {key: 'free', label: '無保送半局', low: false, of: p => p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}];
+    {key: 'bbRate', label: '保送率', chip: '保送', low: true, team: p => [p.bb, p.tbf]}, {key: 'kRate', label: '三振率', chip: '三振', low: false, team: p => [p.k_total, p.tbf]},
+    {key: 'hitRate', label: '被安打率', chip: '被安打', low: true, team: p => [p.hits, p.tbf], field: true, of: p => p.tbf ? p.hits / p.tbf : null},
+    {key: 'onRate', label: '被上壘率', chip: '被上壘', low: true, team: p => [p.hits + p.bb, p.tbf], field: true, of: p => p.tbf ? (p.hits + p.bb) / p.tbf : null},
+    {key: 'free', label: '無保送半局', chip: '無保送局', low: false, team: p => (p.walkFree && p.walkFree.halves ? [p.walkFree.walkFree, p.walkFree.halves] : [0, 0]), of: p => p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}];
   const renderPitchRank = () => {
-    const pkey = seg('投球指標', PITCH_KEYS.map(k => [k.key, k.label]), lbPitchKey);
+    const pkey = seg('投球指標', PITCH_KEYS.map(k => [k.key, k.chip]), lbPitchKey);
     if (pkeyBox.innerHTML !== pkey) pkeyBox.innerHTML = pkey;
     const rows = pitchers().filter(p => p.tbf > 0).map(p => ({...p.rankInputs, name: p.name, free: p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}));
     const def = PITCH_KEYS.find(k => k.key === lbPitchKey) || PITCH_KEYS[0], lower = def.low;
@@ -964,15 +968,19 @@
       if (lbPitch.innerHTML !== empty) lbPitch.innerHTML = empty;
       return;
     }
-    const html = (first ? `<div class="fl-g2-lead"><span>${esc(sorted[0].name)}</span><b class="font-mono">${pct(first.value)}</b><span>${def.label}${lower ? '最低' : '最高'}</span></div>` : '')
-      + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${def.label}</th><th>無保送半局</th></tr></thead><tbody>`
-      + sorted.map(r => {
-        const k = byName.get(r.name);
+    const val = r => (r.rankBy ? r.rankBy[def.key] : null), num = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+    const sums = pitchers().filter(p => p.tbf > 0).map(def.team).reduce((s, x) => [s[0] + (x[0] || 0), s[1] + (x[1] || 0)], [0, 0]);
+    const team = sums[1] ? sums[0] / sums[1] : null, max = Math.max(...sorted.map(r => (num(val(r)) ? Number(val(r)) : 0)), team || 0) || 1;
+    const at = v => `${(Math.max(0, Math.min(1, v / max)) * 100).toFixed(1)}%`;
+    const html = (first ? `<h4 class="fl-prank-title">${esc(sorted[0].name)}${def.label} ${pct(first.value)}，全隊最${lower ? '低' : '高'}</h4>` : '')
+      + `<div class="fl-prank" role="list">${team === null ? '' : `<div class="fl-prank-row fl-prank-team" aria-hidden="true"><span></span><span></span><span class="fl-prank-bar"><i style="left:${at(team)}"${team / max > .5 ? ' data-end' : ''}>隊平均 ${pct(team)}</i></span><span></span></div>`}`
+      + sorted.map((r, i) => {
+        const k = byName.get(r.name), v = val(r);
         const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '—';
-        return `<tr><td class="font-mono">${rank}</td><td><button type="button" data-pitcher="${esc(r.name)}">${esc(r.name)}</button></td><td class="font-mono">${r.bf}</td><td class="font-mono">${pct(r.rankBy && r.rankBy[lbPitchKey])}</td><td class="font-mono">${r.free === null ? '—' : pct(r.free)}</td></tr>`;
-      }).join('') + '</tbody></table></div>'
+        return `<div role="listitem"><button type="button" class="fl-prank-row${k ? '' : ' is-few'}" data-pitcher="${esc(r.name)}"><span class="fl-prank-no">${rank}</span><span class="fl-prank-who"><b>${esc(r.name)}</b><small>${r.bf} 打者</small></span><span class="fl-prank-bar"><u style="width:${num(v) ? at(v) : '0'}"${i === 0 && k ? ' data-key' : ''}></u>${team === null ? '' : `<em style="left:${at(team)}"></em>`}</span><b class="fl-prank-val">${pct(v)}</b></button></div>`;
+      }).join('') + '</div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
-      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : '名次寫成「2～4」是差距在誤差內、分不出先後'}${rows.some(r => !r.eligible) ? '；面對打者較少的投手接在下面，不排名次' : ''}。</p>`;
+      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : ranks.some(r => r.rankLo < r.rankHi) ? '兩人差距太小時名次並寫，像「2～3」' : `越${lower ? '短' : '長'}越好`}${rows.some(r => !r.eligible) ? '；面對打者少的接在下面，不排名次' : ''}。</p>`;
     if (lbPitch.innerHTML !== html) lbPitch.innerHTML = html;
   };
   const renderCareerRank = () => {
