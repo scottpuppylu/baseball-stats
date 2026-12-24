@@ -47,7 +47,7 @@ fs.mkdirSync(output,{recursive:true});
           await drawer.click();
           for(const name of ['Home','Overview','Analytics','Pitching','Records','Profile','Leaderboard','Compare','Health','Lineup','Scorebook','Games','Glossary','Changelog']) assert.ok(await page.locator(`#btnTab${name}`).isVisible(),name);
           // WO-37: the menu is one page of words; 搜尋 and the tools come first.
-          assert.deepEqual(await page.locator('.ua-nav-tools > button').allTextContents(),['搜尋','日期、背景與工具']);
+          assert.deepEqual((await page.locator('.ua-nav-tools button').allTextContents()).map(t=>t.trim()),['搜尋球員、比賽或功能','選日期','更新資料','匯出表格','換背景','其他設定']); // PO-356: every tool is one tap inside 更多
           await page.keyboard.press('Tab');
           assert.ok(await page.evaluate(()=>Boolean(document.activeElement.closest('#mainNavigation')) || document.activeElement.id==='uiDrawerToggle'));
           await page.keyboard.press('Escape');

@@ -7,13 +7,21 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '新版面上線後，繼續收小地方。'},
+    {status: '進行中', text: '整個網站再設計一次，讓它更簡單、更好找。'},
     {status: '接下來', text: '在真的手機上測流暢度，確認好讀又順。'},
     {status: '接下來', text: '新手更好上手：數據旁邊就有白話說明。'},
     {status: '接下來', text: '整理交接文件，讓學弟妹能接手維護。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261225.0233', items: [
+  '比較頁換球員更清楚：名字有底色和箭頭，點下去就能換人。',
+  '球員頁點名字也能換人；左欄不再冒出橫向捲軸。',
+  '「更多」重排：每一頁都寫出看什麼，目前這頁有底色。',
+  '日期、更新、匯出、換背景，打開「更多」就能按。',
+  '按下頁名時，不會再閃出一圈歪掉的框。',
+  '藍天版的飛機不會被切到，寬螢幕的標題和隊徽對齊。',
+    ]},
     {v: 'v261224.0920', items: [
   '整個網站重新設計：滿版照片、大字、細線，每一頁先看一件事。',
   '有星空和藍天兩個版本，每次打開隨機出現一種；藍天版有 13 張飛機照片。',

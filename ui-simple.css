@@ -370,4 +370,71 @@
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard thead th:last-child { white-space: normal !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard tbody td { font-size: 15px !important; }
   }
+  /* PO-353: the two names ARE the player pickers; they must look like a control and sit under their own number. */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-tile { align-items: flex-start !important; justify-items: start !important; gap: 8px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-tile select { appearance: none !important; -webkit-appearance: none !important; width: auto !important; max-width: 100% !important; margin: 0 !important; min-height: 44px !important; padding: 0 36px 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--a-sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center !important; color: var(--a-ink) !important; font-size: 16px !important; font-weight: 600 !important; text-align: left !important; text-align-last: left !important; text-overflow: ellipsis; cursor: pointer; }
+  @media (max-width: 767.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-val { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
+  }
+  /* PO-354: no scrollbar in the player header. The content fits its column; the arrows sit on the 管理 row; the name shows it opens a list. */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { overflow: visible !important; position: relative !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 30px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 28px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: block !important; flex: 0 0 auto; margin-left: 6px; color: var(--a-sub) !important; pointer-events: none; }
+  @media (min-width: 1280px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { grid-template-columns: 128px minmax(0, 1fr) !important; column-gap: 16px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > .relative > img { width: 128px !important; height: 128px !important; border-radius: 28px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: 0; bottom: 0; top: auto !important; display: flex !important; margin: 0 !important; }
+  }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .overflow-x-auto { scrollbar-width: thin; scrollbar-color: var(--a-line) transparent; }
+  @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: auto !important; bottom: 0; } }
+  @media (min-width: 640px) and (max-width: 767.98px), (min-width: 1000px) and (max-width: 1100px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelOverview .overflow-x-auto :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; } }
+  @media (min-width: 1280px) and (max-width: 1320px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; } }
+  /* PO-352: the plane stays whole. --a-pos comes from the plane's box in each photo (out/WO-38/plane_boxes.json): left / (left + right margin),
+     same for height, so whenever the plane can fit the window it is fully inside it. The two formations that cannot fit a very wide window swap photo. */
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body #appWorkspace::before { background-position: 0 0, var(--a-pos, 50% 50%), 0 0 !important; }
+  @media (min-width: 768px) {
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-pos: 28% 0%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-pos: 81% 25%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Leaderboard"] { --a-pos: 89% 0%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Compare"] { --a-pos: 47% 50%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Health"] { --a-pos: 43% 27%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Overview"] { --a-pos: 62% 48%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Analytics"] { --a-pos: 64% 55%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Pitching"] { --a-pos: 39% 38%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Records"] { --a-pos: 37% 47%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Games"] { --a-pos: 48% 61%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Lineup"] { --a-pos: 63% 72%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --a-pos: 54% 31%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Glossary"] { --a-pos: 38% 54%; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Changelog"] { --a-pos: 54% 31%; }
+  }
+  @media (min-aspect-ratio: 7/4) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Leaderboard"] { --a-photo: url("assets/sky-07-d.webp"); --a-pos: 28% 0%; } }
+  @media (min-aspect-ratio: 12/5) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Games"] { --a-photo: url("assets/sky-25-d.webp"); --a-pos: 47% 50%; } }
+  /* PO-352: one left edge on wide screens: the home title starts where the badge starts. */
+  @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] .fl-hero { padding-left: max(0px, calc(50vw - 720px)) !important; padding-right: max(0px, calc(50vw - 720px)) !important; } }
+  @media (min-aspect-ratio: 21/10) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-photo: url("assets/sky-58-d.webp"); --a-pos: 81% 25%; } } /* a low, wide window: the plane flies right of the title */
+  /* PO-351 / 356: 更多. Two columns at every width; a page is its full name plus a few words, a tool is an icon, the current page is filled. */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body.ui-nav-open #mainNavigation { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 12px !important; align-content: start; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-nav-group { grid-column: 1 / -1; min-height: 52px !important; padding: 18px 0 8px !important; font-size: 20px !important; line-height: 1.3 !important; font-weight: 700 !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; height: auto !important; min-height: 52px !important; margin: 0 -10px !important; padding: 4px 10px !important; border-radius: 14px !important; font-size: 16px !important; line-height: 1.4 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button .ui-nav-short { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button .ui-nav-full { display: inline !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button[data-says]::after { content: attr(data-says) !important; display: block !important; position: static !important; width: auto; height: auto; background: none !important; font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--a-sub); opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button.tab-active { background: var(--a-sel) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > #btnTabHome { grid-column: 1 / -1; min-height: 44px !important; margin-top: 8px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { display: flex; align-items: center; gap: 10px; min-height: 48px !important; padding: 0 16px !important; border-radius: 24px !important; background: var(--a-sel) !important; font-size: 16px !important; font-weight: 500; color: var(--a-sub); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 12px -6px 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: none; font-size: 13px; line-height: 1.3; font-weight: 500; color: var(--a-ink); white-space: nowrap; }
+  @media (hover: hover) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row > button:hover, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button:hover { background: var(--a-sel) !important; } }
+  @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body.ui-nav-open #mainNavigation { width: 440px !important; max-width: none !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation .ua-nav-tools button > svg { display: block !important; flex: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools { position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { width: calc(100% - 56px); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close::before { content: "✕" !important; display: block !important; position: static !important; width: auto; height: auto; background: none !important; font-size: 18px; line-height: 1; color: var(--a-ink); opacity: 1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close > * { display: none !important; }
+  @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { right: 32px; } }
+  @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { top: 76px; } }
 }

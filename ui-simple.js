@@ -4,17 +4,36 @@
   const esc = window.escHtml || (s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])));
   const nav = document.getElementById('mainNavigation');
 
-  // 更多: search and tools first, then every page.
+  // 更多 (PO-351 / 356): search on top, the tools right under it (one tap, no second panel), then every page with a few words
+  // on what it shows. The tools are the panel's own buttons: this row only presses them.
+  const SAYS = {Profile: '一個人的成績', Leaderboard: '誰打得最好', Compare: '兩個人並排看', Health: '全隊名單', Scorebook: '比賽時記錄', Games: '回看每一場',
+    Lineup: '排棒次和守位', Overview: '全隊成績', Analytics: '找出強項弱項', Pitching: '投手成績', Records: '紀錄和里程碑', Glossary: '數據怎麼算', Changelog: '網站改了什麼'};
   if (nav && !nav.querySelector('.ua-nav-tools')) {
+    const icon = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const box = document.createElement('div');
     box.className = 'ua-nav-tools';
-    box.innerHTML = '<button type="button" data-open="flSearchButton">搜尋</button><button type="button" data-open="flToolsButton">日期、背景與工具</button>';
+    box.innerHTML = `<button type="button" class="ua-nav-find" data-open="flSearchButton">${icon('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>')}<span>搜尋球員、比賽或功能</span></button>
+      <div class="ua-nav-row" role="group" aria-label="工具">
+        <button type="button" data-tool="date">${icon('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>')}<span>選日期</span></button>
+        <button type="button" data-tool="reload">${icon('<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 3.5v4h-4"/>')}<span>更新資料</span></button>
+        <button type="button" data-tool="export">${icon('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>')}<span>匯出表格</span></button>
+        <button type="button" data-tool="look">${icon('<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="m4.5 16.5 4.5-4.5 3.5 3.5 2.5-2.5 4.5 4"/>')}<span>換背景</span></button>
+        <button type="button" data-open="flToolsButton">${icon('<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>')}<span>其他設定</span></button>
+      </div>`;
+    const RUN = {
+      date: () => window.flOpenRange && window.flOpenRange(),
+      reload: () => [...document.querySelectorAll('.fl-tools-actions button')].find(b => b.textContent.includes('重整'))?.click(),
+      export: () => document.getElementById('exportCsvBtn')?.click(),
+      look: () => document.querySelector(`#flTools [data-look="${document.documentElement.classList.contains('art-sky') ? 'star' : 'sky'}"]`)?.click()
+    };
     box.addEventListener('click', event => {
-      const id = event.target.closest('[data-open]')?.dataset.open; if (!id) return;
+      const b = event.target.closest('button'); if (!b) return;
       if (document.body.classList.contains('ui-nav-open')) document.getElementById('uiMoreNavigation')?.click();
-      setTimeout(() => document.getElementById(id)?.click(), 60);
+      setTimeout(() => (b.dataset.tool ? RUN[b.dataset.tool]() : document.getElementById(b.dataset.open)?.click()), 60);
     });
     nav.prepend(box);
+    nav.querySelector('.ui-drawer-close')?.setAttribute('aria-label', '收起選單');
+    for (const [key, says] of Object.entries(SAYS)) { const b = document.getElementById('btnTab' + key); if (b) b.dataset.says = says; }
   }
 
   // The player's page: five numbers against the team, one line each (centre = team average, right = better).
