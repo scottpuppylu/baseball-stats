@@ -380,6 +380,8 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { overflow: visible !important; position: relative !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 30px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 28px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main .fl-pf-main-base { font-size: 12px !important; font-weight: 400 !important; } /* PO-359 */
+  @media (max-width: 389.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main { gap: 5px !important; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: block !important; flex: 0 0 auto; margin-left: 6px; color: var(--a-sub) !important; pointer-events: none; }
   @media (min-width: 1280px) { /* the photo keeps its approved 160 px: everything under it instead of beside it */
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
