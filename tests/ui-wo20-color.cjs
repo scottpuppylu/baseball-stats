@@ -122,13 +122,13 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       await go(page, 'Records');
       const rec = await page.evaluate(() => [...document.querySelectorAll('[data-record-hero]')].map(h => [h.dataset.recordHero, (n => n && getComputedStyle(n).color)(h.querySelector('.font-mono.font-black'))]));
       const heroes = rec.filter(([k]) => k !== '最新里程碑'), milestone = rec.find(([k]) => k === '最新里程碑');
-      assert.ok(heroes.length === 5 && heroes.every(([, c]) => c === AMBER), `${tag}: 隊史之最 numbers gold ${JSON.stringify(heroes)}`);
+      assert.ok(heroes.length === 5 && new Set(heroes.map(([, c]) => c)).size === 1 && contrast(heroes[0][1], 'rgb(16, 16, 19)') >= 12, `${tag}: 隊史之最 numbers in the one bright ink (WO-37; old: gold) ${JSON.stringify(heroes)}`);
       if (milestone && milestone[1]) assert.notEqual(milestone[1], AMBER, `${tag}: 最新里程碑 stays neutral`);
       // PO-305/309: under the GPT glass core the tile is colourless clear glass (the gold stays on the numbers); without the core it keeps the flat gold tint.
       // G3: the glass is built once the tile is near the screen and the page is idle, so give it that moment first.
       await page.waitForFunction(() => !document.documentElement.classList.contains('g3n') || document.querySelector('[data-record-hero]')?.hasAttribute('data-lg-host'), null, {timeout: 4000}).catch(() => {});
       const [tint, glass] = await page.evaluate(() => { const h = document.querySelector('[data-record-hero]'); return [getComputedStyle(h).backgroundColor, h.hasAttribute('data-lg-host')]; });
-      if (!glass) assert.notEqual(tint, 'rgba(0, 0, 0, 0)', `${tag}: 隊史之最 tile keeps a flat gold tint`);
+      assert.ok(!glass && tint === 'rgba(0, 0, 0, 0)', `${tag}: WO-37: records are plain rows on the photo, no plate`);
 
       // Contrast of every restored colour on the darkest ground and on --fl-raise.
       const grounds = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--fl-bg').trim(), s.getPropertyValue('--fl-raise').trim()]; });

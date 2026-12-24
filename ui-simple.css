@@ -352,4 +352,6 @@
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Lineup"] { --a-veil: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .14) 150px, rgba(0, 0, 0, .52) 60%); }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { min-width: 40px !important; justify-content: flex-start; text-align: left; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page]:not([data-page="Home"]) .ui-page-heading > div:first-child { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelCompare .border-sky-500\/30 > div:first-of-type > span.text-sky-400 { color: #7cc0ff !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelCompare .border-amber-500\/30 > div:first-of-type > span.text-amber-400, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareSprayTitleB { color: #f3c766 !important; }
 }

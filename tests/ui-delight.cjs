@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const {chromium, webkit} = require('playwright');
+const {openTool} = require('./helpers/menu.cjs');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-qa');
 const page$ = page => page.evaluate(() => document.body.dataset.page);
@@ -107,7 +108,7 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       // ---------- Search ----------
       const player = await page.evaluate(() => getAllAvailablePlayerNames().teamNames.find(n => [...document.getElementById('playerSelect').options].some(o => o.value === n)));
       if (width >= 1024) await page.keyboard.press('Control+K');
-      else await page.locator('#flSearchButton').click();
+      else await openTool(page, 'flSearchButton');
       await page.locator('#flSearch input').waitFor();
       await page.keyboard.type(player.slice(-2));
       assert.ok(await page.locator('.fl-search-item').count() > 0, 'results while typing');
@@ -116,7 +117,7 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       assert.equal(await page.locator('#playerSelect').inputValue(), player, 'search opens the player');
       assert.equal(await page.locator('#flSearch').count(), 0, 'palette closed');
       // Pages are searchable too.
-      await page.locator('#flSearchButton').click();
+      await openTool(page, 'flSearchButton');
       await page.keyboard.type('排行');
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.body.dataset.page === 'Leaderboard');

@@ -57,7 +57,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
             // comparison; the ability card is bounded on its own below.
             total:document.documentElement.scrollHeight-['insightCareerSection','playerAbilityCard','pitcherAbilityCard'].reduce((a,id)=>a+(document.getElementById(id)?.offsetHeight||0),0),
             ability:Math.max(document.getElementById('playerAbilityCard')?.offsetHeight||0,document.getElementById('pitcherAbilityCard')?.offsetHeight||0),header:document.getElementById('appHeader').getBoundingClientRect().height,
-            start:panel.getBoundingClientRect().top+window.scrollY-(document.querySelector('#appWorkspace > div:not(.ui-page-heading):not(.ui-section-bar)')?.getBoundingClientRect().height||0)};
+            start:panel.getBoundingClientRect().top+window.scrollY-(n=>n?n.offsetHeight+16:0)(document.getElementById('previewNotice'))};
         });
         // No sideways scrolling anywhere (the jump-chip row is navigation, not content), and every folded
         // column comes back when its row is tapped — folding hides nothing for good.
