@@ -380,6 +380,8 @@
           </div>
 
 
+          <!-- PO-372/373: the radar, five rates and two charts are the page; every other number opens here, none removed. -->
+          <details class="fl-all"><summary>看全部數字</summary>
           <!-- 上層：球員個人身份與視覺化圖表 (四維能力雷達 + 區間長打分佈) -->
           <div class="grid grid-cols-1 gap-6 items-stretch">
             <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
@@ -396,6 +398,7 @@
           <!-- 下層：全寬 5 大核心數據指標卡片 (無 truncate，徹底解決字元截斷與UI遮蓋問題) -->
           <div id="playerProfileCard" class="space-y-4"></div>
           <div id="playerAbilityCard" class="space-y-3" data-ability-card></div>
+          </details>
         </section>
 
 
@@ -798,7 +801,9 @@
                 <canvas id="compareRadarChart" role="img" aria-label="兩人能力雷達圖（尚無資料）"></canvas>
               </div>
             </div>
-            <div class="rad-side">
+            <div class="rad-side"></div>
+          </div>
+          <details class="fl-all"><summary>看全部數字</summary>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/30 space-y-3 shadow-lg">
               <div class="flex items-center justify-between">
@@ -821,8 +826,6 @@
               <div id="compareCardB"></div>
             </div>
           </div>
-            </div>
-          </div>
           <div class="grid grid-cols-1 gap-6 items-start">
             <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
               <table class="w-full text-left text-xs whitespace-nowrap">
@@ -840,7 +843,8 @@
 
 
           </div>
-        
+          </details>
+
           <!-- ★★★ 雙人選手球場擊球噴流圖雙屏對照 (Side-by-Side Spray Comparison) ★★★ -->
           <div class="border-t border-slate-800 pt-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

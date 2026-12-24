@@ -142,7 +142,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           const badges=section.querySelectorAll('[data-milestone]').length;
           const inRange=new Set(games.map(g=>g.key));
           const expectedBadges=teamInsights.milestones(career).filter(m=>inRange.has(m.key)).length;
-          return {name:p.name,hit,shown:cells?cells.textContent.includes(`連續安打${hit} 場`)||cells.querySelector('.grid .font-mono').textContent.startsWith(String(hit)):single.length===0,
+          return {name:p.name,hit,shown:cells?cells.textContent.includes(`連續安打${hit} 場`)||cells.querySelector('[data-streaks] b').textContent===String(hit):single.length===0,
             hrMarks:marks.length,gameHr,consecutive:marks.every((m,i)=>i===0||m.n===marks[i-1].n+1),lastN:marks.length?marks.at(-1).n:0,totalHr,
             badges,expectedBadges,highs:!cells||cells.textContent.includes('本期單場最佳')};
         });

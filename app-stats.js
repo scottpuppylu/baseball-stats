@@ -2329,7 +2329,7 @@ function renderPlayerProfile(agg) {
         zones = ['攻擊好、長打少', '攻擊好、長打多', '兩項都低於平均', '長打多、攻擊低'];
       }
 
-      if (descEl) descEl.textContent = quadrantDesc;
+      if (descEl) { const both = points.filter(d => d[yKey] >= yAvg && d[xKey] >= xAvg).length; descEl.textContent = `${both ? `${both} 個人${xLabel}和${yLabel}都比隊平均高。` : ''}${quadrantDesc}`; }
 
       // WO-20 圖表段 DVZ-48 (A6): rates without the leading zero, the index as a whole number.
       const formatVal = (v, k) => {
@@ -2700,7 +2700,7 @@ function renderCustomChart(agg) {
       // 總監 12/24 (REVIEW 18): one line says how clear the relation is and from how many people; r and its range open with a tap.
       const corrEl = document.getElementById('correlationIndicator');
       const said = String(rText).match(/^r＝[^，]*，([^（]*)（只有 (\d+) 人/);
-      const corrShort = said ? `${/看不出有沒有關係$/.test(rText) ? '看不出有沒有關係' : said[1]}（${said[2]} 人）` : rText;
+      const corrShort = said ? `${/看不出有沒有關係$/.test(rText) ? `看不出${labelOf(xKey)}和${labelOf(yKey)}有關係` : said[1]}（${said[2]} 人）` : rText;
       corrEl.textContent = corrShort;
       if (said) { corrEl.dataset.touchDetail = rText; corrEl.dataset.touchDetailLabel = '關閉相關說明'; corrEl.setAttribute('role', 'button'); corrEl.tabIndex = 0; }
       else { delete corrEl.dataset.touchDetail; corrEl.removeAttribute('role'); corrEl.removeAttribute('tabindex'); }

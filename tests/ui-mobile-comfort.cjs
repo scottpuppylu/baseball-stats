@@ -127,6 +127,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         await abPage.waitForTimeout(500);
         const closed=await abState();
         assert.deepEqual([closed.rows,closed.open,closed.visible],[5,'false','hidden'],`collapsed ability card: ${JSON.stringify(closed)}`);
+        await abPage.click('#panelProfile .fl-all > summary'); // WO-38: the card sits in 「看全部數字」
         await abPage.click('#playerAbilityCard .ab-toggle');
         await abPage.waitForTimeout(400);
         const opened=await abState();
@@ -199,6 +200,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await page.waitForTimeout(250);
       const compare=await page.evaluate(()=>{const t=document.querySelector('#panelCompare table');return [...t.tHead.rows[0].cells].filter(c=>!c.classList.contains('ui-col-folded')&&c.getClientRects().length).map(c=>c.textContent.trim());});
       assert.equal(compare.filter(l=>/^#\d+\s/.test(l)).length,2,`${width}: both players visible in the comparison (${compare})`);
+      assert.match(await page.locator('#insightCompareGameLogSection .fc-title').textContent(),/^同場 \d+ 場，/,`${width}: the shared games open with one answer (PO-369)`);
+      await page.evaluate(()=>{document.querySelector('#insightCompareGameLogSection .fl-all').open=true;});
       assert.equal(await page.locator('[data-h2h-phone]').isVisible(),true,`${width}: two-player game list shown as phone blocks`);
       await page.evaluate(()=>{switchMainTab('tabOverview');window.scrollTo(0,0);});
       await page.waitForTimeout(250);

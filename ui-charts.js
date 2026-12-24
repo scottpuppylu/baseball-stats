@@ -63,7 +63,7 @@
     const n = levels.length, W = 342, left = n ? 48 : 0, step = tall / Math.max(1, n || Math.max(...cols.map(c => c.h), 1)), floor = tall + 20;
     const groups = []; cols.forEach(c => { const g = groups[groups.length - 1]; if (g && g.key === c.group) g.items.push(c); else groups.push({key: c.group, date: c.date, items: [c]}); });
     const gap = groups.length > 1 ? Math.min(9, 60 / groups.length) : 0, w = Math.min(cols.length <= 6 ? 52 : 34, (W - left - gap * (groups.length - 1)) / Math.max(1, cols.length));
-    let x = left, lastDate = '', lastX = -99, s = '';
+    let x = left, s = ''; const days = []; // one label per day, centred under that day's columns
     levels.forEach((t, i) => { const y = floor - (i + 1) * step; s += `<path class="fc-grid" d="M${left} ${y.toFixed(1)}H${W}"/><text class="fc-axis" x="0" y="${(y + 5).toFixed(1)}">${esc(t)}</text>`; });
     groups.forEach(g => {
       const x0 = x;
@@ -72,9 +72,11 @@
         s += `<g class="fc-col is-${c.tone}"><title>${esc(c.note)}</title><rect x="${(x + w * 0.08).toFixed(1)}" y="${(floor - h).toFixed(1)}" width="${(w * 0.84).toFixed(1)}" height="${h.toFixed(1)}" rx="3"/>${c.top ? `<text class="fc-top" x="${(x + w / 2).toFixed(1)}" y="${(floor - h - 7).toFixed(1)}">${esc(c.top)}</text>` : ''}</g>`;
         x += w;
       });
-      if (g.date !== lastDate && x0 - lastX > 34) { s += `<text class="fc-date" x="${x0.toFixed(1)}" y="${floor + 20}">${esc(g.date)}</text>`; lastDate = g.date; lastX = x0; }
+      const d = days[days.length - 1]; if (d && d.date === g.date) d.to = x; else days.push({date: g.date, from: x0, to: x});
       x += gap;
     });
+    let end = -99;
+    days.forEach(d => { const half = String(d.date).length * 3.7, at = Math.min(W - half, Math.max(half, (d.from + d.to) / 2)); if (at - half < end + 5) return; end = at + half; s += `<text class="fc-date" text-anchor="middle" x="${at.toFixed(1)}" y="${floor + 20}">${esc(d.date)}</text>`; });
     return `<svg class="fc-svg" viewBox="0 0 ${W} ${floor + 28}" role="img" aria-label="${esc(cols.map(c => c.note).join('、'))}">${s}</svg>`;
   }
   const ZONE_PATH = {ol: ['M200 372 L200 20 Q80 20 24 196 Z', 126, 122], or: ['M200 372 L200 20 Q320 20 376 196 Z', 274, 122], il: ['M200 372 L200 176 Q128 178 80 252 Z', 150, 256], ir: ['M200 372 L200 176 Q272 178 320 252 Z', 250, 256]};
@@ -288,11 +290,10 @@
       paint('fcZones', before($('teamSpatialShiftAdvisoryCard')?.closest('.grid')), [C.zones(d.bat)]);
     },
     Lineup() { paint('fcSlots', before($('customLineupPickersContainer')), [C.slots(rows().bat)]); },
-    Compare() { paint('fcVersus', el => { const side = $('compareCardA')?.closest('.rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
+    Compare() { paint('fcVersus', el => { const side = document.querySelector('#panelCompare .rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
     Pitching() {
       const d = rows();
-      paint('fcControl', el => { const s = document.querySelector('#panelPitching > section'); return s ? s.append(el) : false; }, [P.control(d.pit)]);
-      paint('fcPitcher', after($('pitcherAbilityCard')), [P.ten(d.pit, selectedPitcherName), P.how(d.pit, selectedPitcherName)]);
+      paint('fcPitcher', after($('pitcherAbilityCard')), [P.ten(d.pit, selectedPitcherName)]);
     }
   };
   const run = page => { const f = draw[page || document.body.dataset.page]; if (f) f(); };

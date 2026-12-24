@@ -201,10 +201,14 @@ const BASELINE = {
     // batter's average, the batting order shows each part beside the team average. No stat formula changed.
     // R72 (WO-38, PO-365, 12/25): re-hashed. The ability details compare this span with the career in three columns
     // (selfCompareHtml); the words 拉過／拉回 are gone from the screens. Display only: the numbers, ranges and the 變好／變差 test are unchanged.
-    "script": "7e5596bb3f897996fff7993180ec100b3bf7c52592df489ba95dae31ff0f4f1f",
-  "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
-  "idCount": 274,
-  "ids": "d5399efb95824620aeef0f3017ac5eb41a99e035fa015c10686d0c2ba35afb24"
+    // R72 (WO-38, PO-366~373, 12/25): re-hashed. The radar comes first (one additive id: uaCore, 274 -> 275); the compare cards
+    // drop their photo (it moved above the radar); repeated numbers sit in one 「看全部數字」 fold on 個人 and 比較 (none removed);
+    // small samples show their numbers with the count beside them; the two team charts say the answer in the title and use white
+    // and grey. Display only: no stat formula or threshold changed.
+    "script": "0cb1587272799d14740b77866947affd43d9b2a5e69e14b3036e5f0b54c524f2",
+  "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
+  "idCount": 275,
+  "ids": "1f7c1188be2ba958d9f81e4233c5efe2012527343d54ccef87ab030096071a43"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

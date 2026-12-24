@@ -142,15 +142,11 @@
     const highs = singleGameHighs(games);
     const career = careerGamesOf(name);
     const marks = milestones(career).slice(-6).reverse();
-    const streakCell = (label, now, best) => `<div class="bg-slate-900/70 rounded-lg p-2 text-center">
-        <div class="text-[10px] text-slate-400">${label}</div>
-        <div class="font-mono font-black text-lg ${now >= 3 ? 'text-amber-300' : 'text-white'}">${now}<span class="text-xs text-slate-400 font-semibold"> 場</span></div>
-        <div class="text-[10px] text-slate-500">最長 ${best} 場</div>
-      </div>`;
+    const streakCell = (label, now, best) => `<li class="flex justify-between gap-2"><span class="text-slate-300">${label}</span><span class="font-mono"><b class="text-white">${now}</b> 場 <span class="text-slate-500">最長 ${best} 場</span></span></li>`;
     return `<div class="grid grid-cols-1 md:grid-cols-3 gap-3" data-records>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
-        <div class="text-[11px] text-slate-400">目前連續紀錄（本期，由最近一場往回算）</div>
-        <div class="grid grid-cols-2 gap-2">${streakCell('連續安打', st.hit, st.bestHit)}${streakCell('連續有上壘的場數', st.onBase, st.bestOnBase)}</div>
+        <div class="text-[11px] text-slate-400">現在連續幾場</div>
+        <ul class="text-xs space-y-1" data-streaks>${streakCell('連續安打', st.hit, st.bestHit)}${streakCell('連續有上壘的場數', st.onBase, st.bestOnBase)}</ul>
       </div>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
         <div class="text-[11px] text-slate-400 mb-1">本期單場最佳</div>
@@ -299,6 +295,8 @@
         <h3 class="text-lg font-black text-sky-200">${esc(name)} 逐場成績與近況</h3>
         <span class="text-xs text-slate-400">依目前日期範圍，共 ${played.length} 場${games.length > played.length ? '＋年度彙總' : ''}</span>
       </div>
+      ${recordsHtml(name, games)}
+      <details class="fl-all"><summary>看每一場的數字</summary>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           ${recent ? `<div class="text-[11px] text-slate-400 ui-pair"><span>近 ${recentCount} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">打擊率／上壘率／長打率</span></div>
@@ -315,7 +313,6 @@
           ${sparkline(played) || '<div class="text-xs text-slate-500 mt-2">至少兩場才有走勢</div>'}
         </div>
       </div>
-      ${recordsHtml(name, games)}
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
         <table class="w-full text-xs text-slate-200 min-w-[640px]" data-gamelog>
           <thead class="bg-slate-950 text-slate-400">
@@ -324,7 +321,8 @@
           <tbody class="divide-y divide-slate-800/80">${rows}</tbody>
         </table>
       </div>
-      ${formMore(`<p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「到這場為止」＝本期從第一場加到這一場的打擊率和 OPS；打數＝打席扣掉保送、高飛犧牲打，與全站算法相同。</p>`, '這一頁怎麼算')}`;
+      ${formMore(`<p class="text-[11px] text-slate-500">場記賽事依比賽區分；手動補登以同一天同一標籤視為一場。年度彙總不列入近況與走勢。「到這場為止」＝本期從第一場加到這一場的打擊率和 OPS；打數＝打席扣掉保送、高飛犧牲打，與全站算法相同。</p>`, '這一頁怎麼算')}
+      </details>`;
   }
 
   // ---------- 2. Small-sample notes ----------
@@ -503,7 +501,16 @@
       </div>`;
     }).join('');
     const sub = '<th class="p-2">安打／打數</th><th class="p-2">全壘打</th><th class="p-2">保送</th><th class="p-2">三振</th><th class="p-2">單場整體攻擊 (OPS)</th>';
-    section.innerHTML = `${head}
+    // WO-38 (PO-369): who was better in each shared game, one row per game: 甲 to the left, 乙 to the right, the weaker bar faded.
+    const top = Math.max(1, ...shared.flatMap(k => [byKeyA.get(k).stats.ops, byKeyB.get(k).stats.ops]));
+    const duelTitle = winsA === winsB ? `同場 ${shared.length} 場，兩人各有 ${winsA} 場打得比較好` : `同場 ${shared.length} 場，${esc(winsA > winsB ? a : b)} ${Math.max(winsA, winsB)} 場打得比較好`;
+    const duelRow = k => { const x = byKeyA.get(k).stats.ops, y = byKeyB.get(k).stats.ops, d = String(all.get(k).date);
+      const bar = (v, o, c) => `<i class="${v < o ? 'is-less' : ''}" style="width:${Math.max(1.5, v / top * 100).toFixed(1)}%;background:${c}"></i>`;
+      return `<li><b class="${x < y ? 'is-less' : ''}">${rate(x)}</b><span class="is-a">${bar(x, y, COLORS.a)}</span><em>${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}</em><span>${bar(y, x, COLORS.b)}</span><b class="${y < x ? 'is-less' : ''}">${rate(y)}</b></li>`; };
+    const duel = shared.length ? `<div class="fc-host" data-n="1"><div class="fc-card" data-chart="duel"><h4 class="fc-title">${duelTitle}</h4><p class="fc-sub">一列是一場的 OPS，長的那邊打得比較好</p>
+        <div class="ins-duel-names"><span style="color:${COLORS.a}">${esc(a)}</span><span style="color:${COLORS.b}">${esc(b)}</span></div><ol class="ins-duel">${shared.slice().reverse().map(duelRow).join('')}</ol></div></div>` : '';
+    section.innerHTML = `${head}${duel}
+      <details class="fl-all"${shared.length ? '' : ' open'}><summary>看每一場的數字</summary>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         ${compareCard(a, gamesA, COLORS.a, hotter === 'a' ? hotterText : '')}
         ${compareCard(b, gamesB, COLORS.b, hotter === 'b' ? hotterText : '')}
@@ -530,7 +537,8 @@
         </table>
       </div>
       <div class="ui-phone-only rounded-xl border border-slate-800 px-3 divide-y divide-slate-800/80 text-xs" data-h2h-phone>${phoneList}</div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。「較高」是同一場單場整體攻擊 (OPS) 較高的人；近況標籤只在兩人近 ${RECENT_GAMES} 場都打滿 ${FORM_MIN_PA} 個打席、而且近況上壘率差得夠多（多到不像只是運氣）時才出現。年度彙總不列入近況、走勢與同場比較。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。「較高」是同一場單場整體攻擊 (OPS) 較高的人；近況標籤只在兩人近 ${RECENT_GAMES} 場都打滿 ${FORM_MIN_PA} 個打席、而且近況上壘率差得夠多（多到不像只是運氣）時才出現。年度彙總不列入近況、走勢與同場比較。</p>
+      </details>`;
   }
 
   // ---------- 2c. Team game log and player form board (analytics page) ----------
@@ -557,20 +565,22 @@
   }
 
   // Per-game team OPS bars with the cumulative OPS line on top.
-  function teamTrendSvg(games) {
+  // WO-38 (PO-369/373): one column per game, the last one white, a dashed line at this span's own level with its number.
+  // The running total after each game stays in the table (累計 OPS).
+  function teamTrendSvg(games, usual) {
     if (games.length < 2) return '';
-    const max = Math.max(1, ...games.map(g => Math.max(g.stats.ops, g.toDate.ops)));
-    const W = 300, H = 80, step = W / games.length, bar = Math.max(4, step * 0.6);
-    const y = v => (H - 4 - (v / max) * (H - 10)).toFixed(1);
-    const cx = i => (i * step + step / 2).toFixed(1);
-    // WO-20 圖表段 DVZ-10/81/92 (PO-274): single-game bars on the quiet track colour, the running line in neutral ink, and
-    // the latest running value written at the line's end; every bar's own value is in its tap title.
-    const lastG = games[games.length - 1];
-    return `<svg viewBox="0 0 ${W + 48} ${H}" class="w-full h-24" role="img" aria-label="全隊單場與累計整體攻擊：${games.length} 場，累計到 ${rate(lastG.toDate.ops)}">
-      ${games.map((g, i) => `<rect x="${(i * step + (step - bar) / 2).toFixed(1)}" y="${y(g.stats.ops)}" width="${bar.toFixed(1)}" height="${(H - 4 - y(g.stats.ops)).toFixed(1)}" rx="2" fill="rgba(255,255,255,.14)"><title>${esc(g.date)} 單場整體攻擊 ${rate(g.stats.ops)}</title></rect>`).join('')}
-      <polyline points="${games.map((g, i) => `${cx(i)},${y(g.toDate.ops)}`).join(' ')}" fill="none" stroke="var(--fl-d-neutral, #c9d1dc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      ${games.map((g, i) => `<circle cx="${cx(i)}" cy="${y(g.toDate.ops)}" r="${i === games.length - 1 ? 3.6 : 2}" fill="var(--fl-d-neutral, #c9d1dc)"/>`).join('')}
-      <text x="${(Number(cx(games.length - 1)) + 6).toFixed(1)}" y="${(Number(y(lastG.toDate.ops)) + 4).toFixed(1)}" font-size="11" font-weight="700" fill="var(--fl-ink, #e8ebf0)">${rate(lastG.toDate.ops)}</text>
+    const W = 340, H = 150, top = 22, base = 122, max = Math.max(usual, ...games.map(g => g.stats.ops)) || 1;
+    const step = W / games.length, bar = Math.min(20, step * .56), y = v => base - (v / max) * (base - top), tight = games.length > 12;
+    const lastG = games[games.length - 1], level = y(usual).toFixed(1);
+    return `<svg viewBox="0 0 ${W} ${H}" class="ins-trend" role="img" aria-label="全隊每場 OPS：${games.length} 場，最近一場 ${rate(lastG.stats.ops)}，這段期間 ${rate(usual)}">
+      <line x1="0" x2="${W}" y1="${level}" y2="${level}"/>
+      ${games.map((g, i) => { const x = i * step + step / 2, v = g.stats.ops, last = g === lastG, show = !tight || last;
+        const day = `${Number(String(g.date).slice(5, 7))}/${Number(String(g.date).slice(8, 10))}`, first = !i || games[i - 1].date !== g.date;
+        let j = i; while (games[j + 1] && games[j + 1].date === g.date) j++;
+        const mid = ((i + j) / 2) * step + step / 2;
+        return `<rect x="${(x - bar / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bar.toFixed(1)}" height="${Math.max(2, base - y(v)).toFixed(1)}" rx="3" class="${last ? 'is-hi' : ''}"><title>${esc(g.date)} OPS ${rate(v)}</title></rect>`
+          + (show ? `<text x="${x.toFixed(1)}" y="${(y(v) - 5).toFixed(1)}" text-anchor="middle" class="${last ? 'is-hi' : ''}">${v.toFixed(1)}</text>` : '')
+          + (first && !tight ? `<text x="${mid.toFixed(1)}" y="${H - 8}" text-anchor="middle">${day}</text>` : ''); }).join('')}
     </svg>`;
   }
 
@@ -681,8 +691,11 @@
         <td class="p-2 text-center whitespace-nowrap">${tag}</td>
       </tr>`;
     }).join('');
+    const latest = games[games.length - 1];
     section.innerHTML = `${head}
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      ${games.length > 1 ? `<div class="fc-host" data-n="1"><div class="fc-card" data-chart="team-games"><h4 class="fc-title">最近一場全隊 OPS ${rate(latest.stats.ops)}</h4><p class="fc-sub">一根柱子是一場；虛線是這段期間合計 ${rate(season.ops)}</p>${teamTrendSvg(games, season.ops)}</div></div>` : ''}
+      <details class="fl-all"><summary>看每一場、每個人的數字</summary>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3" data-team-recent>
           <div class="text-[11px] text-slate-400 ui-pair"><span>全隊近 ${recentGames.length} 場（${recent.pa} 打席）</span><span class="ui-pair-unit">AVG / OBP / SLG</span></div>
           <div class="font-mono font-black text-white text-lg">${line(recent)}</div>
@@ -693,10 +706,6 @@
           <div class="font-mono font-black text-slate-200 text-lg">${line(season)}</div>
           <div class="text-xs mt-1 text-slate-400">OPS ${rate(season.ops)}${scored.length ? `<span class="block" data-team-record>戰績（比分確認的 ${scored.length} 場）：${recordText(record)}</span>` : ''}</div>
           ${formMore(`<p data-team-bat-range>打擊數字用本期有打擊紀錄的全部 ${games.length} 場。</p>${unconfirmed ? `<p data-team-unconfirmed>本期另有 ${unconfirmed} 場比分未確認，不算勝負、不選 MVP</p>` : ''}`)}
-        </div>
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">由舊到新 <span class="text-slate-400">▮ 單場整體攻擊</span><span class="text-slate-200">● 累計整體攻擊</span></div>
-          ${teamTrendSvg(games) || '<div class="text-xs text-slate-500 mt-2">至少兩場才有走勢</div>'}
         </div>
       </div>
       <div class="overflow-x-auto rounded-xl border border-slate-800" tabindex="0">
@@ -718,7 +727,8 @@
           </table>
         </div>
       </div>
-      ${formMore(`<p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人差距不大，可能只是運氣。</p>`, '這一頁怎麼算')}`;
+      ${formMore(`<p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人差距不大，可能只是運氣。</p>`, '這一頁怎麼算')}
+      </details>`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------

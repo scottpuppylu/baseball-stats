@@ -549,13 +549,71 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-moments { gap: 0; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-moments li { padding: 14px 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--a-line); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) :is(.tone-out, .tone-hit, .tone-on, .tone-run, .tone-error, .tone-neutral) { --tone-rgb: 245, 245, 247; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) :is(.tone-out, .tone-error) { --tone-rgb: 176, 180, 188; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit i { background: var(--fl-d-neutral); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit i { background: var(--fl-d-neutral) !important; }
   /* the review keeps the page's one left line; its current tab looks like every other current tab */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) .v2r-card { padding-left: 0 !important; padding-right: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) .v2r-fact { padding: 0 !important; background: none !important; box-shadow: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r-tabs button[aria-selected="true"] { background: var(--a-sel) !important; border-radius: 999px !important; color: var(--a-ink) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r :is(button, [tabindex]):focus-visible { outline: 2px solid var(--a-ink) !important; outline-offset: 2px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r-tabs button:focus:not(:hover):not(:focus-visible) { outline: 0 !important; }
-  /* the small name bar sat on top of 比較 and 名冊 and was never in view (the header scrolls away) */
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .pf-compact { display: none !important; }
+  /* the name bar was lost when the header began to scroll away: it now stays at the top of the screen, over the page tabs' row */
+  @media (max-width: 1279.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #flTopbar > .pf-compact.is-on { display: flex !important; position: fixed !important; inset: 0 0 auto 0 !important; width: auto !important; height: 48px; margin: 0 !important; padding: 0 var(--a-gut) !important; align-items: center; background: var(--a-bg) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; z-index: 46; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #flTopbar > .pf-compact .pf-compact-name { font-size: 17px; font-weight: 600; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] .ui-section-bar { top: 48px !important; }
+  }
+  .fl-all { margin-top: 40px; border-top: 1px solid var(--a-line); }
+  .fl-all > summary { display: flex; align-items: center; justify-content: space-between; min-height: 60px; font-size: 17px; font-weight: 600; color: var(--a-ink); cursor: pointer; list-style: none; }
+  .fl-all > summary::-webkit-details-marker { display: none; }
+  .fl-all > summary::after { content: ""; width: 9px; height: 9px; margin-right: 6px; border: solid var(--a-sub); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+  .fl-all[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .fl-all > summary:focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }
+  .fl-all[open] { padding-bottom: 32px; } .fl-all > * + * + * { margin-top: 32px; }
+  /* PO-373: the attendance mark reads by its sign, not by red and green; no blue ring around a photo; the health buttons sit on the page */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLineup .lu-mark { background: #f5f5f7 !important; color: #0b0d12 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLineup .lu-mark.is-out { background: #3a3d45 !important; color: #f5f5f7 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) #appWorkspace img[class*="border-sky-"] { border-color: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelHealth .fl-health-actions { background-image: none !important; background-color: var(--a-bg) !important; box-shadow: none !important; }
+  /* a field under 16px makes the phone zoom in when tapped */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) #appWorkspace main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: 17px !important; }
+  /* docked page tabs and the name bar are one full-width band; border-image paints past the page gutter without moving anything */
+  @media (max-width: 1279.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar.is-docked { border-radius: 0 !important; border-style: solid !important; border-width: 0 !important; border-image: conic-gradient(var(--a-bg) 0 0) fill 0 / 0 / 0 100vw !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .pf-compact .pf-compact-step > button { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-ink) !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .pf-compact .pf-compact-no { color: var(--a-sub) !important; font-size: 15px; }
+  }
+  /* 圖表 page: the plain answers come first, the two charts that need reading come after */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelAnalytics #teamHitMixCard { order: -3; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelAnalytics #teamFormGridCard { order: -2; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelAnalytics #fcTeam { order: -1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend { display: block; width: 100%; max-width: 640px; height: auto; margin-top: 12px; overflow: visible; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend rect { fill: var(--fc-mid, #8b9099); } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend rect.is-hi { fill: var(--fc-hi, #f5f5f7); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend text { font-size: 12px; fill: var(--a-sub); font-variant-numeric: tabular-nums; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend text.is-hi { fill: var(--a-ink); font-weight: 600; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-trend line { stroke: var(--a-ink); stroke-width: 1; stroke-dasharray: 3 4; opacity: .45; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-records] { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 24px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-records] > div { padding: 0 !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-records] li { padding: 8px 0; font-size: 15px; }
+  @media (min-width: 900px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-records] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 40px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightTeamGameLogSection:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightTeamGameLogSection > * { grid-column: 1 / -1; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightTeamGameLogSection > .fc-host { grid-column: auto !important; border-top: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightTeamGameLogSection > .fc-host .fc-card { border-top: 0 !important; }
+  }
+  /* 逐場對決: one row per shared game */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel-names { display: flex; justify-content: space-between; margin: 16px 0 4px; font-size: 15px; font-weight: 600; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel { list-style: none; margin: 0; padding: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid var(--a-line); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel b { font-size: 15px; font-weight: 600; color: var(--a-ink); font-variant-numeric: tabular-nums; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel b:last-child { text-align: right; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel b.is-less { color: var(--a-sub); font-weight: 400; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel em { font-style: normal; font-size: 13px; color: var(--a-sub); text-align: center; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel span { display: flex; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel span.is-a { justify-content: flex-end; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel i { height: 8px; border-radius: 4px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel i.is-less { opacity: .35; }
+  /* 隊史: a name never breaks; the team's single-game records read as rows like the rest */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-record-player] { white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-record-hero="最新里程碑"] .text-2xl { font-size: 22px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelRecords ul.grid > li[data-record-row] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 12px 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelRecords ul.grid > li[data-record-row] > :nth-child(1) { font-size: 15px !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelRecords ul.grid > li[data-record-row] > :nth-child(2) { grid-area: 1 / 2 / 3 / 3; font-size: 22px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-record-game-no { color: var(--a-ink) !important; }
+  @media (max-width: 767px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelRecords .ui-record-game { margin-left: -36px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-record-hero="最新里程碑"] [data-record-player] { justify-content: flex-start !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) [data-record-card="全隊單場紀錄"] ul.grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightCompareGameLogSection > .fc-host .fc-card { max-width: none !important; }
+  @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel li { grid-template-columns: 56px minmax(0, 1fr) 56px minmax(0, 1fr) 56px; min-height: 44px; } }
 }

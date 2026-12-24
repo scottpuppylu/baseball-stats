@@ -136,6 +136,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       const expected = p => !p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? directionFact(p) : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
+      document.querySelectorAll('#panelProfile .fl-all').forEach(d => { d.open = true; }); // WO-38: the full numbers sit in 「看全部數字」
       const profileType = playerProfileCard.innerText.includes(expected(shown));
       return {
         rc27: Object.values(pages).some(t => /RC\/27|27出局|9局單兵/.test(t)), per7: Object.values(pages).some(t => /每7局|BB\/7|R\/7|7 局 \(21/.test(t)),
@@ -166,7 +167,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.reload(); await ready(page);
     const safe = await page.evaluate(() => {
       selectedPlayerName = '洪銘駿'; switchMainTab('tabProfile'); tabLogsBtn.click(); switchMainTab('tabOverview');
-      return {injected: document.querySelectorAll('main img[src="x"], main i:not(.ua-bar > i), #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
+      return {injected: document.querySelectorAll('main img[src="x"], main i:not(.ua-bar > i, .fc-host i), #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
     });
     assert.deepEqual(safe, {injected: 0, tag: '舊資料i', nick: ['img src=x']});
     checks.push('12-safe-names');
@@ -174,7 +175,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // ---------- 13 & 15. Hooks registry, dead code ----------
     // WO-05B8 (PO-30a, option B): lineup-recommender.js loads the first time 打線 opens, so its hooks register then (last in line).
     const startupHooks = await page.evaluate(() => siteHooks.list());
-    assert.ok(!startupHooks.after.switchMainTab.includes('lineup-recommender') && !startupHooks.after.renderLineupAnalysis, 'recommender is not loaded at startup');
+    assert.ok(!startupHooks.after.switchMainTab.includes('lineup-recommender') && !(startupHooks.after.renderLineupAnalysis || []).includes('lineup-recommender'), 'recommender is not loaded at startup');
     // B8-3：打線頁只有新版，進頁不載入模型；按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec）之後才 loaded。
     await page.evaluate(() => switchMainTab('tabLineup'));
     await page.waitForFunction(() => !document.getElementById('panelLineup').classList.contains('hidden') && document.querySelector('.v2lu-more'));
@@ -186,10 +187,10 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.waitForFunction(() => typeof window.analyzeLineupOrder === 'function' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
     const hooks = await page.evaluate(() => siteHooks.list());
     // WO-20 G2 (版面與動線): ui-app.js 'wo20-flow' draws the profile's first number, 比較 and 投球 after the profile.
-    assert.deepEqual(hooks.after.renderPlayerProfile, ['player-health', 'team-insights', 'team-records', 'wo20-flow']);
-    assert.deepEqual(hooks.after.switchMainTab, ['ui-comfort', 'player-health', 'game-analysis', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app-chip', 'ui-app-lens', 'wo20-live-bar', 'wo20-flow', 'wo20-route', 'ui-delight', 'ui-delight-search', 'lineup-recommender']); // ui-comfort (WO-20 G2): table folding + section bar in the switch's own task, before the first frame (no late layout shift); lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, chart card, live-game bar (WO-20 G2); wo20-route: page addresses and Back (WO-20 G2); ui-delight: home effects, search closes on page change
-    assert.deepEqual(hooks.after.renderLineupAnalysis, ['lineup-recommender']);
-    assert.deepEqual(hooks.replaced, {calculateRecommendedLineup: 'lineup-recommender', evaluateCustomLineup: 'lineup-recommender', renderLineupAnalysis: 'lineup-recommender', renderDiagnostics: 'player-diagnostics', switchScorebookSubTab: 'game-analysis'});
+    assert.deepEqual(hooks.after.renderPlayerProfile, ['player-health', 'team-insights', 'team-records', 'wo20-flow', 'ui-charts']);
+    assert.deepEqual(hooks.after.switchMainTab, ['ui-comfort', 'player-health', 'game-analysis', 'team-records', 'ui-app', 'ui-app', 'ui-app-tools', 'ui-app-chip', 'ui-app-lens', 'wo20-live-bar', 'wo20-flow', 'wo20-route', 'ui-delight', 'ui-delight-search', 'ui-charts', 'lineup-recommender']); // ui-comfort (WO-20 G2): table folding + section bar in the switch's own task, before the first frame (no late layout shift); lineup-recommender: the model's order when 打線 opens; ui-app: Home, 版本紀錄, tools panel, chart card, live-game bar (WO-20 G2); wo20-route: page addresses and Back (WO-20 G2); ui-delight: home effects, search closes on page change
+    assert.deepEqual(hooks.after.renderLineupAnalysis, ['ui-charts', 'lineup-recommender']); // WO-38: the batting-order chart draws after it too
+    assert.deepEqual(hooks.replaced, {calculateRecommendedLineup: 'lineup-recommender', evaluateCustomLineup: 'lineup-recommender', renderLineupAnalysis: 'lineup-recommender', renderDiagnostics: 'player-diagnostics', renderPitchingStudio: 'ui-charts', switchScorebookSubTab: 'game-analysis'});
     const source = require('./app-source.cjs').appHtml(); // index.html + app-*.js (WO-07 split)
     assert.doesNotMatch(source, /\brbi\b|selectRbi|currentSelectedRbi/, 'no RBI leftovers');
     assert.doesNotMatch(source, /\bprompt\(|\balert\(/, 'no prompt() or alert()');

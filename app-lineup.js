@@ -101,7 +101,7 @@
           }">
             <div class="shrink-0 relative">
               ${renderAvatarElement(name, 'w-10 h-10 text-sm ring-1 ' + (isPresent ? 'ring-sky-400' : 'ring-slate-700'))}
-              <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold ${
+              <span class="lu-mark ${isPresent ? 'is-in' : 'is-out'} absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold ${
                 isPresent ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
               }">
                 ${isPresent ? '✓' : '✕'}
