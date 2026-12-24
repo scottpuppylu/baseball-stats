@@ -32,7 +32,8 @@
       setTimeout(() => (b.dataset.tool ? RUN[b.dataset.tool]() : document.getElementById(b.dataset.open)?.click()), 60);
     });
     nav.prepend(box);
-    nav.querySelector('.ui-drawer-close')?.setAttribute('aria-label', '收起選單');
+    const shut = nav.querySelector('.ui-drawer-close');
+    if (shut) { shut.textContent = '✕'; shut.setAttribute('aria-label', '收起選單'); }
     for (const [key, says] of Object.entries(SAYS)) { const b = document.getElementById('btnTab' + key); if (b) b.dataset.says = says; }
   }
 

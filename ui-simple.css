@@ -381,14 +381,21 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 30px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 28px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: block !important; flex: 0 0 auto; margin-left: 6px; color: var(--a-sub) !important; pointer-events: none; }
-  @media (min-width: 1280px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { grid-template-columns: 128px minmax(0, 1fr) !important; column-gap: 16px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > .relative > img { width: 128px !important; height: 128px !important; border-radius: 28px !important; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; }
+  @media (min-width: 1280px) { /* the photo keeps its approved 160 px: everything under it instead of beside it */
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > div:first-child { order: -1; margin-bottom: 8px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; max-width: 100%; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: 0; bottom: 0; top: auto !important; display: flex !important; margin: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { justify-content: flex-start; align-self: start; position: sticky !important; top: 112px !important; }
+  }
+  @media (max-width: 359.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] #profileIdentity { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > div:first-child { order: -1; margin-bottom: 8px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; max-width: 100%; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: 0; bottom: 0; top: auto !important; display: flex !important; margin: 0 !important; }
   }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .overflow-x-auto { scrollbar-width: thin; scrollbar-color: var(--a-line) transparent; }
-  @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: auto !important; bottom: 0; } }
+  @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: auto !important; bottom: 0; right: 0; margin: 0 !important; } }
   @media (min-width: 640px) and (max-width: 767.98px), (min-width: 1000px) and (max-width: 1100px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelOverview .overflow-x-auto :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; } }
   @media (min-width: 1280px) and (max-width: 1320px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; } }
   /* PO-352: the plane stays whole. --a-pos comes from the plane's box in each photo (out/WO-38/plane_boxes.json): left / (left + right margin),
@@ -432,9 +439,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation .ua-nav-tools button > svg { display: block !important; flex: none; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools { position: relative; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { width: calc(100% - 56px); }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 0 !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close::before { content: "✕" !important; display: block !important; position: static !important; width: auto; height: auto; background: none !important; font-size: 18px; line-height: 1; color: var(--a-ink); opacity: 1; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close > * { display: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 18px !important; font-weight: 400 !important; }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { right: 32px; } }
   @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { top: 76px; } }
 }
