@@ -733,7 +733,7 @@
     ['pitchingHeroCards', 'pitcherAbilityCard'].forEach(id => { const el = document.getElementById(id); if (el) pitchSection.append(el); });
     // WO-20 逐場保送 (12/19) follows the cards
     const walkGames = document.getElementById('pitcherWalkGamesCard');
-    if (walkGames) pitchSection.append(walkGames);
+    if (walkGames) pitchSection.append(walkGames.closest('.pit-duo') || walkGames);
     pitchFirst.after(pitchSection);
   }
   // 總監 12/24 (PO-318): 排行 and 比較 of pitchers live here too. 排行 = the switch and rank list above the full table.

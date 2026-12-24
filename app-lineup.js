@@ -94,7 +94,7 @@
 
 
         return `
-          <div onclick="toggleAttendancePlayer(${jsArg(name)})" class="cursor-pointer select-none rounded-xl p-2 border transition duration-150 flex items-center space-x-2.5 ${
+          <div role="checkbox" aria-checked="${isPresent}" aria-label="${name} 出席" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();const box=this.parentElement,i=[...box.children].indexOf(this);this.click();box.children[i]?.focus();}" onclick="toggleAttendancePlayer(${jsArg(name)})" class="cursor-pointer select-none rounded-xl p-2 border transition duration-150 flex items-center space-x-2.5 ${
             isPresent
               ? 'bg-sky-950/60 border-sky-500/70 shadow-sm hover:border-sky-400'
               : 'bg-slate-950/40 border-slate-800/80 opacity-40 hover:opacity-75'

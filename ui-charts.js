@@ -1,5 +1,5 @@
 // WO-38 (PO-366/369/370): one drawing kit for every "read it at a glance" chart, plus the numbers behind each one.
-// House rules: the title is the answer; words and numbers sit on the marks; green = good for us; no codes, no legend
+// House rules: the title is the answer; words and numbers sit on the marks; white = the point, grey = the rest; no codes, no legend
 // lookup; a small sample is still drawn, with its count beside it (PO-367). Display-layer counting only (PO-99).
 (function (root) {
   'use strict';
@@ -180,6 +180,20 @@
       const a = tenBar(v), b = tenBar(rest), on = t => t.filter(r => r.kind !== 'o').length * 10 / t.length, d = on(v) - on(rest);
       return card('night', d >= 1 ? '這場比平常更常上壘' : d <= -1 ? '這場比平常少上壘' : '這場上壘和平常差不多', '換算成每 10 次上場', `<p class="fc-lab">這場</p>${a.html}<p class="fc-lab">其他比賽</p>${b.html}`);
     },
+    // What this game set: more than every earlier game, never a tie. team = [{label, unit, now, before: [earlier games]}];
+    // earlier(name) = hits per game on earlier days, including games kept only as totals.
+    news(rows, gameId, team = [], earlier = () => []) {
+      const at = rows.findIndex(r => r.gameId === gameId); if (at < 0 && !team.length) return '';
+      const out = team.filter(t => t.before.length && t.now > Math.max(...t.before)).map(t => ({who: `全隊${t.label}`, now: t.now, old: Math.max(...t.before), unit: t.unit}));
+      const mine = rows.filter(r => r.gameId === gameId), past = at < 0 ? [] : rows.slice(0, at);
+      [...new Set(mine.map(r => r.name))].forEach(name => {
+        const hits = v => v.filter(r => r.kind === 'h').length, old = past.filter(r => r.name === name), games = [...new Set(old.map(r => r.gameId))];
+        const now = hits(mine.filter(r => r.name === name)), days = earlier(name), top = Math.max(0, ...days, ...games.map(id => hits(old.filter(r => r.gameId === id))));
+        if (Math.max(games.length, days.length) >= 2 && now >= 2 && now > top) out.push({who: name, name, now, old: top, unit: '支安打'});
+      });
+      if (!out.length) return '';
+      return card('news', `這場寫下 ${out.length} 項新高`, '和以前有紀錄的每一場比', `<ul class="fc-news">${out.map(o => `<li>${o.name ? `<button type="button" class="fc-who" data-fc-player="${esc(o.name)}">${esc(o.who)}</button>` : `<span>${esc(o.who)}</span>`}<b>${o.now} ${o.unit}</b><i>原本 ${o.old}</i></li>`).join('')}</ul>`);
+    },
     boxscore(rows, gameId) {
       const v = rows.filter(r => r.gameId === gameId); if (!v.length) return '';
       const who = [...new Set(v.map(r => `${r.slot}|${r.name}`))].map(k => { const [slot, name] = k.split('|'); return {slot: +slot, name, v: v.filter(r => r.name === name && r.slot === +slot)}; }).sort((a, b) => a.slot - b.slot);
@@ -239,7 +253,7 @@
   'use strict';
   if (typeof window === 'undefined' || !window.siteHooks) return;
   const K = window.FLCharts, C = K.charts, P = K.pitching;
-  /* global getAnalysisAgg, allGames, dataVersion, includeChien, selectedPlayerName, selectedPitcherName, comparePlayerAName, comparePlayerBName, isInningOurBat, isGuestPlayerName, isStatsExcludedGame, isGameInDateRange, isSimulatedGame, isSprayChartArchived, isRunnerOutPlay */
+  /* global getAnalysisAgg, allGames, dataVersion, includeChien, selectedPlayerName, selectedPitcherName, comparePlayerAName, comparePlayerBName, isInningOurBat, isGuestPlayerName, isStatsExcludedGame, isGameInDateRange, isSimulatedGame, isSprayChartArchived, isRunnerOutPlay, isGameScoreRecorded */
   const ourBat = (g, inn) => isInningOurBat(g.ourRole, inn.topBottom);
   const counted = g => g && !isSimulatedGame(g) && !g.excludedFromLogs && !isStatsExcludedGame(g) && isGameInDateRange(g);
   const skip = name => isGuestPlayerName(name) || (!includeChien && name === '簡承均'); // the same switch as the analysis pages
@@ -294,7 +308,7 @@
     Compare() { paint('fcVersus', el => { const side = document.querySelector('#panelCompare .rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
     Pitching() {
       const d = rows();
-      paint('fcPitcher', after($('pitcherAbilityCard')), [P.ten(d.pit, selectedPitcherName)]);
+      paint('fcPitcher', before($('pitcherWalkGamesCard')), [P.ten(d.pit, selectedPitcherName)]);
     }
   };
   const run = page => { const f = draw[page || document.body.dataset.page]; if (f) f(); };
@@ -314,8 +328,15 @@
   window.FLCharts.live = {rows, season}; // the numbers check compares these with the page
   window.flReviewCharts = (game, tab) => {
     const all = (window.allGames || allGames).filter(g => g && !isSimulatedGame(g)).map(usable), bat = K.plateRows(all, {ourBat});
-    const html = tab === 'summary' ? C.night(bat, game.id) : tab === 'batters' ? C.boxscore(bat, game.id) : '';
-    return html ? `<div class="fc-host" data-n="1">${html}</div>` : '';
+    const order = [...all].sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const i = order.findIndex(g => g.id === game.id), done = order.slice(0, Math.max(0, i)).filter(g => (g.innings || []).some(n => (n.plateAppearances || []).length));
+    const hits = g => bat.filter(r => r.gameId === g.id && r.kind === 'h').length, hr = g => bat.filter(r => r.gameId === g.id && r.result === 'HR').length;
+    const scored = g => isGameScoreRecorded(g), us = g => Number(g.finalScore.us);
+    const team = i < 0 ? [] : [{label: '單場安打', unit: '支', now: hits(order[i]), before: done.map(hits)}, {label: '單場全壘打', unit: '支', now: hr(order[i]), before: done.map(hr)},
+      ...(scored(order[i]) ? [{label: '單場得分', unit: '分', now: us(order[i]), before: done.filter(scored).map(us)}] : [])];
+    const earlier = name => { const rec = window.teamRecords && !isGuestPlayerName(name) ? window.teamRecords.playerRecord(name) : null; return rec ? rec.single.filter(g => String(g.date) < String(game.date) && g.stats.pa).map(g => Number(g.stats.h) || 0) : []; };
+    const html = tab === 'summary' ? C.news(bat, game.id, team, earlier) + C.night(bat, game.id) : tab === 'batters' ? C.boxscore(bat, game.id) : '';
+    return html ? `<div class="fc-host" data-n="${(html.match(/data-chart="/g) || [1]).length}">${html}</div>` : '';
   };
   soon();
 })();

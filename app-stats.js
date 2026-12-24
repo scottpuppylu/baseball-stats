@@ -2628,7 +2628,7 @@ function flShapeCard(id, title, note, body) {
 function renderCustomPairs(host, rows, a, b) {
   const max = k => Math.max(...rows.map(r => r[k]), 0) || 1, ma = max('a'), mb = max('b');
   const cell = (r, k, m) => `<span class="fl-pair-cell is-${k}"><i class="fl-pair-bar" style="width:${(Math.max(0, r[k]) / m * 100).toFixed(1)}%"></i><b>${r[k + 'Text']}</b></span>`;
-  const list = rows.map(r => `<div class="fl-shape-row"><span class="fl-shape-name">${shapeEsc(r.name)}</span>${cell(r, 'a', ma)}${cell(r, 'b', mb)}</div>`);
+  const list = rows.map(r => `<div class="fl-shape-row"><span class="fl-shape-name"><button type="button" class="fc-who" data-fc-player="${shapeEsc(r.name)}">${shapeEsc(r.name)}</button></span>${cell(r, 'a', ma)}${cell(r, 'b', mb)}</div>`);
   host.innerHTML = rows.length ? `<p class="fl-shape-note">照${a}由高到低排。右邊也跟著一路變短，兩項才有關係。</p><div class="fl-shape fl-pair"><div class="fl-shape-row fl-shape-head"><span class="fl-shape-name">球員</span><span>${a}</span><span>${b}</span></div>${flShapeMore(list, 8, '人')}</div>` : '<p class="fl-shape-note">目前沒有兩項都有數字的球員。</p>';
 }
 // How each player's hits split, longest first; then hits game by game.
@@ -2637,13 +2637,13 @@ function renderTeamShapes(agg, logs) {
   const mix = agg.players.filter(p => p.h > 0 && !p.typesUnknown).sort((a, b) => b.h - a.h), top = mix.length ? mix[0].h : 1;
   const sum = k => mix.reduce((n, p) => n + p[k], 0), total = kinds.reduce((n, x) => n + sum(x.k), 0);
   const long = total ? Math.round((total - sum('h1')) / total * 100) : 0;
-  const mixRows = mix.map(p => `<div class="fl-shape-row" role="img" aria-label="${shapeEsc(p.name)}：${kinds.map(x => `${x.label} ${p[x.k]}`).join('、')}"><span class="fl-shape-name">${shapeEsc(p.name)}</span><span class="fl-mix-bar">${kinds.filter(x => p[x.k]).map(x => `<i style="width:${(p[x.k] / top * 100).toFixed(1)}%;background:${x.ink}"></i>`).join('')}</span><span class="fl-mix-row-n">${p.h}</span></div>`);
+  const mixRows = mix.map(p => `<div class="fl-shape-row"><span class="fl-shape-name"><button type="button" class="fc-who" data-fc-player="${shapeEsc(p.name)}">${shapeEsc(p.name)}</button></span><span class="fl-mix-bar" role="img" aria-label="${shapeEsc(p.name)}：${kinds.map(x => `${x.label} ${p[x.k]}`).join('、')}">${kinds.filter(x => p[x.k]).map(x => `<i style="width:${(p[x.k] / top * 100).toFixed(1)}%;background:${x.ink}"></i>`).join('')}</span><span class="fl-mix-row-n">${p.h}</span></div>`);
   flShapeCard('teamHitMixCard', total ? `${shapeEsc(mix[0].name)} ${mix[0].h} 支安打，全隊最多` : '安打組成', total ? `全隊 ${total} 支安打，${long}% 是長打；越亮，一支打得越遠` : '這段期間還沒有安打。',
     total ? `<p class="fl-shape-key">${kinds.map(x => `<span><i style="background:${x.ink}"></i>${x.label}</span>`).join('')}</p><div class="fl-shape fl-mix">${flShapeMore(mixRows, 8, '人')}</div>` : '');
   const days = [...new Set(logs.filter(l => l.date && Number(l.pa) > 0).map(l => l.date))].sort().slice(-6);
   const by = {}; logs.forEach(l => { if (!days.includes(l.date)) return; const c = (by[l.name] = by[l.name] || {})[l.date] = (by[l.name][l.date] || {h: 0, pa: 0}); c.h += Number(l.h) || 0; c.pa += Number(l.pa) || 0; });
   const names = Object.keys(by).map(n => ({n, h: Object.values(by[n]).reduce((a, c) => a + c.h, 0)})).sort((a, b) => b.h - a.h);
-  const formRows = names.map(({n}) => `<div class="fl-shape-row"><span class="fl-shape-name">${shapeEsc(n)}</span>${days.map(d => { const c = by[n][d]; return c && c.pa ? `<span class="fl-form-cell${c.h ? ` h${Math.min(3, c.h)}` : ''}" title="${c.pa} 打席 ${c.h} 安打">${c.h}</span>` : '<span class="fl-form-cell none" title="沒上場">–</span>'; }).join('')}</div>`);
+  const formRows = names.map(({n}) => `<div class="fl-shape-row"><span class="fl-shape-name"><button type="button" class="fc-who" data-fc-player="${shapeEsc(n)}">${shapeEsc(n)}</button></span>${days.map(d => { const c = by[n][d]; return c && c.pa ? `<span class="fl-form-cell${c.h ? ` h${Math.min(3, c.h)}` : ''}" title="${c.pa} 打席 ${c.h} 安打">${c.h}</span>` : '<span class="fl-form-cell none" title="沒上場">–</span>'; }).join('')}</div>`);
   flShapeCard('teamFormGridCard', names.length && names[0].h ? `${shapeEsc(names[0].n)}最近打最多，${days.length} 天 ${names[0].h} 支` : '最近誰在打', days.length ? '每格是當天安打數，越亮越多；「–」是沒上場' : '這段期間還沒有比賽。',
     days.length ? `<div class="fl-shape fl-form" style="--n:${days.length}"><div class="fl-shape-row fl-shape-head"><span class="fl-shape-name">球員</span>${days.map(d => `<span>${d.slice(5).replace('-', '/')}</span>`).join('')}</div>${flShapeMore(formRows, 8, '人')}</div>` : '');
 }

@@ -36,7 +36,7 @@ function reviewCtx(cacheStore) {
   const ctx = vm.createContext({window: {teamInsights: teamInsightsStub()}, esc, keepTogether: t => esc(t), scoreChart: () => '<svg></svg>',
     INNING_NOTE: '', summarize: g => ({id: g.id, mvp: {name: 'P09', line: 'x', rank: '本場打擊貢獻全隊第 1', tags: []}, moments: []}),
     cache: {get: () => cacheStore.value, put: (g, s) => { cacheStore.value = s; cacheStore.puts++; }}});
-  vm.runInContext(fn2(src, 'mvpSummary') + '\n' + fn2(src, 'summaryPanel') + '\n' + fn2(src, 'summaryOf'), ctx);
+  vm.runInContext('var ' + src.match(/const (who = \(name[^\n]+)/)[1] + '\n' + fn2(src, 'mvpSummary') + '\n' + fn2(src, 'summaryPanel') + '\n' + fn2(src, 'summaryOf'), ctx);
   return ctx;
 }
 const MVP = {name: 'P09', line: 'old', tags: ['猛打賞（3 安）'], score: 1.2345, contributionRank: 1, contributionTied: false,
@@ -49,6 +49,7 @@ test('D-2: the v2 MVP card writes 「本場打擊貢獻全隊第 n」 under the 
   assert.equal(m.line, '3 打數 3 安打、1 二壘安打、1 保送、壘打數 4');
   const html = ctx.summaryPanel({opponent: 'X'}, {mvp: m, moments: [], scored: true});
   assert.match(html, /<span class="v2r-mvp-line">3 打數 3 安打、1 二壘安打、1 保送、壘打數 4<\/span><span class="v2r-mvp-rank">本場打擊貢獻全隊第 1<\/span><span class="v2r-mvp-tags">猛打賞（3 安）<\/span>/);
+  assert.match(html, /<button type="button" class="fc-who" data-fc-player="P09">P09<\/button>/); // PO-366: a name opens that person's page
   const card = html.slice(0, html.indexOf('</div>'));
   assert.doesNotMatch(card, /1\.23|打點|RBI|\d\.\d{2}/);
 });

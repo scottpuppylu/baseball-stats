@@ -205,10 +205,10 @@ const BASELINE = {
     // drop their photo (it moved above the radar); repeated numbers sit in one 「看全部數字」 fold on 個人 and 比較 (none removed);
     // small samples show their numbers with the count beside them; the two team charts say the answer in the title and use white
     // and grey. Display only: no stat formula or threshold changed.
-    "script": "bfd26422f4c30902e61bec93564c1527446df67077dbf6a31d4ae9503293efec",
+    "script": "ec49de46e6b1fd199d6961faec7029f6ee07bf7ae61ff9a90ff79b657d8c9cf9",
   "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
-  "idCount": 276,
-  "ids": "59a46b01678271a6fb038113660d5c2986332cff1c3697102fb4f1e601f695de"
+  "idCount": 277,
+  "ids": "89a4ec7d543bcd25ec10d4b4582d866256a3b0ae564d97ea798c63efa5ec43d3"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

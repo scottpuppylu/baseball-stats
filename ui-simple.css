@@ -617,7 +617,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightCompareGameLogSection > .fc-host .fc-card { max-width: none !important; }
   @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ins-duel li { grid-template-columns: 56px minmax(0, 1fr) 56px minmax(0, 1fr) 56px; min-height: 44px; } }
   /* 排行: the team line between the rows it falls between; players below the plate-appearance bar one step quieter */
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td { border-top: 0 !important; background: linear-gradient(var(--a-sub), var(--a-sub)) 0 0 / 100% 1px no-repeat !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td { border-top: 0 !important; box-shadow: inset 0 1px 0 var(--a-sub) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child { position: relative; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td { padding-top: 28px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTableBody tr[data-lb-team] > td:last-child::after { content: attr(data-lb-team); }
@@ -634,4 +634,56 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupPickersContainer select { border: 0 !important; background-color: transparent !important; box-shadow: none !important; }
   @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-duo { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-duo > .fc-host:not(#f1):not(#f2) { grid-column: 2 !important; margin: 0 !important; padding-top: 0; border-top: 0; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleAddLogBtn, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #toggleAddPlayerBtn { color: var(--a-ink) !important; }
+  /* keyboard focus is always visible, search fields included */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s):not(#k) :is(input, select, textarea, [role="checkbox"], tr[tabindex]):focus-visible { outline: 2px solid var(--a-ink) !important; outline-offset: 2px; }
+  /* 投手: ten batters and the walks per game share one row on a wide screen */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pit-duo { display: grid; gap: 40px; min-width: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pit-duo > * { min-width: 0; }
+  @media (min-width: 900px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pit-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: start; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pit-duo > .fc-host:not(#f1):not(#f2) { grid-column: 1 !important; margin: 0 !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .wo28p-open { border: 0 !important; background: var(--a-sel) !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherOutTitle { font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--a-ink); }
+  /* KI-G4-PHOTO-CROP: an upright tablet takes the wide photo centred on the plane; the four airliners keep the tall one at the plane's height */
+  @media (orientation: portrait) and (min-width: 600px) {
+    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-d.webp"); --a-pos: 100% 50%; }
+    html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-d.webp"); --a-pos: 16% 50%; }
+    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-d.webp"); --a-pos: 86% 50%; }
+    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-d.webp"); --a-pos: 67% 50%; }
+    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-d.webp"); --a-pos: 74% 50%; }
+    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-d.webp"); --a-pos: 34% 50%; }
+    html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-d.webp"); --a-pos: 48% 50%; }
+    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-d.webp"); --a-pos: 44% 50%; }
+    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-d.webp"); --a-pos: 55% 50%; }
+    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-d.webp"); --a-pos: 55% 50%; }
+    html.art-sky body[data-page="Health"] { --a-pos: 50% 100%; }
+    html.art-sky body[data-page="Overview"] { --a-pos: 50% 45%; }
+    html.art-sky body[data-page="Records"] { --a-pos: 50% 45%; }
+    html.art-sky body[data-page="Glossary"] { --a-pos: 50% 100%; }
+  }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#panelLeaderboard, #panelRecords) :is(.text-slate-400, .text-slate-500, .ui-record-empty) { color: var(--a-sub) !important; }
+  /* 覆盤: the chosen game is the same light fill as everywhere, results are plain words, and a wide screen reads in two columns */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-gitem.on { background: var(--a-sel) !important; border-color: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-pill { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--a-ink) !important; }
+  @media (min-width: 1200px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel:is([aria-labelledby="v2r-tab-summary"], [aria-labelledby="v2r-tab-batters"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; align-items: start; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel:is([aria-labelledby="v2r-tab-summary"], [aria-labelledby="v2r-tab-batters"]) > .fc-host:not(#f1):not(#f2) { grid-column: 1 !important; margin: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel[aria-labelledby="v2r-tab-summary"] > .v2r-mvp { grid-column: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel[aria-labelledby="v2r-tab-summary"] > section:not(.v2r-trend) { grid-column: 1; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel[aria-labelledby="v2r-tab-summary"] > .v2r-trend { grid-column: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel[aria-labelledby="v2r-tab-batters"] > section:last-child { grid-column: 1 / -1; }
+  }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-meta { justify-content: flex-start; gap: 4px 12px; }
+  @media (min-width: 1200px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-panel > .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8):not(#f9) { grid-template-columns: minmax(0, 1fr); } }
+  /* PO-373: no leftover purple; a tag that cannot be pressed is plain words */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) :is([class*="text-purple-"], [class*="text-indigo-"], [class*="text-violet-"], [class*="text-fuchsia-"]) { color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) :is([class*="bg-purple-"], [class*="bg-indigo-"]):not(button):not(:empty) { background: none !important; border-color: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body button:is([class*="bg-purple-"], [class*="bg-indigo-"]), html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #guestModal button.bg-slate-800 { background: var(--a-sel) !important; border-color: transparent !important; color: var(--a-ink) !important; min-height: 44px; border-radius: 999px !important; padding-inline: 18px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #guestModal span[class*="purple-"] { background: none !important; border-color: transparent !important; color: var(--a-ink) !important; }
+  /* date panel: soft fills like every other field and choice, no outlines */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTools :is(#filterStartDate, #filterEndDate) { background: var(--a-sel) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTools .fl-range-year { border: 0 !important; box-shadow: none !important; background-image: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTools .fl-range-year[aria-pressed="false"] { background: var(--a-sel) !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTools .fl-range-year::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTools .fl-range-year::after { display: none !important; }
+  /* room for wider system fonts (win.sh) */
+  @media (min-width: 820px) and (max-width: 859.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard table :is(th, td):not(:first-child) { padding-left: 4px !important; padding-right: 4px !important; } }
+  @media (max-width: 367.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary :is(th, td):not(:first-child) { padding-left: 2px !important; padding-right: 2px !important; } }
 }

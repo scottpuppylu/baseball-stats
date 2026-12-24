@@ -238,8 +238,10 @@
     if (cur) parts.push(cur);
     return parts.length > 1 || /（/.test(text) ? parts.map(p => /（/.test(p) ? nb(p) : inning(p)).join('') : inning(text);
   }
+  // A name leads to that person's page (ui-charts.js opens it); a guest has none.
+  const who = (name, kind = 'player') => name && !(typeof isGuestPlayerName === 'function' && isGuestPlayerName(name)) ? `<button type="button" class="fc-who" data-fc-${kind}="${esc(name)}">${esc(name)}</button>` : esc(name);
   function summaryPanel(g, s) {
-    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${esc(s.mvp.name)}</b>${s.mvp.line ? `<span class="v2r-mvp-line">${esc(s.mvp.line)}</span>` : ''}${s.mvp.rank ? `<span class="v2r-mvp-rank">${esc(s.mvp.rank)}</span>` : ''}${s.mvp.tags.length ? `<span class="v2r-mvp-tags">${esc(s.mvp.tags.join('、'))}</span>` : ''}<span class="v2r-mvp-how" data-mvp-how>怎麼選：每個打席換算成幫球隊拿幾分（出局會扣分），全場加總比隊平均多最多的人。</span></div>` : '';
+    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${who(s.mvp.name)}</b>${s.mvp.line ? `<span class="v2r-mvp-line">${esc(s.mvp.line)}</span>` : ''}${s.mvp.rank ? `<span class="v2r-mvp-rank">${esc(s.mvp.rank)}</span>` : ''}${s.mvp.tags.length ? `<span class="v2r-mvp-tags">${esc(s.mvp.tags.join('、'))}</span>` : ''}<span class="v2r-mvp-how" data-mvp-how>怎麼選：每個打席換算成幫球隊拿幾分（出局會扣分），全場加總比隊平均多最多的人。</span></div>` : '';
     const moments = s.moments.length
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
@@ -311,7 +313,7 @@
     const body = s.rows.map(r => {
       const mvp = s.mvp && s.mvp.name === r.name;
       const chips = (byName.get(r.name) || []).map(p => `<span class="v2r-chip tone-${TONE[p.result] || 'out'}">${p.inning}局 ${esc(RESULT_NAME[p.result] || p.result)}</span>`).join('');
-      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${esc(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${kCell(r.k, r.kf, r.k - r.kf)}</td></tr>`
+      return `<tr${mvp ? ' class="v2r-mvp-row"' : ''}><th scope="row"><span class="v2r-bslot">${esc(r.isSub ? '替' : r.slot)}</span>${who(r.name)}${mvp ? ' <em>MVP</em>' : ''}</th><td>${r.pa}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.h2 + r.h3 + r.hr}</td><td>${r.bb}</td><td>${kCell(r.k, r.kf, r.k - r.kf)}</td></tr>`
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
     // PO-272 (missed until 12/24): where all of our balls of this game went, on one field.
@@ -323,7 +325,7 @@
   function pitchingPanel(g, s) {
     if (!s.pitchers.length) return '<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><p class="v2r-empty">這場沒有防守事件紀錄。</p></section>';
     const ip = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
-    const rows = s.pitchers.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${kCell(p.k, p.kf, p.ks)}</td><td>${p.runs}</td></tr>`).join('');
+    const rows = s.pitchers.map(p => `<tr><th scope="row">${who(p.name, 'pitcher')}</th><td>${ip(p.outs)}</td><td>${p.faced}</td><td>${p.hits}</td><td>${p.bb}</td><td>${kCell(p.k, p.kf, p.ks)}</td><td>${p.runs}</td></tr>`).join('');
     const halves = s.halves.filter(h => !h.ours).map(h => `<span class="v2r-chip tone-${h.runs ? 'run' : 'hit'}">${halfName(h.num, h.half)}${s.scored ? ` 失 ${h.runs}` : ''}・被 ${h.hits} 安</span>`).join('');
     return `<section class="v2r-card"><h3 class="v2r-h">投手與防守</h3><div class="v2r-table" tabindex="0" role="region" aria-label="投手成績"><table><thead><tr><th scope="col">投手</th><th scope="col">局數</th><th scope="col">面對</th><th scope="col">被安打</th><th scope="col">保送</th><th scope="col">三振</th><th scope="col">失分</th></tr></thead><tbody>${rows}</tbody></table></div>`
       + `<div class="v2r-chips">${halves}</div>${timeline(g)}<p class="v2r-note">依場記的防守事件計算；面對打席和投手頁一樣，不含跑者出局，也不含另外單獨記下的失分（例如暴投讓跑者回來）。</p></section>`;

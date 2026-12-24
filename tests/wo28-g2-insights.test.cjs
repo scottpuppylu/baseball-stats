@@ -148,3 +148,33 @@ test('bans: the insights files carry none of the banned words', () => {
     assert.doesNotMatch(code, /\bERA\b|Statcast/, `${f}: ERA / Statcast in code`);
   }
 });
+
+// WO-38: the numbers behind the at-a-glance charts (ui-charts.js).
+test('charts: ten trips always add up to ten, and fewer than ten are shown as they are', () => {
+  const {FLCharts} = loadCharts();
+  assert.deepEqual({...FLCharts.perTen({h: 26, w: 3, o: 23}, ['h', 'w', 'o'])}, {h: 5, w: 1, o: 4});
+  assert.deepEqual({...FLCharts.perTen({h: 1, w: 0, o: 6}, ['h', 'w', 'o'])}, {h: 1, w: 0, o: 6});
+  assert.equal(FLCharts.perTen({}, ['h', 'w', 'o']), null);
+});
+test('charts: a new high beats every earlier game, totals-only games included; a tie is not one', () => {
+  const {FLCharts} = loadCharts();
+  const pa = (name, result) => ({batterName: name, result, slot: 1});
+  const game = (id, date, list) => ({id, date, opponent: 'X', innings: [{inningNum: 1, plateAppearances: list}]});
+  const rows = FLCharts.plateRows([
+    game('a', '2026-01-01', [pa('P1', '1H'), pa('P2', '1H')]),
+    game('b', '2026-01-02', [pa('P1', '1H'), pa('P2', '2H'), pa('P2', '1H')]),
+    game('c', '2026-01-03', [pa('P1', '1H'), pa('P1', 'HR'), pa('P2', '1H'), pa('P2', '1H')])
+  ]);
+  const html = FLCharts.charts.news(rows, 'c');
+  assert.match(html, /這場寫下 1 項新高/);
+  assert.match(html, /data-fc-player="P1"/);
+  assert.doesNotMatch(html, /P2/); // 2 again: a tie
+  assert.equal(FLCharts.charts.news(rows, 'c', [], name => (name === 'P1' ? [3] : [])), ''); // an older game had 3
+  assert.equal(FLCharts.charts.news(rows, 'c', [{label: '單場安打', unit: '支', now: 4, before: [2, 4]}], () => [9]), '');
+});
+function loadCharts() {
+  const vm = require('node:vm'), ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'ui-charts.js'), 'utf8'), ctx);
+  return ctx.window || ctx;
+}

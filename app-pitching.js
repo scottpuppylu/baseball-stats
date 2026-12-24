@@ -819,6 +819,8 @@
           outCanvas.parentElement.after(el); return el;
         })();
         outNote.textContent = `共 ${outTotal} 個出局（雙殺算 2 個）`;
+        const outTop = outVals.indexOf(Math.max(...outVals)), outTitle = document.getElementById('pitcherOutTitle');
+        if (outTitle) outTitle.textContent = outTotal ? `${outTotal} 個出局，${outVals[outTop]} 個是${outNames[outTop]}` : '出局怎麼來的';
         pitcherOutProfileChartInst = upsertChart(pitcherOutProfileChartInst, ctx, {
           type: 'bar',
           data: {
@@ -860,7 +862,7 @@
           const isSelected = p.name === selectedPitcherName;
           const rank = isRanked(p) ? p.fixedScale.metrics.bbRate.rank : null;
           return `
-            <tr class="hover:bg-slate-800/60 transition cursor-pointer ${isSelected ? 'bg-teal-950/20 border-l-4 border-teal-400' : ''} ${isRanked(p) ? '' : 'wo28p-unranked'}" onclick="selectPitcherRow(${jsArg(p.name)})" data-ranked="${isRanked(p) ? 1 : 0}">
+            <tr tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();const box=this.parentElement,i=[...box.children].indexOf(this);this.click();box.children[i]?.focus();}" class="hover:bg-slate-800/60 transition cursor-pointer ${isSelected ? 'bg-teal-950/20 border-l-4 border-teal-400' : ''} ${isRanked(p) ? '' : 'wo28p-unranked'}" onclick="selectPitcherRow(${jsArg(p.name)})" data-ranked="${isRanked(p) ? 1 : 0}">
               <td class="px-2 py-3 font-bold text-white flex items-center space-x-2.5">
                 ${renderAvatarElement(p.name, 'w-9 h-9 text-xs ring-1 ring-teal-400/80')}
                 <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}${rank ? `<small class="block text-[10px] font-normal text-slate-400" data-rank-text>保送率 <span class="wo28p-nowrap">${rank.rankLo === rank.rankHi ? `第 ${rank.rankLo} 名` : rank.rankLo <= 1 && rank.rankHi >= rank.n ? '還分不出先後' : `第 ${rank.rankLo}～${rank.rankHi} 名</span><span class="wo28p-nowrap">（還分不出先後）`}</span></small>` : ''}</span>

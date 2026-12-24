@@ -244,8 +244,8 @@ const cloud = (page, file) => page.evaluate(async file => {
     });
     assert.ok(pitching.empty.list.length === 2 && pitching.empty.list.every(p => !p.tracked && p.zcr === null && p.onBase === null && p.outs === 0 && p.games === 2), 'no invented numbers');
     assert.ok(pitching.empty.noData && pitching.empty.advisory && !pitching.empty.praise && !pitching.empty.radar);
-    assert.match(pitching.empty.option, /資料不足/);
-    assert.equal(pitching.empty.ipCell, '資料不足');
+    assert.match(pitching.empty.option, /沒有逐筆紀錄/); // PO-367: says what is missing
+    assert.equal(pitching.empty.ipCell, '沒有逐筆紀錄');
     assert.equal(pitching.mixed.tracked, true);
     assert.equal(pitching.mixed.outs, 3 * pitching.mixed.halves);
     assert.equal(pitching.mixed.tbf, 4 * pitching.mixed.halves);

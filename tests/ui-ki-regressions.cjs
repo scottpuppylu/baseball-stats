@@ -500,7 +500,7 @@ async function go(page, tab) {
         assert.ok(head.over <= 0, `test_ki_g4_scrollbar: the player header fits its column at ${sizeName(size)} (over by ${head.over})`);
         assert.ok(head.caret && head.steps === 2, `test_ki_g4_scrollbar: the name shows it opens a list and both step arrows are drawn at ${sizeName(size)} (${JSON.stringify(head)})`);
         await go(s.page, 'tabCompare');
-        const picks = await s.page.evaluate(() => [...document.querySelectorAll('.fl-cmp-tile')].map(t => { const e = t.querySelector('select'), c = getComputedStyle(e), r = __ki.drawn(e), n = __ki.drawn(t.querySelector('.fl-cmp-num')); return {h: r && r.height, off: r && n && Math.abs(r.left - n.left), arrow: c.backgroundImage !== 'none' || c.appearance !== 'none', face: !/, 0\)$|transparent/.test(c.backgroundColor)}; }));
+        const picks = await s.page.evaluate(() => [...document.querySelectorAll('.fl-cmp-tile')].filter(t => t.offsetParent).map(t => { const e = t.querySelector('select'), c = getComputedStyle(e), r = __ki.drawn(e), n = __ki.drawn(t.querySelector('.fl-cmp-num')); return {h: r && r.height, off: r && n && Math.abs(r.left - n.left), arrow: c.backgroundImage !== 'none' || c.appearance !== 'none', face: !/, 0\)$|transparent/.test(c.backgroundColor)}; }));
         assert.ok(picks.length === 2 && picks.every(k => k.h >= 43.5 && k.off <= 4 && k.arrow && k.face), `test_ki_g4_select_hidden: both player pickers look like pickers under their own number at ${sizeName(size)} (${JSON.stringify(picks)})`);
         const tab = await s.page.locator('.fl-subnav:visible button').nth(1).boundingBox();
         await s.page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2); await s.page.mouse.down(); await s.page.waitForTimeout(120);
