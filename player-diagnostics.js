@@ -248,7 +248,7 @@
       // WO-17a (PO-153): show the index itself beside the one baseline line, no 成 conversion. Triggers unchanged.
       const idx = Math.round(p.ops_plus);
       if (p.ops_plus >= 120) strengths.push({title: '進攻產值高於全隊', evidence: `攻擊指數 ${idx}（100＝隊平均，隊平均有算進他自己）。`});
-      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：攻擊指數 ${idx}（100＝隊平均）`, evidence: '單項指標沒有明顯缺口，但綜合打擊拉回隊平均後仍整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
+      else if (p.ops_plus < 75 && !issues.length && below('woba', team.woba)) issues.push({key: 'value', group: 'value', severity: 1, title: `觀察：攻擊指數 ${idx}（100＝隊平均）`, evidence: '單項指標沒有明顯缺口，但綜合打擊往隊平均調整後，仍然整段低於全隊，上壘與長打都略低，先從最容易改善的擊球型態開始。'});
     }
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
@@ -383,7 +383,7 @@
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
       <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：中間的線是隊平均，往右比較好，右邊寫實際數字；滿 ${MIN_PA} 打席的隊員才畫。</li>
-      <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。數字先向全隊平均「拉回」（跟能力卡同一套收縮），只有拉回後的 95% 範圍整段高於或低於全隊才列為「觀察」，不到門檻只列數字。</li>
+      <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。打席還少時，數字會先往隊平均調整一點（和能力長條的算法一樣），調整後的 95% 範圍整段高於或低於全隊，才列為「觀察」，不到門檻只列數字。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>

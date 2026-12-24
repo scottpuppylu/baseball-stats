@@ -507,6 +507,17 @@ async function go(page, tab) {
         const ring = await s.page.evaluate(() => ['flPressLens', 'flRipple'].filter(id => { const e = document.getElementById(id); return e && e.getBoundingClientRect().width > 2 && getComputedStyle(e).opacity > 0; }));
         await s.page.mouse.up();
         assert.deepEqual(ring, [], `test_ki_g4_press_pill: pressing a page name draws no capsule at ${sizeName(size)}`);
+        // test_ki_g4_old_pill (PO-363): no box keeps the old look (a bright rim on all four sides, or a gradient ground).
+        const old = [];
+        for (const name of ['Changelog', 'Records', 'Lineup', 'Leaderboard', 'Profile']) {
+          await s.page.evaluate(n => { uiNavigation.openPage(n); }, name); await s.page.waitForTimeout(500);
+          old.push(...await s.page.evaluate(name => [...document.querySelectorAll('#appWorkspace main *')].filter(e => { const q = e.getBoundingClientRect(); return q.width >= 20 && q.height >= 14 && q.height < 170 && !e.matches('img, canvas') && !e.closest('svg, .v2-live') && e.checkVisibility({opacityProperty: true, visibilityProperty: true}); })
+            .filter(e => ['', '::before'].some(ps => { const c = getComputedStyle(e, ps || null); if (ps && (c.content === 'none' || c.display === 'none')) return false;
+              const alpha = v => { const m = v.match(/[\d.]+/g) || []; return m.length > 3 ? +m[3] : 1; };
+              return (!ps && /gradient/.test(c.backgroundImage)) || ['Top', 'Right', 'Bottom', 'Left'].every(k => parseFloat(c[`border${k}Width`]) > 0 && c[`border${k}Style`] !== 'none' && alpha(c[`border${k}Color`]) > .04); }))
+            .map(e => `${name}: ${e.tagName}.${String(e.className).slice(0, 40)} ${e.textContent.trim().slice(0, 10)}`), name));
+        }
+        assert.deepEqual([...new Set(old)], [], `test_ki_g4_old_pill: nothing keeps the old look at ${sizeName(size)}`);
         await closePage(s, T);
       }
       passed.push(T);

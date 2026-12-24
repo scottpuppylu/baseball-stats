@@ -151,7 +151,7 @@
         // StatsCore rPer3Shrunk; data layer unchanged); the card says so, and the raw value stays written beside it.
         (() => { const sh = M.rPer3.shrunk && Number.isFinite(M.rPer3.shrunk.value) ? M.rPer3.shrunk : null;
           return {key: 'rPer3', better: 'low', title: '登板期間每三出局失分', hint: '結果，含守備與運氣', fmt: runs3, lo: M.rPer3.scaleLo, hi: M.rPer3.scaleHi,
-            value: sh ? sh.value : M.rPer3.value, valSuffix: sh ? '（拉向隊平均後）' : '', range: sh ? sh.range : M.rPer3.range, teamAvg: M.rPer3.teamAll, others: M.rPer3.teamAvg,
+            value: sh ? sh.value : M.rPer3.value, valSuffix: sh ? '（樣本少，已往隊平均調整）' : '', range: sh ? sh.range : M.rPer3.range, teamAvg: M.rPer3.teamAll, others: M.rPer3.teamAvg,
             note: sh && Number.isFinite(M.rPer3.value) ? `實際 ${runs3(M.rPer3.value)}` : '', shortText: per3Short('rPer3', '失分', p.runs || 0)}; })(),
         {key: 'goFo', better: 'none', title: '滾地／高飛', hint: `滾地出局 ${p.go || 0}、高飛出局 ${p.fo || 0}・只描述風格，不分好壞`, fmt: v => Math.round(v * 100) + '%', lo: 0, hi: 1,
           value: p.goPct, range: StatsCore.wilson(p.go || 0, goFo, 0.95),

@@ -1236,7 +1236,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     shortcut.type = 'button';
     shortcut.id = 'uiLineupDefense';
     shortcut.className = 'ui-lineup-defense';
-    shortcut.textContent = '🛡️ 守位設定（推薦打線依據）';
+    shortcut.textContent = '守位設定（推薦打線依據）';
     shortcut.addEventListener('click', () => window.openDefenseModal());
     // WO-20 G2 (R11, G1 LU-02): it sits at the top of 自訂打線, the lineup it sets the positions for.
     const customHead = document.getElementById('customLineupPickersContainer')?.closest('section')?.firstElementChild;

@@ -199,7 +199,9 @@ const BASELINE = {
     // R72 (WO-37, PO-272/324/334~343, 12/24): re-hashed. The team page's three tabs became two levels (one additive id:
     // overviewLogs), rank badges are plain numbers, the compare cards drop the second attack index, the team page lists every
     // batter's average, the batting order shows each part beside the team average. No stat formula changed.
-    "script": "f17a9accc034f5432f0b7a2762e392659e9703b17307fc114f45bc98a298ccc2",
+    // R72 (WO-38, PO-365, 12/25): re-hashed. The ability details compare this span with the career in three columns
+    // (selfCompareHtml); the words 拉過／拉回 are gone from the screens. Display only: the numbers, ranges and the 變好／變差 test are unchanged.
+    "script": "7e5596bb3f897996fff7993180ec100b3bf7c52592df489ba95dae31ff0f4f1f",
   "handlers": "f7ae7a38c1f37399857d459603ab03865fd3478d225133f62d89bf1d4b1f2cec",
   "idCount": 274,
   "ids": "d5399efb95824620aeef0f3017ac5eb41a99e035fa015c10686d0c2ba35afb24"

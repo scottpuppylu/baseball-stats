@@ -1903,6 +1903,25 @@
       if (label) label.textContent = open ? '收合' : '詳細';
     }
 
+    // PO-365: this span against the career in three columns; the verdict is said once, and only a real change is marked on its row.
+    function selfCompareHtml(rows) {
+      if (!rows.length) return '<div>無資料</div>';
+      const cell = t => { const m = /^(.*?)（(.*)）$/.exec(String(t)); return m ? `<b>${escHtml(m[1])}</b><i>${escHtml(m[2])}</i>` : `<b>${escHtml(String(t))}</b>`; };
+      const label = s => escHtml(abilityRawLabel(s.key, s.label));
+      const same = rows.every(s => s.span === s.career), moved = rows.filter(s => s.changed);
+      const verdict = same ? '現在看的就是全部比賽，選一段日期才比得出變化。'
+        : moved.length ? `${moved.map(s => `${label(s)}${s.direction === 'better' ? '變好' : '變差'}`).join('、')}${moved.length < rows.length ? '，其他還看不出變化' : ''}。`
+          : '每一項都還看不出變化。';
+      const asIs = rows.filter(s => !s.shrunk).map(label);
+      return `<div class="font-bold text-slate-300">這段期間和生涯比</div>
+            <p data-ability-self-verdict>${verdict}</p>
+            <div class="ab-self-grid${same ? ' is-same' : ''}">
+              <div class="ab-self-row is-head"><span>項目</span>${same ? '<span>全部比賽</span>' : '<span>這段期間</span><span>生涯</span>'}</div>
+              ${rows.map(s => `<div class="ab-self-row" data-shrunk="${s.shrunk ? 1 : 0}"><span>${label(s)}${s.changed ? `<em>${s.direction === 'better' ? '變好' : '變差'}</em>` : ''}</span><span class="font-mono tabular-nums">${cell(s.span)}</span>${same ? '' : `<span class="font-mono tabular-nums">${cell(s.career)}</span>`}</div>`).join('')}
+            </div>
+            <p class="text-slate-500" data-ability-shrink-note>小字是可能的範圍${same ? '' : '，兩邊的範圍完全錯開才算有變化'}。打席還少時，一兩場就會讓數字大起大落，所以這裡先往隊平均調整一點，和上面的數字會不同${asIs.length ? `；${asIs.join('、')}沒有調整` : ''}。</p>`;
+    }
+
     function renderAbilityCard(name) {
       const el = document.getElementById('playerAbilityCard');
       if (!el) return;
@@ -1943,9 +1962,7 @@
           <p class="text-[11px] text-slate-500 leading-relaxed">原始數字、樣本數和 95% 範圍（真正數字大概落在這段）。</p>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${rowsOf.map(abilityItemHtml).join('')}</div>
           <div class="text-[11px] text-slate-400 space-y-1" data-ability-self>
-            <div class="font-bold text-slate-300">拉回隊平均後的估計 vs 生涯</div>
-            <div class="text-slate-500" data-ability-shrink-note>標「拉過」的項目：打席少時往隊平均拉，所以低於隊平均的人會被拉高、高於隊平均的人會被拉低（例如長打力可能比原始數字高）。標「原始」的項目不拉，就是上面的原始數字。生涯也一樣拉過，所以和生涯紀錄頁的數字不同。</div>
-            ${changed.map(s => `<div class="flex flex-wrap justify-between gap-x-2"><span>${escHtml(abilityRawLabel(s.key, s.label))}<span class="text-slate-500" data-shrunk="${s.shrunk ? 1 : 0}">（${s.shrunk ? '拉過' : '原始'}）</span></span><span class="font-mono tabular-nums">${escHtml(s.span)}／生涯 ${escHtml(s.career)}・${s.changed ? (s.direction === 'better' ? '變好' : '變差') : '兩段範圍重疊，還不能說有變化'}</span></div>`).join('') || '<div>無資料</div>'}
+            ${selfCompareHtml(changed)}
           </div>
           <div class="text-[11px] text-slate-400" data-ability-last20>最近 ${card.last20.pa} 個打席（取最近最多 20 打席，剛好落在 ${card.last20.games} 場）：${card.last20.h} 安打、${card.last20.hr} 全壘打、${card.last20.bb} 保送、${card.last20.k} 三振</div>
 `;
