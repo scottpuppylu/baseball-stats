@@ -359,4 +359,15 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-recent::before { position: static !important; background: none !important; margin: 0 !important; padding: 0 12px 0 0 !important; align-self: center; font-size: 13px !important; color: var(--a-sub) !important; }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-recent::before { align-self: flex-start; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2s-primary:not(.tone-out):not(.v2-down):not([disabled]) { background: #f5f5f7 !important; } /* 送出 is white; only an out is red, as before */
+  /* Android and Linux digits are wider than the ones on Windows: both tables keep room to spare. */
+  @media (max-width: 379.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary th { font-size: 12px !important; letter-spacing: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary td:first-child > div { width: 24px !important; height: 24px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary td:first-child > span { margin-left: 4px !important; }
+  }
+  @media (min-width: 768px) and (max-width: 819.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard table :is(th, td):not(:first-child) { padding-left: 3px !important; padding-right: 3px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard thead th:last-child { white-space: normal !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard tbody td { font-size: 15px !important; }
+  }
 }
