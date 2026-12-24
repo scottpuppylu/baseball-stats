@@ -79,7 +79,7 @@ async function save(p,bats) {
       assert.match(await bio.textContent(),/身高 178\.5 cm/);assert.match(await bio.textContent(),/體重 72\.3 kg/);
       // PO-360: readable without opening 管理; nicknames too, and removing one is a word, not a ×.
       assert.equal(await bio.isVisible(),true,'personal data shows without opening 管理');
-      assert.deepEqual(await p.evaluate(()=>[document.querySelectorAll('#playerProfileBio .ua-nicks > span').length===(playerTags[selectedPlayerName]||[]).length,[...document.querySelectorAll('#playerProfileBio .pf-tags button')].some(b=>/[×✕]/.test(b.textContent))]),[true,false],'nicknames are listed, no × buttons');
+      assert.deepEqual(await p.evaluate(()=>[(document.querySelector('#playerProfileBio .ua-nicks')?.textContent||'')===(playerTags[selectedPlayerName]||[]).join('・'),[...document.querySelectorAll('#playerProfileBio .pf-tags button')].some(b=>/[×✕]/.test(b.textContent))]),[true,false],'nicknames are listed, no × buttons');
       assert.match(await bio.textContent(),/\d+ 歲/);assert.match(await bio.textContent(),/♓ 雙魚座/);
       const portrait = p.locator('#playerProfileBio div[onclick="triggerAvatarUpload()"] > :first-child');
       // Existing hover:scale-105 is animated. Compare fixed layout dimensions, not a mid-transition transform.

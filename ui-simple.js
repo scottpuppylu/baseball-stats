@@ -71,13 +71,16 @@
       manage.innerHTML = '<summary>管理</summary><div class="ua-manage-body"><button type="button" data-ua-photo>換照片</button></div>';
       const body = manage.lastElementChild;
       for (const el of [...info.children]) if (!el.matches('.fl-pf-main, .fl-profile-modes, .pf-basics')) body.append(el);
-      // PO-360: height, weight, birthday and nicknames read straight off the page; 管理 only holds the editing.
-      const nicks = [...body.querySelectorAll('.pf-tags > span > span:first-child')].map(x => x.textContent.trim()).filter(Boolean);
+      // PO-360/361: who the player is (nicknames, body), how he hits, then what you can do. 管理 only holds the editing.
+      const nicks = [...body.querySelectorAll('.pf-tags > span > span:first-child')].map(x => x.textContent.trim().replace(/^#/, '')).filter(Boolean);
       if (nicks.length) {
-        const line = document.createElement('p'); line.className = 'ua-nicks';
-        for (const n of nicks) { const s = document.createElement('span'); s.textContent = n; line.append(s); }
-        info.append(line);
+        const line = document.createElement('p'); line.className = 'ua-nicks'; line.textContent = nicks.join('・');
+        info.prepend(line);
       }
+      body.querySelectorAll('.pf-tags .fl-bare-x').forEach((b, i) => { b.className = 'pf-tag-x'; b.textContent = '移除'; b.removeAttribute('title'); b.setAttribute('aria-label', `移除標籤 ${nicks[i] || ''}`); });
+      // the ‹ › arrows stay on the action row while 管理 is open
+      manage.addEventListener('toggle', () => document.getElementById('profileIdentity')?.style.setProperty('--ua-more', manage.open ? `${body.offsetHeight}px` : '0px'));
+      document.getElementById('profileIdentity')?.style.setProperty('--ua-more', '0px');
       manage.querySelector('[data-ua-photo]').addEventListener('click', event => {
         document.querySelector('#playerProfileBio .pf-camera')?.click();
         const menu = document.querySelector('.pf-avatar-menu'); if (!menu) return;

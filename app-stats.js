@@ -2010,7 +2010,7 @@ function renderPlayerProfile(agg) {
                   ${currentTags.map((t, idx) => `
                     <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[11px] px-2.5 py-0.5 rounded-full font-medium shadow-sm group">
                       <span>#${t}</span>
-                      <button onclick="removePlayerTag(${jsArg(p.name)}, ${idx})" class="pf-tag-x" aria-label="移除標籤 ${t}">移除</button>
+                      <button onclick="removePlayerTag(${jsArg(p.name)}, ${idx})" class="fl-bare-x" title="移除標籤" aria-label="移除標籤">&times;</button>
                     </span>
                   `).join('')}
                   ${currentTags.length < 3 ? `

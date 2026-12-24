@@ -177,7 +177,7 @@
     const side = handedness(profile), hasBirth = PlayerHealth.age(profile.birthDate || '') !== null;
     const values = [side.missing ? '' : side.text, profile.heightCm == null ? '' : `身高 ${profile.heightCm} cm`, profile.weightKg == null ? '' : `體重 ${profile.weightKg} kg`, hasBirth ? info.age : '', hasBirth && !info.sign.includes('未填寫') ? info.sign : ''].filter(Boolean);
     const missing = side.missing || profile.heightCm == null || profile.weightKg == null || !hasBirth;
-    block.innerHTML = values.map(value => `<span class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">${esc(value)}</span>`).join('')
+    block.innerHTML = values.map(value => `<span class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">${esc(value).replace(/^(身高 |體重 |\S+ (?=\S+座$))/, '<i class="pf-lab">$1</i>')}</span>`).join('')
       + (missing ? `<button type="button" class="pf-fill rounded-lg px-2 py-1" data-health-open="${esc(player.name)}" title="${esc(side.missing ? '打擊側未設定，拉打／推打無法判定' : '補上身高、體重、生日等資料')}">＋補資料</button>` : '');
     column.querySelector('[data-profile-health]')?.remove();
     column.prepend(block);
