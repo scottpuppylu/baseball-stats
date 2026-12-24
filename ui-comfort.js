@@ -337,18 +337,18 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const subnav = document.createElement('nav');
   subnav.className = 'fl-subnav';
   subnav.setAttribute('aria-label', '本區頁面');
-  heading.after(subnav);
+  heading.before(subnav);
   // WO-19 G2 batch 2 (總監 ruling 1, PO-155 first number ≤25%): on phones the page switcher sits in the title row, date pill
-  // on the right; the h1 stays in the DOM for screen readers (CSS hides it). Tablets and desktops keep it under the title.
+  // on the right; the h1 stays in the DOM for screen readers (CSS hides it). Tablets and desktops put it above the title (PO-362).
   const subnavPhone = window.matchMedia((window.flBreakpoints || {}).phone || '(max-width: 767.98px)');
-  const subnavHome = () => (subnav.parentElement === heading ? heading : subnav);
+  const subnavHome = () => heading; // the section chips always follow the title (PO-362)
   // WO-20 G2 (G1 G-14): a tablet held sideways with a short screen also puts the sub-tabs on the title row.
   const subnavG14 = window.matchMedia('(min-width: 1024px) and (max-width: 1279.98px) and (max-height: 800px)');
   const placeSubnav = () => {
     const inRow = subnavPhone.matches || subnavG14.matches;
     heading.classList.toggle('fl-g14', subnavG14.matches);
     if (inRow) { if (subnav.parentElement !== heading) heading.insertBefore(subnav, datePill.parentElement === heading ? datePill : null); }
-    else if (heading.nextElementSibling !== subnav) heading.after(subnav);
+    else if (heading.previousElementSibling !== subnav) heading.before(subnav); // PO-362: where you can go first, then the page's name
   };
   placeSubnav();
   subnavG14.addEventListener('change', () => placeSubnav());

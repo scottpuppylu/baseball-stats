@@ -74,6 +74,10 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       await page.evaluate(() => uiNavigation.openPage('Overview'));
       { // WO-37 (PO-334~343): every width shows the group's pages in one line under the title.
         assert.deepEqual(await page.locator('.fl-subnav button').allTextContents(), ['總覽', '分析', '投手', '隊史']);
+        const order = await page.evaluate(() => { const box = q => document.querySelector(q).getBoundingClientRect(); // PO-362
+          return {nav: box('.fl-subnav').bottom, title: box('#uiPageTitle').top, line: getComputedStyle(document.querySelector('.fl-subnav [aria-current="page"]'), '::after').backgroundColor}; });
+        assert.ok(order.nav <= order.title, `the area's pages stand above the title ${JSON.stringify(order)}`);
+        assert.notEqual(order.line, 'rgba(0, 0, 0, 0)', 'the open page is underlined');
         await page.locator('.fl-subnav [data-sub="Analytics"]').click();
         assert.equal(await page$(page), 'Analytics');
       }

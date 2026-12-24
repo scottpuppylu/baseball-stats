@@ -474,4 +474,25 @@
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: auto !important; bottom: var(--ua-more, 0px) !important; }
   }
   @media (min-width: 360px) and (max-width: 389.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { column-gap: 14px !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main .fl-pf-main-label { font-size: 13px !important; } }
+
+  /* PO-362: the pages of an area stand in one row above the title, the open one underlined; the title names the page and no longer outsizes them */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { position: relative; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button::after { content: "" !important; display: block !important; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; border-radius: 1px; background: transparent !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button[aria-current="page"]::after { background: var(--a-ink) !important; }
+  @media (hover: hover) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button:not([aria-current="page"]):hover { color: var(--a-ink) !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button:not([aria-current="page"]):hover::after { background: var(--a-line) !important; } }
+  @media (max-width: 767.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button::after { left: 12px; right: 12px; bottom: 2px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: 40px !important; line-height: 1.2 !important; }
+  }
+  @media (min-width: 768px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav:not([hidden]) { gap: 32px !important; margin: 0 0 24px !important; height: 44px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { padding: 0 !important; min-height: 44px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) .ui-page-heading h1 { font-size: 48px !important; line-height: 1.2 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-page-heading > .fl-subnav { order: -1; flex: 0 0 100% !important; width: 100% !important; }
+  }
+  @media (min-width: 1280px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) #appWorkspace { padding-top: 96px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace > .fl-subnav { grid-column: 1 / -1; grid-row: 1; flex-wrap: nowrap; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:is([data-page="Leaderboard"], [data-page="Health"], [data-page="Records"], [data-page="Glossary"], [data-page="Changelog"]) #appWorkspace > main { grid-row: 2 / span 12; }
+  }
 }
