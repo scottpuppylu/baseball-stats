@@ -108,6 +108,21 @@ test('K05: the timeline head and the line score escape a bad inning number and t
   const plain = ga.lineScore({...a, halves: [{...a.halves[0], num: 1, hits: 2, runs: 1}]});
   assert.ok(plain.includes('<th>1</th>') && plain.includes('<td class="ga-total">1</td><td>2</td>'), plain);
 });
+test('WO-38: the inning-by-inning pitching chart names the worst inning, counts each one, and escapes the pitcher', () => {
+  const StatsCore = require('../stats-core.js');
+  const ga = loadInner('game-analysis.js', ['pitchingTimeline'], {StatsCore, isInningOurBat: (role, half) => (role === 'away') === (half === 'top')});
+  const inn = (inningNum, list) => ({inningNum, topBottom: 'bottom', defensiveEvents: list.map(([type, pitcher]) => ({type, pitcher}))});
+  const game = {ourRole: 'away', innings: [inn(1, [['HIT', 'P1'], ['BB', 'P1'], ['K', 'P1']]), inn(2, [['HIT', 'P1'], ['HIT', BAD], ['K', BAD]])]};
+  const a = {scored: true, halves: [{num: 1, ours: false, runs: 1}, {num: 2, ours: false, runs: 3}, {num: 2, ours: true, runs: 9}]};
+  const out = ga.pitchingTimeline(game, a);
+  assert.match(out, /第 2 局丟 3 分，全場最多/);
+  assert.match(out, /丟 1 分[\s\S]*被 1 安・保送 1[\s\S]*丟 3 分[\s\S]*被 2 安・保送 0/);
+  assert.equal((out.match(/class="is-(bb|on|out)"/g) || []).length, 6, 'one cell per batter');
+  noMarkup(out, 'pitching chart');
+  assert.match(ga.pitchingTimeline(game, {...a, scored: false}), /被打 3 支安打，保送 1 個/);
+  assert.match(ga.pitchingTimeline(game, {scored: true, halves: []}), /整場沒有丟分/);
+  assert.equal(ga.pitchingTimeline({ourRole: 'away', innings: []}, a), '');
+});
 test('K05: the replay half names (review-v2) escape the inning number', () => {
   const src = read('review-v2/review-core.js');
   const lines = ['  const esc = value =>', '  const halfName = (num, half) =>'].map(m => src.split('\n').find(l => l.startsWith(m)));

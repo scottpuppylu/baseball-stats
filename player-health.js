@@ -60,7 +60,7 @@
     });
     return out;
   }
-  function sampleText(s) { return `方向已判定 ${s.known} 球／待補打擊側或落點 ${s.unknown} 球；拉／中／推比例只計已判定樣本。`; }
+  function sampleText(s) { return s.known && s.unknown ? `另有 ${s.unknown} 球不知道是左打還是右打，沒算進來。` : ''; } // WO-38: said only when it changes how the numbers are read
   // WO-28 item 8 (B17): descriptive sentences only (counts this period); no drill or defence-shift advice.
   function tendencyText(s) {
     if (!s.known && !s.unknown) return '還沒有擊球落點。';

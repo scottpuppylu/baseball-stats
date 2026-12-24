@@ -133,7 +133,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       // Old: tracked[0] always expected a spray-type label. New: a player with direction data if any, and the label the card's rule gives.
       // R72 (WO-28 B20 + item 4): descriptive names, and no label below the rateBip threshold.
       // R72 (WO-28 G3 fix1, LAYMAN_R1 §3-9): 打擊側或方向樣本待補 → 打擊側或方向還沒記，先不判斷 (same state, plain words).
-      const expected = p => !p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? directionFact(p) : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
+      // R72 (WO-38): 打擊側或方向還沒記，先不判斷 → 還沒設定左右打 (same state, the words the other pages use).
+      const expected = p => !p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
       document.querySelectorAll('#panelProfile .fl-all').forEach(d => { d.open = true; }); // WO-38: the full numbers sit in 「看全部數字」

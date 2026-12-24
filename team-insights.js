@@ -20,7 +20,7 @@
   const statsFor = logs => getAggregatedStats(logs).players[0];
 
   // WO-28 G3 (D-03, NUMBER_INVENTORY 79): the under-20 note uses the ability card's words (PO-367: the plate appearances, never 還沒排).
-  // The 20-39 PA hint 「樣本還不多（n 打席）」 is written once, on the ability card (app-stats.js), not again here.
+  // The 20-39 PA hint 「n 打席」 is written once, on the ability card (app-stats.js), not again here.
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>

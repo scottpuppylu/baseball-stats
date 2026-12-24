@@ -114,6 +114,16 @@
       return card('ten', `${Math.min(10, mine.length)} 次上場，${a.q.h} 次安打`, mine.length < 10 ? '全隊換算成每 10 次上場' : `${mine.length} 打席，換算成每 10 次上場`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊平均</p>${b.html}`,
         table(['', '安打', '保送', '出局', '打席'], [[name, c.h || 0, c.w || 0, c.o || 0, mine.length], ['全隊', t.h || 0, t.w || 0, t.o || 0, rows.length]]) + '<p>出局包含失誤上壘和野手選擇。每 10 次的數字四捨五入，加起來一定是 10。</p>');
     },
+    // two players' batted balls by kind; takes the page's own season counts, so the parts match its other numbers
+    balls(a, b) {
+      const names = {l: '平飛', g: '滾地', f: '高飛', p: '內野高飛'}, order = ['l', 'g', 'f', 'p'];
+      const make = p => { const t = {l: Number(p && p.typeLd) || 0, g: Number(p && p.typeGb) || 0, f: Number(p && p.typeFb) || 0, p: Number(p && p.typePu) || 0}, n = order.reduce((s, k) => s + t[k], 0), q = perTen(t, order); return {name: p && p.name, t, n, q}; };
+      const both = [make(a), make(b)]; if (!both.some(x => x.n)) return '';
+      const [x, y] = both, few = Math.min(x.n, y.n) < 10, [hi, lo] = !few && y.q.l > x.q.l ? [y, x] : [x, y], gap = few ? 0 : hi.q.l - lo.q.l;
+      const title = few ? both.filter(p => p.n).map(p => `${p.name} ${p.n} 球有 ${p.t.l} 球平飛`).join('，') : gap ? `每 10 球，${hi.name}多 ${gap} 球平飛` : '兩人的平飛球一樣多';
+      return card('balls', title, few ? '打進場的球' : '打進場的球，換算成每 10 球', both.map(p => `<p class="fc-lab">${esc(p.name)}（${p.n} 球）</p>${p.q ? shareBar(order.map((k, i) => ({k, n: p.q[k], label: names[k], tone: i === 0 ? 'good' : 'quiet'})), {unit: '球'}) : '<p class="fc-sub">還沒有紀錄</p>'}`).join(''),
+        table(['', ...order.map(k => names[k])], both.map(p => [p.name, ...order.map(k => p.t[k])])));
+    },
     side(rows, name) {
       const mine = rows.filter(r => r.name === name && inPlay(r)); if (!mine.length) return '';
       const z = tally(mine, r => ZONE[r.location]), m = Math.max(...Object.values(z)), left = (z.ol || 0) + (z.il || 0), n = mine.length;
@@ -305,7 +315,11 @@
       paint('fcZones', before($('teamSpatialShiftAdvisoryCard')?.closest('.grid')), [C.zones(d.bat)]);
     },
     Lineup() { paint('fcSlots', after($('customLineupPickersContainer')), [C.slots(rows().bat)]); },
-    Compare() { paint('fcVersus', el => { const side = document.querySelector('#panelCompare .rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
+    Compare() {
+      const at = n => getAnalysisAgg().players.find(p => p.name === n);
+      paint('fcBalls', before($('compareSprayTacticalSummary')), [C.balls(at(comparePlayerAName), at(comparePlayerBName))]);
+      paint('fcVersus', el => { const side = document.querySelector('#panelCompare .rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]);
+    },
     Pitching() {
       const d = rows();
       paint('fcPitcher', before($('pitcherWalkGamesCard')), [P.ten(d.pit, selectedPitcherName)]);

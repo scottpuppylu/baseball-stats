@@ -167,8 +167,9 @@ test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; 
   assert.doesNotMatch(src, /吃局耐力|這不是投手排名|警戒/);
   assert.doesNotMatch(src, /label: '(?:投球局|局數|吃局)/);
   assert.match(src, /pList\.filter\(isRanked\)\.sort\(\(a, b\) => a\.fixedScale\.metrics\.bbRate\.value - b\.fixedScale\.metrics\.bbRate\.value\)/);
-  // The rank text in the table comes only from isRanked rows.
-  assert.match(src, /const rank = isRanked\(p\) \? p\.fixedScale\.metrics\.bbRate\.rank : null;/);
+  // R72 (WO-38, KI-G4-PITCH-RANK-MESSY): the places are written once, in the ranking above; the full table repeats none of them.
+  assert.doesNotMatch(src, /data-rank-text/);
+  assert.match(read('ui-app.js'), /const rank = k \? \(k\.rankLo === k\.rankHi/);
   // 14 cells per row, as the header (structure unchanged).
   const body = src.slice(src.indexOf('tbody.innerHTML = tableRows.map'), src.indexOf("}).join('');", src.indexOf('tbody.innerHTML = tableRows.map')));
   assert.equal((body.match(/<td /g) || []).length, 14);

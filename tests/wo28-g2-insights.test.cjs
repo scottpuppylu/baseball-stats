@@ -172,6 +172,16 @@ test('charts: a new high beats every earlier game, totals-only games included; a
   assert.equal(FLCharts.charts.news(rows, 'c', [], name => (name === 'P1' ? [3] : [])), ''); // an older game had 3
   assert.equal(FLCharts.charts.news(rows, 'c', [{label: '單場安打', unit: '支', now: 4, before: [2, 4]}], () => [9]), '');
 });
+test('charts: batted balls per ten, and with few balls the counts themselves', () => {
+  const {FLCharts} = loadCharts(), p = (name, typeLd, typeGb, typeFb, typePu) => ({name, typeLd, typeGb, typeFb, typePu});
+  const html = FLCharts.charts.balls(p('P1', 10, 5, 5, 0), p('P2', 2, 10, 8, 0));
+  assert.match(html, /每 10 球，P1多 4 球平飛/);
+  assert.match(html, /P1（20 球）/);
+  assert.match(html, /P2（20 球）/);
+  assert.match(FLCharts.charts.balls(p('P1', 1, 2, 0, 0), p('P2', 2, 10, 8, 0)), /P1 3 球有 1 球平飛，P2 20 球有 2 球平飛/);
+  assert.match(FLCharts.charts.balls(p('P1', 5, 5, 0, 0), p('P2', 5, 5, 0, 0)), /兩人的平飛球一樣多/);
+  assert.equal(FLCharts.charts.balls(p('P1', 0, 0, 0, 0), p('P2', 0, 0, 0, 0)), '');
+});
 function loadCharts() {
   const vm = require('node:vm'), ctx = {};
   ctx.globalThis = ctx;

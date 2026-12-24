@@ -187,6 +187,15 @@ const BANNER = 40;
     assert.deepEqual(await page.evaluate(() => Chart.getChart(document.getElementById('pitcherRadarChart')).data.labels.map(l => l[0])), ['保送率', '穩定性', '三振率', '被安打率'], 'PO-313 axis names');
     await page.evaluate(n => { location.hash = `#/player/${encodeURIComponent(n)}?view=pitch`; }, pitched[1]);
     await page.waitForFunction(n => document.body.dataset.page === 'Pitching' && document.getElementById('pitchingPlayerSelect').value === n, pitched[1]);
+    // KI-G4-PITCH-RANK-MESSY (WO-38): one bar per pitcher, the answer as the title, the full table one tap away.
+    await page.evaluate(() => { location.hash = '#/pitching/rank'; });
+    await page.waitForFunction(() => { const r = document.querySelector('#pitcherRank .fl-prank-row[data-pitcher]'); return r && r.getClientRects().length; });
+    const rank = await page.evaluate(() => { const box = document.getElementById('pitcherRank'), rows = [...box.querySelectorAll('.fl-prank-row[data-pitcher]')];
+      return {n: rows.length, names: new Set(rows.map(r => r.dataset.pitcher)).size, low: Math.min(...rows.map(r => r.getBoundingClientRect().height)), title: box.querySelector('.fl-prank-title')?.textContent || '', open: !!document.querySelector('.fl-prank-all')?.open, table: !!document.querySelector('.fl-prank-all #pitchingTableBody')}; });
+    assert.ok(rank.n > 0 && rank.n === rank.names, `one bar per pitcher ${JSON.stringify(rank)}`);
+    assert.ok(rank.low >= 44, `a pitcher's row is easy to tap (${rank.low})`);
+    assert.match(rank.title, /全隊最[低高]/, 'the title says who leads');
+    assert.ok(rank.table && !rank.open, 'the full table stays, folded');
     await page.evaluate(() => { allGames = window.allGames = window.__pitchBefore; renderAll(); });
 
     // R15: 隊史 links to the career ranks.

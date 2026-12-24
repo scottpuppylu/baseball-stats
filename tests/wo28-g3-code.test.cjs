@@ -373,9 +373,10 @@ test('D names: Contact% is 「沒被三振的打數比例」 everywhere on scree
   assert.doesNotMatch(html, /防守佈陣推演實驗室/);
 });
 
-test('E (perf): the 「樣本還不多」 hint sits beside the title on the same row, not inside the serif <h3>', () => {
+// R72 (WO-38, PO-367): 樣本還不多（n 打席） -> n 打席.
+test('E (perf): the 「n 打席」 hint sits beside the title on the same row, not inside the serif <h3>', () => {
   const st = read('app-stats.js');
-  assert.match(st, /<span class="ab-hint" data-ability-hint>樣本還不多（\$\{card\.pa\} 打席）<\/span>/);
+  assert.match(st, /<span class="ab-hint" data-ability-hint>\$\{card\.pa\} 打席<\/span>/);
   assert.match(st, /<\/h3>\$\{hint\}<\/div>/);
   // G3 round 2 (G3_VERIFY 9): the card is titled 能力長條, the same name the glossary card uses.
   const h3 = st.match(/<h3 class="text-sm font-bold text-white">能力長條[^\n]*<\/h3>/)[0];

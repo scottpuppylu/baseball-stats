@@ -217,7 +217,7 @@
   }
   // G3 round 2 (G3_VERIFY 7): a few phrases read wrong when a line ends inside them (「打擊／率」「滿 20 打席才／列入」
   // 「名次／先不排」「4 項已／下架」「估計得／分指數」); each is wrapped whole in a no-break span. The text stays the same.
-  const KEEP_RE = /估計得分指數|估計得分|打席才列入|名次先不排|項已下架|得分指數|打擊率|上壘率|長打率|打席數|清空選取/g;
+  const KEEP_RE = /估計得分指數|估計得分|打席才列入|項已下架|得分指數|打擊率|上壘率|長打率|打席數|清空選取/g;
   function keepTogether(scope) {
     if (!scope || scope.nodeType !== 1 || scope.closest?.(SKIP)) return;
     const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {

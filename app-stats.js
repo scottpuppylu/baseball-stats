@@ -592,13 +592,6 @@
       return {value: v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2, n: v.length, need};
     }
     // WO-31 R-M13: the index only (100 = team average, an integer); never the absolute runs.
-    // WO-31 G2 (R-M13 compare line): 「指數 28。」 stays on one line and the 樣本少 note (a block .ui-note) follows the
-    // full stop, so neither the number nor 「。」 is left alone on a phone line.
-    function rc3Sentence(p) {
-      const num = statMissing(p && p.rc3_idx) ? NO_DATA : String(Math.round(p.rc3_idx));
-      const mark = p && p.rc_small && !statMissing(p.rc3_idx) ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">（${Number(p.rc_outs) || 0} 個出局）</span>` : '';
-      return `<span style="white-space:nowrap" data-rc3-keep>指數 <b class="text-white">${num}</b>。</span>${mark}`;
-    }
     function rc3Text(p) {
       if (statMissing(p && p.rc3_idx)) return NO_DATA;
       const mark = p.rc_small ? `<span class="text-[10px] text-amber-300/80 font-normal whitespace-nowrap">（${Number(p.rc_outs) || 0} 個出局）</span>` : '';
@@ -1256,13 +1249,11 @@
     function dualSprayTiles(p) {
       const tile = (label, cls, body) => `<div class="bg-slate-900/90 p-1.5 rounded"><span class="text-slate-400 block text-[11px]">${label}</span><b class="${cls}">${body}</b></div>`;
       const dir = (n, pct) => !p.directionTracked ? NO_DATA : `${(pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(n) || 0} 球</span>`;
-      const ld = !p.tracked || statMissing(p.ld_pct) ? NO_DATA : `${(p.ld_pct * 100).toFixed(0)}%<span class="block text-[11px] text-slate-500 font-normal">${Number(p.typeLd) || 0} 球</span>`;
       return (p.directionTracked ? tile('拉打', 'text-slate-100', dir(p.pull, p.pull_pct)) + tile('中間', 'text-slate-100', dir(p.cent, p.cent_pct))
-        + tile('推打', 'text-slate-100', dir(p.oppo, p.oppo_pct)) : '') + // without a batting side the line below the two fields says so once
-         tile('平飛', 'text-slate-100', ld);
+        + tile('推打', 'text-slate-100', dir(p.oppo, p.oppo_pct)) : ''); // without a batting side the line below the two fields says so once
     }
     function dualSprayLine(p) {
-      if (!p.directionTracked) return '打擊側或方向樣本待補';
+      if (!p.directionTracked) return '還沒設定左右打';
       const counts = `拉打 ${Number(p.pull) || 0}、中間 ${Number(p.cent) || 0}、推打 ${Number(p.oppo) || 0} 球`;
       return `拉打 ${(p.pull_pct * 100).toFixed(0)}%／推打 ${(p.oppo_pct * 100).toFixed(0)}%（${counts}）${!p.tracked || statMissing(p.ld_pct) ? '' : `，平飛球比例 ${(p.ld_pct * 100).toFixed(0)}%`}`;
     }
@@ -1336,26 +1327,14 @@
       }
 
       if (summary) {
-        const sprayType = p => !p.directionTracked ? '打擊側或方向樣本待補' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)];
+        const sprayType = p => !p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)];
         const typeA = sprayType(pA);
         const typeB = sprayType(pB);
         // G3 round 2 (AUDIT_1215 11): when neither player has a direction yet, say so once (it was said four times).
         const noDir = !pA.directionTracked && !pB.directionTracked;
-        const dirLine = p => noDir ? '' : `${dualSprayLine(p)}，`;
-        summary.innerHTML = `
-          <div class="flex items-center space-x-2 mb-1">
-            <span class="font-bold text-amber-300">兩人擊球方向比較：</span>
-            ${noDir ? `<span class="text-slate-400">${noPts ? '兩人的落點都還沒記。' : '還沒設定左右打，不能分拉打、推打。'}</span>` : `<span class="text-sky-300"><b>${pA.name}</b> (${typeA})</span>
-            <span class="text-slate-500">VS</span>
-            <span class="text-amber-300"><b>${pB.name}</b> (${typeB})</span>`}
-          </div>
-          <p class="text-slate-400 text-[11px] leading-relaxed">
-            【${pA.name}】：${dirLine(pA)}每 3 出局估計得分${rc3Sentence(pA)}<br>
-            【${pB.name}】：${dirLine(pB)}每 3 出局估計得分${rc3Sentence(pB)}
-            <span class="block" data-rc3-base>每 3 出局估計得分指數：100＝隊平均</span>
-            ${noDir ? '' : '拉／推已依各打席打擊側判定。'}
-          </p>
-        `;
+        // WO-38: the run index is a row of 「看全部數字」, and the batted-ball kinds are drawn above this (ui-charts.js), so only the direction is said here.
+        summary.innerHTML = noDir ? `<p>${noPts ? '兩人的落點都還沒記。' : '還沒設定左右打，不能分拉打、推打。'}</p>`
+          : [[pA, typeA], [pB, typeB]].map(([p, type]) => `<p><b>${p.name}</b>　${type}${p.directionTracked ? `<br>${dualSprayLine(p)}` : ''}</p>`).join('');
       }
     };
     // G42: team percentile PR (0–100) = share of the pool the player is better than, ties count half
@@ -1643,7 +1622,7 @@
             <span class="text-[11px] font-mono text-slate-400">${noSpot ? `<span data-no-spot>${total + noSpot} 顆擊球中，${total} 顆記了落點</span><span class="block text-slate-500">圖上只畫記了落點的 ${total} 顆</span>` : `有落點的球：${total} 顆`}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 text-xs">
-            ${!directionStats.known ? '<p class="col-span-full text-slate-400" data-no-direction>還沒設定左右打，不能分拉打、推打。</p>' : `
+            ${!directionStats.known ? '<p class="col-span-full text-slate-400" data-no-direction>還沒設定左右打，不能分拉打、推打；在「名冊」補上就會算。</p>' : `
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">拉打比例</span>
               <span class="text-amber-400 font-mono font-black text-lg block">${dirCell(pullCount, pullPct)}</span>
@@ -1665,10 +1644,10 @@
               <span class="text-[9px] text-slate-500">只算有落點的球：滾地 ${gbCount}、飛球 ${fbCount}</span>
             </div>
           </div>
-          <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
+          ${directionStats.known ? `<div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
             <span class="font-bold text-amber-300">本期方向：</span>
-            ${PlayerHealth.tendencyText(directionStats)}<br>${PlayerHealth.sampleText(directionStats)}
-          </div>
+            ${PlayerHealth.tendencyText(directionStats)} ${PlayerHealth.sampleText(directionStats)}
+          </div>` : ''}
         </div>
       `;
     };
@@ -1883,10 +1862,10 @@
       const rowsOf = order.map(k => card.items.find(it => it.key === k)).filter(Boolean);
       const smallPool = rowsOf.some(it => it.prState === 'small-pool');
       const unranked = card.pa < rankPa;
-      // PO-123a / D6: 20-39 PA adds 「樣本還不多（n 打席）」. WO-28 G3 (E, PERF.md): the hint sits next to the title but
+      // PO-123a / D6: 20-39 PA adds 「n 打席」 (PO-367: the count itself, no warning). WO-28 G3 (E, PERF.md): the hint sits next to the title but
       // outside the serif <h3>, in the body font; inside the <h3> it cost 100-150 ms of font fallback on every profile load.
       // Same row as before, so the collapsed card keeps its height.
-      const hint = !unranked && card.smallSample ? `<span class="ab-hint" data-ability-hint>樣本還不多（${card.pa} 打席）</span>` : '';
+      const hint = !unranked && card.smallSample ? `<span class="ab-hint" data-ability-hint>${card.pa} 打席</span>` : '';
       const note = (unranked
         ? `<div class="ab-note-line" data-ability-unranked>只有 ${card.pa} 打席，一兩場就會讓數字大起大落</div>`
         : (smallPool ? `<div class="ab-note-line" data-ability-smallpool>隊上滿 ${rankPa} 打席的人還不到 ${minPool} 位，長條兩端先用全隊最低到最高</div>` : '')); // WO-28 G3 fix2 (LAYMAN_R2 門檻-6): one sentence, with the count
@@ -2142,7 +2121,7 @@ function renderPlayerProfile(agg) {
                   </span>
                 </div>
                 <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-sans font-bold self-start sm:self-auto">
-                  ${!p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)]}
+                  ${!p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)]}
                 </span>
               </div>
             </div>
@@ -2294,7 +2273,9 @@ function renderPlayerProfile(agg) {
 
       // PO-367: both charts are drawn from the first ball; only a player with nothing recorded gets the one line instead.
       chartAccumNote(bbCanvas, p.tracked && (Number(p.typeBip) || 0) > 0 ? '' : '還沒記擊球型態。');
-      chartAccumNote(polarCanvas, p.directionTracked ? '' : '還沒設定左右打，不能分拉打、推打。');
+      // Without a batting side the spray section already says so once, so this card stays away instead of saying it again.
+      const polarCard = polarCanvas && polarCanvas.closest('.bg-slate-950');
+      if (polarCard) polarCard.style.display = p.directionTracked ? '' : 'none'; // [hidden] loses to the card's own flex
 
       // ★★★ 4. 渲染個人專屬球場落點噴流圖 (Interactive Spray Chart) ★★★
       renderPlayerStudioSprayChart(p.name);
@@ -2532,7 +2513,7 @@ function renderTeamSpatialLab(agg) {
         });
       });
 
-      if (countEl) countEl.textContent = `當前樣本: ${points.length} 顆擊球`;
+      if (countEl) countEl.textContent = `有落點的 ${points.length} 球`;
 
       if (points.length === 0) {
         ptsContainer.innerHTML = '<text x="200" y="40" text-anchor="middle" fill="#94a3b8" font-size="12" stroke="#0d1712" stroke-width="4" paint-order="stroke">尚無符合篩選之擊球落點</text>';
@@ -2576,7 +2557,7 @@ function renderTeamSpatialLab(agg) {
             <span class="text-xs font-bold text-emerald-300">擊球方向</span>
             <span class="text-[11px] font-mono text-slate-400">${dirCounts}</span>
           </div>
-          ${directionStats.known ? '' : `<p class="text-[11px] text-slate-400" data-team-dir-why>拉打／推打要先知道打者是左打還是右打才能算；目前${directionStats.unknown ? `有落點的 ${directionStats.unknown} 球` : '的擊球'}都還沒記打擊側，所以先不算（落點圖上的左／中／右照常顯示）。</p>`}
+          ${directionStats.known ? '' : `<p class="text-[11px] text-slate-400" data-team-dir-why>還沒設定左右打，不能分拉打、推打；在「名冊」補上就會算。</p>`}
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
             ${directionStats.known ? `
@@ -2603,7 +2584,7 @@ function renderTeamSpatialLab(agg) {
           <!-- WO-28 B17: counts only, no defence-shift advice -->
           <div class="p-3.5 rounded-xl border ${shiftClass} space-y-1.5">
             <span class="font-bold text-xs">擊球落點</span>
-            <p class="text-[11px] leading-relaxed">${shiftAdvice}</p><p class="text-[11px]">${PlayerHealth.sampleText(directionStats)}</p>
+            <p class="text-[11px] leading-relaxed">${shiftAdvice} ${PlayerHealth.sampleText(directionStats)}</p>
           </div>
         </div>
       `;

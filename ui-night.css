@@ -552,11 +552,6 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-wg-over { position: absolute; left: 0; top: 0; z-index: 1; border-bottom-color: transparent; pointer-events: none; }
 .fl-wg-over > i { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--fl-d-avg); }
 .fl-wg-avg { position: absolute; left: 0; transform: translateY(50%); line-height: 1.25; color: var(--fl-d-avg); }
-.ga-pt { display: grid; gap: 10px; }
-.ga-pt-seg { display: grid; gap: 3px; min-width: 0; }
-.ga-pt-name { font-size: 13px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
-.ga-pt-change { font-size: 13px; font-weight: 700; color: var(--fl-d-walk); margin-right: 6px; }
-.ga-pt-change::after { content: ' →'; }
 .fl-spray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--fl-d-neutral); }
 .fl-spray-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 

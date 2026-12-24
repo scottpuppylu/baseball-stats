@@ -205,7 +205,7 @@ const BASELINE = {
     // drop their photo (it moved above the radar); repeated numbers sit in one 「看全部數字」 fold on 個人 and 比較 (none removed);
     // small samples show their numbers with the count beside them; the two team charts say the answer in the title and use white
     // and grey. Display only: no stat formula or threshold changed.
-    "script": "ec49de46e6b1fd199d6961faec7029f6ee07bf7ae61ff9a90ff79b657d8c9cf9",
+    "script": "f45b5f59eb6c08d8f0aa92f85930228c41d168639aa32fe1c2bdfc985931d0ad",
   "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
   "idCount": 277,
   "ids": "89a4ec7d543bcd25ec10d4b4582d866256a3b0ae564d97ea798c63efa5ec43d3"

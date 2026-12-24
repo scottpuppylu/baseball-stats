@@ -710,5 +710,5 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank .fl-prank-row:not(.fl-prank-team) { min-height: 64px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the tab above already says it */
   /* KI-G4-PHOTO-LOGO: the airline's name sits under the big number; the left side fades to the deep blue, the plane comes out of it */
-  @media (orientation: landscape) and (min-width: 768px) { html.art-sky body[data-page="Overview"] { --a-veil: linear-gradient(95deg, rgba(8, 22, 48, .97) 34%, rgba(8, 22, 48, .62) 58%, rgba(8, 22, 48, .7)); } }
+  @media (orientation: landscape) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Overview"] { --a-veil: linear-gradient(90deg, rgba(10, 27, 58, .95) 20%, rgba(10, 27, 58, .88) 34%, rgba(10, 27, 58, .72) 62%); } }
 }

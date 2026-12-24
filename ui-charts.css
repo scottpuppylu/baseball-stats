@@ -115,4 +115,19 @@
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-news > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--a-line); font-size: 15px; color: var(--a-ink); }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-news i { font-style: normal; font-size: 13px; color: var(--a-sub); text-align: right; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fc-who { appearance: none; border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0; min-height: 44px; min-width: 44px; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--a-line); text-underline-offset: 5px; }
+  /* 覆盤 投守: one row per inning, one block per batter */
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in { list-style: none; margin: 20px 0 0; padding: 0; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in > li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 104px; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--a-line); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-no { font-size: 15px; color: var(--a-sub); white-space: nowrap; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-pas { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-pas i { flex: 0 0 calc((100% - (var(--n) - 1) * 3px) / var(--n)); max-width: 28px; height: 16px; border-radius: 4px; background: var(--fc-low); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-pas i.is-on { background: var(--fc-mid); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-pas i.is-bb { background: var(--fc-hi); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-new { flex: 0 0 100%; font-size: 13px; font-weight: 400; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-cost { text-align: right; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-cost b { display: block; font-size: 17px; font-weight: 600; color: var(--a-sub); white-space: nowrap; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in > li.is-top .fc-in-cost b { color: var(--a-ink); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-in-cost small { display: block; font-size: 13px; color: var(--a-sub); white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareSprayTacticalSummary { padding: 16px 0 0 !important; border: 0 !important; background: none !important; font-size: 15px !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#compareSprayStatsA, #compareSprayStatsB):empty { display: none !important; }
 }

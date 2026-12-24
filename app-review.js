@@ -1193,7 +1193,7 @@
         </div>
         <div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
           <span class="font-bold text-amber-300">💡 慢壘球探實戰解讀：</span>
-            ${PlayerHealth.tendencyText(directionStats)}<br>${PlayerHealth.sampleText(directionStats)}
+            ${PlayerHealth.tendencyText(directionStats)} ${PlayerHealth.sampleText(directionStats)}
         </div>
       `;
     }
