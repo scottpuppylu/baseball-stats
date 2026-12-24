@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="ui-glass-po.css">
   <link rel="stylesheet" href="ui-art.css">
   <link rel="stylesheet" href="ui-simple.css">
+  <link rel="stylesheet" href="ui-charts.css">
 </head>
 <body class="bg-[#070a12] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white overflow-x-hidden">
 
@@ -358,6 +359,16 @@
           <div id="playerProfileBio" class="pf-bio"></div>
         </div>
         <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6 backdrop-blur-sm">
+          <!-- PO-371: 雷達放最上面，旁邊是五項對隊平均（ui-simple.js 填 #uaCore） -->
+          <div class="rad-top" data-radar-first>
+            <div class="h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between">
+                <p class="rad-title" data-radar-lead="radarChart">四項能力</p>
+                <div class="h-56 sm:h-64 w-full relative g3-radar-box">
+                  <canvas id="radarChart" role="img" aria-label="能力雷達圖（尚無資料）"></canvas>
+                </div>
+              </div>
+            <div id="uaCore"></div>
+          </div>
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
             <div>
               <div class="fl-dup-title flex items-center space-x-2.5">
@@ -374,12 +385,6 @@
           <div class="grid grid-cols-1 gap-6 items-stretch">
             <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-              <div class="sm:col-span-7 h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between">
-                <span class="text-xs text-slate-400 font-medium">四項能力：實際數字對隊平均</span>
-                <div class="h-56 sm:h-64 w-full relative g3-radar-box">
-                  <canvas id="radarChart" role="img" aria-label="能力雷達圖（尚無資料）"></canvas>
-                </div>
-              </div>
               <div class="sm:col-span-5 h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between g3-hit-card">
                 <span class="text-xs text-slate-400 font-medium whitespace-nowrap" id="profileHitTypeTitle">區間安打類型</span>
                 <div class="h-56 sm:h-64 w-full relative">
@@ -787,7 +792,15 @@
           </div>
 
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rad-top" data-radar-first>
+            <div class="fl-cmp-radar bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
+              <p class="rad-title" data-radar-lead="compareRadarChart">四項能力</p>
+              <div class="h-64 sm:h-72 w-full relative g3-radar-box">
+                <canvas id="compareRadarChart" role="img" aria-label="兩人能力雷達圖（尚無資料）"></canvas>
+              </div>
+            </div>
+            <div class="rad-side">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/30 space-y-3 shadow-lg">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
@@ -809,10 +822,10 @@
               <div id="compareCardB"></div>
             </div>
           </div>
-
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-6 items-start">
+            <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
               <table class="w-full text-left text-xs whitespace-nowrap">
                 <thead class="bg-slate-950 text-slate-400 uppercase select-none font-mono">
                   <tr>
@@ -827,15 +840,6 @@
             </div>
 
 
-            <div class="fl-cmp-radar lg:col-span-5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 flex flex-col items-center">
-              <div class="w-full flex justify-between items-center mb-2">
-                <span class="text-xs font-bold text-slate-300">四項能力重疊雷達</span>
-                <span class="text-[10px] text-slate-500 ">點旁是實際數字</span>
-              </div>
-              <div class="h-64 sm:h-72 w-full relative g3-radar-box">
-                <canvas id="compareRadarChart" role="img" aria-label="兩人能力雷達圖（尚無資料）"></canvas>
-              </div>
-            </div>
           </div>
         
           <!-- ★★★ 雙人選手球場擊球噴流圖雙屏對照 (Side-by-Side Spray Comparison) ★★★ -->
@@ -1166,13 +1170,22 @@
             </div>
           </div>
 
-          <!-- 4 大慢壘投手進階核心指標看板 -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="pitchingHeroCards"></div>
-          <div id="pitcherAbilityCard" class="space-y-3" data-ability-card></div>
-
-          <!-- 投手身份簡介與兩大專業圖表 (出局型態堆疊圖 + 五維投手雷達) -->
+          <!-- PO-371: 雷達排第一 -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <!-- 左側：投手基本身分與出局型態分析圖 (6 欄) -->
+            <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-800 pb-2">
+                <p class="rad-title" data-radar-lead="pitcherRadarChart">投手四項</p>
+                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">虛線圈＝隊平均，越外圈越好</span>
+              </div>
+              <div class="h-60 sm:h-64 relative w-full">
+                <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
+              </div>
+              <span class="text-[10px] text-slate-500 font-mono text-center block">
+                每局保送、每三出局失分、被上壘率寫在下面的投手卡
+              </span>
+            </div>
+
+            <!-- 投手基本身分與出局型態分析圖 (6 欄) -->
             <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
               <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span class="text-xs font-bold text-teal-300 flex items-center gap-1.5 font-mono">
@@ -1187,21 +1200,13 @@
             </div>
 
             <!-- 右側：投手四項雷達，實際數字對隊平均（WO-20 批 2，R2；12/19 加連續保送，12/24 改名穩定性）(6 欄) -->
-            <div class="lg:col-span-6 bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-800 pb-2">
-                <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 font-mono">
-                  <span>🎯</span> 投手四項：保送率、穩定性、三振率、被安打率
-                </span>
-                <span id="pitcherRadarNote" class="block text-[10px] text-slate-500 font-mono min-w-0 break-words">虛線圈＝隊平均，越外圈越好</span>
-              </div>
-              <div class="h-60 sm:h-64 relative w-full">
-                <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono text-center block">
-                每局保送、每三出局失分、被上壘率寫在上面的投手卡
-              </span>
-            </div>
           </div>
+
+          <!-- 4 大慢壘投手進階核心指標看板 -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="pitchingHeroCards"></div>
+          <div id="pitcherAbilityCard" class="space-y-3" data-ability-card></div>
+
+          <!-- 投手身份簡介與兩大專業圖表 (出局型態堆疊圖 + 五維投手雷達) -->
           <!-- WO-20 逐場保送 (PITCHER_STABILITY.md §6): per-game walks, 失控局 per 12 half-innings, per-batter strips -->
           <div id="pitcherWalkGamesCard" class="bg-slate-950/70 p-4 sm:p-5 rounded-2xl border border-slate-800/80" hidden></div>
         </section>
@@ -3272,5 +3277,6 @@
   </script>
   <script src="ui-look.js"></script>
   <script src="ui-simple.js"></script>
+  <script src="ui-charts.js"></script>
 </body>
 </html>

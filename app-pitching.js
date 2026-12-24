@@ -667,6 +667,7 @@
       if (!show) return;
       const model = pitcherRadarModel(pList, stab);
       const data = model.axes.map(({axis, sc}) => R.radius(axis.value(p), sc, axis.lowerIsBetter));
+      radarLead('pitcherRadarChart', [data]);
       const st = p.walkRun;
       // 穩定性 vertex: 「再保送 X%」 (his usual rate is in the tap layer); under 5 counted walks the axis stays empty (no point)
       const text = axis => axis.points ? (axis.value(p) === null ? '' : `再保送 ${Math.round(st.runRate * 100)}%`) : pctText(axis.value(p));

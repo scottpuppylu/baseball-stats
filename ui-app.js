@@ -727,10 +727,11 @@
     // there (with its picker), right after the team overview; app-pitching.js draws it by id, for the selected pitcher.
     const pickRow = document.getElementById('pitchingPlayerSelect')?.parentElement;
     if (pickRow) pitchSection.append(pickRow);
-    ['pitchingHeroCards', 'pitcherAbilityCard'].forEach(id => { const el = document.getElementById(id); if (el) pitchSection.append(el); });
+    // PO-371 (12/25): the radar row comes right under the picker, before the cards
     const charts = document.getElementById('pitcherOutProfileChart')?.closest('.grid');
     if (charts && pitchFirst.contains(charts)) pitchSection.append(charts);
-    // WO-20 逐場保送 (12/19) follows the charts
+    ['pitchingHeroCards', 'pitcherAbilityCard'].forEach(id => { const el = document.getElementById(id); if (el) pitchSection.append(el); });
+    // WO-20 逐場保送 (12/19) follows the cards
     const walkGames = document.getElementById('pitcherWalkGamesCard');
     if (walkGames) pitchSection.append(walkGames);
     pitchFirst.after(pitchSection);

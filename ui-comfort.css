@@ -615,7 +615,7 @@ main .radar-card-noted.radar-card-empty { min-height: 0; justify-content: flex-s
 .ui-touch-detail.wo28p-detail .wo28p-list, .ui-touch-detail.wo28p-detail .wo28p-note, .ui-touch-detail.wo28p-detail .wo28p-sub { font-size: var(--fl-fs-2); color: var(--fl-c-e2e8f0); }
 .wo28p-no-radar > .wo28p-radar-off { display: none !important; }
 /* Breakpoint exception (WO-19 A18, 總監 accepted): 1024 = landscape tablet; wide layouts and the 1024–1279 tier start here. */
-@media (min-width: 1024px) { .wo28p-no-radar > :first-child { grid-column: 1 / -1; } }
+@media (min-width: 1024px) { .wo28p-no-radar > :not(.wo28p-radar-off) { grid-column: 1 / -1; } }
 #pitchingTableBody tr.wo28p-unranked td { opacity: .62; }
 @keyframes wo28p-band { from { opacity: 0; transform: scaleX(.2); } }
 @keyframes wo28p-dot { from { opacity: 0; transform: scale(.4); } }

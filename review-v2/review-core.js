@@ -371,7 +371,7 @@
       + `<button type="button" class="v2r-step" data-r="step" data-d="-1" aria-label="下一場（較新）"${list.findIndex(x => String(x.id) === String(ui.id)) <= 0 ? ' disabled' : ''}>›</button>`
       + '<button type="button" class="v2r-step v2r-more" data-r="menu" aria-label="更多：比賽資訊、日誌、刪除" aria-haspopup="dialog">⋯</button></div>'
       + hero(g, s) + actions() + tabs()
-      + `<div class="v2r-panel" id="v2r-panel" role="tabpanel" aria-labelledby="v2r-tab-${ui.tab}">${PANELS[ui.tab](g, s)}</div>`
+      + `<div class="v2r-panel" id="v2r-panel" role="tabpanel" aria-labelledby="v2r-tab-${ui.tab}">${window.flReviewCharts ? window.flReviewCharts(g, ui.tab) : ''}${PANELS[ui.tab](g, s)}</div>`
       + '</div></div>';
     ui.root = body.firstElementChild;
     if (ui.layer) ui.layer.classList.toggle('hc', hc());

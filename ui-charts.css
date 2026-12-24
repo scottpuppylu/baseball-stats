@@ -1,0 +1,89 @@
+/* WO-38 (PO-366 / 369 / 370): the look of ui-charts.js. No frame: the photograph stays visible and a hairline parts the cards.
+   Every rule starts at .fc-host with eight ids' weight, so the page styles (ui-simple.css) do not leak in. */
+@layer fl {
+  html.art-star { --fc-good: #22c55e; --fc-goodtext: #4ade80; --fc-quiet: rgba(255, 255, 255, .17); --fc-quiet2: rgba(255, 255, 255, .42); --fc-ground: #1c2436; }
+  html.art-sky { --fc-good: #22c55e; --fc-goodtext: #6ee79a; --fc-quiet: rgba(255, 255, 255, .2); --fc-quiet2: rgba(255, 255, 255, .45); --fc-ground: #1d3a6b; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; align-items: start; min-width: 0; grid-column: 1 / -1; padding: 0 !important; border: 0 !important; background: none !important; text-shadow: none; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8)[hidden] { display: none; }
+  @media (min-width: 700px) { .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8):not([data-n="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8)[data-n="1"] > .fc-card { max-width: 640px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-from { grid-column: 1 / -1; margin: 0; padding: 0 0 20px; font-size: 13px; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-card { min-width: 0; padding: 28px 0 24px; border-top: 1px solid var(--a-line); color: var(--a-ink); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-title { margin: 0 !important; font-size: 22px !important; line-height: 1.35 !important; font-weight: 700 !important; letter-spacing: 0 !important; color: var(--a-ink) !important; text-wrap: balance; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-sub { margin: 4px 0 0; font-size: 15px; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-lab { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-share { display: flex; gap: 2px; height: 76px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-sub + .fc-share { margin-top: 24px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 26px; border-radius: 4px; overflow: hidden; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part b { font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part i { font-style: normal; font-size: 13px; white-space: nowrap; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part.is-good { background: var(--fc-good); color: #04150a; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part.is-plain { background: #fff; color: #0b0d12; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part.is-quiet { background: var(--fc-quiet); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-rank, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-slope { position: relative; margin-top: 20px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 74px; align-items: center; gap: 0; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) button.fc-row { cursor: pointer; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) button.fc-row .fc-name { text-decoration: underline; text-decoration-color: var(--a-line); text-underline-offset: 4px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-track { position: relative; display: block; height: 14px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-track i { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--fc-quiet2); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .is-on > .fc-track i { background: var(--fc-good); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-split { margin: 14px 0 2px; font-size: 13px; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-val { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; color: var(--a-sub); white-space: nowrap; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .is-on > .fc-val { color: var(--a-ink); font-weight: 700; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-rank.has-avg { padding-top: 28px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-rank.has-avg::after { content: ""; position: absolute; top: 24px; bottom: 0; left: calc(68px + (100% - 142px) * var(--avg)); border-left: 2px dashed var(--a-ink); opacity: .8; pointer-events: none; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-avg { position: absolute; top: 0; left: calc(68px + (100% - 142px) * var(--avg)); margin: 0; font-size: 13px; white-space: nowrap; transform: translateX(-50%); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg { display: block; width: 100%; max-width: 460px; height: auto; margin-top: 20px; overflow: visible; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg text { fill: var(--a-ink); font-size: 13px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-grid { stroke: var(--a-line); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-axis, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-date { opacity: .85; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .fc-date { font-size: 12px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .fc-top { font-size: 15px; font-weight: 700; text-anchor: middle; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-col.is-good rect { fill: var(--fc-good); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-col.is-plain rect { fill: #fff; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-col.is-quiet rect { fill: var(--fc-quiet2); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-ground { fill: var(--fc-ground); stroke: var(--a-line); stroke-width: 1.5; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-heat { fill: var(--fc-good); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .fc-zone { font-size: 16px; text-anchor: middle; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .fc-znum { font-size: 27px; font-weight: 700; text-anchor: middle; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .fc-znum.is-long { font-size: 21px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-svg .is-lit text { fill: #04150a; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0 0; font-size: 13px; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key i { width: 12px; height: 12px; margin: 0 6px 0 16px; border-radius: 3px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key i:first-child { margin-left: 0; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key .is-good { background: var(--fc-good); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key .is-plain { background: #fff; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key .is-quiet { height: 4px; background: var(--fc-quiet2); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key .is-from, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-key .is-to, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-line i { border-radius: 50%; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .is-from { border: 2px solid var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .is-to { background: var(--a-ink); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .is-on .is-to { background: var(--fc-good); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-slope .fc-row { grid-template-columns: 68px minmax(0, 1fr) 52px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-line { position: relative; display: block; height: 14px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-line u { position: absolute; top: 6px; height: 2px; background: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-line i { position: absolute; top: 0; width: 14px; height: 14px; margin-left: -7px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-line .is-from { background: var(--fc-ground); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box { margin-top: 16px; font-size: 15px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box > div { display: grid; grid-template-columns: 68px repeat(var(--turns), minmax(0, 1fr)); align-items: center; min-height: 36px; border-bottom: 1px solid var(--a-line); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box i { font-style: normal; text-align: center; white-space: nowrap; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box .is-h { color: var(--fc-goodtext); font-weight: 700; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box .is-w { font-weight: 700; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-box .is-o { color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-boxhead i { font-size: 13px; color: var(--a-sub); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-more { margin-top: 16px; font-size: 15px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-more summary { display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; color: var(--a-sub); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--a-line); }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-more p { margin: 8px 0 0; color: var(--a-sub); line-height: 1.6; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-table th, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-table td { padding: 8px 4px; border-bottom: 1px solid var(--a-line); text-align: right; font-weight: 400; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-table th { color: var(--a-sub); font-size: 13px; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-table :is(th, td):first-child { text-align: left; }
+
+  /* PO-371: the radar comes first on 個人／比較 (投手 keeps its own row); from 1024 the numbers sit beside it */
+  .rad-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 48px; align-items: center; margin: 0 0 40px; }
+  .rad-top > * { min-width: 0; margin: 0 !important; }
+  @media (min-width: 1024px) { .rad-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .rad-title:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { margin: 0 0 8px !important; width: 100%; font-size: 22px !important; line-height: 1.35 !important; font-weight: 700 !important; color: var(--a-ink) !important; text-align: left; text-wrap: balance; }
+  .rad-top .g3-radar-box:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { height: 340px !important; }
+  @media (min-width: 1024px) { .rad-top .g3-radar-box:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { height: 420px !important; } }
+}

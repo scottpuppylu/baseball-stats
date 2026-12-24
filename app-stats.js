@@ -1147,6 +1147,7 @@
         const shortA = rA.some(v => v === null);
         const shortB = rB.some(v => v === null);
         const emptyBoth = rA.every(v => v === null) && rB.every(v => v === null);
+        radarLead('compareRadarChart', [rA, rB], [pA.name, pB.name]);
         radarSampleNote(radarCanvas, emptyBoth ? '兩人四項都還不能畫，先不畫雷達（四項數值點下方看）'
           : shortA || shortB ? `${[shortA ? unrankedText(pA, true) : '', shortB ? unrankedText(pB, true) : ''].filter(Boolean).join('；')}：空白的軸還沒有數字，數值點下方看。` : '',
           [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);
@@ -1525,11 +1526,24 @@
       min: window.flRadarScale ? flRadarScale.radarMin(sets.flat()) : 0, max: 100, ticks: { stepSize: 25, display: false },
       grid: { color: 'rgba(255, 255, 255, 0.08)' },
       angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-      pointLabels: { color: 'rgba(0, 0, 0, 0)', font: { size: 12, lineHeight: 1.25 }, padding: 6 } // drawn by radarPrLabelPlugin
+      pointLabels: { color: 'rgba(0, 0, 0, 0)', font: { size: 14, lineHeight: 1.25 }, padding: 6 } // drawn by radarPrLabelPlugin
     });
     const RADAR_NAME_INK = '#cbd5e1';
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
-    const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#94a3b8', font: {size: 11, weight: '600'}, padding: {top: 0, bottom: 4}});
+    const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#cbd5e1', font: {size: 13, weight: '500'}, padding: {top: 0, bottom: 8}});
+    // PO-369/371: the title above a radar says the answer. sets = one or two lists of radii (50 = the team average, more is better).
+    function radarLead(canvasId, sets, names = []) {
+      const el = document.querySelector(`[data-radar-lead="${canvasId}"]`); if (!el) return;
+      const NUM = ['零', '一', '兩', '三', '四'], ok = sets[0].map((v, i) => sets.every(s => s[i] !== null && s[i] !== undefined) ? i : -1).filter(i => i >= 0), n = ok.length;
+      if (!n) { el.textContent = '四項能力'; return; }
+      if (sets.length === 1) {
+        const up = ok.filter(i => sets[0][i] > 50).length;
+        el.textContent = up === n ? `${NUM[n]}項都比隊平均好` : up ? `${NUM[n]}項裡有${NUM[up]}項比隊平均好` : `${NUM[n]}項都沒有超過隊平均`;
+      } else {
+        const a = ok.filter(i => sets[0][i] > sets[1][i]).length, b = ok.filter(i => sets[1][i] > sets[0][i]).length;
+        el.textContent = a === b ? `${NUM[n]}項裡兩人各贏${NUM[a]}項` : `${NUM[n]}項裡${names[a > b ? 0 : 1]}贏${NUM[Math.max(a, b)]}項`;
+      }
+    }
     // 批 2: the scale of every axis sits one tap away under the radar (its own <details>, after the sample note).
     function radarScaleBox(canvas, html) {
       const host = canvas && canvas.parentElement, card = host && host.parentElement;
@@ -2206,6 +2220,7 @@ function renderPlayerProfile(agg) {
       
       const radarCanvas = document.getElementById('radarChart'); if (!radarCanvas || !radarCanvas.getContext) return; const radarCtx = radarCanvas.getContext('2d');
       const radarEmpty = radarR.every(v => v === null);
+      radarLead('radarChart', [radarR]);
       radarSampleNote(radarCanvas, radarEmpty ? `${radarEmptyText(p)}。四項數值點下方看。`
         : radarR.some(v => v === null) ? `${unrankedText(p)}：空白的軸還沒有數字，數值點下方看。` : '', [{p}], radarEmpty);
       radarScaleBox(radarCanvas, radarEmpty ? '' : radarScaleHtml(radarModel));
