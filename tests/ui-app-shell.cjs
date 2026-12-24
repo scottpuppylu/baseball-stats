@@ -72,7 +72,7 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       assert.equal(await page$(page), 'Home');
       // Groups: the segmented control switches pages within a group; the phone tab bar reopens the last page.
       await page.evaluate(() => uiNavigation.openPage('Overview'));
-      { // WO-37 (PO-334~343): every width shows the group's pages in one line under the title.
+      { // WO-37 (PO-334~343): every width shows the group's pages in one line (above the title since PO-362).
         assert.deepEqual(await page.locator('.fl-subnav button').allTextContents(), ['總覽', '分析', '投手', '隊史']);
         const order = await page.evaluate(() => { const box = q => document.querySelector(q).getBoundingClientRect(); // PO-362
           return {nav: box('.fl-subnav').bottom, title: box('#uiPageTitle').top, line: getComputedStyle(document.querySelector('.fl-subnav [aria-current="page"]'), '::after').backgroundColor}; });
