@@ -62,14 +62,14 @@
   const pct = x => `${(x * 100).toFixed(0)}%`;
   const r3 = x => (Number.isFinite(x) ? x : 0).toFixed(3).replace(/^0\./, '.').replace(/^-0\./, '-.');
 
-  // WO-28 G3 (D-05, NUMBER_INVENTORY 120): the badge says 「樣本：夠看／還不多／不夠（n 打席、n 顆有型態的擊球）」;
+  // WO-28 G3 (D-05, NUMBER_INVENTORY 120): the badge says 「紀錄夠多／還不多／還少（n 打席、n 顆有型態的擊球）」;
   // the levels and their thresholds are unchanged.
   function reliability(p) {
     const bip = typedView(p).bip || 0;
     const counts = `（${p.pa} 打席、${bip} 顆有型態的擊球）`;
-    if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: `樣本：夠看${counts}`, note: `打席與擊球都夠（${TRIGGER.pa} 打席、${TRIGGER.bip} 顆有型態的擊球）；下面只寫明顯和隊平均不一樣的項目。`};
-    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `樣本：還不多${counts}`, note: `三振、保送、長打可以看；擊球型態 資料累積中（目前 ${bip}／需要 ${TRIGGER.bip} 顆有型態的擊球），型態先不寫。`};
-    return {level: 'low', label: `樣本：不夠${counts}`, note: `還沒排（${p.pa}／${TRIGGER.pa} 打席）：先不寫觀察，只列數字。`};
+    if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: `紀錄夠多${counts}`, note: `打席與擊球都夠（${TRIGGER.pa} 打席、${TRIGGER.bip} 顆有型態的擊球）；下面只寫明顯和隊平均不一樣的項目。`};
+    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `紀錄還不多${counts}`, note: `三振、保送、長打可以看；記了型態的擊球只有 ${bip} 顆，型態只列數字、不下結論。`};
+    return {level: 'low', label: `紀錄還少${counts}`, note: `只有 ${p.pa} 打席：數字照列，還不下結論。`};
   }
   // WO-28 G3 (D-05): the range written as 「大約 a～b」 inside the observation sentence.
   const about = (lo, hi) => `大約 ${lo}～${hi}`;
@@ -229,11 +229,9 @@
     }
 
     // 6. Direction.
-    // WO-28 G3 (D-05, NUMBER_INVENTORY 125): below rateBip balls in play (data-layer flag rateEligible) no direction
-    // share is written; the sentence says 「資料累積中（目前 n／需要 m 顆擊球）」 and lists the counts.
-    const rateBip = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter) ? STATS_THRESHOLDS.batter.rateBip : 50;
-    if ((p.direction_n ?? bip) >= 5 && p.directionTracked !== false && p.rateEligible === false) {
-      insights.push({title: `擊球方向：資料累積中（目前 ${Math.max(0, Number(p.bipCount) || 0)}／需要 ${rateBip} 顆擊球）`, text: `拉打 ${p.pull || 0}、中間 ${p.cent || 0}、推打 ${p.oppo || 0} 球；比例要等球數夠了才寫。`});
+    // PO-367: below rateBip balls in play (data-layer flag rateEligible) the shares are written with their counts, no conclusion.
+    if ((p.direction_n ?? bip) > 0 && p.directionTracked !== false && p.rateEligible === false) {
+      insights.push({title: `擊球方向：拉打 ${pct(p.pull_pct || 0)}、中間 ${pct(p.cent_pct || 0)}、推打 ${pct(p.oppo_pct || 0)}`, text: `拉打 ${p.pull || 0}、中間 ${p.cent || 0}、推打 ${p.oppo || 0} 球。`});
     } else if ((p.direction_n ?? bip) >= 5 && p.directionTracked !== false) {
       if ((p.pull_pct || 0) >= 0.75) insights.push({title: `幾乎都往拉打方向（${pct(p.pull_pct)}）`, text: (p.gb || 0) / bip >= 0.4
         ? '拉打又多滾地，守備可以整體往拉打側站位。練習把外角球推向中間與反方向，讓守備不能偏站。'
@@ -253,7 +251,7 @@
 
     // Archetype from the strongest signal, in order of how much it shapes the at-bat.
     let archetype;
-    if (rel.level === 'low') archetype = {label: '樣本累積中', tone: 'slate'};
+    if (rel.level === 'low') archetype = {label: `目前 ${p.pa} 打席`, tone: 'slate'};
     else if (isoHigh && (p.hr || 0) >= 2) archetype = {label: '長打重砲型', tone: 'sky'};
     else if (kHigh) archetype = {label: '三振風險型', tone: 'rose'};
     else if (ldStrong && (p.avg || 0) >= team.avg) archetype = {label: '平飛安打型', tone: 'emerald'};
@@ -268,7 +266,7 @@
     const order = new Map(issues.map((x, i) => [x.key, i]));
     plan.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99));
     if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `攻擊指數拉到隊平均的 9 成以上、平飛比例達 ${pct(team.ld)}`});
-    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '先累積樣本', drill: '目前數字還不足以判斷弱點；每場確實記錄擊球型態與落點，累積後診斷會自動更新。', target: `累積 ${TRIGGER.pa} 打席、${TRIGGER.bip} 球擊球型態紀錄（目前 ${p.pa} 打席、${bip} 球）`});
+    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '還看不出特別要補的地方', drill: '每場把擊球型態和落點記下來，診斷會自動更新。', target: `目前 ${p.pa} 打席、${bip} 球有記型態`});
     if (!plan.length) plan.push({key: 'keep', focus: '維持目前打法', drill: '各項沒有明顯缺口；固定打擊練習以平飛打向外野空檔為主，維持節奏。', target: '維持目前平飛比例與三振率'});
     const severity = issues.reduce((s, x) => s + x.severity, 0) * (rel.level === 'low' ? 0.5 : 1);
     return {name: p.name, archetype, reliability: rel, scores, strengths, issues, insights, plan: plan.slice(0, 3), severity,
@@ -289,7 +287,6 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外「全能穩定型怎麼判定」): one plain sentence per type, matching the rules above.
   const ARCHETYPE_WHY = {
-    '樣本累積中': '打席或擊球還太少，先不分類型',
     '長打重砲型': '長打明顯比隊平均多，且至少 3 支長打、2 支全壘打',
     '三振風險型': '被三振的比例明顯比隊平均高',
     '平飛安打型': '平飛球比隊平均多，打擊率也不低於隊平均',
@@ -320,11 +317,10 @@
   // is the team average, one straight scale) with the actual number beside it; no PR text. R72: WO-28 item 2/3 「贏過 x
   // 成」 retired. model = app-stats batterRadarModel (same scale as the radar); without it the bars stay empty.
   function bars(scores, pa, p, model) {
-    const need = rankPa();
     const radii = model && p ? model.radii(p) : [], texts = model && p ? model.texts(p) : [];
     return `${AbilityCard.VS_AVG_KEY}<div class="space-y-2" data-diag-scores>${dimensions().map(([key, label], i) => {
       const v = radii[i] === undefined ? null : radii[i], own = v === null ? 50 : Math.max(0, Math.min(100, v));
-      const text = v === null ? ((Number(pa) || 0) < need ? `樣本少（${Number(pa) || 0}／${need} 打席）` : '無資料') : String(texts[i] || '').replace(/^(保送|三振) /, '');
+      const text = v === null ? '無資料' : String(texts[i] || '').replace(/^(保送|三振) /, '');
       return `<div class="fl-diag-row"><span class="text-xs text-slate-300">${esc(label)}</span>${AbilityCard.vsAvgBarHtml(own, 50, v === null || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below')}<b class="text-xs tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</b></div>${/三振/.test(label) ? kParts(p) : ''}`;
     }).join('')}</div>`;
   }
@@ -382,7 +378,7 @@
   const GUIDE = `<details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400" data-diag-guide>
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
-      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：中間的線是隊平均，往右比較好，右邊寫實際數字；滿 ${MIN_PA} 打席的隊員才畫。</li>
+      <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：中間的線是隊平均，往右比較好，右邊寫實際數字；打席少的人也畫，旁邊看得到打席數。</li>
       <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。打席還少時，數字會先往隊平均調整一點（和能力長條的算法一樣），調整後的 95% 範圍整段高於或低於全隊，才列為「觀察」，不到門檻只列數字。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>

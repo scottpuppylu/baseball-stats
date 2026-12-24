@@ -375,7 +375,6 @@
                 <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">PLAYER STUDIO</span>
                 <h2 class="pf-studio-title text-base font-black text-white tracking-tight">球員個人深度能力檔案</h2>
               </div>
-              <p class="text-xs text-slate-400 mt-1">四項能力雷達：長打力、場內安打率、選球、三振率；點旁是實際數字，虛線圈是隊平均</p>
             </div>
             <div id="playerSelectAvatarBadge" class="pf-badge-home shrink-0" hidden></div>
           </div>
@@ -1525,7 +1524,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">wOBA+ = wOBA ÷ 全隊 wOBA × 100</span>（四捨五入到整數；全隊平均含本人；0 打席寫「—」）；20～39 打席加註樣本還不多。</p>
+                      <p><span class="font-mono text-sky-400">wOBA+ = wOBA ÷ 全隊 wOBA × 100</span>（四捨五入到整數；全隊平均含本人；0 打席寫「—」）。</p>
                       <p>和攻擊指數的排名很接近：排名相關 .976（滿 20 打席 10 人）、.994（有打席 16 人），資料截至 2026-12-06；兩個都保留是網站管理者的決定。</p>
                     </div>
                   </details>
@@ -1581,7 +1580,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">RC/3 = (RC × 3) / 出局</span>：場記照實際記錄，失誤上壘不算出局、雙殺算 2 個出局；紙本紀錄用 AB − H + SF；兩者相加。不到 6 個出局照算並標「樣本少」，0 個出局寫「無資料」。</p>
+                      <p><span class="font-mono text-sky-400">RC/3 = (RC × 3) / 出局</span>：場記照實際記錄，失誤上壘不算出局、雙殺算 2 個出局；紙本紀錄用 AB − H + SF；兩者相加。不到 6 個出局照算並寫出局數，0 個出局寫「無資料」。</p>
                       <p><span class="font-mono text-sky-400">指數 = 個人 RC/3 ÷ 全隊 RC/3 × 100</span>；全隊 RC/3 用全隊的 RC 和出局合起來算。計時賽局數不固定，所以用 3 個出局當單位。</p>
                     </div>
                   </details>
@@ -1767,7 +1766,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p>記為 1 次三振、1 打數、1 打席。打者三振滿 10 次才寫界外／揮空各占幾成，未滿只列次數；投手的界外K占比只描述、不排名。</p>
+                      <p>記為 1 次三振、1 打數、1 打席。打者的三振會分開寫界外和揮空各幾次；投手的界外K占比只描述、不排名。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -1821,8 +1820,8 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="text-slate-400">尺：</span>長條和雷達同一把尺：中間是隊平均（依打席加權、含本人），左右一樣寬，取隊平均到前 5% 或後 5% 較遠的那段；越右、越外圈越好（三振率是低的在外）。合格的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠用目前最低到最高；超過最外圈的貼在最外圈。點「詳細」看 95% 範圍（你的數字可能落在的區間），範圍寬代表樣本少。網站畫面不顯示隊內名次比例。</p>
-                      <p><span class="text-slate-400">誰可以排：</span>只和滿 20 打席的隊友一起比；未滿的人寫「還沒排（n／20 打席）」；20～39 打席另標樣本還不多。合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）時不排名，只列數值。</p>
+                      <p><span class="text-slate-400">尺：</span>長條和雷達同一把尺：中間是隊平均（依打席加權、含本人），左右一樣寬，取隊平均到前 5% 或後 5% 較遠的那段；越右、越外圈越好（三振率是低的在外）。合格的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠用目前最低到最高；超過最外圈的貼在最外圈。點「詳細」看 95% 範圍（你的數字可能落在的區間），範圍寬代表紀錄還少。網站畫面不顯示隊內名次比例。</p>
+                      <p><span class="text-slate-400">誰可以排：</span>只和滿 20 打席的隊友一起比；未滿的人數字照列、旁邊寫打席數，只是不排名次。合格人數不到 6 人（投手是面對滿 20 位打者的不到 5 人）時不排名，只列數值。</p>
                       <p><span class="text-slate-400">四項：</span>長打力（長打率減打擊率）、場內安打率（打進場內的球變成安打的比例）、選球（保送率）、三振率（越少越外圈；表格另列沒被三振的打數比例＝(打數 − 三振) ÷ 打數）。雷達、比較頁的重疊雷達、能力卡長條和個人診斷長條都改畫實際數字對隊平均。</p>
                       <p><span class="text-slate-400">以前的分數（已不顯示）：</span><span class="font-mono text-sky-400">分數 = 50 + 10 × (拉回後的估計值 − 隊平均) ÷ 隊員間真實差距</span>，取到 5 的倍數，最低 20、最高 80；只有實力占比滿 50% 的項目、滿 20 打席的球員才給分。出處：球探的 20～80 量表（參考 FanGraphs〈Scouting Explained: The 20-80 Scale〉）。</p>
                     </div>
@@ -1926,8 +1925,8 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">失控局：</span>同一個半局、同一位投手保送 3 次以上算一次；「逐場保送」卡點開寫每 12 個半局有幾次（失控局 ÷ 投過的半局 × 12），旁邊是全隊平均（含他自己）。</p>
-                      <p><span class="text-slate-400">穩定性：</span>看保送後有沒有又接連保送，接連保送越少越穩定。每次保送看下一位打者：又保送，或已經換投，都算一次；保送後半局或比賽就結束的那次不列入。雷達這一軸＝保送後再保送的比例 − 他平常的保送率（百分點），保送滿 5 次才畫。換投看每位打者紀錄上的投手欄位。</p>
-                      <p><span class="text-slate-400">逐場那一行字：</span>未滿 4 場或未滿 60 位打者寫「場數還少」；8 場以上、算進「連送 3 個就被換下」後偶然機率仍小於 5%，才寫「有幾場保送特別多」；其他只比每場的高低差和隊上其他人。</p>
+                      <p><span class="text-slate-400">穩定性：</span>看保送後有沒有又接連保送，接連保送越少越穩定。每次保送看下一位打者：又保送，或已經換投，都算一次；保送後半局或比賽就結束的那次不列入。雷達這一軸＝保送後再保送的比例 − 他平常的保送率（百分點）；保送不到 5 次時直接寫幾次裡有幾次。換投看每位打者紀錄上的投手欄位。</p>
+                      <p><span class="text-slate-400">逐場那一行字：</span>未滿 4 場或未滿 60 位打者只寫場數、打者數和保送數；8 場以上、算進「連送 3 個就被換下」後偶然機率仍小於 5%，才寫「有幾場保送特別多」；其他只比每場的高低差和隊上其他人。</p>
                       <p>兩個都從現有的逐打者紀錄算，不用多記任何東西；練習賽不算。</p>
                     </div>
                   </details>
@@ -1993,7 +1992,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">FKR = 界外K / (界外K + 揮空K + 未分類K)</span>；三振滿 10 次才寫占比，未滿只列次數；不畫雷達、不下評語。</p>
+                      <p><span class="font-mono text-sky-400">FKR = 界外K / (界外K + 揮空K + 未分類K)</span>；占比旁邊寫次數；不畫雷達、不下評語。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -2036,7 +2035,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">BB/3 = (BB × 3) / 出局數  |  R/3 = (R × 3) / 出局數</span>；不到 6 個出局照算並標「樣本少」，0 個出局寫「無資料」。</p>
+                      <p><span class="font-mono text-sky-400">BB/3 = (BB × 3) / 出局數  |  R/3 = (R × 3) / 出局數</span>；不到 6 個出局照算並寫出局數，0 個出局寫「無資料」。</p>
                       <p>失分算在當時記錄的投手身上，不追究跑者是誰放上壘的（前一位投手留下的跑者回來也算），也包含隊友失誤和守備的影響。</p>
                       <p>逐打者紀錄加不起來的半局（出局、失分對不上），次數照列，但失分和出局不算進每三出局失分。</p>
                     </div>
@@ -2044,9 +2043,9 @@
                   <details class="fl-algo" data-algo-change>
                     <summary>算法改前／改後</summary>
                     <div class="fl-algo-body">
-                      <div><b>改了什麼：</b>出局太少時以前直接不顯示；現在照算，不到 6 個出局加註「樣本少」。</div>
+                      <div><b>改了什麼：</b>出局太少時以前直接不顯示；現在照算，不到 6 個出局會寫出局數。</div>
                       <div><b>為什麼：</b>藏起數字反而看不出投了多少。</div>
-                      <div><b>數字怎麼變：</b>數字不變，出局少的 5 名投手多了「樣本少」。</div>
+                      <div><b>數字怎麼變：</b>數字不變，出局少的 5 名投手旁邊多了出局數。</div>
                       <div><b>顯示改前／改後：</b>名稱由「每局失分」改成「登板期間每三出局失分」。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261206.1935</div>
                     </div>

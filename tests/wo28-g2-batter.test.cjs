@@ -117,8 +117,8 @@ test('prRowHtml: ranked row has band + team line + 贏過隊上 x 成; other sta
   assert.match(html, /data-pr-range="42-81"/);
   assert.match(html, /data-team-avg="47"/);
   assert.match(html, /（大約 4～8 成）/);
-  assert.match(A.prRowHtml({key: 'avg', state: 'unranked', pa: 12, need: 20}), /還沒排（12／20 打席）/);
-  assert.match(A.prRowHtml({key: 'avg', state: 'small-pool'}), /先不比/);
+  assert.match(A.prRowHtml({key: 'avg', state: 'unranked', pa: 12, need: 20}), /12 打席/);
+  assert.match(A.prRowHtml({key: 'avg', state: 'small-pool'}), /—/);
   assert.match(A.prRowHtml({key: 'avg', state: 'no-data'}), /無資料/);
   assert.doesNotMatch(html + A.prRowHtml({key: 'k_pct', state: 'ranked', pr: 10}), /能力分|信度|PR \d/);
   assert.match(A.prRowHtml({key: 'x<y', label: '<b>', state: 'no-data'}), /&lt;b&gt;/);
@@ -131,10 +131,11 @@ test('ability-card.js shows no score words and keeps 綜合打擊 first', () => 
   assert.equal(A.PLAIN_LABELS.woba, '綜合打擊');
 });
 
-test('item 4: collapse text below the ball-in-play thresholds', () => {
-  const f = fn('accumText');
-  assert.equal(f(22, 25, ' 顆有型態的擊球'), '資料累積中（目前 22／需要 25 顆有型態的擊球）');
-  assert.equal(f(undefined, 50), '資料累積中（目前 0／需要 50）');
+test('item 4: a share below the ball-in-play thresholds is shown with its count', () => {
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app-stats.js'), 'utf8');
+  assert.match(src, /function ballCount\(n\)/);
+  assert.doesNotMatch(src, /accumText|rateShort|typeShort/);
 });
 
 test('player-health sentences are descriptive counts, no advice', () => {

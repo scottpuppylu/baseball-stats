@@ -25,10 +25,11 @@
     });
     return rows;
   }
-  // Largest remainder, so the parts always add up to 10.
+  // Largest remainder, so the parts always add up to 10. Fewer than 10 are drawn as they are: 1 of 7 never reads 2 of 10.
   function perTen(counts, keys) {
     const n = keys.reduce((t, k) => t + (counts[k] || 0), 0);
     if (!n) return null;
+    if (n < 10) return Object.fromEntries(keys.map(k => [k, counts[k] || 0]));
     const raw = keys.map(k => (counts[k] || 0) * 10 / n), out = raw.map(Math.floor);
     let left = 10 - out.reduce((a, b) => a + b, 0);
     raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, left).forEach(([, i]) => { out[i]++; });
@@ -80,8 +81,8 @@
   // zones: {ol: {v (0..1 shade), text}, …}
   function field(zones) {
     return `<svg class="fc-svg fc-field" viewBox="0 0 400 384" role="img" aria-label="${esc(Object.keys(ZONE_PATH).map(k => `${ZONE_NAME[k]} ${zones[k].text}`).join('、'))}">${Object.entries(ZONE_PATH).map(([k, [d]]) =>
-      `<path class="fc-ground" d="${d}"/><path class="fc-heat" d="${d}" style="fill-opacity:${(0.08 + 0.92 * zones[k].v).toFixed(2)}"/>`).join('')}${Object.entries(ZONE_PATH).map(([k, [, x, y]]) =>
-      `<g class="${zones[k].v > 0.55 ? 'is-lit' : ''}"><text class="fc-zone" x="${x}" y="${y - 16}">${ZONE_NAME[k]}</text><text class="fc-znum${zones[k].text.length > 3 ? ' is-long' : ''}" x="${x}" y="${y + 14}">${esc(zones[k].text)}</text></g>`).join('')}</svg>`;
+      `<path class="fc-ground" d="${d}"/><path class="fc-heat" d="${d}" style="fill-opacity:${(0.05 + 0.33 * zones[k].v).toFixed(2)}"/>`).join('')}${Object.entries(ZONE_PATH).map(([k, [, x, y]]) =>
+      `<g><text class="fc-zone" x="${x}" y="${y - 16}">${ZONE_NAME[k]}</text><text class="fc-znum${zones[k].text.length > 3 ? ' is-long' : ''}" x="${x}" y="${y + 14}">${esc(zones[k].text)}</text></g>`).join('')}</svg>`;
   }
   // rows: [{label, from, to (0..1), text}] — a dot for before, a filled dot for now, one line between.
   function slope(rows, {fromText, toText}) {
@@ -107,7 +108,7 @@
     ten(rows, name) {
       const mine = rows.filter(r => r.name === name); if (!mine.length) return '';
       const a = tenBar(mine), b = tenBar(rows), c = tally(mine, r => r.kind), t = tally(rows, r => r.kind);
-      return card('ten', `10 次上場，${a.q.h} 次安打`, `${mine.length} 打席`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊平均</p>${b.html}`,
+      return card('ten', `${Math.min(10, mine.length)} 次上場，${a.q.h} 次安打`, mine.length < 10 ? '全隊換算成每 10 次上場' : `${mine.length} 打席，換算成每 10 次上場`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊平均</p>${b.html}`,
         table(['', '安打', '保送', '出局', '打席'], [[name, c.h || 0, c.w || 0, c.o || 0, mine.length], ['全隊', t.h || 0, t.w || 0, t.o || 0, rows.length]]) + '<p>出局包含失誤上壘和野手選擇。每 10 次的數字四捨五入，加起來一定是 10。</p>');
     },
     side(rows, name) {
@@ -129,7 +130,7 @@
       const make = v => { const t = tally(v, outKind), q = perTen(t, order); return {t, q, n: Object.values(t).reduce((a, b) => a + b, 0), html: q ? shareBar(order.map((k, i) => ({k, n: q[k], label: names[k], tone: i === 0 ? 'plain' : 'quiet'}))) : ''}; };
       const mine = make(name ? rows.filter(r => r.name === name) : rows), all = make(rows); if (!mine.n) return '';
       const top = [...order.slice(0, 3)].sort((a, b) => (mine.t[b] || 0) - (mine.t[a] || 0))[0], tied = order.slice(0, 3).filter(k => mine.t[k] && mine.t[k] === mine.t[top]);
-      return card('outs', tied.length > 1 ? `${mine.n} 次出局，${tied.map(k => names[k]).join('、')}各 ${mine.t[top]} 次` : `${mine.n} 次出局，${mine.t[top] || 0} 次是${names[top]}`, '換算成每 10 次出局', `${name ? `<p class="fc-lab">${esc(name)}</p>` : ''}${mine.html}${name ? `<p class="fc-lab">全隊平均</p>${all.html}` : ''}`,
+      return card('outs', tied.length > 1 ? `${mine.n} 次出局，${tied.map(k => names[k]).join('、')}各 ${mine.t[top]} 次` : `${mine.n} 次出局，${mine.t[top] || 0} 次是${names[top]}`, mine.n < 10 ? (name ? '全隊換算成每 10 次出局' : '') : '換算成每 10 次出局', `${name ? `<p class="fc-lab">${esc(name)}</p>` : ''}${mine.html}${name ? `<p class="fc-lab">全隊平均</p>${all.html}` : ''}`,
         table(['', ...order.map(k => names[k])], (name ? [[name, mine], ['全隊', all]] : [['全隊', all]]).map(([l, v]) => [l, ...order.map(k => v.t[k] || 0)])) + '<p>高飛包含高飛犧牲打，滾地包含雙殺，其他是平飛和野手選擇。</p>');
     },
     power(rows, name) {
@@ -137,7 +138,7 @@
       const n = Object.values(mine).reduce((a, b) => a + b, 0); if (!n) return '';
       const long = n - (mine['1H'] || 0), lab = {'1H': '一壘', '2H': '二壘', '3H': '三壘', HR: '全壘打'}, ord = Object.keys(lab);
       const bar = t => { const q = perTen(t, ord); return shareBar(ord.map(k => ({k, n: q[k], label: lab[k], tone: k === '1H' ? 'quiet' : 'good'})), {unit: '支'}); };
-      return card('power', long ? `${n} 支安打，${long} 支是長打` : `${n} 支安打都是一壘安打`, '換算成每 10 支安打', `<p class="fc-lab">${esc(name)}</p>${bar(mine)}<p class="fc-lab">全隊平均</p>${bar(all)}`, table(['', ...Object.values(lab)], [[name, mine], ['全隊', all]].map(([l, t]) => [l, ...ord.map(k => t[k] || 0)])) + '<p>二壘安打以上算長打。</p>');
+      return card('power', long ? `${n} 支安打，${long} 支是長打` : `${n} 支安打都是一壘安打`, n < 10 ? '全隊換算成每 10 支安打' : '換算成每 10 支安打', `<p class="fc-lab">${esc(name)}</p>${bar(mine)}<p class="fc-lab">全隊平均</p>${bar(all)}`, table(['', ...Object.values(lab)], [[name, mine], ['全隊', all]].map(([l, t]) => [l, ...ord.map(k => t[k] || 0)])) + '<p>二壘安打以上算長打。</p>');
     },
     share(rows) {
       const t = Object.entries(tally(rows.filter(r => r.kind === 'h'), r => r.name)).sort((a, b) => b[1] - a[1]); const n = t.reduce((s, x) => s + x[1], 0); if (!n) return '';
@@ -168,13 +169,13 @@
       const s = {}; rows.forEach(r => { if (r.slot >= 1 && r.slot <= 15) (s[r.slot] = s[r.slot] || []).push(r.kind !== 'o'); });
       const t = Object.entries(s).map(([k, v]) => ({k: +k, n: v.length, r: v.filter(Boolean).length / v.length})); if (!t.length) return '';
       const avg = rows.filter(r => r.kind !== 'o').length / rows.length, best = [...t].filter(x => x.n >= 10).sort((a, b) => b.r - a.r).slice(0, 2).map(x => x.k).sort((a, b) => a - b);
-      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', '全隊上壘率，綠色高過隊平均', rankBars(t.map(x => ({label: `第 ${x.k} 棒`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `隊平均 ${rate3(avg)}`}),
+      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', '全隊上壘率，白色高過隊平均', rankBars(t.map(x => ({label: `第 ${x.k} 棒`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `隊平均 ${rate3(avg)}`}),
         table(['', '上壘', '打席'], t.map(x => [`第 ${x.k} 棒`, Math.round(x.r * x.n), x.n])));
     },
     night(rows, gameId) {
       const v = rows.filter(r => r.gameId === gameId), rest = rows.filter(r => r.gameId !== gameId); if (!v.length || !rest.length) return '';
-      const a = tenBar(v), b = tenBar(rest), on = q => q.h + q.w, d = on(a.q) - on(b.q);
-      return card('night', d > 0 ? '這場比平常更常上壘' : d < 0 ? '這場比平常少上壘' : '這場上壘和平常差不多', '換算成每 10 次上場', `<p class="fc-lab">這場</p>${a.html}<p class="fc-lab">其他比賽</p>${b.html}`);
+      const a = tenBar(v), b = tenBar(rest), on = t => t.filter(r => r.kind !== 'o').length * 10 / t.length, d = on(v) - on(rest);
+      return card('night', d >= 1 ? '這場比平常更常上壘' : d <= -1 ? '這場比平常少上壘' : '這場上壘和平常差不多', '換算成每 10 次上場', `<p class="fc-lab">這場</p>${a.html}<p class="fc-lab">其他比賽</p>${b.html}`);
     },
     boxscore(rows, gameId) {
       const v = rows.filter(r => r.gameId === gameId); if (!v.length) return '';
@@ -183,10 +184,13 @@
       return card('boxscore', m ? (best.length <= 2 ? `${best.map(x => x.name).join('、')} ${m} 安打，全場最多` : `${best.length} 個人各打 ${m} 安打`) : '這場沒有安打', `${dayOf(v[0].date)} vs ${v[0].opponent}`,
         `<div class="fc-box" style="--turns:${turns}"><div class="fc-boxhead"><span></span>${Array.from({length: turns}, (_, i) => `<i>第 ${i + 1} 次</i>`).join('')}</div>${who.map(x => `<div><span>${esc(x.name)}</span>${x.v.map(r => `<i class="is-${r.kind}">${RESULT_WORD[r.result] || '出局'}</i>`).join('')}</div>`).join('')}</div>`);
     },
+    // The title compares the rates themselves: one more in ten trips is worth saying, a rounding step is not.
     versus(rows, a, b) {
       const A = tenBar(rows.filter(r => r.name === a)), B = tenBar(rows.filter(r => r.name === b)); if (!A.q || !B.q) return '';
-      const more = k => A.q[k] === B.q[k] ? '' : `${A.q[k] > B.q[k] ? a : b}${TEN[k][0]}多`, t = [more('h'), more('w')].filter(Boolean);
-      return card('versus', t.length ? t.join('，') : '兩個人差不多', '換算成每 10 次上場', `<p class="fc-lab">${esc(a)}</p>${A.html}<p class="fc-lab">${esc(b)}</p>${B.html}`);
+      const per = (n, k) => { const v = rows.filter(r => r.name === n); return v.filter(r => r.kind === k).length * 10 / v.length; };
+      const more = (k, unit) => { const d = per(a, k) - per(b, k), step = Math.abs(A.q[k] - B.q[k]); return Math.abs(d) < 1 || !step ? '' : `${d > 0 ? a : b}多 ${step} ${unit}${TEN[k][0]}`; };
+      const t = [more('h', '支'), more('w', '次')].filter(Boolean), n = v => rows.filter(r => r.name === v).length;
+      return card('versus', t.length ? `每 10 次上場，${t.join('、')}` : '安打和保送都差不多', '換算成每 10 次上場', `<p class="fc-lab">${esc(a)}（${n(a)} 打席）</p>${A.html}<p class="fc-lab">${esc(b)}（${n(b)} 打席）</p>${B.html}`);
     }
   };
 
@@ -204,23 +208,23 @@
     ten(rows, name) {
       const mine = rows.filter(r => r.name === name); if (!mine.length) return '';
       const a = tenBar(mine, ['o', 'w', 'h'], PT), b = tenBar(rows, ['o', 'w', 'h'], PT);
-      return card('p-ten', `10 個打者，解決 ${a.q.o} 個`, `面對 ${mine.length} 人`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊投手</p>${b.html}`);
+      return card('pit-ten', `10 個打者，解決 ${a.q.o} 個`, `面對 ${mine.length} 人`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊投手</p>${b.html}`);
     },
     how(rows, name) {
       const f = r => r.kind !== 'o' ? null : STRIKEOUT.has(r.type) ? 'k' : r.type === 'FO' ? 'f' : r.type === 'LO' ? 'l' : 'g', names = {f: '高飛', g: '滾地', k: '三振', l: '平飛'}, ord = ['f', 'g', 'k', 'l'];
       const t = tally(rows.filter(r => r.name === name), f), n = Object.values(t).reduce((a, b) => a + b, 0); if (!n) return '';
       const top = [...ord].sort((a, b) => (t[b] || 0) - (t[a] || 0))[0];
-      return card('p-how', `解決 ${n} 人，${t[top]} 個是${names[top]}`, '怎麼讓打者出局', shareBar(ord.map(k => ({k, n: t[k] || 0, label: names[k], tone: k === top ? 'good' : 'quiet'})), {unit: '人'}));
+      return card('pit-how', `解決 ${n} 人，${t[top]} 個是${names[top]}`, '怎麼讓打者出局', shareBar(ord.map(k => ({k, n: t[k] || 0, label: names[k], tone: k === top ? 'good' : 'quiet'})), {unit: '人'}));
     },
     walks(rows, name) {
       const mine = rows.filter(r => r.name === name); if (!mine.length) return '';
       const g = [...new Set(mine.map(r => r.gameId))].map(id => { const v = mine.filter(r => r.gameId === id); return {date: dayOf(v[0].date), opp: v[0].opponent, n: v.length, w: v.filter(r => r.kind === 'w').length}; }), last = g[g.length - 1];
-      return card('p-walks', `最近一場面對 ${last.n} 人，保送 ${last.w} 個`, '一根柱子是一場，數字是保送數', columns(g.map((x, i) => ({h: x.w, top: x.w, tone: x.w ? 'plain' : 'quiet', group: i, date: x.date, note: `${x.date} 面對 ${x.n} 人保送 ${x.w} 個`})), {tall: 150}),
+      return card('pit-walks', `最近一場面對 ${last.n} 人，保送 ${last.w} 個`, '一根柱子是一場，數字是保送數', columns(g.map((x, i) => ({h: x.w, top: x.w, tone: x.w ? 'plain' : 'quiet', group: i, date: x.date, note: `${x.date} 面對 ${x.n} 人保送 ${x.w} 個`})), {tall: 150}),
         table(['日期', '對手', '面對', '保送'], [...g].reverse().map(x => [x.date, x.opp, `${x.n} 人`, x.w])));
     },
     control(rows) {
       const t = [...new Set(rows.map(r => r.name))].map(name => { const v = rows.filter(r => r.name === name); return {name, n: v.length, w: v.filter(r => r.kind === 'w').length}; }).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n), main = t.filter(x => x.n >= 20), rest = t.filter(x => x.n < 20), first = (main.length ? main : t)[0]; if (!first) return '';
-      return card('p-control', `${first.name}面對 ${first.n} 人，只保送 ${first.w} 個`, '長條越短越好', rankBars([...main, ...rest].map(x => ({head: main.length && x === rest[0] ? '面對不到 20 人' : '', label: x.name, name: x.name, value: x.w / x.n, text: `${x.w}／${x.n} 人`, on: x === first})), {tap: 'data-fc-pitcher'}));
+      return card('pit-control', `${first.name}面對 ${first.n} 人，只保送 ${first.w} 個`, '長條越短越好', rankBars([...main, ...rest].map(x => ({head: main.length && x === rest[0] ? '面對不到 20 人' : '', label: x.name, name: x.name, value: x.w / x.n, text: `${x.w}／${x.n} 人`, on: x === first})), {tap: 'data-fc-pitcher'}));
     }
   };
   root.FLCharts = {plateRows, pitchRows, perTen, charts, pitching, marks: {shareBar, rankBars, columns, field, slope, card, table}, ZONE, inPlay};
@@ -232,7 +236,7 @@
   'use strict';
   if (typeof window === 'undefined' || !window.siteHooks) return;
   const K = window.FLCharts, C = K.charts, P = K.pitching;
-  /* global allGames, dataVersion, includeChien, selectedPlayerName, selectedPitcherName, comparePlayerAName, comparePlayerBName, isInningOurBat, isGuestPlayerName, isStatsExcludedGame, isGameInDateRange, isSimulatedGame, isSprayChartArchived, isRunnerOutPlay */
+  /* global getAnalysisAgg, allGames, dataVersion, includeChien, selectedPlayerName, selectedPitcherName, comparePlayerAName, comparePlayerBName, isInningOurBat, isGuestPlayerName, isStatsExcludedGame, isGameInDateRange, isSimulatedGame, isSprayChartArchived, isRunnerOutPlay */
   const ourBat = (g, inn) => isInningOurBat(g.ourRole, inn.topBottom);
   const counted = g => g && !isSimulatedGame(g) && !g.excludedFromLogs && !isStatsExcludedGame(g) && isGameInDateRange(g);
   const skip = name => isGuestPlayerName(name) || (!includeChien && name === '簡承均'); // the same switch as the analysis pages
@@ -248,6 +252,12 @@
     }
     return memo;
   }
+  // Charts that only need totals use the same season totals as the numbers on the page (older games have no play-by-play).
+  const season = () => (getAnalysisAgg().players || []).flatMap(p => {
+    const n = v => Math.max(0, Number(v) || 0), row = (k, result, kind) => Array.from({length: k}, () => ({name: p.name, result, kind}));
+    const long = n(p.h2) + n(p.h3) + n(p.hr), h = n(p.h);
+    return [...row(h - long, '1H', 'h'), ...row(n(p.h2), '2H', 'h'), ...row(n(p.h3), '3H', 'h'), ...row(n(p.hr), 'HR', 'h'), ...row(n(p.bb), 'BB', 'w'), ...row(n(p.pa) - h - n(p.bb), '', 'o')];
+  });
   // A host is made once; an empty one is hidden, so no empty frame is left.
   function host(id, place) {
     let el = document.getElementById(id);
@@ -262,14 +272,14 @@
     el.innerHTML = html && note ? `${html}<p class="fc-from">${note}</p>` : html;
   }
   const $ = id => document.getElementById(id), after = ref => el => ref ? ref.after(el) : false, before = ref => el => ref ? ref.before(el) : false;
-  const from = d => `這幾張圖算的是有逐次紀錄的 ${d.n} 場。`;
+  const from = d => `只算有逐次紀錄的 ${d.n} 場。`;
   const draw = {
     Profile() {
       const d = rows(), me = selectedPlayerName;
-      paint('fcAbility', after($('uaCore')?.closest('.rad-top')), [C.ten(d.bat, me), C.power(d.bat, me)], from(d));
-      paint('fcForm', after($('insightGameLogSection')?.firstElementChild), [C.recent(d.bat, me), C.steady(d.bat, me)]);
-      paint('fcOuts', before($('diagnosticsContent')), [C.outs(d.bat, me)]);
-      paint('fcSide', before($('profileSprayPointsContainer')?.closest('.grid')), [C.side(d.bat, me)]);
+      paint('fcAbility', after($('uaCore')?.closest('.rad-top')), [C.ten(season(), me), C.power(season(), me)]);
+      paint('fcForm', after($('insightGameLogSection')?.firstElementChild), [C.recent(d.bat, me), C.steady(d.bat, me)], from(d));
+      paint('fcOuts', before($('diagnosticsContent')), [C.outs(d.bat, me)], from(d));
+      paint('fcSide', before($('profileSprayPointsContainer')?.closest('.grid')), [C.side(d.bat, me)], from(d));
     },
     Analytics() {
       const d = rows(), grid = $('teamHitMixCard')?.parentElement;
@@ -278,7 +288,7 @@
       paint('fcZones', before($('teamSpatialShiftAdvisoryCard')?.closest('.grid')), [C.zones(d.bat)]);
     },
     Lineup() { paint('fcSlots', before($('customLineupPickersContainer')), [C.slots(rows().bat)]); },
-    Compare() { paint('fcVersus', after($('compareCardA')?.closest('.rad-top')), [C.versus(rows().bat, comparePlayerAName, comparePlayerBName)]); },
+    Compare() { paint('fcVersus', el => { const side = $('compareCardA')?.closest('.rad-side'); if (!side) return false; side.append(el); }, [C.versus(season(), comparePlayerAName, comparePlayerBName)]); },
     Pitching() {
       const d = rows();
       paint('fcControl', el => { const s = document.querySelector('#panelPitching > section'); return s ? s.append(el) : false; }, [P.control(d.pit)]);
@@ -299,6 +309,7 @@
     if (b.dataset.fcPitcher) window.wo20.openPitcher(b.dataset.fcPitcher); else window.wo20.openPlayer(b.dataset.fcPlayer);
   });
   // 覆盤 asks for its own cards while it writes a panel (review-core.js); one game, everyone who batted.
+  window.FLCharts.live = {rows, season}; // the numbers check compares these with the page
   window.flReviewCharts = (game, tab) => {
     const all = (window.allGames || allGames).filter(g => g && !isSimulatedGame(g)).map(usable), bat = K.plateRows(all, {ourBat});
     const html = tab === 'summary' ? C.night(bat, game.id) : tab === 'batters' ? C.boxscore(bat, game.id) : '';

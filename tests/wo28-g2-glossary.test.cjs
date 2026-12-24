@@ -91,7 +91,7 @@ test('SWEEP: B08 / A03 / A05 / A10 / C20 / ranges / recent N / BB rate / PO-130 
   assert.ok(card('ops').text.includes('OPS 會高估上壘率低的長打者'), 'A10');
   assert.ok(card('ops').text.includes('N＝5'), 'recent N');
   assert.ok(card('pitch-per3').text.includes('登板期間每三出局失分') && card('pitch-per3').text.includes('不追究跑者是誰放上壘的'), 'A05');
-  assert.ok(card('ability-bars').text.includes('範圍寬代表樣本少'));
+  assert.ok(card('ability-bars').text.includes('範圍寬代表紀錄還少'));
   assert.match(lead(card('pitch-bb')), /最重要/, 'BB rate first sentence says why');
   for (const c of cards.filter(x => x.retired)) assert.doesNotMatch(lead(c), /[A-Za-z]/, `C20 ${c.key}`);
   const w = card('woba-plus');

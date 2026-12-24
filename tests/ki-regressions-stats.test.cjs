@@ -137,7 +137,7 @@ test('test_ki_g17_pitcher_bb_per3_kept_under_6_outs_with_mark', () => {
   near(p.bbPer3, 3);
   const html = per3Html()(p, 'bbPer3');
   assert.ok(html.startsWith('3.00'), html);
-  assert.match(html, /樣本少<br>1 出局<br>保送 1/);
+  assert.match(html, />1 出局<br>保送 1/);
 });
 
 test('test_ki_cov_d55_zero_outs_no_data_not_infinity_and_bf_rates', () => {
@@ -300,7 +300,7 @@ test('test_ki_cov_b24_out_of_pool_no_pr_and_unranked_text', () => {
   const r = S.percentileRank(9, [1, 2, 3, 4, 5, 6], {inPool: false});
   assert.equal(r.pr, null);
   assert.equal(r.reason, 'out-of-pool');
-  assert.equal(S.unrankedText(12, T.batter.rankPa), `還沒排（12／${T.batter.rankPa} 打席）`);
+  assert.equal(S.unrankedText(12, T.batter.rankPa), '只有 12 打席');
   // The page passes inPool explicitly: without it a below-threshold player whose value ties a pool value is not ranked.
   const ctx = ctxFor([]);
   assert.equal(ctx.getPercentile(3, 'wrc_plus', poolList([1, 2, 3, 4, 5, 6]), false, {}), null);
@@ -412,7 +412,7 @@ test('test_ki_algo_a1a_rc_outs_scorebook_plus_paper_rows', () => {
 });
 
 test('test_ki_algo_d4_rc3_number_kept_with_small_sample_mark', () => {
-  // 2 confirmed outs: RC/3 is a number, flagged small; the page text keeps the number and adds 樣本少・出局 2.
+  // 2 confirmed outs: RC/3 is a number, flagged small; the page text keeps the number and adds the outs (PO-367).
   const p = pageStats([pa('P01', '2H'), pa('P01', 'GO', {outsAdded: 1}), pa('P01', 'K', {outsAdded: 1}), pa('P01', 'BB')]);
   assert.equal(p.rc_outs, 2);
   assert.equal(typeof p.rc_3, 'number');
@@ -425,7 +425,7 @@ test('test_ki_algo_d4_rc3_number_kept_with_small_sample_mark', () => {
   vm.runInContext(extract('rc3Text'), ctx);
   const text = ctx.rc3Text({rc3_idx: 87.4, rc_small: true, rc_outs: 2});
   assert.ok(text.startsWith('87'), text);
-  assert.match(text, /（樣本少・出局 2）/);
+  assert.match(text, /（2 個出局）/);
   assert.equal(ctx.rc3Text({rc3_idx: null, rc_small: false, rc_outs: 0}), '無資料');
 });
 
@@ -600,7 +600,7 @@ test('test_ki_g111_no_data_says_wu_zi_liao_not_dash', () => {
   const row = AC.prRowHtml({key: 'avg', state: 'no-data'});
   assert.match(row, /無資料/);
   assert.doesNotMatch(row, /[—–]/);
-  assert.match(AC.prRowHtml({key: 'avg', state: 'unranked', pa: 7, need: T.batter.rankPa}), new RegExp(`還沒排（7／${T.batter.rankPa} 打席）`));
+  assert.match(AC.prRowHtml({key: 'avg', state: 'unranked', pa: 7, need: T.batter.rankPa}), /7 打席/);
 });
 
 test('test_ki_algo_a6_obp_range_game_bootstrap_or_widened_wilson', () => {

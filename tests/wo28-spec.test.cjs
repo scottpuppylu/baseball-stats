@@ -56,9 +56,11 @@ test('[spec] item 1: every ability row has a range band and a team-average line 
   const src = read('ability-card.js');
   assert.ok(/data-pr-range/.test(src) && /data-team-avg/.test(src));
 });
-test('[spec] item 1: pool <6 and <40 PA texts', G2, () => {
+test('[spec] item 1 / PO-367: small samples are shown, never replaced by a waiting text', G2, () => {
   const src = read('ability-card.js');
-  assert.ok(src.includes('先不比') && /還沒排（/.test(src));
+  assert.doesNotMatch(src.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'), /先不比|還沒排/);
+  // every page file: the waiting words are gone from the code that draws the screens
+  for (const f of PAGE_FILES) assert.doesNotMatch(code(f).split('\n').filter(l => !/^\s*(\/\/|\*)/.test(l)).join('\n').replace(/\/\/[^\n]*/g, ''), /累積中|還沒排|先不畫|先不比|先不排|就會有圖/, f);
 });
 test('[spec] item 2: 來自實力 and batter rank ranges 第 a–b 名 are gone from page code', G2, () => {
   const t = pageText();

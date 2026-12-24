@@ -55,7 +55,7 @@
 
   /* 更多: search and tools first, then every page as a plain list */
   .ua-nav-tools { display: grid; grid-column: 1 / -1; }
-  .ua-nav-tools > button { min-height: 48px; text-align: left; font-size: 18px; font-weight: 700; color: var(--a-ink); background: none; border: 0; padding: 0; }
+  .ua-nav-tools > button { min-height: 48px; text-align: left; font-size: 17px; font-weight: 700; color: var(--a-ink); background: none; border: 0; padding: 0; }
 
   /* ---- player ---- */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { display: grid !important; grid-template-columns: 136px minmax(0, 1fr); column-gap: 24px; row-gap: 4px; align-content: center; align-items: start; padding: 0 !important; min-height: 136px; }
@@ -65,14 +65,14 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { grid-column: 2; grid-row: 1; display: flex !important; align-items: center; justify-content: flex-start !important; padding: 0 !important; margin: 0 !important; min-height: 44px; gap: 0; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-label { flex: 1 1 0; min-width: 0; padding: 0 !important; background: none !important; border: 0 !important; justify-content: flex-start !important; text-align: left; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { display: flex; align-items: baseline; gap: 8px; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 34px !important; line-height: 1.15 !important; font-weight: 700 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 32px !important; line-height: 1.15 !important; font-weight: 700 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-jersey { font-size: 15px !important; color: var(--a-sub) !important; font-weight: 400 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button { width: 36px !important; min-width: 36px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button > [data-lg-layer], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-label > [data-lg-layer] { display: none; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button:first-of-type { order: 2; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > button:last-of-type { order: 3; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info { grid-column: 2; grid-row: 2; gap: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main { display: flex !important; align-items: baseline; gap: 8px; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 34px !important; order: -1; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 32px !important; order: -1; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main span { font-size: 15px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage > summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--a-sub); font-size: 15px; cursor: pointer; list-style: none; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; }
@@ -81,9 +81,9 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body > div { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
   #uaCore { margin: 0 0 64px; }
-  .ua-key { display: flex; justify-content: space-between; margin: 0 0 12px; font-size: 14px; color: var(--a-sub); }
+  .ua-key { display: flex; justify-content: space-between; margin: 0 0 12px; font-size: 15px; color: var(--a-sub); }
   .ua-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--a-line); font-size: 17px; font-weight: 600; color: var(--a-ink); }
-  .ua-row > b { text-align: right; font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .ua-row > b { text-align: right; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .ua-row small { display: block; font-size: 13px; font-weight: 400; color: var(--a-sub); }
   .ua-bar { position: relative; height: 16px; }
   .ua-bar::before { content: ""; position: absolute; inset: 7.5px 0 auto; height: 1px; background: var(--a-line); }
@@ -136,7 +136,7 @@
 
   /* the name opens the list of players; ‹ › stand after it as plain signs */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: none; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step > button { display: flex !important; width: 36px !important; min-width: 36px; height: 44px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; font-size: 26px !important; order: 2 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step > button { display: flex !important; width: 36px !important; min-width: 36px; height: 44px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a-sub) !important; font-size: 22px !important; order: 2 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *::before, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
   /* no frames: whatever the older looks drew around things is off (panels, rims, edge fades); hairlines come from ui-art.css */
@@ -152,7 +152,7 @@
   /* strikeouts by kind: one thin line in two parts */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit { display: flex; gap: 2px; height: 3px; margin: 6px 0 4px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span { background: var(--a-ink); min-width: 2px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span + span { opacity: .4; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit-note { display: flex; justify-content: space-between; margin: 0; font-size: 12px !important; color: var(--a-sub) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit-note { display: flex; justify-content: space-between; margin: 0; font-size: 13px !important; color: var(--a-sub) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th.fl-sortable { cursor: pointer; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort]::after { content: " ↓"; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort="ascending"]::after { content: " ↑"; }
   /* a label that cannot be pressed is plain words, not a pill */
@@ -233,7 +233,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#flRange, .fl-range, #flTools) button { box-shadow: none !important; }
   html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-stars { visibility: hidden !important; } /* no stars in a blue sky */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2lu-more { min-height: 44px; }
-  @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #diagFilterMode { font-size: 16px !important; } }
+  @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #diagFilterMode { font-size: 17px !important; } }
   @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { flex-wrap: wrap; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { margin-left: 0 !important; } }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-startbar { background: linear-gradient(transparent, var(--a-solid) 26px) !important; }
@@ -244,7 +244,6 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelHealth summary, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelHealth button { border-color: transparent !important; }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2l-setup button { min-height: 44px !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-totals b.text-amber-400 { color: rgb(243, 199, 102) !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-totals b.text-sky-400 { color: rgb(124, 192, 255) !important; } /* result colours keep their meaning */
 
   /* phones: ‹ › stand at the right of the 管理 line; beside the name they ran past the screen edge */
   @media (max-width: 767.98px) {
@@ -361,7 +360,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2s-primary:not(.tone-out):not(.v2-down):not([disabled]) { background: #f5f5f7 !important; } /* 送出 is white; only an out is red, as before */
   /* Android and Linux digits are wider than the ones on Windows: both tables keep room to spare. */
   @media (max-width: 379.98px) {
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary th { font-size: 12px !important; letter-spacing: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary th { font-size: 13px !important; letter-spacing: 0 !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary td:first-child > div { width: 24px !important; height: 24px !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary td:first-child > span { margin-left: 4px !important; }
   }
@@ -372,15 +371,15 @@
   }
   /* PO-353: the two names ARE the player pickers; they must look like a control and sit under their own number. */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-tile { align-items: flex-start !important; justify-items: start !important; gap: 8px !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-tile select { appearance: none !important; -webkit-appearance: none !important; width: auto !important; max-width: 100% !important; margin: 0 !important; min-height: 44px !important; padding: 0 36px 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--a-sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center !important; color: var(--a-ink) !important; font-size: 16px !important; font-weight: 600 !important; text-align: left !important; text-align-last: left !important; text-overflow: ellipsis; cursor: pointer; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-tile select { appearance: none !important; -webkit-appearance: none !important; width: auto !important; max-width: 100% !important; margin: 0 !important; min-height: 44px !important; padding: 0 36px 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--a-sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center !important; color: var(--a-ink) !important; font-size: 17px !important; font-weight: 600 !important; text-align: left !important; text-align-last: left !important; text-overflow: ellipsis; cursor: pointer; }
   @media (max-width: 767.98px) {
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flCompareHead .fl-cmp-val { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
   }
   /* PO-354: no scrollbar in the player header. The content fits its column; the arrows sit on the 管理 row; the name shows it opens a list. */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { overflow: visible !important; position: relative !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 30px !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 28px !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main .fl-pf-main-base { font-size: 12px !important; font-weight: 400 !important; } /* PO-359 */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-pick .pf-pick-name { font-size: 32px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main b { font-size: 32px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main .fl-pf-main-base { font-size: 13px !important; font-weight: 400 !important; } /* PO-359 */
   @media (max-width: 389.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main { gap: 5px !important; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label > .pf-pick-caret { display: block !important; flex: 0 0 auto; margin-left: 6px; color: var(--a-sub) !important; pointer-events: none; }
   @media (min-width: 1280px) { /* the photo keeps its approved 160 px: everything under it instead of beside it */
@@ -426,14 +425,14 @@
   @media (min-aspect-ratio: 2/1) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-photo: url("assets/sky-58-d.webp"); --a-pos: 81% 25%; } } /* a low, wide window: the plane flies right of the title */
   /* PO-351 / 356: 更多. Two columns at every width; a page is its full name plus a few words, a tool is an icon, the current page is filled. */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body.ui-nav-open #mainNavigation { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 4px 28px !important; align-content: start; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-nav-group { grid-column: 1 / -1; min-height: 64px !important; box-sizing: border-box; padding: 24px 0 14px !important; font-size: 20px !important; line-height: 1.3 !important; font-weight: 700 !important; color: var(--a-ink) !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; height: auto !important; min-height: 56px !important; margin: 0 -12px !important; padding: 7px 12px !important; border-radius: 14px !important; font-size: 16px !important; line-height: 1.4 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-nav-group { grid-column: 1 / -1; min-height: 64px !important; box-sizing: border-box; padding: 24px 0 14px !important; font-size: 22px !important; line-height: 1.3 !important; font-weight: 700 !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; height: auto !important; min-height: 56px !important; margin: 0 -12px !important; padding: 7px 12px !important; border-radius: 14px !important; font-size: 17px !important; line-height: 1.4 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button .ui-nav-short { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button .ui-nav-full { display: inline !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button[data-says]::after { content: attr(data-says) !important; display: block !important; position: static !important; width: auto; height: auto; background: none !important; font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--a-sub); opacity: 1; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button.tab-active { background: var(--a-sel) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > #btnTabHome { grid-column: 1 / -1; min-height: 44px !important; margin-top: 8px !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { display: flex; align-items: center; gap: 10px; min-height: 48px !important; padding: 0 16px !important; border-radius: 24px !important; background: var(--a-sel) !important; font-size: 16px !important; font-weight: 500; color: var(--a-sub); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { display: flex; align-items: center; gap: 10px; min-height: 48px !important; padding: 0 16px !important; border-radius: 24px !important; background: var(--a-sel) !important; font-size: 17px !important; font-weight: 500; color: var(--a-sub); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 12px -6px 0; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: none; font-size: 13px; line-height: 1.3; font-weight: 500; color: var(--a-ink); white-space: nowrap; }
   @media (hover: hover) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-row > button:hover, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > button:hover { background: var(--a-sel) !important; } }
@@ -441,7 +440,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation .ua-nav-tools button > svg { display: block !important; flex: none; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools { position: relative; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-nav-tools > .ua-nav-find { width: calc(100% - 56px); }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 18px !important; font-weight: 400 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 17px !important; font-weight: 400 !important; }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { right: 32px; } }
   @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { top: 76px; } }
   /* PO-360/361: the header reads in one order - name, nicknames, number, body, then one row of actions (比較 投球 管理) */
@@ -520,4 +519,43 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ab-self-grid.is-same .ab-self-row { grid-template-columns: minmax(0, 1fr) auto; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ab-self-row > span:first-child { text-wrap: balance; }
   @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ab-self-row { gap: 8px; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); } }
+
+  /* PO-373: one ink. White says "this one", greys carry the rest; no green, red, purple or orange on numbers and bars.
+     Colour stays in three places only: the ball-landing field (PO-315), blue and gold for the two people being compared, and the scorebook. */
+  html:is(.art-star, .art-sky) { --fl-d-above: #f5f5f7; --fl-d-below: #8f939b; --fl-d-neutral: #d6d8dd; --fl-d-s2: #9a9ea6; --fl-d-s3: #7d8189; --fl-d-s4: #666a72; --fl-d-small: #b9bdc5;
+    --fl-d-walk: #f5f5f7; --fl-d-on: #8f939b; --fl-d-out: #3f434b; }
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) #appWorkspace { --fl-green: var(--a-ink); --fl-red: var(--a-sub); --fl-amber: var(--a-ink); --fl-violet: var(--a-ink); --fl-teal: var(--a-ink);
+    --fl-accent: var(--a-ink); --fl-accent-strong: var(--a-ink); --v2-on: #f5f5f7; --v2-out: #9a9ea6; --fl-c-7dd3fc: var(--a-sub); }
+  html:is(.art-star, .art-sky) body[data-page="Compare"] #appWorkspace { --fl-accent: #7cc0ff; --fl-amber: #f3c766; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-bar > i.is-low { background: var(--fl-d-below); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-vsavg-fill.is-below { background: var(--fl-d-below) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pair-bar { height: 8px; border-radius: 4px; background: var(--fl-d-neutral) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pair-cell.is-b .fl-pair-bar { background: var(--fl-d-below) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell { color: var(--a-ink); font-weight: 600; background: rgba(255, 255, 255, .05) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h1 { background: rgba(255, 255, 255, .16) !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h2 { background: rgba(255, 255, 255, .34) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h3 { background: #f5f5f7 !important; color: #0b0d12 !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.none { background: none !important; color: var(--a-sub); font-weight: 400; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]):not([data-page="Compare"]) #appWorkspace main i[class*="rounded-full"][class*="bg-"], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) #appWorkspace :is(#panelRecords, #panelGlossary) span[class*="rounded-full"]:is(.bg-purple-400, .bg-teal-400, .bg-sky-400, .bg-amber-400, .bg-emerald-400) { background: var(--a-sub) !important; }
+
+  /* PO-373: one type scale for every page outside the scorebook: 13 small print, 15 text, 17 names, 22 the answer, 32 a number, and the page's one big figure. */
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) { --fl-fs-1: 1.375rem; --fl-fs-10: 0.8125rem; --fl-fs-11: 0.8125rem; --fl-fs-11_5: 0.8125rem; --fl-fs-13_5: 0.9375rem; --fl-fs-14_5: 0.9375rem; --fl-fs-15: 1.375rem; --fl-fs-16: 1.0625rem; --fl-fs-20: 2rem; --fl-fs-21: 1.375rem; --fl-fs-22: 2rem; --fl-fs-26: 1.375rem; --fl-fs-3: 0.8125rem; --fl-fs-5: 0.8125rem; --fl-fs-6: 0.9375rem; --fl-fs-8: 1.0625rem; --fl-fs-9: 1.0625rem; }
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) #appWorkspace main :is(.text-xs, [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"], [class*="text-[13px]"]) { font-size: 13px !important; }
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) #appWorkspace main .text-sm { font-size: 15px !important; }
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) #appWorkspace main :is(.text-base, .text-lg) { font-size: 17px !important; }
+  html:is(.art-star, .art-sky) body:not([data-page="Scorebook"]) #appWorkspace main :is(.text-xl, .text-2xl) { font-size: 22px !important; }
+  /* plates that cannot be pressed: gone. A hairline or plain space parts them. */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.wo28p-tile, .wo28p-card) { background: none !important; border: 0 !important; border-top: 1px solid var(--a-line) !important; border-radius: 0 !important; padding: 28px 0 24px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .wo28p-nums { gap: 20px 16px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .wo28p-nums > div { padding: 0 !important; background: none !important; border-radius: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .wo28p-nums dd { font-size: 22px; font-weight: 600; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-moments { gap: 0; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r:not(.hc) .v2r-moments li { padding: 14px 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--a-line); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) :is(.tone-out, .tone-hit, .tone-on, .tone-run, .tone-error, .tone-neutral) { --tone-rgb: 245, 245, 247; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) :is(.tone-out, .tone-error) { --tone-rgb: 176, 180, 188; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit i { background: var(--fl-d-neutral); }
+  /* the review keeps the page's one left line; its current tab looks like every other current tab */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) .v2r-card { padding-left: 0 !important; padding-right: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r:not(.hc) .v2r-fact { padding: 0 !important; background: none !important; box-shadow: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r-tabs button[aria-selected="true"] { background: var(--a-sel) !important; border-radius: 999px !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r :is(button, [tabindex]):focus-visible { outline: 2px solid var(--a-ink) !important; outline-offset: 2px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Scorebook"]) .v2r-tabs button:focus:not(:hover):not(:focus-visible) { outline: 0 !important; }
+  /* the small name bar sat on top of 比較 and 名冊 and was never in view (the header scrolls away) */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .pf-compact { display: none !important; }
 }

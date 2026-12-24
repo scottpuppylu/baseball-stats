@@ -545,7 +545,8 @@ test('test_ki_algo_b13_bip_gate_for_batted_ball_axes_only', () => {
 test('test_ki_r24_archetype_follows_sample_and_triggers', () => {
   const D = diagnostics();
   const low = D.diagnose(player({pa: 19, ab: 19, k: 12, h: 3, bip: 30, fb: 28, ld: 1, gb: 1}), TEAM);
-  assert.equal(low.archetype.label, '樣本累積中', 'too few PA: no type label');
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
+  assert.equal(low.archetype.label, '目前 19 打席', 'too few PA: the count, no type label');
   assert.equal(low.reliability.level, 'low');
   const kHeavy = D.diagnose(player({pa: 60, ab: 60, k: 25, h: 20, bip: 30, fb: 10, ld: 10, gb: 10}), TEAM);
   assert.equal(kHeavy.archetype.label, '三振風險型');

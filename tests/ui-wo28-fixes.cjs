@@ -86,9 +86,10 @@ const output = process.env.UI_QA_OUTPUT || path.join(os.tmpdir(), 'baseball-ui-q
         const r = await check('radarChart');
         kinds.add(r.empty ? 'empty' : r.note ? 'partial' : 'full');
         if (!r.inside || r.overlap || r.spill) bad.push({width, i: players.indexOf(name), ...r, note: ''});
-        if (r.empty && !(/先不畫雷達/.test(r.note) && r.raw === 1 && !/請看數值/.test(r.note))) bad.push({width, i: players.indexOf(name), empty: true, raw: r.raw});
+        if (r.empty && !(/還沒有打席紀錄/.test(r.note) && r.raw === 1)) bad.push({width, i: players.indexOf(name), empty: true, raw: r.raw});
       }
-      assert.ok(kinds.has('empty') && kinds.has('full'), `B42 fixtures cover a full and an empty radar (${[...kinds]})`);
+      // R72 (WO-38, PO-367): anyone with a plate appearance has a radar now, so an empty one is no longer expected.
+      assert.ok(kinds.has('full') && !kinds.has('empty'), `B42 / PO-367: every player has a radar (${[...kinds]})`);
       // compare: a pair with notes keeps them inside the card
       await page.evaluate(() => switchMainTab('tabCompare'));
       await page.waitForTimeout(500);

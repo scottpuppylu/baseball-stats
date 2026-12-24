@@ -866,7 +866,7 @@
       return;
     }
     const line = ranked.length ? `保送率最低的是 ${esc(ranked[0].name)}（${pct(rateOf(ranked[0]))}）${kBest ? `，三振率最高的是 ${esc(kBest.name)}（${pct(kRate(kBest))}）` : ''}。`
-      : '還沒有投手面對的打者數滿門檻，名次先不排。';
+      : (l => l ? `保送率最低的是 ${esc(l.name)}（${pct(rateOf(l))}，面對 ${l.tbf} 位打者）。` : '')(list.filter(p => rateOf(p) !== null && Number.isFinite(rateOf(p))).sort((a, b) => rateOf(a) - rateOf(b))[0]);
     const html = `<div class="fl-pitch-head"><p data-pitch-line>${line}</p><button type="button" class="fl-more-link fl-g2-link" data-go="pitch-rank">投手排行 ›</button></div>`
       + `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${tile('全隊保送率', pct(bf ? bb / bf : null))}${tile('全隊三振率', pct(bf ? k / bf : null))}${tile('面對打者', bf)}${tile('登板投手', list.length)}</div>`
       + (list.length ? `<div class="fl-pitch-bars"><h3>每位投手的保送率 <span>越短越好・點名字看他的投球</span></h3>${bars}</div>` : '');
@@ -953,7 +953,9 @@
     const sorted = rows.slice().sort((a, b) => {
       const ra = byName.get(a.name), rb = byName.get(b.name);
       if (ra && rb) return lower ? ra.value - rb.value : rb.value - ra.value;
-      return ra ? -1 : rb ? 1 : b.bf - a.bf;
+      if (ra || rb) return ra ? -1 : 1;
+      const va = a.rankBy ? a.rankBy[lbPitchKey] : null, vb = b.rankBy ? b.rankBy[lbPitchKey] : null; // PO-367: the others keep the same order, unplaced
+      return va === null || va === undefined ? 1 : vb === null || vb === undefined ? -1 : lower ? va - vb : vb - va;
     });
     const first = sorted[0] && byName.get(sorted[0].name);
     // G3 round 2 (AUDIT_1215 76): no pitcher rows -> one empty line instead of a header-only table.
@@ -966,11 +968,11 @@
       + `<div class="overflow-x-auto"><table class="w-full text-sm fl-lb-pitch-table"><thead><tr><th>名次</th><th>投手</th><th>面對打者</th><th>${def.label}</th><th>無保送半局</th></tr></thead><tbody>`
       + sorted.map(r => {
         const k = byName.get(r.name);
-        const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '未排';
+        const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '—';
         return `<tr><td class="font-mono">${rank}</td><td><button type="button" data-pitcher="${esc(r.name)}">${esc(r.name)}</button></td><td class="font-mono">${r.bf}</td><td class="font-mono">${pct(r.rankBy && r.rankBy[lbPitchKey])}</td><td class="font-mono">${r.free === null ? '—' : pct(r.free)}</td></tr>`;
       }).join('') + '</tbody></table></div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
-      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : '名次寫成「2～4」是差距在誤差內、分不出先後'}${rows.some(r => !r.eligible) ? '；面對打者還不夠多的投手排在最後、不排名次' : ''}。</p>`;
+      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : '名次寫成「2～4」是差距在誤差內、分不出先後'}${rows.some(r => !r.eligible) ? '；面對打者較少的投手接在下面，不排名次' : ''}。</p>`;
     if (lbPitch.innerHTML !== html) lbPitch.innerHTML = html;
   };
   const renderCareerRank = () => {
@@ -1011,11 +1013,18 @@
   cmpHead.className = 'fl-cmp-head';
   cmpHead.dataset.flBarAfter = '';
   // KI-PO1215-COMPARE-NUM: each big number carries its own name right after it (it sat unnamed under the player).
-  cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">vs</span>'
-    + '<div class="fl-cmp-tile fl-cmp-b"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span></div>';
+  cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><button type="button" class="fl-cmp-face"></button><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">vs</span>'
+    + '<div class="fl-cmp-tile fl-cmp-b"><button type="button" class="fl-cmp-face"></button><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span></div>';
+  // PO-372 (12/25): who is compared comes first: photo, name and number of both, then the radar. Same head for two pitchers.
+  const paintFace = (tile, name, open) => {
+    const btn = tile.querySelector('.fl-cmp-face'), html = name ? renderAvatarElement(name, 'w-full h-full text-4xl') : '';
+    if (btn._html !== html) { btn._html = html; btn.innerHTML = html; btn.setAttribute('aria-label', `看${name}的檔案`); }
+    btn.hidden = !name;
+    btn.onclick = () => open(name);
+  };
   if (cmpPanel && selA && selB && cmpGrid) {
-    cmpHead.querySelector('.fl-cmp-a').prepend(selA);
-    cmpHead.querySelector('.fl-cmp-b').prepend(selB);
+    cmpHead.querySelector('.fl-cmp-a .fl-cmp-face').after(selA);
+    cmpHead.querySelector('.fl-cmp-b .fl-cmp-face').after(selB);
     cmpPanel.prepend(cmpHead);
     // The old 「選手 A（藍方）」 rows only held the pickers; the cards keep their details under them.
     cmpGrid.querySelectorAll(':scope > div > .flex.items-center.justify-between').forEach(row => row.classList.add('fl-cmp-oldrow'));
@@ -1031,6 +1040,7 @@
       [selA.value, selB.value].forEach((n, i) => {
         const p = players.find(x => x.name === n), v = Number(p && p.ops_plus);
         nums[i].textContent = p && p.pa > 0 && Number.isFinite(v) ? String(Math.round(v)) : '—';
+        paintFace(cmpHead.querySelectorAll('.fl-cmp-tile')[i], n, openProfileOf);
       });
       base.textContent = '100＝隊平均';
     }
@@ -1040,7 +1050,7 @@
   // ---------- 投手 → 比較: two pitchers, two dots on one line per rate with the team average between them ----------
   const cmpBox = document.createElement('div');
   cmpBox.className = 'fl-pcmp';
-  cmpBox.innerHTML = '<div class="fl-pcmp-pick"><select aria-label="第一位投手" data-pcmp="0"></select><span>vs</span><select aria-label="第二位投手" data-pcmp="1"></select></div><div data-pcmp-body></div>';
+  cmpBox.innerHTML = `<div class="fl-cmp-pair">${['第一位投手', '第二位投手'].map((t, i) => `<div class="fl-cmp-tile fl-cmp-${'ab'[i]}"><button type="button" class="fl-cmp-face"></button><select aria-label="${t}" data-pcmp="${i}"></select><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit">保送率</span></span></div>`).join('<span class="fl-cmp-vs">vs</span>')}</div><div data-pcmp-body></div>`;
   pitchCompare.append(cmpBox);
   const pair = ['', ''];
   function paintPitchCompare() {
@@ -1050,6 +1060,11 @@
     const options = all.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
     cmpBox.querySelectorAll('select').forEach((s, i) => { if (s.dataset.key !== options) { s.dataset.key = options; s.innerHTML = options; } s.value = pair[i]; });
     const [a, b] = pair.map(n => all.find(p => p.name === n));
+    cmpBox.querySelectorAll('.fl-cmp-tile').forEach((tile, i) => {
+      const p = [a, b][i];
+      paintFace(tile, p ? p.name : '', n => window.wo20.openPitcher(n));
+      tile.querySelector('.fl-cmp-num').textContent = p && p.tbf ? pct(p.bb / p.tbf) : '—';
+    });
     const body = cmpBox.querySelector('[data-pcmp-body]');
     let html = '<p class="fl-lb-note">這段期間要有兩位投手才能比較。</p>';
     if (a && b) {

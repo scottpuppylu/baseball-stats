@@ -160,11 +160,12 @@ test('[spec] item 5: the player form board compares recent games with single gam
 // ================================================================================================
 // 6. One ranking threshold (40 PA / 40 BF, 20 since PO-123), 「還沒排（n／20 打席）」 (R72 WO-28 G3 wording)
 // ================================================================================================
-test('[spec] item 6: StatsCore.unrankedText gives 還沒排（n／20 打席） for batters and 打者 for pitchers', () => {
+test('[spec] item 6: StatsCore.unrankedText gives the plate appearances for batters and the batters faced for pitchers', () => {
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
   // R72 (WO-25 G2a, PO-123): the literal 40 followed the constant; it is read from stats-thresholds.js (20 since PO-123).
   // R72 WO-28 G3: B02 unified the wording with the ability card (「還沒排（n／need 打席）」, full-width slash); was 「未排名（n/need 打席）」.
-  assert.equal(S.unrankedText(18, T.batter.rankPa), `還沒排（18／${T.batter.rankPa} 打席）`);
-  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), `還沒排（12／${T.pitcher.rankTbf} 打者）`);
+  assert.equal(S.unrankedText(18, T.batter.rankPa), '只有 18 打席');
+  assert.equal(S.unrankedText(12, T.pitcher.rankTbf, 'BF'), '只有 12 位打者');
   assert.doesNotMatch(S.unrankedText(5, 20), /未排名/);
 });
 test('[spec] item 6: no local ranking thresholds remain (all read stats-thresholds.js)', () => {
@@ -349,7 +350,7 @@ test('[spec] ability card: never 「—」; no data is 「無資料」; every va
   }
 });
 // R72 WO-28 G3: title only - 未排名（n/40 打席） → 還沒排（n／20 打席） (B02 wording); the assertion already reads S.unrankedText.
-test('[spec] ability card: rank intervals only at 20 PA; below it 還沒排（n／20 打席）', () => {
+test('[spec] ability card: rank intervals only at 20 PA; below it the count', () => {
   const {ctx, logs} = cardContext();
   for (const p of ctx.getAggregatedStats(logs).players) {
     const card = ctx.buildAbilityCard(p.name, logs);
@@ -379,7 +380,7 @@ test('[spec] ability card: no pitcher score or rank while fewer than 5 pitchers 
 });
 
 // R72 WO-28 G3: title only - 未排名（n/40 打席） → 還沒排（n／20 打席） (B02 wording); the assertion already reads S.unrankedText.
-test('[spec] ability card (item 6, 總監 G1 ruling): below 20 PA every score is null and the score cell says 還沒排（n／20 打席）', () => {
+test('[spec] ability card (item 6, 總監 G1 ruling): below 20 PA every score is null and the score cell says the count', () => {
   const {ctx, logs} = cardContext();
   let below = 0;
   for (const p of ctx.getAggregatedStats(logs).players) {

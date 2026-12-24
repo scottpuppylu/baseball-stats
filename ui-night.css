@@ -15,7 +15,7 @@ html.ui-flight {
 .fl-diverge-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .fl-diverge-fill.is-above, .fl-meter-fill.is-above { background: var(--fl-d-above); }
 .fl-diverge-fill.is-below, .fl-meter-fill.is-below { background: var(--fl-d-below); }
-.fl-diverge-mark { font-size: 11px; line-height: 1; }
+.fl-diverge-mark { font-size: 13px; line-height: 1; }
 .fl-diverge-mark.is-above { color: var(--fl-d-above); } .fl-diverge-mark.is-below { color: var(--fl-d-below); }
 .fl-meter-bar { position: relative; display: block; height: 6px; margin: 6px 0 4px; border-radius: 3px; background: var(--fl-d-track); }
 .fl-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--fl-d-neutral); }
@@ -461,7 +461,7 @@ html.ui-flight.g3n .fl-hero-sub .fl-hero-latest:not(#g3x) {
 @media (hover: hover) and (pointer: fine) { html.ui-flight.g3n .fl-hero-sub .fl-hero-latest:hover { text-decoration-color: currentColor; } }
 /* 28562fd set every letter-spacing on the home page to 0; the home page gets its a8291ad spacing back (PO-284) */
 html.ui-flight.g3n body[data-page="Home"] .fl-home:not(#g3x) { letter-spacing: .01em; }
-html.ui-flight.g3n .fl-home .fl-eyebrow:not(#g3x) { font-size: 12px; font-weight: 600; letter-spacing: .3em !important; text-indent: .3em; }
+html.ui-flight.g3n .fl-home .fl-eyebrow:not(#g3x) { font-size: 13px; font-weight: 600; letter-spacing: .3em !important; text-indent: .3em; }
 html.ui-flight.g3n .fl-home .fl-hero-title:not(#g3x) { letter-spacing: .05em !important; text-indent: .05em; }
 html.ui-flight.g3n .fl-home .fl-hero-sub:not(#g3x) { letter-spacing: .05em !important; }
 html.ui-flight.g3n .fl-home .fl-cta:not(#g3x) { letter-spacing: .08em !important; }
@@ -500,12 +500,12 @@ html.ui-flight.g3n .fl-home .fl-band-head p:not(#g3x) { margin: 14px 0 6px; font
 
 /* WO-20 圖表段 (PO-270/274): the compare page's summary dumbbell above its table */
 .fl-db { padding: 12px 12px 6px; }
-.fl-db-key { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 14px; }
+.fl-db-key { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 15px; }
 .fl-db .is-a { color: #7dd3fc; } .fl-db .is-b { color: #fcd34d; }
 .fl-db-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 80px minmax(0, 1fr) 42px; align-items: center; gap: 6px; min-height: 42px; }
-.fl-db-val { font-size: 14px; font-weight: 600; } .fl-db-val.is-b { text-align: right; }
+.fl-db-val { font-size: 15px; font-weight: 600; } .fl-db-val.is-b { text-align: right; }
 .fl-db-label { font-size: 13px; line-height: 1.3; text-align: center; color: var(--n-ink, #e8ebf0); }
-.fl-db-label small { display: block; font-size: 12px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
+.fl-db-label small { display: block; font-size: 13px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
 .fl-db-half { display: flex; height: 8px; border-radius: 4px; background: var(--fl-d-track); }
 .fl-db-half.is-a { justify-content: flex-end; }
 .fl-db-half > span { border-radius: 4px; background: currentColor; }
@@ -523,23 +523,23 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
    逐場保送 dot chart and the game page's pitching-change timeline. */
 .fl-strips { display: grid; gap: 6px; margin-top: 8px; }
 .fl-strip-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.fl-strip-label { font-size: 11px; color: var(--fl-d-neutral); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fl-strip-label { font-size: 13px; color: var(--fl-d-neutral); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
 .fl-pa { display: inline-block; width: 12px; height: 16px; border-radius: 2px; background: var(--fl-d-out); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); flex: 0 0 auto; box-sizing: border-box; }
 .fl-pa.is-on { background: var(--fl-d-on); }
 .fl-pa.is-bb { background: var(--fl-d-walk); }
 .fl-pa.is-run { outline: 2px solid var(--fl-d-neutral); outline-offset: 1px; }
 .fl-pa.is-new-inning { margin-left: 5px; }
-.fl-pa-pull { font-size: 10px; font-weight: 700; color: var(--fl-d-walk); margin: 0 4px 0 3px; white-space: nowrap; }
-.fl-strip-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 11px; color: var(--fl-d-avg); }
+.fl-pa-pull { font-size: 13px; font-weight: 700; color: var(--fl-d-walk); margin: 0 4px 0 3px; white-space: nowrap; }
+.fl-strip-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 13px; color: var(--fl-d-avg); }
 .fl-strip-key .fl-pa { width: 10px; height: 12px; margin-right: 3px; vertical-align: -2px; }
 .fl-wg-card { display: grid; gap: 10px; }
-.fl-wg-num { font-size: 12px; color: var(--fl-d-neutral); font-variant-numeric: tabular-nums; }
+.fl-wg-num { font-size: 13px; color: var(--fl-d-neutral); font-variant-numeric: tabular-nums; }
 .fl-wg-num b { font-size: 22px; font-weight: 800; color: var(--fl-d-neutral); margin-right: 4px; }
 .fl-wg-vs { margin-left: 8px; color: var(--fl-d-avg); }
-.fl-wg-line { font-size: 12px; color: var(--fl-d-neutral); margin: 0; }
+.fl-wg-line { font-size: 13px; color: var(--fl-d-neutral); margin: 0; }
 .fl-wg-scroll { overflow-x: auto; }
-.fl-wg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; max-width: 620px; margin: 0 auto; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.fl-wg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; max-width: 620px; margin: 0 auto; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .fl-wg-games { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); }
 .fl-wg-col { display: grid; justify-items: center; align-content: start; color: var(--fl-d-avg); white-space: nowrap; }
 .fl-wg-col > b { color: var(--fl-d-neutral); font-weight: 700; }
@@ -554,10 +554,10 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-wg-avg { position: absolute; left: 0; transform: translateY(50%); line-height: 1.25; color: var(--fl-d-avg); }
 .ga-pt { display: grid; gap: 10px; }
 .ga-pt-seg { display: grid; gap: 3px; min-width: 0; }
-.ga-pt-name { font-size: 11px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
-.ga-pt-change { font-size: 10px; font-weight: 700; color: var(--fl-d-walk); margin-right: 6px; }
+.ga-pt-name { font-size: 13px; font-weight: 700; color: var(--fl-d-neutral); white-space: nowrap; }
+.ga-pt-change { font-size: 13px; font-weight: 700; color: var(--fl-d-walk); margin-right: 6px; }
 .ga-pt-change::after { content: ' →'; }
-.fl-spray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 11px; color: var(--fl-d-neutral); }
+.fl-spray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--fl-d-neutral); }
 .fl-spray-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
 /* ───────── PO-285 Apple shapes ───────── */

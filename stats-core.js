@@ -225,9 +225,9 @@
   }
 
   // WO-23 item 6: one wording for a player below the ranking threshold (20 PA / 20 BF since PO-123, stats-thresholds.js).
-  // WO-28 G3 (B02): display text only, the ability card's own wording 「還沒排（n／need 打席）」; the logic is unchanged.
-  function unrankedText(n, need, unit = 'PA') {
-    return `還沒排（${Math.max(0, Math.floor(Number(n) || 0))}／${need} ${unit === 'BF' ? '打者' : '打席'}）`;
+  // WO-28 G3 (B02): display text only. PO-367: the count itself, never 「還沒排」; the logic is unchanged.
+  function unrankedText(n, need, unit = 'PA') { // eslint-disable-line no-unused-vars
+    return `只有 ${Math.max(0, Math.floor(Number(n) || 0))} ${unit === 'BF' ? '位打者' : '打席'}`;
   }
 
   // WO-24 item 8 (R12, G31): on-base allowed by a pitcher = (H + BB) / BF, the same definition as the ability card's

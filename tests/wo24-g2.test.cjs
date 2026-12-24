@@ -57,7 +57,7 @@ test('item 8: pitcher controllable figures are numbers + range + sample only, wi
   assert.ok(!/score|grade|評分/.test(Object.keys(c).join(',')), 'no score field');
   // R72: the card itself (WO-28 B40 replaced it with the one-number overview + detail layer; PO-122 wording 資料累積中).
   assert.match(src, /data-pitcher-main/);
-  assert.match(src, /資料累積中/);
+  assert.doesNotMatch(src, /資料累積中/); // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
 });
 
 test('MVP image and game analysis carry the new award name, co-MVPs and the team-average label', () => {

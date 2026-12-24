@@ -66,7 +66,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       leaderboardMinPa.value = '3'; leaderboardMinPa.dispatchEvent(new Event('input'));
       const edited = pick('obp');
       return {minPa, maxPa: Math.max(...agg.players.map(p => p.pa)), king: expectedKing.name, card: cards.find(c => c.includes('區間打擊王')), rate, counting, edited, players: agg.players.length,
-        tinyPlayers: agg.players.filter(p => p.pa < minPa).length};
+        valued: agg.players.filter(p => p.pa > 0 && p.avg !== null && Number.isFinite(Number(p.avg))).length};
     });
     // R72 (WO-23 item 6): the rate qualifier is no longer half the top player's PA; it is the one rank threshold
     // STATS_THRESHOLDS.batter.rankPa (40), the same bar as the leaderboard rank, PR pool and ability score.
@@ -75,7 +75,8 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // R72 (WO-28 G3 fix1, LAYMAN_R1 §1-4): the tile writes 「滿 20 打席才列入」 instead of the symbol ≥.
     assert.ok(q.card.includes(`滿 ${q.minPa} 打席才列入`) && q.card.includes(q.king), `打擊王 needs ${q.minPa} PA: ${q.card}`);
     assert.equal(q.rate.min, q.minPa, 'rate metrics default to the qualifying PA');
-    assert.equal(q.rate.rows, q.players - q.tinyPlayers);
+    // R72 (WO-38, PO-367): every player with a value is listed; the threshold only decides who gets a place.
+    assert.equal(q.rate.rows, q.valued);
     assert.equal(q.counting.min, 0, 'counting metrics have no minimum');
     assert.equal(q.edited.min, 3, 'a coach-entered minimum is kept');
     checks.push('8-qualifying-pa');
@@ -132,7 +133,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       // Old: tracked[0] always expected a spray-type label. New: a player with direction data if any, and the label the card's rule gives.
       // R72 (WO-28 B20 + item 4): descriptive names, and no label below the rateBip threshold.
       // R72 (WO-28 G3 fix1, LAYMAN_R1 §3-9): 打擊側或方向樣本待補 → 打擊側或方向還沒記，先不判斷 (same state, plain words).
-      const expected = p => !p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? '樣本還不夠，先不判斷' : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
+      const expected = p => !p.directionTracked ? '打擊側或方向還沒記，先不判斷' : p.rateEligible === false ? directionFact(p) : ({pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均'})[sprayTendency(p.pull_pct, p.oppo_pct)];
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
       const profileType = playerProfileCard.innerText.includes(expected(shown));

@@ -126,7 +126,7 @@ test('D-4 ①: the rank is written once - on the card 保送率 bar, not again u
   const list = ctx.getAggregatedPitcherStats();
   const p = byName(list, 'P09');
   const ov = surface(ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: 'x'}}));
-  assert.doesNotMatch(ov, /主力 \d+ 人中|先不排名|名次/);
+  assert.doesNotMatch(ov, /主力 \d+ 人中|分不出先後|名次/);
   const card = ctx.pitcherCardHtml(p, {list});
   // WO-20 G3 (DVZ-71): the card no longer repeats 保送率; its rank moved to the overview tile's detail layer (still once).
   const full = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: 'x'}});
@@ -135,19 +135,19 @@ test('D-4 ①: the rank is written once - on the card 保送率 bar, not again u
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): a range covering both main pitchers reads 先不排名 (still written once, on the card).
   // WO-31 R-M03: the 保送率 ranks now use the batters' Bonferroni rule; P09 and P12 are apart, so it is one place.
   assert.match(bbRow, /主力 2 人中 第 1 名/);
-  assert.match(card, /主力 2 人：先不排名/, 'an overlapping metric still reads 先不排名');
+  assert.match(card, /主力 2 人還分不出先後/, 'an overlapping metric says so');
   // 15-19 BF: 「先不排名」 also once (card), not on the overview.
   const mid = {...byName(list, 'P14'), tbf: 17, fixedScale: {...p.fixedScale, insufficient: false}};
   const ovMid = surface(ctx.pitcherOverviewHtml(mid, ctx.pitcherControllable(mid), {list}));
-  assert.doesNotMatch(ovMid, /先不排名/);
-  assert.match(ctx.pitcherCardHtml(mid, {list}), /未滿 20 位打者，先不排名/);
+  assert.doesNotMatch(ovMid, /才排名次/);
+  assert.match(ctx.pitcherCardHtml(mid, {list}), /面對 17 位打者，滿 20 位的才排名次/);
 });
 
 test('D-4 ②: a range whose two ends are the same reads 「第 a 名」, never 「第 a～a 名」', () => {
   const ctx = pitcherCtx();
   assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 2, n: 5}), '主力 5 人中 第 2 名');
   // R72 (WO-28 G3 fix2, LAYMAN_R2 §8-2): one main pitcher → nobody to compare with.
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 1, n: 1}), '主力只有 1 人，沒有人可比，先不排名');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 1, n: 1}), '主力只有 1 人，沒有人可比');
   assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
   for (let lo = 1; lo <= 6; lo++) assert.doesNotMatch(ctx.pitcherRankText({rankLo: lo, rankHi: lo, n: 6}), /第 (\d+)～\1 名/);
 });
@@ -159,9 +159,9 @@ test('D-4 ③: the card says what each threshold decides (15 = bars and 跟自�
   const list = ctx.getAggregatedPitcherStats();
   const card = ctx.pitcherCardHtml(byName(list, 'P09'), {list});
   const p09 = byName(list, 'P09'), ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list}); // 總監 12/24: it opens in 細項
-  assert.match(ov.slice(ov.indexOf('<template')), /data-pitcher-thresholds>面對滿 15 位打者：畫長條、跟自己前後期比；滿 20 位：才和隊友排名次。/);
+  assert.match(ov.slice(ov.indexOf('<template')), /data-pitcher-thresholds>面對滿 20 位打者的投手才排名次，其他人的數字照樣列出。/);
   const trend = card.slice(card.indexOf('data-pitcher-trend'));
-  assert.match(trend, /只跟自己比：.*每半面對滿 15 位打者就能比（和隊友排名次是另一個門檻：滿 20 位）/);
+  assert.match(trend, /只跟自己比：把出賽照日期分成前後兩半/);
 });
 
 test('D-4 ④: the overview walk-rate bar starts at the team average, right = better; the run conversion stays in the detail layer', () => {
@@ -247,8 +247,9 @@ test('A1: 「連續上壘」 is renamed 「連續有上壘的場數」; the old 
   assert.match(read('team-records.js'), /'最長連續有上壘的場數'[\s\S]*'進行中：連續有上壘的場數'/);
 });
 
-test('A2: unrankedText says 「還沒排（n／need 打席）」, the ability card wording; logic unchanged', () => {
-  assert.equal(S.unrankedText(7, 20), '還沒排（7／20 打席）');
+test('A2: unrankedText says the plate appearances; logic unchanged', () => {
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
+  assert.equal(S.unrankedText(7, 20), '只有 7 打席');
   // R72 WO-28 G3 director ruling 4: 「部分項目未排名（…）」 (PA already met, pool too small) is back to the cba9cbf wording;
   // every other 「未排名（」 stays gone.
   assert.doesNotMatch((read('stats-core.js') + read('app-stats.js')).replace(/部分項目未排名（/g, ''), /未排名（/);
@@ -267,7 +268,7 @@ test('B: the recent-form opponent line has no trailing 「・」', () => {
 
 test('D-02 / D-03 / D-09 / D-13: leaderboard and summary helpers exist; RC/3 sub-numbers live in the tap layer', () => {
   const st = read('app-stats.js');
-  for (const n of ['leaderboardPlaces', 'leaderboardMinPaText', 'flDivergeBar', 'flMeterBar', 'typeFixCell', 'hitTypeLabels', 'chartAccumNote', 'dualSprayTiles', 'dualSprayLine']) assert.match(st, new RegExp(`function ${n}\\(`), n);
+  for (const n of ['leaderboardPlaces', 'leaderboardMinPaText', 'flDivergeBar', 'flMeterBar', 'ballCount', 'hitTypeLabels', 'chartAccumNote', 'dualSprayTiles', 'dualSprayLine']) assert.match(st, new RegExp(`function ${n}\\(`), n);
   assert.match(st, /data-rc3-detail/);
   assert.match(st, /data-touch-detail="每 3 出局估計得分/);
   const ctx = vm.createContext({});
@@ -293,10 +294,9 @@ test('D-04 / D-06 / D-07: compare h2h words, one K number per game row, team rec
   assert.match(read('game-analysis.js'), /影片長 /);
 });
 
-test('D-10: spray studio and review tiles list counts; shares fold below rateBip / typeBip', () => {
+test('D-10 / PO-367: spray studio and review tiles list shares with counts, never folded', () => {
   const st = read('app-stats.js');
-  assert.match(st, /data-accum="studio-direction"/);
-  assert.match(st, /data-accum="dual-direction"/);
+  assert.doesNotMatch(st, /data-accum="(?:studio|dual|team)-direction"/);
   assert.match(st, /data-team-ld-note/);
   const rv = read('app-review.js');
   assert.match(rv, /data-review-spray-counts/);
@@ -319,10 +319,10 @@ test('D-05: diagnostics speak in plain observation sentences; no ● level; samp
   assert.doesNotMatch(pd, /'●'\.repeat/);
   assert.doesNotMatch(pd.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'), /收縮後|界外K 占三振|隊內 OPS 比/);
   const rel = D.reliability({pa: 12, bip: 4});
-  assert.equal(rel.label, '樣本：不夠（12 打席、4 顆有型態的擊球）');
-  assert.match(D.reliability({pa: 30, bip: 4}).label, /^樣本：還不多/);
-  assert.match(D.reliability({pa: 30, bip: 4}).note, /擊球型態 資料累積中（目前 4／需要 25 顆有型態的擊球）/);
-  assert.match(D.reliability({pa: 30, bip: 30}).label, /^樣本：夠看/);
+  assert.equal(rel.label, '紀錄還少（12 打席、4 顆有型態的擊球）');
+  assert.match(D.reliability({pa: 30, bip: 4}).label, /^紀錄還不多/);
+  assert.match(D.reliability({pa: 30, bip: 4}).note, /記了型態的擊球只有 4 顆，型態只列數字、不下結論/);
+  assert.match(D.reliability({pa: 30, bip: 30}).label, /^紀錄夠多/);
   const mk = (name, c) => {
     const p = {name, pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, k_swing: 0, k_foul: 0, bip: 0, ld: 0, gb: 0, fb: 0, pu: 0, pull: 0, cent: 0, oppo: 0, ops_plus: 100, ...c};
     const tb = p.h + p.h2 + 2 * p.h3 + 3 * p.hr;
@@ -340,9 +340,9 @@ test('D-05: diagnostics speak in plain observation sentences; no ● level; samp
   assert.doesNotMatch(k.evidence, /界外\d|合計/);
   assert.ok(r.insights.some(x => x.title.includes('界外')));
   const dir = r.insights.find(x => /擊球方向/.test(x.title));
-  assert.equal(dir.title, `擊球方向：資料累積中（目前 10／需要 ${TH.batter.rateBip} 顆擊球）`);
+  assert.equal(dir.title, '擊球方向：拉打 90%、中間 10%、推打 0%');
   assert.match(dir.text, /拉打 9、中間 1、推打 0 球/);
-  assert.ok(!r.insights.some(x => /幾乎都往拉打方向/.test(x.title)), 'no direction share below rateBip');
+  assert.ok(!r.insights.some(x => /幾乎都往拉打方向/.test(x.title)), 'no direction conclusion below rateBip');
 });
 
 // R72 (WO-28 G3 fix2, PO-138): the lineup page is not changed in WO-28 fix2 (moved to WO-29); D-08 keeps 「歷史 n 打席」.
@@ -353,11 +353,11 @@ test('D-08: the lineup attendance grid says 「歷史 n 打席」 (display strin
   assert.match(ln, /MIN_ATTENDANCE_PA/, 'threshold code untouched');
 });
 
-test('D-11: the pitcher foul-strikeout share shows only from kSplitK strikeouts; below, counts only', () => {
+test('D-11 / PO-367: the pitcher foul-strikeout share is shown from the first strikeout, with its counts', () => {
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
   const src = read('app-pitching.js');
-  assert.match(src, /p\.kSplit && p\.kSplit\.ratioEligible \? `界外K占比 \$\{pct\(p\.fkr\)\}（只描述，不排名）`/);
-  assert.match(src, /界外K占比：資料累積中（目前 \$\{p\.k_total \|\| 0\}／需要 \$\{kNeed\} 次三振）/);
-  assert.match(src, /data-fkr-cell>\$\{p\.kSplit && p\.kSplit\.ratioEligible \?/);
+  assert.match(src, /次三振裡 \$\{p\.k_foul \|\| 0\} 次，只描述，不排名）/);
+  assert.match(src, /data-fkr-cell>\$\{p\.k_total > 0 \?/);
   assert.equal(S.kSplit(9, 6, 3).ratioEligible, false);
   assert.equal(S.kSplit(10, 6, 4).ratioEligible, true);
 });
@@ -395,10 +395,9 @@ test('WO-20 圖表段 DVZ-66 (supersedes D-01 tile 6): 「攻擊指數最高」 
   assert.equal(fn(null), '');
 });
 
-test('D-02/D-10: the leaderboard waiting note names whose count it shows, without a second bracket', () => {
+test('PO-367: the leaderboard has no waiting note', () => {
   const st = read('app-stats.js');
-  assert.ok(st.includes("data-leaderboard-waiting>還沒有人可以排名。擊球最多的人：${waitKind === 'type' ? typeAccum(waiting[0]) : rateAccum(waiting[0])}</div>"));
-  assert.ok(!st.includes('（目前最多的人）'));
+  assert.ok(!st.includes('data-leaderboard-waiting') && !st.includes('（目前最多的人）'));
 });
 
 // ---------- WO-28 G3 fix1: layman round 1 fixes (LAYMAN_R1_COMPARE.md section A + 盤點表以外). Display only. ----------
@@ -534,10 +533,7 @@ test('fix2 OD-33 A-26: the team game table 上場 head says it counts substitute
 // ---------- WO-28 G3 audit (總監驗收 569ab01): B1, B2, PO-137 revert ----------
 test('audit B1: the ISO leaderboard ranks by plate appearances, not by the 50-ball rateBip flag', () => {
   const st = read('app-stats.js');
-  const wait = st.match(/const LEADERBOARD_WAIT = Object\.freeze\((\{[^}]*\})\);/)[1];
-  const W8 = vm.runInNewContext(`(${wait})`);
-  assert.equal(W8.iso, undefined, 'ISO waits for nothing but the PA threshold');
-  assert.equal(W8.babip, 'rate', 'BABIP still waits for rateBip (unchanged)');
+  assert.doesNotMatch(st, /LEADERBOARD_WAIT/); // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text.
   // On the snapshot: players with 20+ PA but under 50 balls in play used to make the whole ISO board 「還沒排」.
   const {ctx, logs} = snapshotContext();
   const agg = ctx.getAggregatedStats(logs);
@@ -554,7 +550,7 @@ test('audit B1: the ISO leaderboard ranks by plate appearances, not by the 50-ba
   assert.match(places[0].short, /^第 1(～\d+)? 名$/);
   // The rendered value cell shows the ISO number (formatVal) for a ranked row, not the 「滿 50 顆才算」 cell.
   // R72 WO-20 批 2 (DVZ leaderboard bars): the ranked cell is the number plus a bar after it; the number is still formatVal.
-  assert.ok(st.includes(': wait ? (waitKind === \'type\' ? typeFixCell(p) : rateFixCell(p, realKey)) : `${formatVal(p[realKey], realKey)}${lbBar(p)'));
+  assert.ok(st.includes('`${formatVal(p[realKey], realKey)}${lbBar(p)'));
 });
 
 test('audit B2: the compare card period line says what its number is (single games only, no season summary)', () => {
@@ -601,9 +597,9 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   assert.match(read('game-analysis.js'), /title: `兩出局後的安打 \$\{clutch\.length\} 支`/);
 });
 
-test('director ruling 2: ISO uses the PA gate on every page (no 50-ball wait); BABIP still waits', () => {
+test('director ruling 2 / PO-367: ISO and BABIP are always written; BABIP carries its balls', () => {
   const st = read('app-stats.js');
-  assert.match(st, /const RATE_GATED = \['babip'\], TYPE_GATED/);
+  assert.doesNotMatch(st, /RATE_GATED|TYPE_GATED/);
   assert.doesNotMatch(st, /rateFix\(p, 'iso'\)|rateFixCell\(p, 'iso'\)/);
   assert.match(st, /長打力: <b class="text-slate-300 font-bold">\$\{statFix\(p\.iso, 3\)\}/);
   assert.match(st, /<td class="p-3 font-mono tabular-nums">\$\{statFix\(p\.iso, 3\)\}<\/td>/);
@@ -615,7 +611,7 @@ test('director ruling 2: ISO uses the PA gate on every page (no 50-ball wait); B
 
 test('director rulings 4/5: 「未排名」 wording restored; no 越高／越低越好 on standard stats', () => {
   const st = read('app-stats.js');
-  assert.match(st, /部分項目未排名（該項沒有數值/);
+  assert.match(st, /有的項目還沒有紀錄/); // PO-367
   assert.doesNotMatch(st, /部分項目先不比/);
   for (const f of ['app-stats.js', 'app-shell.js', 'app-pitching.js', 'index.html']) {
     const lines = read(f).split('\n').filter(l => /越[高低]越好/.test(l) && !/token/i.test(l));

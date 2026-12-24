@@ -64,7 +64,7 @@ test('one strikeout in a few plate appearances is not a weakness', () => {
   const r = D.analyze({players: list}, RATES).results.find(x => x.name === '新人');
   assert.ok(!r.issues.some(x => x.key === 'k'));
   assert.equal(r.reliability.level, 'low');
-  assert.equal(r.archetype.label, '樣本累積中');
+  assert.equal(r.archetype.label, '目前 6 打席');
 });
 
 test('strikeouts that are mostly foul third strikes point at two-strike contact, not plate discipline', () => {

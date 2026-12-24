@@ -520,10 +520,10 @@
         : '<span class="pr-team" data-team-avg="none" hidden></span>';
       track = `<div class="pr-track" aria-hidden="true">${band}<span class="pr-fill" style="width:${pct(row.pr)}%"></span>${team}</div>`;
     } else if (row.state === 'unranked') {
-      value = `<span class="pr-unranked"><span class="pr-ring" aria-hidden="true"></span>還沒排（${row.pa}／${row.need} 打席）</span>`;
+      value = `<span class="pr-unranked"><span class="pr-ring" aria-hidden="true"></span>${row.pa} 打席</span>`;
       track = '<div class="pr-track pr-track-empty" aria-hidden="true"></div>';
     } else if (row.state === 'small-pool') {
-      value = '<span class="pr-unranked">先不比</span>';
+      value = '<span class="pr-unranked">—</span>';
       track = '<div class="pr-track pr-track-empty" aria-hidden="true"></div>';
     } else {
       value = '<span class="pr-unranked">無資料</span>';

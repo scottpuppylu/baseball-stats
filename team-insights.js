@@ -19,12 +19,12 @@
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const statsFor = logs => getAggregatedStats(logs).players[0];
 
-  // WO-28 G3 (D-03, NUMBER_INVENTORY 79): the under-20 note uses the ability card's words (還沒排（n／20 打席）).
+  // WO-28 G3 (D-03, NUMBER_INVENTORY 79): the under-20 note uses the ability card's words (PO-367: the plate appearances, never 還沒排).
   // The 20-39 PA hint 「樣本還不多（n 打席）」 is written once, on the ability card (app-stats.js), not again here.
   function sampleNoteHtml(name, pa) {
     return `<div class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
       <span aria-hidden="true">⚠️</span>
-      <span data-sample-note-text><b>${esc(name)}</b> 還沒排（${pa}／${SAMPLE_PA} 打席）：數字起伏大：先看安打、保送等次數，比率還不穩</span>
+      <span data-sample-note-text><b>${esc(name)}</b> 只有 ${pa} 打席，一兩場就會讓數字大起大落</span>
     </div>`;
   }
 
@@ -202,7 +202,7 @@
   }
   // WO-28 G3 fix2 (LAYMAN_R2 §6-1/§6-10): 「樣本誤差」 was not understood; the same plain reason follows every
   // 「跟平常看不出差別」 (player card and team card). formCompare's text stays (PO-127a). Display only.
-  const FORM_SAME_WHY = '：打席還不夠多，這個差距還可能是運氣，先不說變好或變差';
+  const FORM_SAME_WHY = '：差距不大，可能只是運氣';
   // WO-31 G2 (R-M09 wording): the longer 「之前的比賽上壘率 .500」 split as 「上壘／率」 on a tablet; 「之前的比賽上壘率 …」 stays on one line.
   const keepLastRate = t => { const i = t.lastIndexOf('之前的比賽上壘率') >= 0 ? t.lastIndexOf('之前的比賽上壘率') : t.lastIndexOf('上壘率'); return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<span class="whitespace-nowrap">${esc(t.slice(i))}</span>`; };
   const formNumbersText = (recent, base, n) => `近 ${n} 場：${recent.ab} 打數 ${recent.h} 安打、上壘 ${(Number(recent.h) || 0) + (Number(recent.bb) || 0)} 次（上壘率 ${rate(recent.obp)}）；之前的比賽上壘率 ${base ? rate(base.obp) : '無資料'}`;
@@ -530,7 +530,7 @@
         </table>
       </div>
       <div class="ui-phone-only rounded-xl border border-slate-800 px-3 divide-y divide-slate-800/80 text-xs" data-h2h-phone>${phoneList}</div>
-      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。綠字「較高」是同一場單場整體攻擊 (OPS) 較高的人；綠色標籤只在兩人近 ${RECENT_GAMES} 場都打滿 ${FORM_MIN_PA} 個打席、而且近況上壘率差得夠多（多到不像只是運氣）時才出現。年度彙總不列入近況、走勢與同場比較。</p>`;
+      <p class="text-[11px] text-slate-500">依目前日期範圍；與個人頁「逐場成績與近況」同一套分場與算法。「較高」是同一場單場整體攻擊 (OPS) 較高的人；近況標籤只在兩人近 ${RECENT_GAMES} 場都打滿 ${FORM_MIN_PA} 個打席、而且近況上壘率差得夠多（多到不像只是運氣）時才出現。年度彙總不列入近況、走勢與同場比較。</p>`;
   }
 
   // ---------- 2c. Team game log and player form board (analytics page) ----------
@@ -667,17 +667,17 @@
     const boardRows = board.map(p => {
       // WO-28 item 5: no fixed ±.050 arrow and no 火熱／下滑 words; the item 5 rule decides whether anything is said.
       const verdict = p.comparable ? formCompare(p.recent, p.season, p.recentCount) : null;
-      const tag = !verdict ? '<span class="text-slate-500">場數不足</span>'
+      const tag = !verdict ? '<span class="text-slate-500">只有這幾場</span>'
         : verdict.separated ? `<span class="text-sky-300 font-bold">上壘率${verdict.diff >= 0 ? '高' : '低'} ${rate(Math.abs(verdict.diff))}</span>`
           : '<span class="text-slate-500" data-form-same>—</span>';
       return `<tr class="hover:bg-slate-800/50" data-form-row>
-        <td class="p-2 whitespace-nowrap"><button type="button" data-insight-player="${esc(p.name)}" class="font-bold text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline">${esc(p.name)}</button>${p.recent.pa < 10 ? ' <span class="text-[10px] text-amber-300/80">小樣本</span>' : ''}</td>
+        <td class="p-2 whitespace-nowrap"><button type="button" data-insight-player="${esc(p.name)}" class="font-bold text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline">${esc(p.name)}</button></td>
         <td class="p-2 text-center font-mono">${p.recentCount}／${p.games}</td>
         <td class="p-2 text-center font-mono">${p.recent.pa}</td>
         <td class="p-2 text-center font-mono">${line(p.recent)}</td>
         <td class="p-2 text-center font-mono text-white font-bold">${rate(p.recent.ops)}</td>
         <td class="p-2 text-center font-mono text-slate-400">${rate(p.season.ops)}</td>
-        <td class="p-2 text-center font-mono whitespace-nowrap ${p.comparable ? 'text-slate-200' : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '場數不足'}</td>
+        <td class="p-2 text-center font-mono whitespace-nowrap ${p.comparable ? 'text-slate-200' : 'text-slate-500'}">${p.comparable ? `${p.diff >= 0 ? '+' : '−'}${rate(Math.abs(p.diff))}` : '無資料'}</td>
         <td class="p-2 text-center whitespace-nowrap">${tag}</td>
       </tr>`;
     }).join('');
@@ -718,7 +718,7 @@
           </table>
         </div>
       </div>
-      ${formMore(`<p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人打席還不夠多，差距還可能是運氣，先不比；近況打席未滿 10 標示小樣本。</p>`, '這一頁怎麼算')}`;
+      ${formMore(`<p class="text-[11px] text-slate-500">依目前日期範圍與「納入／排除」按鈕的設定，與個人頁「逐場成績與近況」同一套分場與算法；年度彙總不列入逐場、近況與「之前 OPS」。「之前」＝近 ${RECENT_GAMES} 場以前的單場。比分只有記了最終比分的場記賽事才有（0:0 視為未記比分）。本期不足 ${RECENT_GAMES + 1} 場時，近況等於全部單場，不比較；「近況上壘率」只在近況打席 ${FORM_MIN_PA} 個以上、且近況與之前的上壘率範圍不重疊時寫出高低；寫「—」的人差距不大，可能只是運氣。</p>`, '這一頁怎麼算')}`;
   }
 
   // ---------- 2d. Attendance (overview page) ----------

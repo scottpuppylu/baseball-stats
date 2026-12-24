@@ -70,7 +70,7 @@ test('SF / DP card and the MVP card give the MVP values used by the code', () =>
 test('RC/3 card: double play = 2 outs, error = no out, 6-out small sample, 0 outs = no data', () => {
   const rc = card('每 3 出局估計得分 (RC/3)') /* R72 (WO-28 G2 item 15/B29): RC/3 name unified */.text;
   assert.ok(rc.includes('雙殺算 2 個出局') && rc.includes('失誤上壘不算出局'));
-  assert.ok(rc.includes(`不到 ${S.MIN_RATE_OUTS} 個出局照算並標「樣本少」`) && rc.includes('0 個出局寫「無資料」'));
+  assert.ok(rc.includes(`不到 ${S.MIN_RATE_OUTS} 個出局照算並寫出局數`) && rc.includes('0 個出局寫「無資料」'));
   // and the code agrees
   assert.equal(S.batterOuts({result: 'DP'}), 2);
   assert.equal(S.batterOuts({result: 'E'}), 0);
@@ -82,7 +82,7 @@ test('RC/3 card: double play = 2 outs, error = no out, 6-out small sample, 0 out
 test('BB/3 and R/3 card states the same 6-out rule', () => {
   const t = card('每局保送與登板期間每三出局失分') /* R72 (WO-28 G2 A05) */.text;
   assert.equal(T.pitcher.rateOuts, S.MIN_RATE_OUTS);
-  assert.ok(t.includes(`不到 ${T.pitcher.rateOuts} 個出局照算並標「樣本少」`) && t.includes('0 個出局寫「無資料」'));
+  assert.ok(t.includes(`不到 ${T.pitcher.rateOuts} 個出局照算並寫出局數`) && t.includes('0 個出局寫「無資料」'));
 });
 
 test('GO% card formula and thresholds = code', () => {
@@ -106,7 +106,7 @@ test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () =>
   assert.ok(!cards.some(c => /PR|贏過隊上幾成/.test(c.title)), 'no PR card');
   const t = card('能力長條（和隊平均比）').text;
   // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
-  assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes(`還沒排（n／${T.batter.rankPa} 打席）`));
+  assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes('未滿的人數字照列、旁邊寫打席數'));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
   assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不排名，只列數值'));
   // radar axes as drawn

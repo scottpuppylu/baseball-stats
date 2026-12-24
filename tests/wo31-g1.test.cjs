@@ -197,20 +197,13 @@ test('R-M07: C06 ICC on the rebuilt logs is .132 on the snapshot; C11 batter lev
 });
 
 // ================================================================================================ R-M10
-test('R-M10: a rate leaderboard of 5 qualified players gives no places; 6 does; counting boards always do', () => {
-  const ctx = vm.createContext({StatsCore: S});
-  vm.runInContext(extract('leaderboardSmallPool'), ctx);
-  assert.equal(S.MIN_POOL, 6);
-  assert.equal(ctx.leaderboardSmallPool(false, 5), true);
-  assert.equal(ctx.leaderboardSmallPool(false, 6), false);
-  assert.equal(ctx.leaderboardSmallPool(true, 5), false);
-  assert.equal(ctx.leaderboardSmallPool(false, 0), false);
-});
-test('R-M10: direction shares wait for 50 balls in play (49 waits, 50 is ranked), as the profile line does', () => {
-  const line = read('app-stats.js').split(/\r?\n/).find(l => l.includes('const LEADERBOARD_WAIT = Object.freeze('));
-  const WAIT = vm.runInNewContext(line.replace(/^\s*const LEADERBOARD_WAIT = /, '(').replace(/;\s*$/, ')'));
-  for (const k of ['pull_pct', 'cent_pct', 'oppo_pct']) assert.equal(WAIT[k], 'rate', k);
+test('R-M10 / PO-367: every player with a value is listed; the threshold only decides who gets a place', () => {
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text. The leaderboardSmallPool and LEADERBOARD_WAIT gates are gone from the page; the data flags stay.
+  const src = read('app-stats.js');
+  assert.doesNotMatch(src, /leaderboardSmallPool|LEADERBOARD_WAIT/);
+  assert.match(src, /const usable = agg\.players\.filter\(p => p\.pa > 0 && !statMissing\(p\[realKey\]\)/);
   const TB = require('../stats-thresholds.js').batter;
+  assert.equal(S.MIN_POOL, 6);
   assert.equal(TB.rateBip, 50);
   assert.equal(S.rateEligible(49, TB.rateBip), false);
   assert.equal(S.rateEligible(50, TB.rateBip), true);

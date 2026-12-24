@@ -38,7 +38,7 @@ test('item 13 (PO-122, D8): the page counts E games like data-gate.cjs; constant
   assert.match(src, /ERROR_KEY_SINCE = '2026-12-07'; \/\/ .*WO-25 launch date/);
   const wait = ctx.pitcherErrorGate([gameWithE('a'), gameWithE('b'), gameWithE('c', {excludedFromLogs: true}), gameWithE('d', {gameType: '練習賽'}), gameWithE('e', {isSimulated: true})]);
   assert.deepEqual([wait.ready, wait.n, wait.need], [false, 2, TH.gates.errorGames]);
-  assert.equal(wait.waitText, `資料累積中（從 12 月 7 日加了失誤鍵後開始算，目前 2 場／需要 ${TH.gates.errorGames} 場）`);
+  assert.equal(wait.waitText, '從 12 月 7 日加了失誤鍵才開始記，目前有 2 場');
   const ready = ctx.pitcherErrorGate(Array.from({length: TH.gates.errorGames}, (_, i) => gameWithE(`g${i}`)));
   assert.equal(ready.ready, true);
 });
@@ -47,7 +47,10 @@ test('item 13: synthetic gate states - WAIT renders no numbers, READY renders th
   const ctx = pitcherCtx();
   const p = {onBaseSplit: S.onBaseSplit({bf: 40, h: 8, bb: 4, e: 2}), errorRuns: {min: 1, max: 3}};
   const team = S.defenseEfficiency([{type: 'GO'}, {type: 'FO'}, {type: 'HIT'}, {type: 'E'}]);
-  const wait = ctx.pitcherErrorSplitHtml(p, {ready: false, waitText: '資料累積中（從 12 月 7 日加了失誤鍵後開始算，目前 0 場／需要 5 場）'}, team);
+  const wait = ctx.pitcherErrorSplitHtml(p, {ready: false, n: 0, waitText: '從 12 月 7 日加了失誤鍵才開始記，目前還沒有紀錄'}, team);
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text. From the first game with an error recorded the split is drawn, with the since-when line above it.
+  const early = ctx.pitcherErrorSplitHtml(p, {ready: false, n: 1, waitText: 'x'}, team);
+  assert.match(early, /data-gate-wait/); assert.match(early, /我方失誤 2 次（5\.0%/);
   assert.match(wait, /data-gate-wait/);
   assert.doesNotMatch(wait, /data-gate-ready|%|至少|被安打/);
   const ready = ctx.pitcherErrorSplitHtml(p, {ready: true}, team);
@@ -89,50 +92,47 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
   // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.
-  assert.match(html, /主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）/);
+  assert.match(html, /主力 2 人還分不出先後（兩人面對的打者都還少）/);
   // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule, so a clear gap gives one place, as for
   // batters (wo23-ability 「clear gaps give a single rank」). P09 5/55 vs P12 13/54 BB: apart -> 第 1 名; the K rate
   // above still overlaps and keeps 先不排名. Before WO-31 both read 1～2.
   // WO-20 G3 (DVZ-71): the 保送率 rank now sits once in the overview tile's detail layer (the card no longer repeats it).
   const p09 = byName(list, 'P09');
   const ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list, gate: {ready: false, waitText: 'x'}});
-  assert.match(ov.slice(ov.indexOf('<template')), /主力投手 2 人（面對滿 20 位打者），另有 2 位投手樣本不足/); // 總監 12/24: in 細項, not on the card
+  assert.match(ov.slice(ov.indexOf('<template')), /主力投手 2 人（面對滿 20 位打者），另有 2 位面對的打者較少/); // 總監 12/24: in 細項, not on the card
   assert.match(ov, /data-pitcher-bb-rank>保送率名次：主力 2 人中 第 1 名/);
   assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 0, 'the card has no single-place rank left (K rate overlaps)');
-  // PO-123a: 20-39 BF adds 樣本還不多; 55 BF is past 40, so P09 has none. A 30 BF copy gets it.
+  // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text. The batters faced are written instead of 樣本還不多.
   assert.doesNotMatch(ov, /樣本還不多/);
   const p30 = {...p09, tbf: 30};
-  assert.match(ctx.pitcherOverviewHtml(p30, ctx.pitcherControllable(p30), {list}), /樣本還不多：30 位打者/);
+  assert.match(ctx.pitcherOverviewHtml(p30, ctx.pitcherControllable(p30), {list}), /面對 30 位打者/);
 });
 
-test('item 10: BF tiers - under 15 one line of counts, 15-19 bars without rank, 20+ ranked', () => {
+test('item 10 / PO-367: bars from the first batter faced; under 20 without rank, 20+ ranked', () => {
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const p14 = byName(list, 'P14');
   const short = ctx.pitcherCardHtml(p14, {list});
-  assert.match(short, /data-tier="counts"/);
-  assert.doesNotMatch(short, /wo28p-bar/);
-  // 總監 12/24: why there are no bars is said once, by the overview above (checked below).
-  assert.match(short, /data-pitcher-short>出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
-  // The overview under 15 BF: the counts line only, no big number.
+  assert.match(short, /data-tier="bars"/);
+  assert.match(short, /wo28p-bar/);
+  assert.match(short, /面對 14 位打者，滿 20 位的才排名次/);
+  assert.match(ctx.pitcherCardHtml({name: 'x', games: 1, tbf: 0}, {list}), /data-pitcher-short>出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
   const ov = ctx.pitcherOverviewHtml(p14, ctx.pitcherControllable(p14), {list, gate: {ready: false, waitText: 'x'}});
-  const ovSurface = ov.slice(0, ov.indexOf('<template'));
-  assert.doesNotMatch(ovSurface, /wo28p-val|wo28p-bar/);
-  assert.match(ovSurface, /面對打者 14 人（未滿 15 人，先不畫長條）/);
+  assert.match(ov.slice(0, ov.indexOf('<template')), /wo28p-val[^>]*>\d/);
   // A 17 BF pitcher (synthetic: the same rows with BF lifted into the 15-19 band through fixedScale).
   const mid = {...p14, tbf: 17, fixedScale: {...byName(list, 'P09').fixedScale, insufficient: false}};
   const midHtml = ctx.pitcherCardHtml(mid, {list});
   assert.match(midHtml, /data-tier="bars"/);
   assert.match(midHtml, /wo28p-bar/);
-  assert.match(midHtml, /未滿 20 位打者，先不排名/);
+  assert.match(midHtml, /面對 17 位打者，滿 20 位的才排名次/);
   assert.doesNotMatch(midHtml, /第 \d～\d 名/);
 });
 
 test('item 10 / PO-123: rank text is always a range; spanning everyone says 分不出先後', () => {
   const ctx = pitcherCtx();
   // R72 (WO-28 G3 fix2, LAYMAN_R2 §8-2): a range covering everyone now reads 先不排名 with the reason.
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人：先不排名（兩人面對的打者還太少，名次範圍都是第 1～2 名，分不出誰好）');
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人：先不排名（大家面對的打者還太少，名次範圍都是第 1～5 名，分不出誰好）');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人還分不出先後（兩人面對的打者都還少）');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人還分不出先後（大家面對的打者都還少）');
   assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
   assert.equal(ctx.pitcherRankText(null), '');
 });
@@ -141,7 +141,7 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const p = byName(list, 'P09');
-  const html = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: '資料累積中'}});
+  const html = ctx.pitcherOverviewHtml(p, ctx.pitcherControllable(p), {list, gate: {ready: false, waitText: '還沒有紀錄'}});
   const visible = html.slice(0, html.indexOf('<template'));
   assert.equal((visible.match(/data-pitcher-row=/g) || []).length, 1, 'one main indicator on the surface');
   // WO-31 R-M04: the one main number is 保送率 (was 保送估計讓對手多得幾分).
@@ -152,7 +152,7 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
   const detail = html.slice(html.indexOf('<template'));
   // R72 (WO-28 G3 fix2, OD-33 A-39/40): the two in-play out shares get clearly different names (雙殺算 2 個出局／雙殺只算 1 次);
   // 被上壘率（含守備） stays as it was (A-35/38 dropped, PO-137).
-  for (const s of ['保送率', '三振率', '被上壘率（含守備）', '雙殺算 2 個出局', '雙殺只算 1 次', '界外K占比', '我方失誤：資料累積中']) assert.ok(detail.includes(s), s);
+  for (const s of ['保送率', '三振率', '被上壘率（含守備）', '雙殺算 2 個出局', '雙殺只算 1 次', '界外K占比', '我方失誤：還沒有紀錄']) assert.ok(detail.includes(s), s);
   const src = read('app-pitching.js');
   const code = src.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   assert.equal((code.match(/被長打/g) || []).length, 0);
