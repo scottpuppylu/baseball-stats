@@ -173,7 +173,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { min-width: max-content !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-name { overflow: visible !important; }
 
   @media (min-width: 1280px) {
-    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .66), rgba(8, 22, 48, .6) 160px, rgba(8, 22, 48, .82) 42%); }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .74), rgba(8, 22, 48, .68) 160px, rgba(8, 22, 48, .84) 42%); }
   }
 
   #uaTeam, [data-part-bars] { margin: 24px 0 48px; }
