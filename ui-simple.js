@@ -70,7 +70,14 @@
       manage.className = 'ua-manage';
       manage.innerHTML = '<summary>管理</summary><div class="ua-manage-body"><button type="button" data-ua-photo>換照片</button></div>';
       const body = manage.lastElementChild;
-      for (const el of [...info.children]) if (!el.matches('.fl-pf-main, .fl-profile-modes')) body.append(el);
+      for (const el of [...info.children]) if (!el.matches('.fl-pf-main, .fl-profile-modes, .pf-basics')) body.append(el);
+      // PO-360: height, weight, birthday and nicknames read straight off the page; 管理 only holds the editing.
+      const nicks = [...body.querySelectorAll('.pf-tags > span > span:first-child')].map(x => x.textContent.trim()).filter(Boolean);
+      if (nicks.length) {
+        const line = document.createElement('p'); line.className = 'ua-nicks';
+        for (const n of nicks) { const s = document.createElement('span'); s.textContent = n; line.append(s); }
+        info.append(line);
+      }
       manage.querySelector('[data-ua-photo]').addEventListener('click', event => {
         document.querySelector('#playerProfileBio .pf-camera')?.click();
         const menu = document.querySelector('.pf-avatar-menu'); if (!menu) return;

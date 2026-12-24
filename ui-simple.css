@@ -444,4 +444,35 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { position: absolute !important; top: 24px; right: max(16px, var(--a-gut)); width: 48px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 !important; align-items: center !important; border-radius: 24px !important; font-size: 18px !important; font-weight: 400 !important; }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { right: 32px; } }
   @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #mainNavigation > .ui-drawer-close { top: 76px; } }
+  /* PO-360: the player's own data and nicknames are always on the page */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-pf-main { order: 0; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .pf-basics { order: 1; display: flex !important; flex-wrap: wrap; gap: 0 14px !important; margin: 8px 0 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .pf-basics > * { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-height: 0; color: var(--a-ink) !important; font-size: 15px !important; font-weight: 400 !important; line-height: 1.6 !important; white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .pf-basics > button { min-height: 40px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-nicks { order: 2; display: flex; flex-wrap: wrap; gap: 0 14px; margin: 4px 0 0 !important; color: var(--a-sub); font-size: 15px; line-height: 1.6; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes { margin-top: 8px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage { text-align: left !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage { max-width: 100%; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main { flex-wrap: nowrap !important; white-space: nowrap; }
+  @media (min-width: 360px) and (max-width: 389.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { column-gap: 14px !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pf-main .fl-pf-main-label { font-size: 13px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage > summary { border-radius: 8px; outline-offset: 4px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage > summary:focus:not(:focus-visible) { outline: none !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body > .pf-tags > span { display: inline-flex !important; align-items: center; gap: 8px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-manage-body .pf-tag-x { color: var(--a-sub) !important; font-size: 13px !important; min-width: 36px; text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 1280px), (max-width: 359.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { max-width: calc(100% - 88px) !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { bottom: auto !important; top: 176px !important; }
+  }
+  @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: 152px !important; } }
+  @media (min-width: 360px) and (max-width: 767.98px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info { display: contents !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > div:first-child { grid-row: 1 / span 4; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-pf-main { grid-column: 2; grid-row: 2; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes { grid-column: 2; grid-row: 3; margin-top: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage { grid-column: 2; grid-row: 4; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage[open] { grid-column: 1 / -1; grid-row: 7; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .pf-basics { grid-column: 1 / -1; grid-row: 5; margin-top: 12px !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-nicks { grid-column: 1 / -1; grid-row: 6; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { bottom: auto !important; top: 132px !important; }
+  }
 }
