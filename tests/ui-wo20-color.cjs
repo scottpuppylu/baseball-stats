@@ -72,6 +72,7 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       // CLR-03: bottom bar tones (phone; hidden on desktop but the cascade is the same).
       // WO-37 (PO-334~343): words only; the current page is the one with a quiet capsule behind it.
       if (width < 768) {
+        await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('.ui-mobile-nav')).map(a => a.finished.catch(() => {})))); // the capsule fades over: read it settled
         const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button')].map(b => ({cur: b.getAttribute('aria-current') === 'page', bg: getComputedStyle(b).backgroundColor})));
         assert.equal(bar.filter(b => b.cur).length, 1, `${tag}: one current item in the bottom bar`);
         assert.ok(bar.every(b => b.cur === !/, 0\)$|transparent/.test(b.bg)), `${tag}: only the current item has a capsule ${JSON.stringify(bar)}`);

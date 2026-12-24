@@ -250,10 +250,10 @@
   @media (max-width: 767.98px) {
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #profileIdentity { position: relative !important; }
     html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { position: static !important; max-width: 100%; }
-    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: -8px; top: 92px; display: flex !important; margin: 0 !important; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { position: absolute !important; right: -8px; top: 134px; display: flex !important; margin: 0 !important; }
   }
 
-  @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: 126px; } }
+  @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { top: 166px; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-avatar-menu { background: var(--a-solid) !important; border: 0 !important; box-shadow: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-add, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-sheet button, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-sheet summary { min-height: 44px; }
 
@@ -338,4 +338,18 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-sky .v2-live:not(.hc) { --a-key: rgba(5, 14, 34, .46); --a-sel: rgba(255, 255, 255, .2); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-title { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-head { margin: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareTableBody td.font-bold.text-sky-400 { color: #7cc0ff !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareTableBody td.font-bold.text-amber-400 { color: #f3c766 !important; }
+  @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > .relative > img { width: 160px !important; height: 160px !important; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes { order: 3; display: flex !important; flex-wrap: wrap; gap: 0 20px; margin: 0 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage { order: 4; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes > button { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-height: 40px; min-width: 0; color: var(--a-ink) !important; font-size: 15px !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes [data-lg-layer] { display: none; }
+  @media (max-width: 1279.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { top: 0 !important; } }
+  html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-veil: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .3) 110px, rgba(0, 0, 0, .66) 190px); } /* the bright horizon crosses the form */
+  @media (min-width: 768px) { html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-veil: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .3) 170px, rgba(0, 0, 0, .66) 250px); } }
+  @media (max-width: 1279.98px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .62), rgba(8, 22, 48, .56) 130px, rgba(8, 22, 48, .82) 36%); } }
+  html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Lineup"] { --a-veil: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .14) 150px, rgba(0, 0, 0, .52) 60%); }
+  @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { min-width: 40px !important; justify-content: flex-start; text-align: left; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page]:not([data-page="Home"]) .ui-page-heading > div:first-child { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
 }

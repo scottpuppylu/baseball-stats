@@ -38,10 +38,12 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
 
       // ---------- Clawd: a pixel creature behind the glass; never talks, never on 比賽場記 ----------
       const scenes = await page.evaluate(() => flClawd.scenes());
-      const cover = width < 768 ? ['bar-peek', '.ui-mobile-nav'] : width >= 1280 ? ['side-peek', '#mainNavigation'] : ['header-hang', '#appHeader'];
+      const cover = width < 768 ? ['bar-peek', '.ui-mobile-nav'] : ['header-hang', '#appHeader']; // WO-37: desktops have no sidebar any more, it hangs from the top line
       for (const s of [cover[0], 'dash', 'hop', 'edge-peek', 'flyby', 'rocket', 'sleep']) assert.ok(scenes.includes(s), `scene ${s} on this screen: ${scenes}`);
       assert.equal(await page.locator('#flClawd').count(), 0, 'not in the page between visits');
       const peekNow = async (opts = {}) => { await page.evaluate(([k, o]) => { window.__clawd = flClawd.appear(k, o); }, [cover[0], opts]); await page.waitForTimeout(1000); };
+      // The preview's own notice pushes the home page down, onto the spot where it stands on the real site: take it away first.
+      await page.evaluate(() => document.getElementById('previewNotice')?.remove());
       await peekNow({outfit: 'cap', face: 'happy'});
       const peek = await page.evaluate(sel => {
         const c = document.getElementById('flClawd'), g = document.querySelector(sel);

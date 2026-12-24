@@ -264,7 +264,8 @@ function countModelCalls(names) {
           await page.waitForFunction(() => document.querySelector('.ui-section-bar').classList.contains('is-docked'), null, {timeout: 5000});
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
           const w1 = await where();
-          assert.ok(w1.place === 'bar' && w1.docked && w1.dy <= 1 && w1.gap >= 7.5, `${name}: docked after scrolling, 更多 stays aligned with the chip row (${JSON.stringify(w1)})`);
+          const lastDocked = await page.evaluate(() => document.querySelector('.v2lu-more').getBoundingClientRect().left - Math.max(...[...document.querySelectorAll('#panelLineup .ui-section-bar button, .ui-section-bar button')].filter(b => b.getClientRects().length && !b.matches('.v2lu-more')).map(b => b.getBoundingClientRect().right))); // WO-37: measured to the last chip, the row has no face
+          assert.ok(w1.place === 'bar' && w1.docked && w1.dy <= 1 && lastDocked >= 7.5, `${name}: docked after scrolling, 更多 stays aligned with the chip row (${JSON.stringify(w1)})`);
           await page.screenshot({path: path.join(output, `${name}-more-after-scroll.png`)});
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

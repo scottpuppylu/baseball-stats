@@ -171,7 +171,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           await settle(sp);
           const fits=await sp.evaluate(()=>{
             const setup=document.querySelector('.v2l-setup');const start=setup.querySelector('[data-act="su-start"]').getBoundingClientRect();
-            const nav=[...document.querySelectorAll('.ui-mobile-nav')].map(n=>n.getBoundingClientRect()).find(r=>r.height>0);
+            const nav=[...document.querySelectorAll('.ui-mobile-nav')].map(n=>n.getBoundingClientRect()).find(r=>r.height>0&&r.top>innerHeight/2); // WO-37: on desktops the words stand in the top line
             return {start:start.top>=0&&start.bottom<=(nav?nav.top:innerHeight),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,inPage:setup.closest('#panelScorebook')!==null};
           });
           assert.deepEqual(fits,{start:true,overflow:false,inPage:true},`${sname}: setup fits one screen (start button visible, no sideways scroll)`);

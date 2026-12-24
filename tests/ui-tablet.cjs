@@ -71,8 +71,9 @@ fs.mkdirSync(output,{recursive:true});
           assert.ok(await page.locator('#globalToastContainer').isVisible());
           await page.screenshot({path:path.join(output,`${width}-TabletCompact.png`)});
         } else {
-          assert.equal(await drawer.isVisible(),false,'desktop retains full sidebar');
-          assert.ok(await page.locator('#mainNavigation').isVisible());
+          assert.equal(await drawer.isVisible(),false,'desktop has no drawer button');
+          assert.ok(await page.locator('.ui-mobile-nav').isVisible(),'WO-37: the five words stand in the top line');
+          assert.equal(await page.locator('#mainNavigation').isVisible(),false,'the full menu opens from 更多');
           // WO-37 (PO-334~343): no sidebar; the badge stands at the left of the top line.
           const brand=page.locator('#flTopbar .fl-top-logo');
           assert.ok(await brand.isVisible(),'the top line shows the team badge');

@@ -141,7 +141,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       });
       assert.equal(s.inPanel, true, `${name}: setup is inside the 場記 page`);
       assert.equal(s.title && s.header, true, `${name}: site header and page title stay`);
-      assert.equal(s.mobileNav, w < 768, `${name}: phone keeps the bottom nav; tablets/desktop use the side drawer only`);
+      assert.equal(s.mobileNav, w < 768 || w >= 1280, `${name}: phones have the bottom nav, desktops the same words in the top line (WO-37), tablets the side drawer only`);
       assert.deepEqual(s.legacy, {present: [], visible: false}, `${name}: legacy setup content does not exist (rest of the old panel stays hidden)`);
       assert.equal(s.liveHidden, true, `${name}: full-screen root stays hidden during setup`);
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);

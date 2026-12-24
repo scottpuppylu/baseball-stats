@@ -50,7 +50,7 @@
       manage.className = 'ua-manage';
       manage.innerHTML = '<summary>管理</summary><div class="ua-manage-body"><button type="button" data-ua-photo>換照片</button></div>';
       const body = manage.lastElementChild;
-      for (const el of [...info.children]) if (!el.matches('.fl-pf-main')) body.append(el);
+      for (const el of [...info.children]) if (!el.matches('.fl-pf-main, .fl-profile-modes')) body.append(el);
       manage.querySelector('[data-ua-photo]').addEventListener('click', event => {
         document.querySelector('#playerProfileBio .pf-camera')?.click();
         const menu = document.querySelector('.pf-avatar-menu'); if (!menu) return;

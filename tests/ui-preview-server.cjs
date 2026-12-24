@@ -33,6 +33,7 @@ window.__previewErrors = [];
 window.addEventListener('DOMContentLoaded', () => {
   document.title = '【隔離預覽】' + document.title;
   const notice = document.createElement('div');
+  notice.id = 'previewNotice';
   notice.textContent = '隔離測試預覽 · 操作不會寫入正式資料';
   notice.style.cssText = 'font-size:12px;color:#fbbf24;padding:6px 10px;border:1px solid #664b20;border-radius:8px;margin-bottom:16px;';
   document.getElementById('appWorkspace')?.prepend(notice);

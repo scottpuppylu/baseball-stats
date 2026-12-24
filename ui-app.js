@@ -587,16 +587,7 @@
     clear.hidden = true;
     pill.after(clear);
     clear.addEventListener('click', () => window.setDateRange('all'));
-    // Desktop shows the page title in the top bar (the heading row is hidden there), so the chip moves up beside it.
-    const heading = pill.parentElement;
-    const wide = window.matchMedia('(min-width: 1280px)');
-    const placeChip = () => {
-      const host = wide.matches ? toolsButton.parentElement : heading;
-      if (pill.parentElement === host) return;
-      if (wide.matches) toolsButton.before(pill, clear); else heading.append(pill, clear);
-    };
-    placeChip();
-    wide.addEventListener('change', placeChip);
+    pill.parentElement.append(pill, clear); // WO-37: the title is on the page at every width, and so is the range beside it
     const rangeKey = () => {
       const s = start.value, e = end.value;
       if (!s && !e) return '';
@@ -1019,7 +1010,7 @@
   cmpHead.className = 'fl-cmp-head';
   cmpHead.dataset.flBarAfter = '';
   // KI-PO1215-COMPARE-NUM: each big number carries its own name right after it (it sat unnamed under the player).
-  cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">對</span>'
+  cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">vs</span>'
     + '<div class="fl-cmp-tile fl-cmp-b"><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span></div>';
   if (cmpPanel && selA && selB && cmpGrid) {
     cmpHead.querySelector('.fl-cmp-a').prepend(selA);
@@ -1048,7 +1039,7 @@
   // ---------- 投手 → 比較: two pitchers, two dots on one line per rate with the team average between them ----------
   const cmpBox = document.createElement('div');
   cmpBox.className = 'fl-pcmp';
-  cmpBox.innerHTML = '<div class="fl-pcmp-pick"><select aria-label="第一位投手" data-pcmp="0"></select><span>對</span><select aria-label="第二位投手" data-pcmp="1"></select></div><div data-pcmp-body></div>';
+  cmpBox.innerHTML = '<div class="fl-pcmp-pick"><select aria-label="第一位投手" data-pcmp="0"></select><span>vs</span><select aria-label="第二位投手" data-pcmp="1"></select></div><div data-pcmp-body></div>';
   pitchCompare.append(cmpBox);
   const pair = ['', ''];
   function paintPitchCompare() {

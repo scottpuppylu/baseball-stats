@@ -277,7 +277,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick { display: flex; align-items: center; gap: 4px; min-height: 48px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > button { height: 44px !important; min-height: 44px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > button > [data-lg-layer] { display: none; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > .v2r-step { width: 40px; flex: 0 0 40px; font-size: 21px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > .v2r-step { width: 44px; flex: 0 0 44px; font-size: 21px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-pick > .v2r-cur { flex: 1 1 0; display: flex !important; align-items: center; gap: 8px; padding: 0 !important; white-space: nowrap; overflow: hidden; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-cur > .v2r-gopp { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 16px !important; font-weight: 700; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .v2r-cur > :is(.v2r-gscore, .v2r-pill) { display: none; }
