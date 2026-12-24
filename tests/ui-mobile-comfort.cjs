@@ -226,7 +226,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         await page.waitForTimeout(700);
         // 2026/11/11 (WO-03 B1, 總監 DD-20): on 球員檔案 the chips dock under the player compact bar while it shows; with no
         // compact bar this is exactly the old check (appHeader bottom).
-        const at=await page.evaluate(()=>{const bar=document.querySelector('.ui-section-bar');return {bar:bar.getBoundingClientRect().top,barH:bar.offsetHeight,dock:Math.max(document.getElementById('appHeader').getBoundingClientRect().bottom,document.querySelector('.pf-compact.is-on')?.getBoundingClientRect().bottom||0)};});
+        const at=await page.evaluate(()=>{const bar=document.querySelector('.ui-section-bar');return {bar:bar.getBoundingClientRect().top,barH:bar.offsetHeight,dock:Math.max(0,document.getElementById('appHeader').getBoundingClientRect().bottom,document.querySelector('.pf-compact.is-on')?.getBoundingClientRect().bottom||0)};});
         assert.ok(Math.abs(at.bar-at.dock)<=1.5,`${width}: jump bar docks under the top bar (${at.bar} vs ${at.dock})`);
       }
       assert.equal(await page.locator('.ui-back-top.is-visible').count(),0,'back-to-top stays out of the way while scrolling down');

@@ -15,6 +15,8 @@ const {chromium} = require('playwright');
 const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
 
 const INK = 'rgb(232, 235, 240)', INK2 = 'rgb(180, 188, 200)', INK_MAX = 'rgb(243, 245, 248)';
+// WO-37 (PO-334~343): plain numbers take the page's white; both whites count as the one ink.
+const plainInk = c => c === INK || c === 'rgb(245, 245, 247)';
 const GREEN = 'rgb(111, 219, 166)', AMBER = 'rgb(243, 199, 102)', BLUE = 'rgb(124, 192, 255)', RED = 'rgb(255, 139, 139)';
 const CAT = {home: INK, player: 'rgb(130, 210, 168)', game: 'rgb(219, 185, 112)', data: 'rgb(134, 197, 250)', ref: 'rgb(194, 177, 248)'};
 const GROUP_OF = {Home: 'home', Profile: 'player', Leaderboard: 'player', Compare: 'player', Health: 'player', Scorebook: 'game', Games: 'game', Lineup: 'game',
@@ -87,7 +89,7 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       const pHr = await probe(page, '#insightGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
       const pK = await probe(page, '#insightGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-rose-300" data-probe>1</td></tr></tbody>');
       // R72 (WO-20 G3 圖表段 批 7, DVZ-37/41): game-log numbers are one neutral ink. Old: 全壘打 gold, 三振 red.
-      assert.deepEqual([pHr, pK], [INK, INK], `${tag}: profile game log numbers in the one ink`);
+      assert.ok([pHr, pK].every(plainInk), `${tag}: profile game log numbers in the one ink`);
 
       // CLR-05/06/07 compare.
       await go(page, 'Compare');
@@ -105,18 +107,18 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       assert.ok(heads.a.length >= 2 && heads.a.every(c => c === BLUE), `${tag}: A side card titles blue ${JSON.stringify(heads.a)}`);
       assert.equal(heads.sprayB, AMBER, `${tag}: 落點對照 B name gold`);
       const hHr = await probe(page, '#insightCompareGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
-      assert.equal(hHr, INK, `${tag}: 逐場對決 numbers in the one ink (批 7 DVZ-37; old: 全壘打 gold)`);
+      assert.ok(plainInk(hHr), `${tag}: 逐場對決 numbers in the one ink (批 7 DVZ-37; old: 全壘打 gold)`);
 
       // CLR-07 / CLR-21 team game log.
       await go(page, 'Analytics');
       const tXbh = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-amber-300" data-probe>1</td></tr></tbody>');
       const tOps = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-sky-300" data-probe>1</td></tr></tbody>');
       const tCum = await probe(page, '#insightTeamGameLogSection', 'table', '', '<tbody><tr><td class="p-2 text-center font-mono text-emerald-300" data-probe>1</td></tr></tbody>');
-      assert.equal(tXbh, INK, `${tag}: team game log 長打 in the one ink (批 7 DVZ-37; old: gold)`);
-      assert.deepEqual([tOps, tCum], [INK, INK], `${tag}: 單場 OPS and 累計 OPS both plain ink (CLR-21)`);
+      assert.ok(plainInk(tXbh), `${tag}: team game log 長打 in the one ink (批 7 DVZ-37; old: gold)`);
+      assert.ok([tOps, tCum].every(plainInk), `${tag}: 單場 OPS and 累計 OPS both plain ink (CLR-21)`);
       // A table number outside the logs still takes the one ink (B1 unchanged).
       const outside = await probe(page, '#panelAnalytics', 'table', '', '<tbody><tr><td class="font-mono text-amber-300" data-probe>1</td></tr></tbody>');
-      assert.equal(outside, INK, `${tag}: other table numbers keep the one ink (B1)`);
+      assert.ok(plainInk(outside), `${tag}: other table numbers keep the one ink (B1)`);
 
       // CLR-10 records.
       await go(page, 'Records');

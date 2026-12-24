@@ -93,7 +93,7 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       assert.ok(looks.outfits.length >= 10 && looks.outfits.every(([o, shown, parts, ae]) => o === shown && (o === 'bare' || parts > 0) && ae === ['cap', 'slugger', 'fielder'].includes(o)), `outfits: ${JSON.stringify(looks.outfits)}`);
       assert.ok(looks.faces.length >= 9 && looks.faces.every(([f, shown, n]) => f === shown && n >= 2), `faces: ${JSON.stringify(looks.faces)}`);
       // The team logo, tapped three times quickly, calls it out.
-      const logo = page.locator(width >= 1280 ? '.fl-side-brand' : '.fl-top-logo');
+      const logo = page.locator('.fl-top-logo');
       for (let i = 0; i < 3; i++) await logo.click();
       await page.waitForSelector('#flClawd', {state: 'attached', timeout: 3000});
       await page.evaluate(() => flClawd.quiet());

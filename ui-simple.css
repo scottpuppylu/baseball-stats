@@ -354,4 +354,5 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page]:not([data-page="Home"]) .ui-page-heading > div:first-child { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelCompare .border-sky-500\/30 > div:first-of-type > span.text-sky-400 { color: #7cc0ff !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelCompare .border-amber-500\/30 > div:first-of-type > span.text-amber-400, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareSprayTitleB { color: #f3c766 !important; }
+  @media (max-width: 379.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary :is(th, td):not(:first-child) { padding-left: 3px !important; padding-right: 3px !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #viewSummary th:nth-child(16) { min-width: 48px !important; } } /* the table was 10 px wider than a 360 px phone */
 }
