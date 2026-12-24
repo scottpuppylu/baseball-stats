@@ -402,13 +402,17 @@ async function go(page, tab) {
             const btns = [...nav.querySelectorAll('button')].filter(b => __ki.drawn(b));
             const used = btns.reduce((a, b) => a + b.getBoundingClientRect().width, 0);
             const right = Math.max(...btns.map(b => b.getBoundingClientRect().right));
-            return {nav: Math.round(nr.width), content: Math.round(content), fill: inner ? used / inner : 0, emptyRight: Math.round(nr.right - parseFloat(ncs.paddingRight) - right), n: btns.length};
+            const bs = btns.map(b => b.getBoundingClientRect());
+            return {plain: ncs.backgroundImage === 'none' && ncs.backgroundColor === 'rgba(0, 0, 0, 0)', gap: Math.max(...bs.slice(1).map((b, i) => Math.round(b.left - bs[i].right))), left: Math.round(bs[0].left - nr.left - parseFloat(ncs.paddingLeft)), nav: Math.round(nr.width), content: Math.round(content), fill: inner ? used / inner : 0, emptyRight: Math.round(nr.right - parseFloat(ncs.paddingRight) - right), n: btns.length};
           });
           assert.ok(r, `${T}: a page switcher is shown on ${tab} at ${sizeName(size)}`);
           // PO-305 (WO-20 G3): the bar is a capsule that hugs its items, as the Photos 年／月／全部, so it no longer spans the
           // content width; the original defect (an empty stretch right of the last segment) is still checked below.
           assert.ok(r.nav <= r.content + 1, `${T}: switcher stays inside the content on ${tab} at ${sizeName(size)} (${r.nav} of ${r.content})`);
-          assert.ok(r.emptyRight <= 24, `${T}: no empty space right of the last segment on ${tab} at ${sizeName(size)} (${r.emptyRight} px, ${r.n} buttons, fill ${r.fill.toFixed(2)})`);
+          // WO-37: the switcher is plain words with no bar behind them, so there is no empty stretch of bar to see; the words
+          // must still stand together from the left edge.
+          if (r.plain) assert.ok(r.gap <= 40 && r.left <= 1, `${T}: the words stand together from the left on ${tab} at ${sizeName(size)} (gap ${r.gap}, left ${r.left})`);
+          else assert.ok(r.emptyRight <= 24, `${T}: no empty space right of the last segment on ${tab} at ${sizeName(size)} (${r.emptyRight} px, ${r.n} buttons, fill ${r.fill.toFixed(2)})`);
         }
         await closePage(s, T);
       }
@@ -429,7 +433,18 @@ async function go(page, tab) {
         for (const m of metrics) {
           await s.page.evaluate(m => { const el = document.getElementById('leaderboardMetricSelect'); el.value = m; el.dispatchEvent(new Event('change', {bubbles: true})); }, m);
           await s.page.waitForTimeout(80);
-          const r = await s.page.evaluate(() => [...document.querySelectorAll('#leaderboardPodium > div')].filter(c => __ki.drawn(c) && c.querySelector('.flex-1')).map(card => {
+          // WO-37: the first three stand in the table like everyone else, so the table's rows are what must not be squeezed.
+          const inTable = await s.page.evaluate(() => {
+            if ([...document.querySelectorAll('#leaderboardPodium > div')].some(c => __ki.drawn(c))) return null;
+            const rows = [...document.querySelectorAll('#panelLeaderboard tbody tr')].filter(r => __ki.drawn(r)).slice(0, 3);
+            return rows.map(row => [...row.cells].filter(c => __ki.drawn(c) && c.textContent.trim()).flatMap(cell => {
+              const seen = [], w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); // only text a person can see
+              for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.trim() && n.parentElement.getBoundingClientRect().width > 2) { const rg = document.createRange(); rg.selectNodeContents(n); seen.push(rg.getBoundingClientRect().right); }
+              const t = {right: Math.max(...seen)}, c = cell.getBoundingClientRect(), cut = [cell, ...cell.querySelectorAll('*')].some(e => e.clientWidth > 2 && getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1); // 1 px boxes are screen-reader text
+              return cut || t.right > c.right + 0.5 || t.right > innerWidth ? [`cell cut ${cell.textContent.trim().replace(/\s+/g, ' ')}`] : [];
+            }));
+          });
+          const r = inTable || await s.page.evaluate(() => [...document.querySelectorAll('#leaderboardPodium > div')].filter(c => __ki.drawn(c) && c.querySelector('.flex-1')).map(card => {
             const c = card.getBoundingClientRect(), body = card.querySelector('.flex-1');
             const name = body.querySelector('span.truncate, span'), place = body.querySelector('[data-leaderboard-place]');
             const row = body.querySelector('.items-baseline'), pa = row && row.children[0], val = row && row.querySelector('.font-mono');
@@ -472,6 +487,7 @@ async function go(page, tab) {
       for (const size of [DESKTOP, {width: 1280, height: 800}]) {
         const s = await openPage(browser, size);
         await go(s.page, 'tabOverview');
+        await s.page.evaluate(() => { const d = document.getElementById('toggleAddLogBtn').closest('details'); if (d) d.open = true; }); // WO-37: they live in 管理
         const r = await s.page.evaluate(() => ['toggleAddLogBtn', 'toggleAddPlayerBtn', 'downloadBackupBtn'].map(id => { const d = __ki.drawn(document.getElementById(id)); return d ? {id, h: d.height, top: d.top} : {id, h: 0, top: NaN}; }));
         const hs = r.map(b => b.h);
         assert.ok(hs.every(h => h > 0), `${T}: the three overview buttons are shown at ${sizeName(size)} (${JSON.stringify(r)})`);

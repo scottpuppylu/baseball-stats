@@ -324,9 +324,9 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       const sheet = await page.evaluate(() => {
         const s = document.querySelector('.v2-live .v2l-sheet'); const a = getComputedStyle(s, '::after');
         const rows = [...s.querySelectorAll('.v2s-lrow, .v2s-item')];
-        return {grab: [a.width, a.height], rows: rows.length, glass: rows.every(r => getComputedStyle(r).backgroundImage.includes('linear-gradient')), radius: getComputedStyle(s).borderTopLeftRadius};
+        return {grab: [a.width, a.height], rows: rows.length, plain: rows.every(r => getComputedStyle(r).backgroundImage === 'none'), radius: getComputedStyle(s).borderTopLeftRadius};
       });
-      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, glass: true, radius: '22px'}, `${name}: R9 lineup sheet grabber 36×5, rows are material cards, top radius 22`); // sheet = control layer, DESIGN §11 keeps its radius (PO-244)
+      assert.deepEqual(sheet, {grab: ['36px', '5px'], rows: sheet.rows, plain: true, radius: '22px'}, `${name}: R9 lineup sheet grabber 36×5, plain rows (WO-37), top radius 22`); // sheet = control layer, DESIGN §11 keeps its radius (PO-244)
       assert.ok(sheet.rows >= 9, `${name}: lineup rows listed (${sheet.rows})`);
       m += await measureAll(page, '.v2-live .v2l-sheet', 'text', 4.5, `${name} 打序 sheet`, log, fails);
       await closeSheet(page);
@@ -339,7 +339,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
         marks += await measureAll(page, '.v2-live .v2l-sheet .v2f-mark', 'hide', 4.5, `${name} 標落點 ${spot}`, log, fails);
       }
       assert.equal(marks, 3, `${name}: measured the pick mark on grass, mid-infield clay and dirt arc`);
-      const cta = await page.evaluate(() => { const b = document.querySelector('.v2l-sheet [data-act="pa-submit"]'); const s = getComputedStyle(b); return {white: s.backgroundImage.includes('rgb(255, 255, 255)'), radius: s.borderTopLeftRadius, ink: s.color}; });
+      const cta = await page.evaluate(() => { const b = document.querySelector('.v2l-sheet [data-act="pa-submit"]'); const s = getComputedStyle(b); return {white: s.backgroundColor === 'rgb(245, 245, 247)' && s.backgroundImage === 'none', radius: s.borderTopLeftRadius, ink: s.color}; });
       assert.deepEqual([cta.white, cta.radius], [true, '999px'], `${name}: R9/D3 submit is a white capsule`);
       m += await measureAll(page, '.v2-live .v2l-sheet', 'text', 4.5, `${name} 打席 sheet`, log, fails);
       await closeSheet(page);

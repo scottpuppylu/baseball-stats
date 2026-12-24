@@ -358,4 +358,5 @@
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-recent:not(.v2-down):not(.v2-flash):not(.v2-err) { padding-top: 5px !important; } } /* the hairline replaced a 6 px frame: the list is cut to whole rows of 52 px, so those 5 px stay */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-recent::before { position: static !important; background: none !important; margin: 0 !important; padding: 0 12px 0 0 !important; align-self: center; font-size: 13px !important; color: var(--a-sub) !important; }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2l-recent::before { align-self: flex-start; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-live:not(.hc) .v2s-primary:not(.tone-out):not(.v2-down):not([disabled]) { background: #f5f5f7 !important; } /* 送出 is white; only an out is red, as before */
 }
