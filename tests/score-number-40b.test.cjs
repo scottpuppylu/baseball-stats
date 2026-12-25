@@ -27,7 +27,7 @@ test('V-40b: the postgame image reads a text score as a number (team-insights.js
   const start = source.indexOf('  function drawGameImage(game, options = {}) {');
   const cut = source.indexOf('\n', source.indexOf('    const result = ', start));
   const head = source.slice(start, cut) + '\n    return {score, result};\n  }\n';
-  const ctx = vm.createContext({gameSummary: () => ({}), isGameScoreRecorded: () => true, IMG: {green: 'g', red: 'r', amber: 'a'}});
+  const ctx = vm.createContext({gameSummary: () => ({}), isGameScoreRecorded: () => true});
   vm.runInContext(helper + head, ctx);
   const out = ctx.drawGameImage(WIN);
   assert.equal(out.result[0], '勝');

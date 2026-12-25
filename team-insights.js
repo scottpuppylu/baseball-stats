@@ -1013,28 +1013,51 @@
   }
 
   // ---------- Post-game image ----------
-  // The home page's art direction: a space scene with a planet horizon, clear glass panels with a hairline rim,
-  // titles in Mincho Black (思源宋體) and numbers in the calm serif of the site's content type. Gold stays the MVP's.
-  const IMG = {
-    ink: '#f3f5f8', soft: '#d6dce4', muted: '#a3adbb', dim: '#7c8796', line: 'rgba(255,255,255,0.16)',
-    glass: 'rgba(255,255,255,0.055)', glassHi: 'rgba(255,255,255,0.1)', red: '#ff6b81', redSoft: '#ffa3b1',
-    green: '#5ee0a8', amber: '#f3c766', sky: '#8ccbff', violet: '#c4b5fd', gold: '#fbbf24'
-  };
-  const SANS = '"Serif Flight","PingFang TC","TK Gothic","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  // WO-42 (PO-395/396): the site's two looks (PO-336) on an Instagram story. The photograph fills the frame; there is no
+  // panel, rim, glow or coloured label. One order: the score, the innings, the best batter, what stood out, every batter.
+  // White is what matters, softer white is the rest; a hairline parts the groups. Titles 思源宋體, everything else 黑體.
+  const SANS = '"TK Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
   const MINCHO = '"TK Mincho","Noto Serif TC","Songti TC",serif';
-  // The scene behind the image (the home page's planet horizon); drawn without it if it is unavailable.
-  const SCENE = typeof Image === 'function' ? new Image() : null;
-  const sceneReady = SCENE ? new Promise(resolve => { SCENE.onload = SCENE.onerror = resolve; SCENE.src = 'assets/bg-orbit-portrait.webp'; }) : Promise.resolve();
-  const sceneLoaded = () => !!(SCENE && SCENE.complete && SCENE.naturalWidth > 0);
+  // Which photograph each look puts behind the image and the videos: the home page's own (public domain or the team's).
+  const ART = {
+    star: {src: 'assets/bg-orbit-portrait.webp', top: 1, base: '#000', ink: '#f5f5f7', sub: 'rgba(245,245,247,0.78)', line: 'rgba(245,245,247,0.22)', veil: [[0, 'rgba(0,0,0,0.2)'], [0.3, 'rgba(0,0,0,0.3)'], [0.5, 'rgba(0,0,0,0.6)'], [0.68, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0.5)']]},
+    sky: {credit: '照片 Manuel Martinez', src: 'assets/sky-07-m.webp', top: 0.12, base: '#0b1c38', ink: '#ffffff', sub: 'rgba(255,255,255,0.94)', line: 'rgba(255,255,255,0.36)', veil: [[0, 'rgba(8,26,60,0.56)'], [0.3, 'rgba(8,26,60,0.66)'], [0.6, 'rgba(8,26,60,0.8)'], [1, 'rgba(8,26,60,0.84)']]}
+  };
+  const artLook = () => (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList.contains('art-sky') ? 'sky' : 'star');
+  // The photograph is fetched when an image or a video is first asked for, not on every visit.
+  const grounds = new Map();
+  function ground(look = artLook()) {
+    if (!grounds.has(look)) {
+      const img = typeof Image === 'function' ? new Image() : null;
+      const entry = {img, ready: img ? new Promise(resolve => { img.onload = img.onerror = resolve; img.src = ART[look].src; }) : Promise.resolve()};
+      grounds.set(look, entry);
+    }
+    return grounds.get(look);
+  }
+  // Photograph (covering, edge to edge) and one even veil that keeps words at 4.5:1 or better.
+  function paintGround(c, w, h, look = artLook(), veilStops = ART[look].veil) {
+    const art = ART[look], {img} = ground(look);
+    c.fillStyle = art.base; c.fillRect(0, 0, w, h);
+    if (img && img.complete && img.naturalWidth > 0) {
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+      c.drawImage(img, (w - dw) / 2, (h - dh) * art.top, dw, dh);
+    }
+    const veil = c.createLinearGradient(0, 0, 0, h);
+    veilStops.forEach(([at, color]) => veil.addColorStop(at, color));
+    c.fillStyle = veil; c.fillRect(0, 0, w, h);
+  }
   // Canvas text only uses web fonts that are already loaded, so the faces are requested first.
   const fontsReady = () => (typeof document !== 'undefined' && document.fonts
-    ? Promise.all(['900 40px "TK Mincho"', '400 24px "Serif Flight"', '600 24px "Serif Flight"', '700 24px "Serif Flight"', '400 24px "TK Gothic"', '700 24px "TK Gothic"']
+    ? Promise.all(['900 40px "TK Mincho"', '400 24px "TK Gothic"', '500 24px "TK Gothic"', '700 24px "TK Gothic"']
       .map(f => document.fonts.load(f, '淡江航太系壘賽後成績0123456789').catch(() => {})))
     : Promise.resolve());
 
+  // The badge, this look's photograph and the fonts: awaited (briefly) before the first drawing.
+  const imageReady = () => Promise.race([Promise.all([logoReady, ground().ready, fontsReady()]), new Promise(resolve => setTimeout(resolve, 2500))]);
+
   // An Instagram story (1080×1920). Instagram draws the progress bar and the poster's avatar and name over the top ~150 px
   // and, on most phones, the reply bar over the bottom ~180 px, so everything sits between SAFE.top and SAFE.bottom with
-  // just that clearance; only the scene runs edge to edge. Content keeps its natural size when it fits and otherwise
+  // just that clearance; only the photograph runs edge to edge. Content keeps its natural size when it fits and otherwise
   // scales down as one block, so a long box score never loses a column.
   const STORY = {w: 1080, h: 1920};
   const SAFE = {top: 160, bottom: 1730};
@@ -1044,53 +1067,45 @@
     const score = scoreOf(game); // stored text "10" still compares as 10 (V-40b)
     // A 0:0 final means the score was not kept (as in the stats pages): show hits instead of a fake tie.
     const scored = isGameScoreRecorded(game);
-    const result = !scored ? null : score.us > score.opp ? ['勝', IMG.green] : score.us < score.opp ? ['敗', IMG.red] : ['和', IMG.amber];
-    const W = STORY.w, H = STORY.h, P = 56, GAP = 20;
+    const result = !scored ? null : score.us > score.opp ? ['勝'] : score.us < score.opp ? ['敗'] : ['和'];
+    const look = options.look || artLook(), {ink: INK, sub: SUB, line: RULE} = ART[look];
+    const W = STORY.w, H = STORY.h, P = 64, RIGHT = W - P;
     const mvp = gameMvp(game, s.rows);
     const teamHits = s.rows.reduce((a, r) => a + r.h, 0), teamXbh = s.rows.reduce((a, r) => a + r.h2 + r.h3 + r.hr, 0);
 
-    // Highlights as labelled chips.
+    // What stood out, one line each.
     const chips = [];
     const hr = s.rows.filter(r => r.hr > 0).map(r => `${r.name}${r.hr > 1 ? ` ×${r.hr}` : ''}`);
-    if (hr.length) chips.push({label: '全壘打', color: IMG.red, body: hr.join('、')});
+    if (hr.length) chips.push({label: '全壘打', body: hr.join('、')});
     const multi = s.rows.filter(r => r.h >= 2).map(r => `${r.name} ${r.h}安`);
-    if (multi.length) chips.push({label: '多安打', color: IMG.green, body: multi.join('、')});
+    if (multi.length) chips.push({label: '多安打', body: multi.join('、')});
     const records = gameRecords(game, s.rows);
-    if (records.marks.length) chips.push({label: '里程碑', color: IMG.violet, body: records.marks.join('、')});
-    if (records.hitStreaks.length) chips.push({label: '連續安打', color: IMG.sky, body: records.hitStreaks.join('、')});
-    if (records.onBaseStreaks.length) chips.push({label: '連續有上壘的場數', color: IMG.sky, body: records.onBaseStreaks.join('、')});
+    if (records.marks.length) chips.push({label: '里程碑', body: records.marks.join('、')});
+    if (records.hitStreaks.length) chips.push({label: '連續安打', body: records.hitStreaks.join('、')});
+    if (records.onBaseStreaks.length) chips.push({label: '連續有上壘的場數', body: records.onBaseStreaks.join('、')});
 
     const canvas = options.canvas || document.createElement('canvas'); // the video reuses one canvas for every frame
     canvas.width = W;
     canvas.height = H;
     const c = canvas.getContext('2d');
-    const font = (size, weight = 700, family = SANS) => `${weight} ${size}px ${family}`;
-    const text = (str, x, y, size, color, align = 'left', weight = 700, family = SANS) => {
+    const font = (size, weight = 400, family = SANS) => `${weight} ${size}px ${family}`;
+    const text = (str, x, y, size, color = INK, align = 'left', weight = 400, family = SANS) => {
       c.font = font(size, weight, family);
       c.fillStyle = color;
       c.textAlign = align;
       c.fillText(String(str), x, y);
     };
-    const title = (str, x, y, size, color = IMG.ink, align = 'left') => text(str, x, y, size, color, align, 900, MINCHO);
-    const width = (str, size, weight = 700, family = SANS) => { c.font = font(size, weight, family); return c.measureText(String(str)).width; };
-    const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-    // Clear glass: a faint fill, a soft top sheen and a hairline rim.
-    const panel = (x, y, w, h, r = 26) => {
-      round(x, y, w, h, r);
-      c.fillStyle = 'rgba(8,10,15,0.46)'; c.fill();
-      const sheen = c.createLinearGradient(0, y, 0, y + h);
-      sheen.addColorStop(0, 'rgba(255,255,255,0.09)'); sheen.addColorStop(0.45, 'rgba(255,255,255,0.025)'); sheen.addColorStop(1, 'rgba(255,255,255,0.04)');
-      c.fillStyle = sheen; c.fill();
-      c.lineWidth = 1.5; c.strokeStyle = IMG.line; c.stroke();
-    };
+    const title = (str, x, y, size, color = INK, align = 'left') => text(str, x, y, size, color, align, 900, MINCHO);
+    const width = (str, size, weight = 400, family = SANS) => { c.font = font(size, weight, family); return c.measureText(String(str)).width; };
+    const rule = y => { c.fillStyle = RULE; c.fillRect(P, y, W - P * 2, 1.5); };
     // Each item with the 「、」 after it (no lookbehind: Safari before 16.4 cannot parse one, and it would stop this file).
     const splitAfterComma = line => line.match(/[^、]*、|[^、]+/g) || [''];
     // Wrap at 「、」, or by character when one item is still too long.
-    const wrap = (line, maxWidth, size, weight = 600, indent = '') => {
+    const wrap = (line, maxWidth, size, weight = 400) => {
       c.font = font(size, weight);
       const out = [''];
       for (const part of splitAfterComma(line)) {
-        if (out[out.length - 1] && c.measureText(out[out.length - 1] + part).width > maxWidth) out.push(indent + part);
+        if (out[out.length - 1] && c.measureText(out[out.length - 1] + part).width > maxWidth) out.push(part);
         else out[out.length - 1] += part;
       }
       return out.flatMap(seg => {
@@ -1100,56 +1115,38 @@
       });
     };
 
-    // ---- Layout (content coordinates: x across the full width, y from the top of the content block) ----
-    const CARD_W = 470;
-    const leftW = mvp ? W - P * 2 - CARD_W - GAP : W - P * 2;
-    const tagLines = mvp ? mvp.tags.flatMap(t => wrap(t, CARD_W - 96, 23, 600)) : [];
-    const cardH = mvp ? 284 + tagLines.length * 38 : 0;
-    // Left of the MVP: the highlights, or the team's batting line when nothing stood out.
-    const chipLines = chips.map(ch => wrap(ch.body, leftW - 44, 23));
-    const chipH = lines => 58 + lines.length * 34 + 12;
-    const chipsH = chips.length ? chipLines.reduce((a, lines) => a + chipH(lines), 0) + (chips.length - 1) * 14 : 0;
+    // ---- Layout (y from the top of the content block) ----
+    const PHOTO = 208, MX = P + PHOTO + 32; // the best batter: photograph, then the words beside it
+    const LABEL_W = chips.some(ch => ch.label.length > 5) ? 262 : 160, CHIP = {size: 28, line: 42, gap: 10};
+    const chipLines = chips.map(ch => wrap(ch.body, RIGHT - P - LABEL_W, CHIP.size));
+    const chipH = lines => lines.length * CHIP.line + CHIP.gap;
+    const tagLines = mvp ? wrap(mvp.tags.join('、'), RIGHT - MX, 28) : [];
     const totals = {pa: 0, ab: 0, h: 0, xb: 0, bb: 0, k: 0, kf: 0};
     for (const r of s.rows) {
       totals.pa += r.pa; totals.ab += r.ab; totals.h += r.h; totals.xb += r.h2 + r.h3 + r.hr; totals.bb += r.bb; totals.k += r.k; totals.kf += r.kf || 0;
     }
-    const leftH = chips.length ? chipsH : 236;
-    const HERO = {y: 0, h: 284};
-    const LINE = {y: HERO.h + GAP, h: scored ? 152 : 112};
-    const BAND_H = Math.max(leftH, cardH);
-    const FOOT_H = 58;
+    const HEAD_H = 62, HERO = {y: HEAD_H + 40, h: 256}, G = 28; // G: air on each side of a hairline
+    const LINE = {y: HERO.y + HERO.h + G, h: scored ? 140 : 94};
+    const BEST = {y: LINE.y + LINE.h + G * 2, h: mvp ? Math.max(PHOTO, 158 + tagLines.length * 40) : 0};
+    const BAND = {y: BEST.y + BEST.h + (mvp ? G * 2 : 0), h: chips.length ? chipLines.reduce((a, lines) => a + chipH(lines), 0) - CHIP.gap : 116};
+    const BOX = {y: BAND.y + BAND.h + G * 2};
+    const FOOT_H = 62;
     // Box-score rows take the room that is left (between 34 and 50 px), then the whole block scales if it still overflows.
-    const fixedH = HERO.h + GAP + LINE.h + GAP + GAP + BAND_H + 16 + FOOT_H;
-    const boxRows = s.rows.length + 2; // header, batters, total
-    const rowH = Math.max(34, Math.min(50, Math.floor((SAFE.bottom - SAFE.top - fixedH - 24) / boxRows)));
-    const BOX = {y: LINE.y + LINE.h + GAP, h: boxRows * rowH + 24};
-    const BAND = {y: BOX.y + BOX.h + GAP, h: BAND_H};
-    const contentH = BAND.y + BAND.h + 16 + FOOT_H;
-    const zoneH = SAFE.bottom - SAFE.top;
+    const boxRows = s.rows.length + 2, zoneH = SAFE.bottom - SAFE.top; // header, batters, total
+    const rowH = Math.max(34, Math.min(50, Math.floor((zoneH - BOX.y - G - FOOT_H) / boxRows)));
+    const FOOT = {y: BOX.y + boxRows * rowH + G};
+    const contentH = FOOT.y + FOOT_H;
     const k = Math.min(1, zoneH / contentH);
 
-    // ---- Background: deep space and the planet horizon, edge to edge; a veil keeps the panels legible ----
-    c.fillStyle = '#05070b'; c.fillRect(0, 0, W, H);
-    if (sceneLoaded()) {
-      const scale = Math.max(W / SCENE.naturalWidth, H / SCENE.naturalHeight);
-      const dw = SCENE.naturalWidth * scale, dh = SCENE.naturalHeight * scale;
-      c.drawImage(SCENE, (W - dw) / 2, H - dh, dw, dh);
-    } else {
-      const glow = c.createRadialGradient(W * 0.7, H * 1.05, 40, W * 0.7, H * 1.05, H * 0.7);
-      glow.addColorStop(0, 'rgba(124,192,255,0.22)'); glow.addColorStop(1, 'rgba(124,192,255,0)');
-      c.fillStyle = glow; c.fillRect(0, 0, W, H);
-    }
-    const veil = c.createLinearGradient(0, 0, 0, H);
-    veil.addColorStop(0, 'rgba(4,6,10,0.5)'); veil.addColorStop(0.14, 'rgba(4,6,10,0.42)'); veil.addColorStop(0.5, 'rgba(4,6,10,0.62)'); veil.addColorStop(0.86, 'rgba(4,6,10,0.5)'); veil.addColorStop(1, 'rgba(4,6,10,0.3)');
-    c.fillStyle = veil; c.fillRect(0, 0, W, H);
+    paintGround(c, W, H, look);
 
-    // ---- Content, centred in the safe zone ----
+    // ---- Content, from the top of the safe zone ----
     c.save();
     c.translate(W * (1 - k) / 2, SAFE.top + (zoneH - contentH * k) / 2);
     c.scale(k, k);
 
     // The video's ending animates this card: options.reveal is the time (s) since it appeared, and each part fades and
-    // rises in turn, the score counting up and the MVP card arriving last. Without it everything is drawn at once.
+    // rises in turn, the score counting up. Without it everything is drawn at once.
     const R = options.reveal;
     const at = (start, dur = 0.5) => (R == null ? 1 : Math.max(0, Math.min(1, (R - start) / dur)));
     const ease = u => 1 - Math.pow(1 - u, 3);
@@ -1160,232 +1157,163 @@
       c.save(); c.globalAlpha *= e; c.translate(0, (1 - e) * 28); draw(); c.restore();
     };
     const count = (v, start) => (R == null ? v : Math.round(v * ease(at(start, 0.9))));
-    const T = {hero: 0, score: 0.3, line: 0.75, box: 1.05, row: 0.07};
+    const T = {hero: 0, score: 0.3, line: 0.8, mvp: 1.15, row: 0.07};
+    T.band = T.mvp + (mvp ? 0.35 : 0);
+    T.box = T.band + 0.25 + chips.length * 0.12;
     T.total = T.box + 0.2 + s.rows.length * T.row;
-    T.band = T.total + 0.3;
-    T.mvp = T.band + 0.25 + chips.length * 0.15;
-    T.foot = T.mvp + 0.7;
-    canvas.revealEnd = T.foot + 1.2;
+    T.foot = T.total + 0.3;
+    canvas.revealEnd = T.foot + 1.0;
 
-    // Hero: badge, title, date and event across the top; the score (or the team's hits) below.
+    // Masthead and score: the score is the largest thing on the image; the side with more runs is white, the other softer.
     const ourName = TEAM_NAME.replace('系壘', '');
     const oppName = game.opponent || '對手';
     const shorten = (str, max) => (str.length > max ? `${str.slice(0, max)}…` : str);
     section(at(T.hero), () => {
-      panel(P, HERO.y, W - P * 2, HERO.h, 32);
-      const logoSize = 64;
-      const hx = P + 32;
-      if (logoLoaded()) c.drawImage(LOGO, hx, HERO.y + 22, logoSize, logoSize);
-      const tx = logoLoaded() ? hx + logoSize + 16 : hx;
-      title(TEAM_NAME, tx, HERO.y + 52, 28);
-      c.save(); c.font = font(13, 600); c.letterSpacing = '4px'; c.fillStyle = IMG.muted; c.textAlign = 'left'; c.fillText('賽後成績 · POSTGAME', tx, HERO.y + 78); c.restore();
-      const tag = gameLabel(game.tag || '');
-      if (tag) {
-        const tw = width(tag, 18, 600) + 30;
-        round(W - P - 32 - tw, HERO.y + 56, tw, 34, 17); c.fillStyle = IMG.glassHi; c.fill(); c.lineWidth = 1; c.strokeStyle = IMG.line; c.stroke();
-        text(tag, W - P - 32 - tw / 2, HERO.y + 79, 18, IMG.sky, 'center', 600);
-      }
-      text(game.date || '', W - P - 32, HERO.y + 44, 26, IMG.ink, 'right', 600);
-      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(P + 28, HERO.y + 106, W - P * 2 - 56, 1.5);
-      title(shorten(ourName, 6), P + 40, HERO.y + 184, 42);
-      text(game.ourRole ? `${game.ourRole}・本隊` : '本隊', P + 40, HERO.y + 224, 19, IMG.muted, 'left', 600);
-      title(shorten(oppName, 6), W - P - 40, HERO.y + 184, 42, IMG.ink, 'right');
-      text('對手', W - P - 40, HERO.y + 224, 19, IMG.muted, 'right', 600);
+      const logoSize = 60, tx = logoLoaded() ? P + logoSize + 18 : P;
+      if (logoLoaded()) c.drawImage(LOGO, P, 0, logoSize, logoSize);
+      title(TEAM_NAME, tx, 41, 32);
+      text([game.date, gameLabel(game.tag || '')].filter(Boolean).join('　'), RIGHT, 40, 28, INK, 'right', 500);
+      const y = HERO.y;
+      const us = shorten(ourName, 6), opp = shorten(oppName, 6), usW = width(us, 44, 900, MINCHO), oppW = width(opp, 44, 900, MINCHO);
+      title(us, P, y + 42, 44);
+      title(opp, RIGHT, y + 42, 44, INK, 'right');
+      text(game.ourRole ? `${game.ourRole}・本隊` : '本隊', P + usW + 18, y + 40, 26, SUB);
+      text('對手', RIGHT - oppW - 18, y + 40, 26, SUB, 'right');
       if (scored) {
-        text(String(count(score.us, T.score)), W / 2 - 34, HERO.y + 208, 116, IMG.ink, 'right', 600);
-        text('：', W / 2, HERO.y + 192, 72, IMG.dim, 'center', 400); // WO-28 G3 (D-07, NUMBER_INVENTORY 160): 「8：5」
-        text(String(count(score.opp, T.score)), W / 2 + 34, HERO.y + 208, 116, IMG.ink, 'left', 600);
+        const tone = mine => (mine ? INK : SUB);
+        text(String(count(score.us, T.score)), P - 6, y + 246, 224, tone(score.us >= score.opp), 'left', 700);
+        text(String(count(score.opp, T.score)), RIGHT + 6, y + 246, 224, tone(score.opp >= score.us), 'right', 700);
         section(at(T.score + 0.8, 0.35), () => {
-          round(W / 2 - 66, HERO.y + 228, 132, 40, 20); c.fillStyle = result[1] + '2e'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = result[1] + 'aa'; c.stroke();
-          text(`${result[0]}・FINAL`, W / 2, HERO.y + 256, 20, result[1], 'center', 700);
+          text('終場', W / 2, y + 140, 28, SUB, 'center', 500);
+          title(result[0], W / 2, y + 226, 72, INK, 'center');
         });
       } else {
         // WO-28 G3 (D-07, NUMBER_INVENTORY 160): no score kept → 「這場比分待確認」 and 「安打 n、長打 n」.
-        title('這場比分待確認', W / 2, HERO.y + 196, 38, IMG.ink, 'center');
-        text(`安打 ${count(teamHits, T.score)}、長打 ${teamXbh}`, W / 2, HERO.y + 250, 24, IMG.muted, 'center', 600);
+        title('這場比分待確認', P, y + 160, 68);
+        text(`安打 ${count(teamHits, T.score)}、長打 ${teamXbh}`, P, y + 226, 36, INK, 'left', 500);
       }
     });
 
-    // Line score: runs by inning, or our hits by inning when no score was kept.
+    // Runs by inning, or our hits by inning when no score was kept.
     section(at(T.line), () => {
-      panel(P, LINE.y, W - P * 2, LINE.h, 24);
+      rule(LINE.y);
       const innings = Array.from({length: s.maxInning}, (_, i) => i + 1);
-      const nameW = 200, totalsW = scored ? 150 : 90;
-      const colW = (W - P * 2 - 40 - nameW - totalsW) / innings.length;
-      const ix = i => P + 20 + nameW + i * colW + colW / 2;
-      const headY = LINE.y + 42;
-      text(scored ? '局' : '每局安打', P + 28, headY, 18, IMG.dim, 'left', 600);
-      innings.forEach((n, i) => text(n, ix(i), headY, 19, IMG.dim, 'center', 600));
-      const rX = P + 20 + nameW + innings.length * colW;
+      const nameW = 236, totalsW = scored ? 170 : 90;
+      const colW = (W - P * 2 - nameW - totalsW) / innings.length;
+      const ix = i => P + nameW + i * colW + colW / 2, headY = LINE.y + 42;
+      text(scored ? '局' : '每局安打', P, headY, 24, SUB);
+      innings.forEach((n, i) => text(n, ix(i), headY, 24, SUB, 'center'));
       if (scored) {
-        text('R', rX + 40, headY, 19, IMG.redSoft, 'center', 700);
-        text('H', rX + 110, headY, 19, IMG.dim, 'center', 600);
+        text('得分', RIGHT - 104, headY, 24, SUB, 'center');
+        text('安打', RIGHT, headY, 24, SUB, 'right');
         const ours = {name: ourName, runs: s.ourRuns, r: score.us, h: teamHits, us: true};
         const opp = {name: oppName, runs: s.oppRuns, r: score.opp, h: '-', us: false};
         (game.ourRole === '先攻' ? [ours, opp] : [opp, ours]).forEach((team, row) => {
-          const y = headY + 46 + row * 46;
-          if (team.us) { round(P + 12, y - 32, W - P * 2 - 24, 44, 14); c.fillStyle = 'rgba(255,255,255,0.06)'; c.fill(); }
-          text(shorten(team.name, 6), P + 28, y, 23, team.us ? IMG.ink : IMG.soft, 'left', 700);
-          innings.forEach((n, i) => text(team.runs[n] ?? 0, ix(i), y, 24, IMG.soft, 'center', 400));
-          round(rX + 14, y - 30, 52, 40, 12); c.fillStyle = 'rgba(255,107,129,0.16)'; c.fill();
-          text(team.r, rX + 40, y, 27, IMG.ink, 'center', 700);
-          text(team.h, rX + 110, y, 24, IMG.soft, 'center', 400);
+          const y = headY + 48 + row * 46;
+          text(shorten(team.name, 6), P, y, 30, INK, 'left', team.us ? 700 : 400);
+          innings.forEach((n, i) => { const v = team.runs[n] ?? 0; text(v, ix(i), y, 30, v ? INK : SUB, 'center', v ? 700 : 400); });
+          text(team.r, RIGHT - 104, y, 32, INK, 'center', 700);
+          text(team.h, RIGHT - 24, y, 30, INK, 'center');
         });
       } else {
         const y = headY + 48;
-        round(P + 12, y - 32, W - P * 2 - 24, 44, 14); c.fillStyle = 'rgba(255,255,255,0.06)'; c.fill();
-        text(shorten(ourName, 6), P + 28, y, 23, IMG.ink, 'left', 700);
-        innings.forEach((n, i) => { const v = s.ourHits[n]; text(v ?? '–', ix(i), y, 24, v ? IMG.green : IMG.dim, 'center', v ? 700 : 400); });
-        text('H', rX + 45, headY, 19, IMG.dim, 'center', 600);
-        text(teamHits, rX + 45, y, 27, IMG.ink, 'center', 700);
+        text(shorten(ourName, 6), P, y, 30, INK, 'left', 700);
+        innings.forEach((n, i) => { const v = s.ourHits[n]; text(v ?? '-', ix(i), y, 30, v ? INK : SUB, 'center', v ? 700 : 400); });
+        text('安打', RIGHT, headY, 24, SUB, 'right');
+        text(teamHits, RIGHT - 24, y, 32, INK, 'center', 700);
       }
     });
 
+    // The best batter: a face, a name and why.
+    if (mvp) section(at(T.mvp, 0.6), () => {
+      const y = BEST.y;
+      rule(y - G);
+      c.save(); c.beginPath(); c.roundRect(P, y, PHOTO, PHOTO, 32); c.clip();
+      const photo = options.mvpPhoto;
+      if (photo && photo.complete && photo.naturalWidth) {
+        const scale = Math.max(PHOTO / photo.naturalWidth, PHOTO / photo.naturalHeight), dw = photo.naturalWidth * scale, dh = photo.naturalHeight * scale;
+        c.drawImage(photo, P + (PHOTO - dw) / 2, y + (PHOTO - dh) / 2, dw, dh);
+      } else {
+        c.fillStyle = RULE; c.fillRect(P, y, PHOTO, PHOTO);
+        title(mvp.name.slice(0, 1), P + PHOTO / 2, y + PHOTO / 2 + 34, 96, INK, 'center');
+      }
+      c.restore();
+      // WO-24: ties are co-MVPs (director ruling 6). WO-28 G3 (D-07, NUMBER_INVENTORY 153): the baseline is in the glossary.
+      const coMvp = (mvp.tied || []).length > 1 ? `並列 ${mvp.tied.length} 人` : '只看打擊';
+      text(mvp.award || '單場最佳打者（MVP）', MX, y + 24, 26, SUB, 'left', 500);
+      text(coMvp, RIGHT, y + 24, 26, SUB, 'right');
+      const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[mvp.name] !== undefined ? `#${NAME_TO_JERSEY[mvp.name]}` : '';
+      let nameSize = 58;
+      while (nameSize > 34 && width(mvp.name, nameSize, 900, MINCHO) > 420) nameSize -= 2;
+      title(mvp.name, MX, y + 92, nameSize);
+      const nameW = width(mvp.name, nameSize, 900, MINCHO);
+      if (jersey) text(jersey, MX + nameW + 18, y + 92, 30, SUB, 'left', 500);
+      const mt = mvpText(mvp);
+      text(mt.rank, RIGHT, y + 92, 26, SUB, 'right');
+      let lineSize = 32;
+      while (lineSize > 20 && width(mt.line, lineSize, 700) > RIGHT - MX) lineSize -= 1;
+      text(mt.line, MX, y + 144, lineSize, INK, 'left', 700);
+      tagLines.forEach((line, i) => text(line, MX, y + 188 + i * 40, 28));
+    });
+
+    // What stood out, or the team's batting line when nothing did.
+    if (chips.length) {
+      let cy = BAND.y;
+      chips.forEach((ch, i) => {
+        const y0 = cy;
+        section(at(T.band + i * 0.12), () => {
+          if (!i) rule(BAND.y - G);
+          text(ch.label, P, y0 + 31, ch.label.length > 5 ? 28 : CHIP.size, SUB);
+          chipLines[i].forEach((line, j) => text(line, P + LABEL_W, y0 + 31 + j * CHIP.line, CHIP.size, INK, 'left', 500));
+        });
+        cy += chipH(chipLines[i]);
+      });
+    } else {
+      section(at(T.band), () => {
+        rule(BAND.y - G);
+        const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '無資料';
+        [['安打', totals.h], ['長打', totals.xb], ['保送', totals.bb], ['全隊打擊率', avg]].forEach(([label, v], i) => {
+          const x = P + i * 232;
+          text(v, x, BAND.y + 58, 64, INK, 'left', 700);
+          text(label, x, BAND.y + 104, 26, SUB);
+        });
+      });
+    }
+
     // Box score: every batter and substitute, then the totals; in the video the rows arrive one by one.
-    const cols = [['棒', P + 34, 'center'], ['打者', P + 74, 'left'], ['打席', 520, 'center'], ['打數', 610, 'center'], ['安打', 700, 'center'], ['長打', 790, 'center'], ['保送', 880, 'center'], ['三振', 970, 'center']];
-    const fs = Math.round(rowH * 0.52); // row text follows the row height
-    const base = i => BOX.y + 12 + i * rowH + rowH * 0.66; // text baseline of row i (0 = header)
+    const cols = [['棒', P + 16, 'center'], ['打者', P + 62, 'left'], ['打席', 500, 'center'], ['打數', 602, 'center'], ['安打', 704, 'center'], ['長打', 806, 'center'], ['保送', 908, 'center'], ['三振', RIGHT - 24, 'center']];
+    const fs = Math.round(Math.min(30, rowH * 0.7)); // row text follows the row height
+    const base = i => BOX.y + i * rowH + rowH * (i > s.rows.length ? 0.82 : 0.7); // text baseline of row i (0 = header)
     section(at(T.box), () => {
-      panel(P, BOX.y, W - P * 2, BOX.h, 24);
-      round(P + 12, BOX.y + 12, W - P * 2 - 24, rowH - 4, 14); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill();
-      cols.forEach(([label, x, align]) => text(label, x, base(0) - 2, Math.min(19, fs - 4), IMG.muted, align, 600));
+      rule(BOX.y - G);
+      cols.forEach(([label, x, align]) => text(label, x, base(0), Math.min(24, fs), SUB, align));
     });
     s.rows.forEach((r, i) => section(at(T.box + 0.2 + i * T.row, 0.35), () => {
-      const top = BOX.y + 12 + (i + 1) * rowH, y = base(i + 1);
+      const y = base(i + 1);
       const isMvp = mvp && (mvp.tied && mvp.tied.length ? mvp.tied : [mvp.name]).includes(r.name); // WO-31 R-S04: every co-MVP
-      if (isMvp) {
-        round(P + 12, top + 2, W - P * 2 - 24, rowH - 4, 12); c.fillStyle = 'rgba(251,191,36,0.13)'; c.fill();
-        c.fillStyle = IMG.gold; c.fillRect(P + 12, top + 7, 4, rowH - 14);
-      } else if (i % 2) { round(P + 12, top + 2, W - P * 2 - 24, rowH - 4, 12); c.fillStyle = 'rgba(255,255,255,0.035)'; c.fill(); }
-      const xb = r.h2 + r.h3 + r.hr;
-      text(r.isSub ? '替' : r.slot, cols[0][1], y, fs - 3, r.isSub ? IMG.violet : IMG.redSoft, 'center', 700);
-      text(r.name + (isMvp ? '  🏆' : ''), cols[1][1], y, fs, IMG.ink, 'left', isMvp ? 700 : 600);
-      [r.pa, r.ab, r.h, xb, r.bb, r.k].forEach((v, j) => {
-        const color = j === 2 && v > 0 ? IMG.green : j === 3 && v > 0 ? IMG.amber : j === 5 && v > 0 ? IMG.redSoft : IMG.soft;
-        text(v, cols[j + 2][1], y, fs, color, 'center', (j === 2 || j === 3) && v > 0 ? 700 : 400);
+      text(r.isSub ? '替' : r.slot, cols[0][1], y, fs, SUB, 'center');
+      text(r.name, cols[1][1], y, fs, INK, 'left', isMvp ? 700 : 400);
+      if (isMvp) text('最佳', cols[1][1] + width(r.name, fs, 700) + 14, y, Math.min(22, fs - 2), SUB, 'left', 500);
+      [r.pa, r.ab, r.h, r.h2 + r.h3 + r.hr, r.bb, r.k].forEach((v, j) => {
+        const strong = v > 0 && j > 1; // a zero steps back so the hits, walks and strikeouts are what the eye finds
+        text(v, cols[j + 2][1], y, fs, strong ? INK : SUB, 'center', strong ? 700 : 400);
       });
     }));
     section(at(T.total), () => {
-      const totalTop = BOX.y + 12 + (s.rows.length + 1) * rowH;
-      c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(P + 20, totalTop, W - P * 2 - 40, 1.5);
-      title('合計', cols[1][1], base(s.rows.length + 1), fs);
-      [totals.pa, totals.ab, totals.h, totals.xb, totals.bb, totals.k].forEach((v, j) => text(v, cols[j + 2][1], base(s.rows.length + 1), fs, IMG.ink, 'center', 700));
+      const y = base(s.rows.length + 1);
+      c.fillStyle = RULE; c.fillRect(P, BOX.y + (s.rows.length + 1) * rowH + rowH * 0.06, W - P * 2, 1.5);
+      text('合計', cols[1][1], y, fs, INK, 'left', 700);
+      [totals.pa, totals.ab, totals.h, totals.xb, totals.bb, totals.k].forEach((v, j) => text(v, cols[j + 2][1], y, fs, INK, 'center', 700));
       // WO-28 G3 (D-07, NUMBER_INVENTORY 158/162, PO-124): the K total is one number; the 界外／揮空 split is in the
       // glossary card 三振 (it was 「界n／揮n」 under the total, WO-23 item 9).
     });
 
-    // Highlights (or the team's batting line) on the left, the MVP on the right.
-    if (chips.length) {
-      let cy = BAND.y;
-      chips.forEach((ch, i) => {
-        const h = i === chips.length - 1 ? BAND.y + BAND.h - cy : chipH(chipLines[i]);
-        const y0 = cy;
-        section(at(T.band + i * 0.15), () => {
-          panel(P, y0, leftW, h, 22);
-          round(P + 18, y0 + 16, width(ch.label, 18, 700) + 28, 34, 17); c.fillStyle = ch.color + '26'; c.fill(); c.lineWidth = 1; c.strokeStyle = ch.color + '80'; c.stroke();
-          text(ch.label, P + 32, y0 + 39, 18, ch.color, 'left', 700);
-          chipLines[i].forEach((line, j) => text(line, P + 22, y0 + 84 + j * 34, 23, IMG.soft, 'left', 600));
-        });
-        cy += h + 14;
-      });
-    } else {
-      section(at(T.band), () => {
-        panel(P, BAND.y, leftW, BAND.h, 22);
-        text('全隊打擊', P + 26, BAND.y + 46, 19, IMG.muted, 'left', 600);
-        const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '無資料';
-        const tiles = [['安打', totals.h, IMG.green], ['長打', totals.xb, IMG.amber], ['保送', totals.bb, IMG.sky], ['打擊率', avg, IMG.ink]];
-        const tw = (leftW - 52) / tiles.length;
-        tiles.forEach(([label, v, color], i) => {
-          const x = P + 26 + i * tw + tw / 2;
-          text(v, x, BAND.y + 150, 52, color, 'center', 600);
-          text(label, x, BAND.y + 194, 19, IMG.muted, 'center', 600);
-        });
-      });
-    }
-    if (mvp) {
-      const mx = W - P - CARD_W;
-      section(at(T.mvp, 0.6), () => drawMvpCard(c, text, round, mvp, mx, BAND.y, CARD_W, BAND.h, tagLines, options.mvpPhoto)); // as tall as the highlights beside it
-      // In the video a band of light sweeps across the card once it has landed.
-      const u = R == null ? 0 : (R - T.mvp - 0.55) / 0.8;
-      if (u > 0 && u < 1) {
-        c.save();
-        round(mx, BAND.y, CARD_W, BAND.h, 28); c.clip();
-        const sx = mx - 200 + (CARD_W + 400) * u;
-        const g = c.createLinearGradient(sx - 120, BAND.y, sx + 120, BAND.y + BAND.h);
-        g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(0.5, 'rgba(255,240,200,0.22)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-        c.fillStyle = g; c.fillRect(mx, BAND.y, CARD_W, BAND.h);
-        c.restore();
-      }
-    }
-
-    // Footer.
     section(at(T.foot), () => {
-      const fy = BAND.y + BAND.h + 16;
-      c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(P, fy, W - P * 2, 1.5);
-      title(`${TEAM_NAME} 數據中心`, W / 2, fy + 30, 20, IMG.soft, 'center');
-      text('長打含二壘安打、三壘安打、全壘打', W / 2, fy + 52, 15, IMG.dim, 'center', 400);
+      text([`${TEAM_NAME} 數據中心`, ART[look].credit].filter(Boolean).join('　'), P, FOOT.y + 44, 24, SUB, 'left', 500);
+      text('長打含二壘安打、三壘安打、全壘打', RIGHT, FOOT.y + 44, 24, SUB, 'right');
     });
     c.restore();
     return canvas;
-  }
-
-  function drawMvpCard(c, text, round, mvp, x, y, w, h, tagLines, photo) {
-    // A thin gold rim with a soft glow around dark glass.
-    c.save();
-    c.shadowColor = 'rgba(251,191,36,0.4)'; c.shadowBlur = 30;
-    const frame = c.createLinearGradient(x, y, x + w, y + h);
-    frame.addColorStop(0, '#fde68a'); frame.addColorStop(0.5, '#fbbf24'); frame.addColorStop(1, '#fcd34d');
-    round(x, y, w, h, 28); c.fillStyle = frame; c.fill();
-    c.restore();
-    const inner = c.createLinearGradient(x, y, x, y + h);
-    inner.addColorStop(0, '#1c1a14'); inner.addColorStop(1, '#0c0b09');
-    round(x + 3, y + 3, w - 6, h - 6, 25); c.fillStyle = inner; c.fill();
-    const sheen = c.createLinearGradient(x, y, x, y + h * 0.5);
-    sheen.addColorStop(0, 'rgba(251,191,36,0.14)'); sheen.addColorStop(1, 'rgba(251,191,36,0)');
-    c.fillStyle = sheen; c.fill();
-    // Watermark and title.
-    c.save(); c.globalAlpha = 0.06; text('MVP', x + w - 24, y + 140, 130, '#fbbf24', 'right', 700); c.restore();
-    text(`★ ${mvp.award || '單場最佳打者（MVP）'}`, x + 28, y + 46, 19, '#fcd34d', 'left', 700);
-    // WO-24: ties are co-MVPs (director ruling 6); a game with no pre-game data says its baseline (G82).
-    const coMvp = (mvp.tied || []).length > 1 ? `並列 ${mvp.tied.length} 人` : '';
-    // WO-28 G3 (D-07, NUMBER_INVENTORY 153): the baseline is not shown; 「以隊平均為基準」 is explained in the glossary card.
-    text(coMvp || '只看打擊', x + w - 28, y + 46, 17, '#fde68a', 'right', 600);
-    // Photo with a gold ring (or the initial, as on the site).
-    const size = 116, cx = x + 28 + size / 2, cy = y + 70 + size / 2;
-    c.save(); c.shadowColor = 'rgba(251,191,36,0.5)'; c.shadowBlur = 20;
-    c.beginPath(); c.arc(cx, cy, size / 2 + 5, 0, Math.PI * 2); c.fillStyle = '#fbbf24'; c.fill();
-    c.restore();
-    c.save(); c.beginPath(); c.arc(cx, cy, size / 2, 0, Math.PI * 2); c.closePath(); c.clip();
-    if (photo && photo.complete && photo.naturalWidth) {
-      const scale = Math.max(size / photo.naturalWidth, size / photo.naturalHeight);
-      const dw = photo.naturalWidth * scale, dh = photo.naturalHeight * scale;
-      c.drawImage(photo, cx - dw / 2, cy - dh / 2, dw, dh);
-    } else {
-      const g = c.createLinearGradient(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
-      g.addColorStop(0, '#2b3a55'); g.addColorStop(1, '#141a26');
-      c.fillStyle = g; c.fillRect(cx - size / 2, cy - size / 2, size, size);
-      text(mvp.name.slice(0, 1), cx, cy + 20, 54, '#ffffff', 'center', 900, MINCHO);
-    }
-    c.restore();
-    // Name, number and index.
-    const nx = x + 28 + size + 24;
-    const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[mvp.name] !== undefined ? `#${NAME_TO_JERSEY[mvp.name]}` : '';
-    if (jersey) { round(nx, y + 80, 70, 32, 16); c.fillStyle = 'rgba(251,191,36,0.2)'; c.fill(); text(jersey, nx + 35, y + 103, 19, '#fcd34d', 'center', 700); }
-    text(mvp.name, nx, y + 160, 44, '#ffffff', 'left', 900, MINCHO);
-    const mt = mvpText(mvp);
-    text(mt.rank, nx, y + 190, 19, '#fcd34d', 'left', 600);
-    // Game line and what stood out.
-    c.fillStyle = 'rgba(251,191,36,0.3)'; c.fillRect(x + 28, y + 212, w - 56, 1.5);
-    let lineSize = 22;
-    c.font = `600 ${lineSize}px ${SANS}`;
-    while (lineSize > 15 && c.measureText(mt.line).width > w - 56) c.font = `600 ${--lineSize}px ${SANS}`;
-    text(mt.line, x + 28, y + 250, lineSize, '#f8fafc', 'left', 600);
-    tagLines.forEach((t, i) => {
-      const ty = y + 288 + i * 38;
-      c.beginPath(); c.arc(x + 40, ty - 8, 9, 0, Math.PI * 2); c.fillStyle = '#fbbf24'; c.fill();
-      text('★', x + 40, ty - 1, 13, '#1c1203', 'center', 700);
-      text(t, x + 60, ty, 22, '#fde68a', 'left', 600);
-    });
   }
 
   function closeImageModal() {
@@ -1398,7 +1326,7 @@
 
   async function openImageModal(gameId) {
     // Wait briefly for the badge, the scene and the fonts so the first image already carries them.
-    await Promise.race([Promise.all([logoReady, sceneReady, fontsReady()]), new Promise(resolve => setTimeout(resolve, 2500))]);
+    await imageReady();
     const game = allGames.find(g => g.id === gameId);
     if (!game) return;
     closeImageModal();
@@ -1505,5 +1433,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, STORY, SAFE, milestoneEmptyText};
+  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, ART, artLook, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
 })();

@@ -331,6 +331,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         proto.fillText=fill;proto.drawImage=draw;
         return {out,zone:teamInsights.SAFE};
       });
+      // PO-395: the image wears the page's look, and the two looks are different pictures with the same words.
+      const looks=await page.evaluate(()=>{const g=allGames.find(x=>x.id==='game_20260920_4922'),proto=CanvasRenderingContext2D.prototype,fill=proto.fillText;const of=look=>{const t=[];proto.fillText=function(s,...r){t.push(String(s));return fill.call(this,s,...r);};const cv=teamInsights.drawGameImage(g,{look});proto.fillText=fill;return {px:[...cv.getContext('2d').getImageData(20,1900,1,1).data],t:t.filter(x=>!x.includes('數據中心')).join('|')};};const a=of('star'),b=of('sky');return {same:a.t===b.t,differs:a.px.join()!==b.px.join(),look:teamInsights.artLook()===(document.documentElement.classList.contains('art-sky')?'sky':'star')};});
+      assert.deepEqual(looks,{same:true,differs:true,look:true},'星空 and 藍天 carry the same words on different pictures');
       assert.ok(safe.zone.top>=150&&safe.zone.bottom<=1740,'the safe zone clears Instagram\'s avatar row and reply bar');
       for(const s of safe.out){
         assert.deepEqual([s.w,s.h],[1080,1920]);
@@ -338,7 +341,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         assert.ok(s.logo&&s.logo.y>=safe.zone.top,'the badge is drawn, below Instagram\'s avatar row');
         assert.ok(s.names&&s.columns,'every batter and every box-score column is on the image');
       }
-      // MVP: independent recalculation, tie rules, no MVP without a positive contribution, and the card in the corner.
+      // MVP: independent recalculation, tie rules, no MVP without a positive contribution, and the best batter on the image.
       const mvp=await page.evaluate(()=>{
         // R72: the oracle used one all-season baseline and gave every game an MVP. G48: the baseline is that game's rows
         // plus logs dated before it (undated logs stay in); G49: no MVP when the score is not recorded; G114 A19: SF +0.15.
@@ -368,13 +371,15 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         // 0:0 (scoreTracked:true, as the live scorebook writes) keeps the card check.
         const mvpGame={...allGames[0],scoreTracked:true};
         if(!teamInsights.gameMvp(mvpGame,teamInsights.gameSummary(mvpGame).rows)) throw new Error('card check needs a game with an MVP');
-        const canvas=teamInsights.drawGameImage(mvpGame);
-        const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
-        const region=ctx.getImageData(W-56-420,H-90-460,420,460).data;let gold=0;
-        for(let i=0;i<region.length;i+=4) if(region[i]>230&&region[i+1]>170&&region[i+1]<210&&region[i+2]<80) gold++;
-        const left=ctx.getImageData(56,H-90-200,300,200).data;let goldLeft=0;
-        for(let i=0;i<left.length;i+=4) if(left[i]>230&&left[i+1]>170&&left[i+1]<210&&left[i+2]<80) goldLeft++;
-        return {games,flat,gold,goldLeft};
+        // WO-42 (PO-396): the gold card is gone; the best batter is a large name with the reasons, between the innings and the box score.
+        const proto=CanvasRenderingContext2D.prototype,fill=proto.fillText,marks=[];
+        proto.fillText=function(t,x,y,...rest){const m=this.getTransform();marks.push({t:String(t),y:m.d*y+m.f,size:m.d*parseFloat(this.font.match(/([\d.]+)px/)[1])});return fill.call(this,t,x,y,...rest);};
+        teamInsights.drawGameImage(mvpGame);proto.fillText=fill;
+        const best=teamInsights.gameMvp(mvpGame,teamInsights.gameSummary(mvpGame).rows),mt=teamInsights.mvpText(best);
+        const name=marks.filter(m=>m.t===best.name).sort((a,b)=>b.size-a.size)[0],header=marks.find(m=>m.t==='打席');
+        const card={big:!!name&&!!header&&name.size>=header.size*1.6,above:!!name&&!!header&&name.y<header.y,line:marks.some(m=>m.t===mt.line),rank:marks.some(m=>m.t===mt.rank),
+          tags:best.tags.every(t=>marks.map(m=>m.t).join('').includes(t)),marked:marks.filter(m=>m.t==='最佳').length===Math.max(1,(best.tied||[]).length)};
+        return {games,flat,card};
       });
       for(const g of mvp.games){
         assert.equal(g.got,g.expected,'MVP is the best game score (with the tie rules)');
@@ -382,8 +387,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         if(g.got) assert.ok(g.tags>=1&&g.tags<=3,'one to three best-performance notes');
       }
       assert.equal(mvp.flat,null,'no MVP when nobody beats the team average');
-      assert.ok(mvp.gold>800,`MVP card drawn in the bottom-right corner (${mvp.gold} gold pixels)`);
-      assert.ok(mvp.gold>mvp.goldLeft*3,'the card sits on the right, not the left');
+      assert.deepEqual(mvp.card,{big:true,above:true,line:true,rank:true,tags:true,marked:true},'the best batter: a large name above the box score, the line, the rank, every reason, and the mark in the table');
       const summary=await page.evaluate(()=>{const s=teamInsights.gameSummary(allGames.find(g=>g.id==='game_20260920_4922'));return {pa:s.rows.reduce((a,r)=>a+r.pa,0),h:s.rows.reduce((a,r)=>a+r.h,0)};});
       // B8-3：覆盤打者表改看新版覆盤「打者」分頁（打者表現表沒有合計列：把每位打者的打席、安打加總）。
       const review=await page.evaluate(()=>{

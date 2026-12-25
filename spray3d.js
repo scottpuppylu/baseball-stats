@@ -250,7 +250,7 @@
     }
     const STARS = Array.from({length: 70}, (_, i) => ({x: (Math.sin(i * 12.9898) * 43758.5453) % 1, y: (Math.sin(i * 78.233) * 12543.1) % 1, r: (i % 3) * 0.4 + 0.5}));
 
-    function drawField(w, h, k) {
+    function drawSky(w, h, k) {
       // Sky and ground.
       const sky = c.createLinearGradient(0, 0, 0, h);
       sky.addColorStop(0, '#04060b'); sky.addColorStop(0.55, '#070b10'); sky.addColorStop(1, '#0a0f0c');
@@ -259,15 +259,23 @@
       c.fillStyle = 'rgba(255,255,255,0.5)';
       for (const s of STARS) { const y = Math.abs(s.y) * Math.max(0, horizon); if (y < horizon - 6) { c.globalAlpha = 0.25 + Math.abs(s.x) * 0.5; c.beginPath(); c.arc(Math.abs(s.x) * w, y, s.r * k, 0, 7); c.fill(); } }
       c.globalAlpha = 1;
-      // Foul ground, fair grass with mowing stripes, the warning glow at the wall.
+      // Foul ground, then the fair grass on top.
       poly([{x: -420, z: -60}, {x: 420, z: -60}, {x: 420, z: 520}, {x: -420, z: 520}], '#0a1410');
-      poly(FAN, '#103222');
-      for (const s of STRIPES) poly(s, 'rgba(255,255,255,0.025)');
-      poly(DIRT, '#3b2619');
+    }
+    // art 'star' | 'sky' (the videos, WO-42): no sky, stars or foul ground of its own - the field lies on the look's
+    // photograph, under lights on the star look and in daylight on the sky look.
+    const FIELDS = {night: {grass: '#103222', dirt: '#3b2619', infield: '#12382a', mound: '#4a3020'}, star: {grass: 'rgba(17,60,40,0.9)', dirt: 'rgba(78,51,34,0.94)', infield: '#153f2f', mound: '#5a3b27'}, sky: {grass: '#2f6f47', dirt: '#8f5f3d', infield: '#33774d', mound: '#a06d47'}};
+    function drawField(w, h, k, art) {
+      const field = FIELDS[art] || FIELDS.night;
+      if (art) c.clearRect(0, 0, w, h);
+      else drawSky(w, h, k);
+      poly(FAN, field.grass);
+      for (const s of STRIPES) poly(s, art === 'sky' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)');
+      poly(DIRT, field.dirt);
       // Infield grass inside the base paths.
       const inset = BASES.map(b => ({x: MOUND.x + (b.x - MOUND.x) * 0.72, z: MOUND.z + (b.z - MOUND.z) * 0.72}));
-      poly(inset, '#12382a');
-      ring(MOUND.x, MOUND.z, 10, null, 0, '#4a3020');
+      poly(inset, field.infield);
+      ring(MOUND.x, MOUND.z, 10, null, 0, field.mound);
       line({x: MOUND.x - 3, z: MOUND.z}, {x: MOUND.x + 3, z: MOUND.z}, '#f1f5f9', 1.6 * k);
       // Base paths and foul lines.
       for (let i = 0; i < 4; i++) line(BASES[i], BASES[(i + 1) % 4], 'rgba(241,245,249,0.55)', 1.4 * k);
@@ -277,11 +285,11 @@
       c.beginPath();
       for (let i = 0; i <= 64; i++) { const p = fenceAt(FENCE.a1 + (FENCE.a0 - FENCE.a1) * i / 64), q = ground(p.x, p.z, 0); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }
       for (let i = 64; i >= 0; i--) { const p = fenceAt(FENCE.a1 + (FENCE.a0 - FENCE.a1) * i / 64), q = ground(p.x, p.z, WALL_H); c.lineTo(q.x, q.y); }
-      c.closePath(); c.fillStyle = 'rgba(8,24,17,0.92)'; c.fill();
+      c.closePath(); c.fillStyle = art === 'sky' ? '#1d4a35' : 'rgba(8,24,17,0.92)'; c.fill();
       c.beginPath();
       for (let i = 0; i <= 64; i++) { const p = fenceAt(FENCE.a1 + (FENCE.a0 - FENCE.a1) * i / 64), q = ground(p.x, p.z, WALL_H); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }
-      c.strokeStyle = '#34d399'; c.lineWidth = 2 * k; c.stroke(); // WO-20 批 6 (DVZ-27): flat line, no glow
-      for (const p of [fenceAt(FENCE.a0), fenceAt(FENCE.a1)]) line({x: p.x, z: p.z, y: 0}, {x: p.x, z: p.z, y: 60}, '#fbbf24', 1.6 * k);
+      c.strokeStyle = art ? 'rgba(255,255,255,0.8)' : '#34d399'; c.lineWidth = (art ? 1.4 : 2) * k; c.stroke(); // WO-20 批 6 (DVZ-27): flat line, no glow
+      for (const p of [fenceAt(FENCE.a0), fenceAt(FENCE.a1)]) line({x: p.x, z: p.z, y: 0}, {x: p.x, z: p.z, y: 60}, art ? 'rgba(255,255,255,0.8)' : '#fbbf24', 1.6 * k);
       // Bases and home plate.
       for (let i = 1; i < 4; i++) {
         const b = BASES[i], s = 4;
@@ -292,7 +300,7 @@
 
     // A big red K in the middle of the field: it springs in as the batter is rung up (a slight overshoot, a soft glow and
     // a ring that opens outward), holds, then lifts away and is fully gone before the play ends.
-    function drawStrikeout(play, t, w, h, k) {
+    function drawStrikeout(play, t, w, h, k, art) {
       const start = play.decided - 0.2, end = play.length - 0.15;
       if (t < start || t > end) return;
       const u = Math.min(1, (t - start) / 0.42);
@@ -306,12 +314,12 @@
       c.globalAlpha = alpha * 0.55;
       // WO-20 批 6 (DVZ-27): no glow behind the K; solid colour only.
       // The ring opens once, as the K arrives.
-      if (u < 1) { c.globalAlpha = alpha * (1 - u); c.strokeStyle = '#fb7185'; c.lineWidth = 3 * k; c.beginPath(); c.arc(cx, cy, size * (0.45 + 0.55 * u), 0, 7); c.stroke(); }
+      if (u < 1 && !art) { c.globalAlpha = alpha * (1 - u); c.strokeStyle = '#fb7185'; c.lineWidth = 3 * k; c.beginPath(); c.arc(cx, cy, size * (0.45 + 0.55 * u), 0, 7); c.stroke(); }
       c.globalAlpha = alpha;
       c.translate(cx, cy); c.scale(scale, scale);
       c.font = `900 ${size}px ${MINCHO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#f43f5e'; c.fillText('K', 0, 0);
-      c.lineWidth = 1.5 * k; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.strokeText('K', 0, 0);
+      c.fillStyle = art ? '#ffffff' : '#f43f5e'; c.fillText('K', 0, 0);
+      if (!art) { c.lineWidth = 1.5 * k; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.strokeText('K', 0, 0); }
       // 總監 12/24 (REVIEW 22): the K stands alone; who and what kind are in the strip at the top left.
       c.restore();
     }
@@ -324,16 +332,21 @@
       c.textBaseline = 'alphabetic';
     }
     // The ball's trail up to time t, the ball and its shadow.
-    function drawBall(plan, t, color, k, alpha, keepTrail) {
+    function drawBall(plan, t, color, k, alpha, keepTrail, art) {
       if (!plan) return;
       const tt = Math.min(t, plan.total), steps = Math.max(8, Math.ceil(tt * 40));
-      c.lineCap = 'round';
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      if (art === 'sky') { // daylight grass and dirt are close to the hit and out colours: a dark edge keeps the path clear
+        c.beginPath();
+        for (let i = 0; i <= steps; i++) { const q = project(ballAt(plan, tt * i / steps)); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }
+        c.strokeStyle = '#06121f'; c.globalAlpha = alpha * (keepTrail ? 0.4 : 0.5); c.lineWidth = 5.4 * k; c.stroke();
+      }
       let prev = null;
       for (let i = 0; i <= steps; i++) {
         const p = ballAt(plan, tt * i / steps), q = project(p);
         if (prev) {
           c.beginPath(); c.moveTo(prev.x, prev.y); c.lineTo(q.x, q.y);
-          c.strokeStyle = color; c.globalAlpha = alpha * (keepTrail ? 0.55 : 0.15 + 0.75 * i / steps); c.lineWidth = 2.6 * k; c.stroke();
+          c.strokeStyle = color; c.globalAlpha = alpha * (keepTrail ? (art === 'sky' ? 1 : 0.55) : (art === 'sky' ? 0.4 + 0.6 * i / steps : 0.15 + 0.75 * i / steps)); c.lineWidth = 2.6 * k; c.stroke();
         }
         prev = q;
       }
@@ -371,7 +384,7 @@
     function draw(state, w, h, opts = {}) {
       const k = opts.scale || 1;
       setCamera(w, h, opts.pad || {l: 12 * k, r: 12 * k, t: 18 * k, b: 12 * k});
-      drawField(w, h, k);
+      drawField(w, h, k, opts.art);
       const plays = state.plays;
       if (state.mode === 'all') {
         const step = Math.min(0.14, 3.2 / Math.max(1, plays.length));
@@ -379,7 +392,7 @@
           const t = state.time - i * step;
           if (t <= 0 || !p.ball) return;
           const color = colorOf(p.pa.result);
-          drawBall(p.ball, t, color, k, 0.9, t > p.ball.total);
+          drawBall(p.ball, t, color, k, 0.9, t > p.ball.total, opts.art);
           if (t > p.ball.landAt) drawLanding(p.ball, color, k, 1, 0);
         });
         return {index: -1};
@@ -391,10 +404,10 @@
       if (!play) return {index: -1};
       const fade = Math.max(0, Math.min(1, (play.length - t) / 0.45));
       const color = colorOf(play.pa.result);
-      drawBall(play.ball, t, color, k, fade, false);
+      drawBall(play.ball, t, color, k, fade, false, opts.art);
       if (play.ball && t > play.ball.landAt) drawLanding(play.ball, color, k, fade, Math.max(0, 1 - (t - play.ball.landAt) / 0.6));
       drawRunner(play, t, k, fade);
-      if (play.strikeout) drawStrikeout(play, t, w, h, k);
+      if (play.strikeout) drawStrikeout(play, t, w, h, k, opts.art);
       if (t > play.decided && opts.labels !== false && !play.strikeout) {
         const anchor = play.ball ? (play.ball.out ? play.ball.land : play.ball.end) : runnerAt(play, t);
         const q = ground(anchor.x, anchor.z, 14);

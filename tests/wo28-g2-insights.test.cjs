@@ -84,7 +84,7 @@ test('item 9: sub line is the contribution rank, 並列 when shared; the image a
   const mt = ti.mvpText({actual: {ab: 2, h: 2}, contributionRank: 1});
   assert.deepEqual({...mt}, {line: '2 打數 2 安打、壘打數 2', rank: '本場打擊貢獻全隊第 1'});
   const src = read('team-insights.js');
-  assert.match(src, /function drawMvpCard[\s\S]*?mvpText\(mvp\)/, 'share image reads the same formatter');
+  assert.match(src, /function drawGameImage[\s\S]*?mvpText\(mvp\)/, 'share image reads the same formatter');
   assert.match(read('game-analysis.js'), /mvpText\(/, 'website card reads the same formatter');
 });
 
