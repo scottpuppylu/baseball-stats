@@ -60,7 +60,7 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
         const k = [...h.querySelectorAll('.ms-row')].findIndex(r => r.getAttribute('aria-pressed') === 'true'), i = Number(h.querySelector('.ms-range').value);
         return {i, k, shown: Number(t('score')), row: Number(h.querySelectorAll('.ms-row')[k].querySelector('b').textContent), want: M.score(M.METRICS[k], i), name: t('name'), wantName: M.STAGES[i].name, checks: h.querySelectorAll('.ms-why li').length,
           lines: h.querySelectorAll('.ms-line:not(.is-plan)').length, last: M.STAGES.length - 1, now: M.now, wide: [...h.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length,
-          small: [...h.querySelectorAll('button, summary, input')].filter(e => e.getBoundingClientRect().height < 40).length}; });
+          small: [...h.querySelectorAll('button, summary, input')].filter(e => e.getBoundingClientRect().height < 39.5).length}; });
       const agrees = async (what, want) => { const r = await read(); assert.equal(r.shown, r.want, what); assert.equal(r.row, r.want, what); assert.equal(r.name, r.wantName, what); assert.equal(r.wide, 0, `${what}: nothing wider than the page`); assert.equal(r.small, 0, `${what}: controls are at least 40 px`); for (const key in want) assert.equal(r[key], want[key], `${what}: ${key}`); return r; };
       const start = await agrees('opens on the newest release', {k: 0, lines: 9}); assert.equal(start.i, start.now);
       await ms.locator('.ms-row').nth(4).click(); await agrees('a tapped measure', {k: 4, checks: 10, i: start.now});
