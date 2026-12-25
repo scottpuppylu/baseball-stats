@@ -180,8 +180,8 @@ window.toggleDiagnosticsCollapse = function() {
         if (online && cloudReadTimeoutMs === CLOUD_READ_TIMEOUT_MS && sources.some(s => s === 'static' || s === 'cache')) setTimeout(retryCloudRead, 0);
       }
       window.flFirstLoad = false;
+      window.flFirstData?.(false); // before the draw: an error in it must not leave the pages covered
       renderAll();
-      document.documentElement.classList.remove('fl-first-data');
       // 只有雲端讀取正常時才檢查舊版頁面寫到 main 的資料；併入後重新載入，讓畫面與雲端一致。
       if (!fallback.length && await mergeLegacyMainWrites()) {
         showToast('已將舊版頁面寫入的資料合併進雲端資料庫');

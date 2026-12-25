@@ -38,3 +38,11 @@ node scripts/check-half-innings.cjs
 ## 如果有另一個公開版本共用這套算法
 
 目前公開版暫停同步。要移植算法時，兩邊必須算出一樣的數字才算完成：用 `tests/fixtures/stats-snapshot/` 的固定資料各算一次，再和 `scripts/stats_oracle.py`（另外獨立寫的一份計算）比對，差異要是 0。
+
+## 測試說「characters missing from vendor/fonts」：網站字型少了字
+
+新加的中文字不在網站自己的字型裡，會用手機內建的字補，看起來粗細不一樣。
+
+1. 準備 Noto Sans TC 和 Noto Serif TC 的可變字型（Windows 內建在 `C:/Windows/Fonts`）。
+2. 執行 `python -X utf8 scripts/build-fonts.py <NotoSansTC-VF.ttf> <NotoSerifTC-VF.ttf>`（需要 fonttools 和 brotli），約一分鐘。
+3. 跑 `npm run build:release` 和 `npm test`，再把 `vendor/fonts` 一起提交。

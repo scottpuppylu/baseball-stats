@@ -211,7 +211,7 @@ const BASELINE = {
     // R72 (WO-39, PO-374, 12/25): re-hashed. The three radars draw a clear white outer ring, lighter inner rings and a thicker player
     // line, and the phone compare radar is larger. Looks only: axes, scales, values and every stat formula are unchanged.
     // WO-26 (KI-FIRST-PARTIAL): loadLogsFromGitHub only uncovers the pages (html.fl-first-data) after the first draw; no number changed.
-    "script": "c9359002eaf939f8177afe44e10ded9cbcee9cfc7bf50546bf12453e108317ae",
+    "script": "c7301239175ae80a830aeb9c203eb4d4a270039add5a4dfa217f99d658a77eb6",
   "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
   "idCount": 278,
   "ids": "ee85d1041cba8f6eeb45e23095e37099a1e8ca4f71acacf5a178d7af87842eec"

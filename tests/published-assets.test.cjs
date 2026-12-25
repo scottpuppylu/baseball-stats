@@ -2,6 +2,19 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const {extras, publicOnly} = require('../scripts/build-pwa.cjs');
+
+// KI-FONT-MISSING: a character outside the site's own typeface falls back to a system font and looks heavier or lighter than its
+// neighbours. vendor/fonts/tk-charset.txt lists what the fonts hold. Missing one? Rebuild them (scripts/build-fonts.py, docs/MAINTENANCE.md).
+test('every Chinese character the site shows is in its own typeface', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const held = new Set(fs.readFileSync(path.join(root, 'vendor/fonts/tk-charset.txt'), 'utf8')), missing = new Map();
+  const files = ['index.html', 'manifest.webmanifest', ...fs.readdirSync(root).filter(f => f.endsWith('.js'))];
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(root, f), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    for (const c of text) if (c >= '一' && c <= '鿿' && !held.has(c)) missing.set(c, f);
+  }
+  assert.deepEqual([...missing], [], 'characters missing from vendor/fonts');
+});
 const root = path.join(__dirname, '..');
 const sheets = fs.readdirSync(root).filter(f => f.endsWith('.css')), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 // Images referenced only from stylesheets are not discovered from the HTML; the build must list them or the

@@ -30,7 +30,11 @@
     const foot = document.createElement('footer');
     foot.className = 'g3-foot';
     foot.innerHTML = `<span>淡江航太系壘</span><button type="button" data-g3-changelog>版本 ${version}</button>`;
-    foot.querySelector('button').addEventListener('click', () => window.uiNavigation?.openPage?.('Changelog') || window.switchMainTab?.('tabChangelog'));
+    foot.querySelector('button').addEventListener('click', () => {
+      window.uiNavigation?.openPage?.('Changelog') || window.switchMainTab?.('tabChangelog');
+      const list = document.querySelector('#panelChangelog [data-versions]');
+      if (list) window.uiSections?.show?.(list);
+    });
     // After <main>, not inside it: pages built later by script are appended to <main> (ui-comfort.js keeps the old
     // weights line last there), so a line inside it could end up above a page's own content.
     const main = document.querySelector('#appWorkspace > main');

@@ -158,10 +158,19 @@
     // 查個人成績 (PO-68①): the profile's player list.
     if (target.dataset.go === 'player') { if (window.wo20) window.wo20.pickPlayer(); else switchMainTab('tabProfile'); return; }
     window.uiNavigation.openPage(target.dataset.go);
+    if (target.dataset.go === 'Changelog') window.uiSections?.show?.(document.querySelector('#panelChangelog [data-versions]')); // 「看看更新了什麼」 means the list
     if (target.dataset.sub && typeof switchScorebookSubTab === 'function') switchScorebookSubTab(target.dataset.sub);
   });
 
   // ---------- 版本紀錄 ----------
+  // 開發里程碑 (milestones.js, ui-milestones.js / .css) loads the first time this page opens, so it costs the start nothing.
+  let milestones = null;
+  const loadMilestones = () => milestones || (milestones = Promise.all(['ui-milestones.css', 'milestones.js', 'ui-milestones.js'].map(file => new Promise((done, fail) => {
+    const css = file.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
+    if (css) { el.rel = 'stylesheet'; el.href = file; } else { el.src = file; el.async = false; }
+    el.onload = done; el.onerror = () => { milestones = null; el.remove(); fail(new Error(file)); };
+    document.head.append(el);
+  }))));
   addPage('Changelog', '版本紀錄', svg('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'), panel => {
     if (panel.querySelector('[data-changelog-list]')) return;
     // 接下來要做的事 (changelog.js ROADMAP): a plain list of what is being built now and what comes next, above the history.
@@ -170,8 +179,10 @@
         <h2 id="flRoadmapTitle" class="fl-roadmap-title">接下來要做的事</h2>
         <ul class="fl-roadmap-list">${roadmap.map(item => `<li class="fl-roadmap-item"><span class="fl-roadmap-tag${item.status === '進行中' ? ' is-now' : ''}">${esc(item.status)}</span><span class="fl-roadmap-text">${esc(item.text)}</span></li>`).join('')}</ul>
       </section>` : '';
-    panel.innerHTML = `${plan}<div class="fl-panel"><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，較早的依月份收起。</p><div data-changelog-list></div></div>`;
+    panel.innerHTML = `<section class="ms-host" data-milestones aria-labelledby="msTitle" style="min-height:900px"><h2 class="ms-title" id="msTitle">從一張成績表，變成整場比賽都能記</h2></section>${plan}<section class="fl-panel" data-versions aria-labelledby="flVersionsTitle"><h2 id="flVersionsTitle" class="fl-roadmap-title">每一版改了什麼</h2><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，較早的依月份收起。</p><div data-changelog-list></div></section>`;
     if (typeof window.renderChangelog === 'function') window.renderChangelog(panel.querySelector('[data-changelog-list]'));
+    const host = panel.querySelector('[data-milestones]');
+    loadMilestones().then(() => { if (!host.isConnected) return; host.style.minHeight = ''; window.renderMilestones(host); }, () => host.remove());
   });
 
   // ---------- Top bar: one slim glass bar; every tool lives in one panel ----------

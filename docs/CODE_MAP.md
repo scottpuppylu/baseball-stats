@@ -17,6 +17,7 @@
 | 健康資料 | `player-health.js`、`player-health-store.js`、`player-health-ui.js` |
 | 指標說明 | `index.html` 內的說明頁，算法依據 [STATS_FORMULAS.md](STATS_FORMULAS.md) |
 | 版本紀錄 | `changelog.js`（內容）、`ui-app.js`（畫面） |
+| 開發里程碑（版本紀錄第一頁） | `milestones.js`（每一版的故事、評分檢查）、`ui-milestones.js`、`ui-milestones.css`（畫面，點開才載入） |
 
 ## 主程式
 

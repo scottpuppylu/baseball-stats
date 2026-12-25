@@ -31,6 +31,38 @@ test('the roadmap (接下來要做的事) lists 3–6 plain items, each marked �
   assert.equal(new Set(ROADMAP.map(item => item.text)).size, ROADMAP.length, 'items are unique');
 });
 
+// WO-26: 開發里程碑. Scores come only from the listed checks, every milestone is a real release, and nothing internal or personal shows.
+test('the milestone data adds up: ten checks a measure, real releases, scores recomputed, no names or ticket numbers', () => {
+  const {STAGES, METRICS, state, score, now} = require('../milestones.js');
+  const ids = STAGES.map(s => s.id), measured = METRICS.filter(m => m.checks);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(METRICS.length, 9); assert.equal(measured.length, 8);
+  const released = STAGES.filter(s => s.v);
+  assert.ok(released.every(s => CHANGELOG.some(c => c.v === s.v)), 'every milestone names a version in changelog.js');
+  assert.deepEqual(released.map(s => s.v), released.map(s => s.v).sort(), 'oldest first');
+  assert.equal(now, released.length - 1, 'planned milestones come last');
+  for (const m of measured) {
+    assert.equal(m.checks.length, 10, m.name);
+    for (const [text, from, proof, more = {}] of m.checks) {
+      assert.ok(text && proof, `${m.name}: every check has evidence or says what is missing`);
+      for (const id of [from, more.lost, more.back, more.plan].filter(Boolean)) assert.ok(ids.includes(id), `${m.name}: ${text}: ${id}`);
+      assert.ok(!more.lost || more.why, `${text}: a score that goes down says why`);
+      if (from) assert.ok(STAGES.find(s => s.id === from).v, `${text}: only a released milestone can make it true`);
+    }
+  }
+  for (const s of released) assert.ok(s.shot && fs.existsSync(path.join(__dirname, '..', 'assets', 'milestones', `${s.id}.webp`)), `${s.day}: a picture of that release`);
+  STAGES.forEach((s, i) => {
+    assert.ok(s.name && s.did && s.why && s.hard, s.id);
+    const eight = measured.map(m => m.checks.filter(c => ['yes', 'plan'].includes(state(c, i))).length * 10);
+    assert.deepEqual(measured.map(m => score(m, i)), eight);
+    assert.equal(score(METRICS[0], i), Math.round(eight.reduce((a, b) => a + b, 0) / 8));
+  });
+  const words = JSON.stringify([STAGES.map(s => [s.name, s.did, s.why, s.hard]), measured.map(m => m.checks.map(c => [c[0], c[2], c[3]?.why || '']))]);
+  assert.doesNotMatch(words, /(PO|WO|OD|DD|KI)-?\d|總監|工單|gate|https?:/i);
+  const players = fs.readdirSync(path.join(__dirname, 'fixtures', 'data')).filter(f => f.endsWith('.json')).flatMap(f => [...fs.readFileSync(path.join(__dirname, 'fixtures', 'data', f), 'utf8').matchAll(/"(?:name|playerName)"\s*:\s*"([一-鿿]{2,4})"/g)].map(m => m[1]));
+  assert.deepEqual([...new Set(players)].filter(name => words.includes(name)), [], 'no player names');
+});
+
 // WO-27: the handoff documents must stay true. Every link, file and npm command they name has to exist, every site file has
 // to be on the code map, and the yearly algorithm review prints a reminder (it never blocks a release).
 const handoffRoot = path.resolve(__dirname, '..');

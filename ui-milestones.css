@@ -1,0 +1,79 @@
+/* 開發里程碑 (ui-milestones.js), loaded with the page. No frame, white and greys only, the six sizes of docs/DESIGN.md. */
+@layer fl {
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 56px; padding: 0 0 40px; margin: 0; color: var(--a-ink); text-shadow: none; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(p, dl, dd, ul) { margin: 0; padding: 0; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-title { margin: 0 !important; font-size: 22px !important; line-height: 1.35 !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--a-ink) !important; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(.ms-title, .ms-sub, .ms-note) > span { display: inline-block; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-sub { margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--a-sub); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-now { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; scroll-margin-top: 84px; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-now b { font-size: 64px; line-height: .9; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-now p { display: grid; font-size: 17px; line-height: 1.4; font-weight: 600; white-space: nowrap; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(.ms-now p span + span, .ms-key) { font-size: 13px; font-weight: 400; color: var(--a-sub); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-stage { display: grid; grid-template-columns: minmax(118px, 36%) minmax(0, 1fr); gap: 18px; margin-top: 20px; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot { margin: 0; min-width: 0; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot[hidden] { display: none; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot img { display: block; width: 100%; height: 100%; border-radius: 16px; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot.is-plan img { opacity: .4; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot figcaption { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--a-sub); text-align: center; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(.ms-shot figcaption, .ms-key) span { display: block; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-shot button { display: block; width: 100%; aspect-ratio: 480 / 935; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; box-shadow: none; cursor: zoom-in; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-big { margin: auto; padding: 0; border: 0; background: none; color: #fff; cursor: zoom-out; max-width: 100vw; max-height: 100dvh; overflow: hidden; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-big::backdrop { background: rgba(0, 0, 0, .86); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-big img { display: block; width: auto; height: min(84dvh, 935px); max-width: 92vw; object-fit: contain; border-radius: 20px; margin: 0 auto; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-big p { margin: 12px 0 0; font-size: 15px; text-align: center; color: #fff; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-plot { display: flex; flex-direction: column; min-width: 0; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row small { font-size: 13px; font-weight: 600; text-align: right; color: var(--a-ink); font-variant-numeric: tabular-nums; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-chart { flex: 1 1 0; min-height: 150px; margin-top: 12px; overflow: hidden; cursor: pointer; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) svg { display: block; max-width: 100%; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-chart text { font-size: 13px; fill: var(--a-sub); font-family: inherit; font-variant-numeric: tabular-nums; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-chart text.is-on { fill: var(--a-ink); font-weight: 600; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-grid { stroke: var(--a-line); stroke-width: 1; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-at { stroke: var(--fc-mid); stroke-width: 1; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-line { fill: none; stroke: var(--fc-low); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-line.is-on { stroke: var(--fc-hi); stroke-width: 3; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-line.is-plan { stroke-dasharray: 1 6; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-dot { fill: var(--fc-hi); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; margin-top: 10px; text-align: center; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0 !important; border: 0 !important; border-radius: 99px !important; background: var(--a-sel) !important; box-shadow: none !important; color: var(--a-ink) !important; cursor: pointer; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step button:disabled { opacity: .35; cursor: default; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step p { display: grid; line-height: 1.4; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step p b { font-size: 17px; font-weight: 600; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-step p span { font-size: 13px; color: var(--a-sub); font-variant-numeric: tabular-nums; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer; touch-action: pan-y; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--fc-hi) var(--at, 0%), var(--fc-low) var(--at, 0%)); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--fc-hi) var(--at, 0%), var(--fc-low) var(--at, 0%)); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--fc-hi); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--fc-hi); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-story { display: grid; gap: 14px; margin-top: 8px !important; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-story div { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: baseline; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-story dt { font-size: 13px; color: var(--a-sub); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-story dd { font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-side { margin-top: 32px; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-key { margin: 6px 0 0; line-height: 1.4; white-space: nowrap; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-pick { margin: 0 0 6px !important; font-size: 17px !important; line-height: 1.4 !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--a-ink) !important; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 32px 30px; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--a-sub) !important; font: inherit; font-size: 15px !important; text-align: left; cursor: pointer; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row i { height: 8px; border-radius: 4px; background: var(--fc-low); overflow: hidden; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row u { display: block; height: 100%; border-radius: 4px; background: var(--fc-mid); transform-origin: 0 50%; transition: transform .25s ease-out; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row[aria-pressed="true"] { color: var(--a-ink) !important; font-weight: 600 !important; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row[aria-pressed="true"] u { background: var(--fc-hi); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row[aria-pressed="true"] > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why { margin-top: 12px; border: 0; border-top: 1px solid var(--a-line); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why > summary::after { content: "" !important; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why[open] > summary::after { transform: rotate(-135deg); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why li { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; padding: 9px 0; list-style: none; font-size: 15px; line-height: 1.45; color: var(--a-ink); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why li em { font-style: normal; font-size: 13px; font-weight: 600; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why li small { display: block; font-size: 13px; color: var(--a-sub); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-why li:is(.is-no, .is-lost) { color: var(--a-sub); }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-mean { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-note { margin-top: 12px !important; font-size: 13px; line-height: 1.6; color: var(--a-sub); }
+  @media (max-width: 699px) { .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-now { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; min-height: 140px; } .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-now p { width: 100%; } } /* one height for every milestone: the arrows under it must not move while sliding */
+  @media (min-width: 700px) { .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-stage { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } }
+  @media (min-width: 1000px) {
+    .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-head { grid-column: 1 / -1; }
+    .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-side { margin-top: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ms-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .ms-row u { transition: none; } }
+}

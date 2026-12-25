@@ -27,7 +27,7 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
         const panel = document.querySelector('#panelChangelog');
         const tags = [...box.querySelectorAll('.fl-roadmap-tag')];
         return {
-          first: panel.firstElementChild === box,
+          first: panel.firstElementChild.matches('[data-milestones]') && box.previousElementSibling === panel.firstElementChild,
           title: box.querySelector('h2').textContent,
           rows: box.querySelectorAll('.fl-roadmap-item').length,
           tags: tags.map(t => t.textContent),
@@ -46,13 +46,30 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
           }).map(el => el.textContent),
         };
       });
-      assert.ok(roadmap.first, 'the roadmap is the first block on the page');
+      assert.ok(roadmap.first, 'the milestones come first, then the roadmap');
       assert.equal(roadmap.title, '接下來要做的事');
       assert.equal(roadmap.rows, roadmap.expected.length);
       assert.deepEqual(roadmap.tags, roadmap.expected);
       assert.equal(roadmap.wrappedTags, 0, 'status tags stay on one line');
       assert.equal(roadmap.overflow, 0, 'nothing in the roadmap overflows');
       assert.deepEqual(roadmap.orphans, [], 'no roadmap sentence or count note ends with three characters or fewer alone on a line');
+      // WO-26 開發里程碑: loads on its own, starts on the newest release, and the chart, rows, arrows and slider agree.
+      const ms = page.locator('#panelChangelog [data-milestones]');
+      await ms.locator('.ms-row').first().waitFor();
+      const read = () => page.evaluate(() => { const h = document.querySelector('[data-milestones]'), t = k => h.querySelector(`[data-ms-${k}]`).textContent; const M = window.MILESTONES;
+        const k = [...h.querySelectorAll('.ms-row')].findIndex(r => r.getAttribute('aria-pressed') === 'true'), i = Number(h.querySelector('.ms-range').value);
+        return {i, k, shown: Number(t('score')), row: Number(h.querySelectorAll('.ms-row')[k].querySelector('b').textContent), want: M.score(M.METRICS[k], i), name: t('name'), wantName: M.STAGES[i].name, checks: h.querySelectorAll('.ms-why li').length,
+          lines: h.querySelectorAll('.ms-line:not(.is-plan)').length, last: M.STAGES.length - 1, now: M.now, wide: [...h.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length,
+          small: [...h.querySelectorAll('button, summary, input')].filter(e => e.getBoundingClientRect().height < 40).length}; });
+      const agrees = async (what, want) => { const r = await read(); assert.equal(r.shown, r.want, what); assert.equal(r.row, r.want, what); assert.equal(r.name, r.wantName, what); assert.equal(r.wide, 0, `${what}: nothing wider than the page`); assert.equal(r.small, 0, `${what}: controls are at least 40 px`); for (const key in want) assert.equal(r[key], want[key], `${what}: ${key}`); return r; };
+      const start = await agrees('opens on the newest release', {k: 0, lines: 9}); assert.equal(start.i, start.now);
+      await ms.locator('.ms-row').nth(4).click(); await agrees('a tapped measure', {k: 4, checks: 10, i: start.now});
+      await ms.locator('[data-ms-go="-1"]').click(); await agrees('one back', {i: start.now - 1});
+      await ms.locator('.ms-range').fill(String(start.last)); await agrees('the slider reaches the plan', {i: start.last});
+      assert.ok(await ms.locator('[data-ms-go="1"]').isDisabled(), 'nothing after the last one');
+      await ms.locator('.ms-range').fill('0'); await agrees('the first release', {i: 0});
+      await ms.locator('[data-ms-open]').click(); assert.ok(await page.evaluate(() => document.querySelector('[data-ms-big] img').naturalWidth === 480), 'the picture of that day opens large');
+      await page.locator('[data-ms-big]').click(); assert.ok(await page.evaluate(() => !document.querySelector('[data-ms-big]').open), 'and closes with a tap');
       const versions = page.locator('#panelChangelog .changelog-version');
       await versions.first().waitFor();
       assert.equal(await versions.count(), await page.evaluate(() => CHANGELOG.length));
