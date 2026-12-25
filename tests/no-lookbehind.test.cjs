@@ -40,9 +40,3 @@ test('V-15: ui-comfort phraseParts splits a caption exactly as the old lookbehin
   for (const text of samples(fixed)) assert.deepEqual(phraseParts(text), old(text), JSON.stringify(text));
 });
 
-test('V-15: team-insights splitAfterComma wraps a line exactly as the old lookbehind split did', () => {
-  const splitAfterComma = helper('team-insights.js', 'splitAfterComma');
-  const old = line => line.split(/(?<=、)/);
-  const fixed = ['', 'a', 'a、', '、a', 'a、、b', '王小明、李大華、陳一二', '、', '、、'];
-  for (const line of samples(fixed)) assert.deepEqual(splitAfterComma(line), old(line), JSON.stringify(line));
-});

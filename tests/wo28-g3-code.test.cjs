@@ -27,7 +27,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 function teamInsightsStub() {
   const ti = read('team-insights.js');
   const ctx = vm.createContext({Math, Number, String});
-  vm.runInContext(fn2(ti, 'mvpLineText') + '\n' + fn2(ti, 'mvpRankText') + '\n'
+  vm.runInContext(fn2(ti, 'mvpCounts') + '\n' + fn2(ti, 'mvpLineText') + '\n' + fn2(ti, 'mvpRankText') + '\n'
     + ti.match(/ {2}const mvpText = [^\n]+/)[0].trim().replace(/^const /, 'var '), ctx);
   return {mvpText: ctx.mvpText, mvpRankText: ctx.mvpRankText};
 }
@@ -247,7 +247,7 @@ test('A1: 「連續上壘」 is renamed 「連續有上壘的場數」; the old 
     assert.equal((src.match(/連續上壘/g) || []).length, 0, f);
   }
   assert.match(read('team-insights.js'), /streakCell\('連續有上壘的場數'/);
-  assert.match(read('team-insights.js'), /label: '連續有上壘的場數'/);
+  assert.match(read('team-insights.js'), /\['連續有', '上壘'\]/);
   assert.match(read('team-records.js'), /'最長連續有上壘的場數'[\s\S]*'進行中：連續有上壘的場數'/);
 });
 

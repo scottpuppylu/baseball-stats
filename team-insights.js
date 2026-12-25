@@ -970,14 +970,15 @@
   // WO-28 item 9 (PO-118, ruling D9): ONE formatter for the website card (game analysis) and the share image.
   // Main line: the game's actual line, zero items left out, 壘打數 kept; never runs batted in (not recorded by the
   // scorebook) and never a decimal score. Sub line: 「本場打擊貢獻全隊第 n」, 「並列第 n」 when the rank is shared.
-  function mvpLineText(a) {
-    if (!a) return '';
+  function mvpCounts(a) {
+    if (!a) return [];
     const n = k => Math.max(0, Math.round(Number(a[k]) || 0));
-    const tb = n('h') + n('h2') + 2 * n('h3') + 3 * n('hr');
-    const head = [n('ab') ? `${n('ab')} 打數` : '', n('h') ? `${n('h')} 安打` : ''].filter(Boolean).join(' ');
-    return [head, n('h2') && `${n('h2')} 二壘安打`, n('h3') && `${n('h3')} 三壘安打`, n('hr') && `${n('hr')} 全壘打`,
-      n('bb') && `${n('bb')} 保送`, n('sf') && `${n('sf')} 高飛犧牲打`, n('k') && `${n('k')} 三振`, tb && `壘打數 ${tb}`]
-      .filter(Boolean).join('、');
+    return [[n('ab'), '打數'], [n('h'), '安打'], [n('h2'), '二壘安打'], [n('h3'), '三壘安打'], [n('hr'), '全壘打'], [n('bb'), '保送'],
+      [n('sf'), '高飛犧牲打'], [n('k'), '三振'], [n('h') + n('h2') + 2 * n('h3') + 3 * n('hr'), '壘打數']].filter(([v]) => v);
+  }
+  function mvpLineText(a) {
+    const say = ([v, label]) => (label === '壘打數' ? `${label} ${v}` : `${v} ${label}`), all = mvpCounts(a), head = all.filter(([, l]) => l === '打數' || l === '安打');
+    return [head.map(say).join(' '), ...all.filter(x => !head.includes(x)).map(say)].filter(Boolean).join('、');
   }
   function mvpRankText(m) {
     const rank = m && Math.round(Number(m.contributionRank));
@@ -1065,6 +1066,10 @@
   const STORY = {w: 1080, h: 1920};
   const SAFE = {top: 160, bottom: 1730};
 
+  // One plate appearance in two or three words, for the cells of the image.
+  const PA_WORD = {'1H': '一安', '2H': '二安', '3H': '三安', HR: '全壘打', BB: '保送', K: '三振', '界外K': '三振', K_FOUL: '三振', GO: '滾地', FO: '飛球', LO: '平飛', FC: '野選', DP: '雙殺', SF: '犧飛', E: '失誤'};
+  const isHitCode = code => ['1H', '2H', '3H', 'HR'].includes(code);
+
   function drawGameImage(game, options = {}) {
     const s = gameSummary(game);
     const score = scoreOf(game); // stored text "10" still compares as 10 (V-40b)
@@ -1076,16 +1081,12 @@
     const mvp = gameMvp(game, s.rows);
     const teamHits = s.rows.reduce((a, r) => a + r.h, 0), teamXbh = s.rows.reduce((a, r) => a + r.h2 + r.h3 + r.hr, 0);
 
-    // What stood out, one line each.
-    const chips = [];
-    const hr = s.rows.filter(r => r.hr > 0).map(r => `${r.name}${r.hr > 1 ? ` ×${r.hr}` : ''}`);
-    if (hr.length) chips.push({label: '全壘打', body: hr.join('、')});
-    const multi = s.rows.filter(r => r.h >= 2).map(r => `${r.name} ${r.h}安`);
-    if (multi.length) chips.push({label: '多安打', body: multi.join('、')});
+    // WO-43 (PO-402~404): nothing is said twice. A batter's row holds his plate appearances, one cell each, and his streaks.
     const records = gameRecords(game, s.rows);
-    if (records.marks.length) chips.push({label: '里程碑', body: records.marks.join('、')});
-    if (records.hitStreaks.length) chips.push({label: '連續安打', body: records.hitStreaks.join('、')});
-    if (records.onBaseStreaks.length) chips.push({label: '連續有上壘的場數', body: records.onBaseStreaks.join('、')});
+    const streakOf = (list, name) => (list.find(t => t.startsWith(`${name} `)) || '').slice(name.length + 1);
+    const best = mvp ? (mvp.tied && mvp.tied.length ? mvp.tied : [mvp.name]) : []; // WO-31 R-S04: every co-MVP
+    const turns = new Map(s.rows.map(r => [r.name, []]));
+    for (const inn of game.innings || []) for (const pa of inn.plateAppearances || []) if (!isRunnerOutPlay(pa) && turns.has(pa.batterName)) turns.get(pa.batterName).push(pa.result);
 
     const canvas = options.canvas || document.createElement('canvas'); // the video reuses one canvas for every frame
     canvas.width = W;
@@ -1101,43 +1102,36 @@
     const title = (str, x, y, size, color = INK, align = 'left') => text(str, x, y, size, color, align, 900, MINCHO);
     const width = (str, size, weight = 400, family = SANS) => { c.font = font(size, weight, family); return c.measureText(String(str)).width; };
     const rule = y => { c.fillStyle = RULE; c.fillRect(P, y, W - P * 2, 1.5); };
-    // Each item with the 「、」 after it (no lookbehind: Safari before 16.4 cannot parse one, and it would stop this file).
-    const splitAfterComma = line => line.match(/[^、]*、|[^、]+/g) || [''];
-    // Wrap at 「、」, or by character when one item is still too long.
-    const wrap = (line, maxWidth, size, weight = 400) => {
-      c.font = font(size, weight);
-      const out = [''];
-      for (const part of splitAfterComma(line)) {
-        if (out[out.length - 1] && c.measureText(out[out.length - 1] + part).width > maxWidth) out.push(part);
-        else out[out.length - 1] += part;
-      }
-      return out.flatMap(seg => {
-        const pieces = [''];
-        for (const ch of seg) { if (c.measureText(pieces[pieces.length - 1] + ch).width > maxWidth) pieces.push(ch); else pieces[pieces.length - 1] += ch; }
-        return pieces;
-      });
+    // One language for the cells: solid is a hit or an inning with runs, half lit is a walk, faint is an out or a zero.
+    const cell = (str, x, y, w, h, size, level) => {
+      c.beginPath(); c.roundRect(x, y, w, h, 10); c.fillStyle = level === 2 ? INK : `rgba(255,255,255,${level ? 0.2 : 0.07})`; c.fill();
+      let fit = size; while (fit > 14 && width(str, fit, 700) > w - 10) fit -= 1;
+      text(str, x + w / 2, y + h / 2 + fit * 0.36, fit, level === 2 ? ART[photo].base : level ? INK : SUB, 'center', level === 2 ? 700 : level ? 500 : 400);
     };
+    // Numbers side by side, a hairline between them, each with its name underneath.
+    const numbers = (list, x0, y, w, size) => list.forEach(([value, label], i) => {
+      const step = w / list.length, x = x0 + (i + 0.5) * step;
+      if (i) { c.fillStyle = RULE; c.fillRect(x0 + i * step, y + 4, 1.5, size + 32); }
+      text(value, x, y + size * 0.84, size, INK, 'center', 700);
+      let fit = 24; while (fit > 16 && width(label, fit) > step - 20) fit -= 1;
+      text(label, x, y + size + 32, fit, SUB, 'center');
+    });
 
     // ---- Layout (y from the top of the content block) ----
-    const PHOTO = 208, MX = P + PHOTO + 32; // the best batter: photograph, then the words beside it
-    const LABEL_W = chips.some(ch => ch.label.length > 5) ? 262 : 160, CHIP = {size: 28, line: 42, gap: 10};
-    const chipLines = chips.map(ch => wrap(ch.body, RIGHT - P - LABEL_W, CHIP.size));
-    const chipH = lines => lines.length * CHIP.line + CHIP.gap;
-    const tagLines = mvp ? wrap(mvp.tags.join('、'), RIGHT - MX, 28) : [];
     const totals = {pa: 0, ab: 0, h: 0, xb: 0, bb: 0, k: 0, kf: 0};
     for (const r of s.rows) {
       totals.pa += r.pa; totals.ab += r.ab; totals.h += r.h; totals.xb += r.h2 + r.h3 + r.hr; totals.bb += r.bb; totals.k += r.k; totals.kf += r.kf || 0;
     }
-    const HEAD_H = 62, HERO = {y: HEAD_H + 40, h: 256}, G = 28; // G: air on each side of a hairline
-    const LINE = {y: HERO.y + HERO.h + G, h: scored ? 140 : 94};
-    const BEST = {y: LINE.y + LINE.h + G * 2, h: mvp ? Math.max(PHOTO, 158 + tagLines.length * 40) : 0};
-    const BAND = {y: BEST.y + BEST.h + (mvp ? G * 2 : 0), h: chips.length ? chipLines.reduce((a, lines) => a + chipH(lines), 0) - CHIP.gap : 116};
-    const BOX = {y: BAND.y + BAND.h + G * 2};
-    const FOOT_H = credit ? 92 : 62;
-    // Box-score rows take the room that is left (between 34 and 50 px), then the whole block scales if it still overflows.
-    const boxRows = s.rows.length + 2, zoneH = SAFE.bottom - SAFE.top; // header, batters, total
-    const rowH = Math.max(34, Math.min(50, Math.floor((zoneH - BOX.y - G - FOOT_H) / boxRows)));
-    const FOOT = {y: BOX.y + boxRows * rowH + G};
+    const PHOTO = 232, MX = P + PHOTO + 36, G = 28; // the best batter: photograph, then the words beside it; G: air on each side of a hairline
+    const HERO = {y: 62 + 34, h: 226};
+    const LINE = {y: HERO.y + HERO.h + 38, h: scored ? 36 + 52 * 2 : 36 + 52};
+    const BEST = {y: LINE.y + LINE.h + G * 2, h: mvp ? PHOTO : 0};
+    const MILE = {y: BEST.y + BEST.h + (mvp ? (records.marks.length ? 26 : G * 2) : 0), h: records.marks.length * 42};
+    const BOX = {y: MILE.y + MILE.h + (MILE.h ? G * 2 : 0), head: 64};
+    const SUM_H = 14 + 54 + 32 + 10, FOOT_H = 40, zoneH = SAFE.bottom - SAFE.top;
+    // The batters take the room that is left (between 40 and 66 px each), then the whole block scales if it still overflows.
+    const rowH = Math.max(40, Math.min(66, Math.floor((zoneH - BOX.y - BOX.head - SUM_H - FOOT_H) / Math.max(1, s.rows.length))));
+    const SUM = {y: BOX.y + BOX.head + s.rows.length * rowH + 14}, FOOT = {y: SUM.y + SUM_H};
     const contentH = FOOT.y + FOOT_H;
     const k = Math.min(1, zoneH / contentH);
 
@@ -1161,8 +1155,8 @@
     };
     const count = (v, start) => (R == null ? v : Math.round(v * ease(at(start, 0.9))));
     const T = {hero: 0, score: 0.3, line: 0.8, mvp: 1.15, row: 0.07};
-    T.band = T.mvp + (mvp ? 0.35 : 0);
-    T.box = T.band + 0.25 + chips.length * 0.12;
+    T.mile = T.mvp + (mvp ? 0.35 : 0);
+    T.box = T.mile + (MILE.h ? 0.35 : 0);
     T.total = T.box + 0.2 + s.rows.length * T.row;
     T.foot = T.total + 0.3;
     canvas.revealEnd = T.foot + 1.0;
@@ -1180,51 +1174,38 @@
       const us = shorten(ourName, 6), opp = shorten(oppName, 6), usW = width(us, 44, 900, MINCHO), oppW = width(opp, 44, 900, MINCHO);
       title(us, P, y + 42, 44);
       title(opp, RIGHT, y + 42, 44, INK, 'right');
-      text(game.ourRole ? `${game.ourRole}・本隊` : '本隊', P + usW + 18, y + 40, 26, SUB);
-      text('對手', RIGHT - oppW - 18, y + 40, 26, SUB, 'right');
+      const otherRole = {先攻: '後攻', 後攻: '先攻'}[game.ourRole];
+      text(otherRole ? game.ourRole : '本隊', P + usW + 18, y + 40, 26, SUB);
+      text(otherRole || '對手', RIGHT - oppW - 18, y + 40, 26, SUB, 'right');
       if (scored) {
         const tone = mine => (mine ? INK : SUB);
-        text(String(count(score.us, T.score)), P - 6, y + 246, 224, tone(score.us >= score.opp), 'left', 700);
-        text(String(count(score.opp, T.score)), RIGHT + 6, y + 246, 224, tone(score.opp >= score.us), 'right', 700);
+        text(String(count(score.us, T.score)), P - 6, y + 224, 212, tone(score.us >= score.opp), 'left', 700);
+        text(String(count(score.opp, T.score)), RIGHT + 6, y + 224, 212, tone(score.opp >= score.us), 'right', 700);
         section(at(T.score + 0.8, 0.35), () => {
-          text('終場', W / 2, y + 140, 28, SUB, 'center', 500);
-          title(result[0], W / 2, y + 226, 72, INK, 'center');
+          text('終場', W / 2, y + 120, 28, SUB, 'center', 500);
+          title(result[0], W / 2, y + 212, 76, INK, 'center');
         });
       } else {
         // WO-28 G3 (D-07, NUMBER_INVENTORY 160): no score kept → 「這場比分待確認」 and 「安打 n、長打 n」.
-        title('這場比分待確認', P, y + 160, 68);
-        text(`安打 ${count(teamHits, T.score)}、長打 ${teamXbh}`, P, y + 226, 36, INK, 'left', 500);
+        title('這場比分待確認', P, y + 144, 68);
+        text(`安打 ${count(teamHits, T.score)}、長打 ${teamXbh}`, P, y + 210, 36, INK, 'left', 500);
       }
     });
 
-    // Runs by inning, or our hits by inning when no score was kept.
+    // Runs by inning, or our hits by inning when no score was kept: an inning with something in it is lit.
     section(at(T.line), () => {
-      rule(LINE.y);
-      const innings = Array.from({length: s.maxInning}, (_, i) => i + 1);
-      const nameW = 236, totalsW = scored ? 170 : 90;
-      const colW = (W - P * 2 - nameW - totalsW) / innings.length;
-      const ix = i => P + nameW + i * colW + colW / 2, headY = LINE.y + 42;
-      text(scored ? '局' : '每局安打', P, headY, 24, SUB);
-      innings.forEach((n, i) => text(n, ix(i), headY, 24, SUB, 'center'));
-      if (scored) {
-        text('得分', RIGHT - 104, headY, 24, SUB, 'center');
-        text('安打', RIGHT, headY, 24, SUB, 'right');
-        const ours = {name: ourName, runs: s.ourRuns, r: score.us, h: teamHits, us: true};
-        const opp = {name: oppName, runs: s.oppRuns, r: score.opp, h: '-', us: false};
-        (game.ourRole === '先攻' ? [ours, opp] : [opp, ours]).forEach((team, row) => {
-          const y = headY + 48 + row * 46;
-          text(shorten(team.name, 6), P, y, 30, INK, 'left', team.us ? 700 : 400);
-          innings.forEach((n, i) => { const v = team.runs[n] ?? 0; text(v, ix(i), y, 30, v ? INK : SUB, 'center', v ? 700 : 400); });
-          text(team.r, RIGHT - 104, y, 32, INK, 'center', 700);
-          text(team.h, RIGHT - 24, y, 30, INK, 'center');
-        });
-      } else {
-        const y = headY + 48;
-        text(shorten(ourName, 6), P, y, 30, INK, 'left', 700);
-        innings.forEach((n, i) => { const v = s.ourHits[n]; text(v ?? '-', ix(i), y, 30, v ? INK : SUB, 'center', v ? 700 : 400); });
-        text('安打', RIGHT, headY, 24, SUB, 'right');
-        text(teamHits, RIGHT - 24, y, 32, INK, 'center', 700);
-      }
+      const n = s.maxInning, x0 = P + 230, step = (RIGHT - x0 + 8) / n;
+      text(scored ? '局' : '每局安打', P, LINE.y + 22, 24, SUB);
+      for (let i = 0; i < n; i++) text(i + 1, x0 + i * step + (step - 8) / 2, LINE.y + 22, 24, SUB, 'center');
+      const teamLine = (name, row, of, weight) => {
+        const y = LINE.y + 36 + row * 52;
+        text(shorten(name, 6), P, y + 34, 30, INK, 'left', weight);
+        for (let i = 0; i < n; i++) { const v = of(i + 1); cell(v, x0 + i * step, y, step - 8, 46, 28, v > 0 ? 2 : 0); }
+      };
+      if (!scored) { teamLine(ourName, 0, i => s.ourHits[i] ?? '-', 700); return; }
+      const first = game.ourRole === '先攻';
+      teamLine(ourName, first ? 0 : 1, i => s.ourRuns[i] ?? 0, 700);
+      teamLine(oppName, first ? 1 : 0, i => s.oppRuns[i] ?? 0, 400);
     });
 
     // The best batter: a face, a name and why.
@@ -1243,78 +1224,60 @@
       c.restore();
       // WO-24: ties are co-MVPs (director ruling 6). WO-28 G3 (D-07, NUMBER_INVENTORY 153): the baseline is in the glossary.
       const coMvp = (mvp.tied || []).length > 1 ? `並列 ${mvp.tied.length} 人` : '只看打擊';
-      text(mvp.award || '單場最佳打者（MVP）', MX, y + 24, 26, SUB, 'left', 500);
-      text(coMvp, RIGHT, y + 24, 26, SUB, 'right');
+      text(`★ ${mvp.award || '單場最佳打者（MVP）'}`, MX, y + 22, 26, SUB, 'left', 500);
+      text(coMvp, RIGHT, y + 22, 26, SUB, 'right');
       const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[mvp.name] !== undefined ? `#${NAME_TO_JERSEY[mvp.name]}` : '';
-      let nameSize = 58;
-      while (nameSize > 34 && width(mvp.name, nameSize, 900, MINCHO) > 420) nameSize -= 2;
-      title(mvp.name, MX, y + 92, nameSize);
-      const nameW = width(mvp.name, nameSize, 900, MINCHO);
-      if (jersey) text(jersey, MX + nameW + 18, y + 92, 30, SUB, 'left', 500);
-      const mt = mvpText(mvp);
-      text(mt.rank, RIGHT, y + 92, 26, SUB, 'right');
-      let lineSize = 32;
-      while (lineSize > 20 && width(mt.line, lineSize, 700) > RIGHT - MX) lineSize -= 1;
-      text(mt.line, MX, y + 144, lineSize, INK, 'left', 700);
-      tagLines.forEach((line, i) => text(line, MX, y + 188 + i * 40, 28));
+      let nameSize = 56;
+      while (nameSize > 34 && width(mvp.name, nameSize, 900, MINCHO) > 400) nameSize -= 2;
+      title(mvp.name, MX, y + 86, nameSize);
+      if (jersey) text(jersey, MX + width(mvp.name, nameSize, 900, MINCHO) + 18, y + 86, 30, SUB, 'left', 500);
+      text(mvpText(mvp).rank, RIGHT, y + 86, 26, SUB, 'right');
+      // Streaks and milestones have their own place, and the numbers below already count the home runs.
+      const own = records.marks.map(m => m.replace(`${mvp.name} `, ''));
+      const why = mvp.tags.filter(t => !/^連續 /.test(t) && t !== '擊出全壘打' && !own.includes(t)).join('、');
+      let whySize = 28; while (whySize > 20 && width(why, whySize) > RIGHT - MX) whySize -= 1;
+      text(why, MX, y + 128, whySize);
+      numbers(mvpCounts(mvp.actual), MX, y + 158, RIGHT - MX, 42);
     });
 
-    // What stood out, or the team's batting line when nothing did.
-    if (chips.length) {
-      let cy = BAND.y;
-      chips.forEach((ch, i) => {
-        const y0 = cy;
-        section(at(T.band + i * 0.12), () => {
-          if (!i) rule(BAND.y - G);
-          text(ch.label, P, y0 + 31, ch.label.length > 5 ? 28 : CHIP.size, SUB);
-          chipLines[i].forEach((line, j) => text(line, P + LABEL_W, y0 + 31 + j * CHIP.line, CHIP.size, INK, 'left', 500));
-        });
-        cy += chipH(chipLines[i]);
-      });
-    } else {
-      section(at(T.band), () => {
-        rule(BAND.y - G);
-        const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '無資料';
-        [['安打', totals.h], ['長打', totals.xb], ['保送', totals.bb], ['全隊打擊率', avg]].forEach(([label, v], i) => {
-          const x = P + i * 232;
-          text(v, x, BAND.y + 58, 64, INK, 'left', 700);
-          text(label, x, BAND.y + 104, 26, SUB);
-        });
-      });
-    }
+    if (MILE.h) section(at(T.mile), () => {
+      if (!mvp) rule(MILE.y - G);
+      text('里程碑', P, MILE.y + 30, 28, SUB);
+      records.marks.forEach((line, i) => { let size = 28; while (size > 18 && width(line, size, 500) > RIGHT - P - 160) size -= 1; text(line, P + 160, MILE.y + 30 + i * 42, size, INK, 'left', 500); });
+    });
 
-    // Box score: every batter and substitute, then the totals; in the video the rows arrive one by one.
-    const cols = [['棒', P + 16, 'center'], ['打者', P + 62, 'left'], ['打席', 500, 'center'], ['打數', 602, 'center'], ['安打', 704, 'center'], ['長打', 806, 'center'], ['保送', 908, 'center'], ['三振', RIGHT - 24, 'center']];
-    const fs = Math.round(Math.min(30, rowH * 0.7)); // row text follows the row height
-    const base = i => BOX.y + i * rowH + rowH * (i > s.rows.length ? 0.82 : 0.7); // text baseline of row i (0 = header)
+    // Every batter and substitute, one cell for each plate appearance; in the video the rows arrive one by one.
+    const runs = [[records.hitStreaks, ['連續', '安打']], [records.onBaseStreaks, ['連續有', '上壘']]].filter(([list]) => list.length);
+    const most = Math.max(3, ...[...turns.values()].map(list => list.length));
+    const col = {ab: RIGHT - runs.length * 104 - 102, h: RIGHT - runs.length * 104 - 28, run: i => RIGHT - (runs.length - 1 - i) * 104 - 34};
+    const cx = P + 240, cw = Math.min(124, (col.ab - 44 - cx) / most), fs = Math.round(Math.min(30, rowH * 0.56));
     section(at(T.box), () => {
       rule(BOX.y - G);
-      cols.forEach(([label, x, align]) => text(label, x, base(0), Math.min(24, fs), SUB, align));
+      const y = BOX.y + BOX.head - 14;
+      text('棒', P + 16, y, 24, SUB, 'center'); text('打者', P + 48, y, 24, SUB); text('每個打席', cx, y, 24, SUB);
+      text('打數', col.ab, y, 24, SUB, 'center'); text('安打', col.h, y, 24, SUB, 'center');
+      runs.forEach(([, words], i) => words.forEach((word, j) => text(word, col.run(i), y - 28 + j * 28, 24, SUB, 'center')));
     });
     s.rows.forEach((r, i) => section(at(T.box + 0.2 + i * T.row, 0.35), () => {
-      const y = base(i + 1);
-      const isMvp = mvp && (mvp.tied && mvp.tied.length ? mvp.tied : [mvp.name]).includes(r.name); // WO-31 R-S04: every co-MVP
-      text(r.isSub ? '替' : r.slot, cols[0][1], y, fs, SUB, 'center');
-      text(r.name, cols[1][1], y, fs, INK, 'left', isMvp ? 700 : 400);
-      if (isMvp) text('最佳', cols[1][1] + width(r.name, fs, 700) + 14, y, Math.min(22, fs - 2), SUB, 'left', 500);
-      [r.pa, r.ab, r.h, r.h2 + r.h3 + r.hr, r.bb, r.k].forEach((v, j) => {
-        const strong = v > 0 && j > 1; // a zero steps back so the hits, walks and strikeouts are what the eye finds
-        text(v, cols[j + 2][1], y, fs, strong ? INK : SUB, 'center', strong ? 700 : 400);
-      });
+      const y = BOX.y + BOX.head + i * rowH, base = y + rowH / 2 + fs * 0.36, isBest = best.includes(r.name);
+      text(r.isSub ? '替' : r.slot, P + 16, base, fs - 2, SUB, 'center');
+      let size = fs; while (size > 16 && width(r.name, size, 700) > cx - P - (isBest ? 88 : 56)) size -= 1;
+      text(r.name, P + 48, base, size, INK, 'left', isBest ? 700 : 400);
+      if (isBest) text('★', P + 48 + width(r.name, size, 700) + 8, base, size - 4, INK);
+      turns.get(r.name).forEach((code, j) => cell(PA_WORD[code] || '出局', cx + j * cw, y + 3, cw - 6, rowH - 6, fs - 4, isHitCode(code) ? 2 : code === 'BB' ? 1 : 0));
+      text(r.ab, col.ab, base, fs, SUB, 'center');
+      text(r.h, col.h, base, fs, r.h ? INK : SUB, 'center', r.h ? 700 : 400);
+      runs.forEach(([list], j) => { const value = streakOf(list, r.name); if (value) text(value, col.run(j), base, fs - 2, INK, 'center', 500); });
     }));
     section(at(T.total), () => {
-      const y = base(s.rows.length + 1);
-      c.fillStyle = RULE; c.fillRect(P, BOX.y + (s.rows.length + 1) * rowH + rowH * 0.06, W - P * 2, 1.5);
-      text('合計', cols[1][1], y, fs, INK, 'left', 700);
-      [totals.pa, totals.ab, totals.h, totals.xb, totals.bb, totals.k].forEach((v, j) => text(v, cols[j + 2][1], y, fs, INK, 'center', 700));
-      // WO-28 G3 (D-07, NUMBER_INVENTORY 158/162, PO-124): the K total is one number; the 界外／揮空 split is in the
-      // glossary card 三振 (it was 「界n／揮n」 under the total, WO-23 item 9).
+      rule(SUM.y);
+      const avg = totals.ab ? (totals.h / totals.ab).toFixed(3).replace(/^0/, '') : '無資料';
+      numbers([[totals.pa, '打席'], [totals.ab, '打數'], [totals.h, '安打'], [totals.xb, '長打'], [totals.bb, '保送'], [totals.k, '三振'], [avg, '全隊打擊率']], P, SUM.y + 14, RIGHT - P, 50);
     });
 
     section(at(T.foot), () => {
-      text(`${TEAM_NAME} 數據中心`, P, FOOT.y + 44, 24, SUB, 'left', 500);
-      if (credit) text(credit, P, FOOT.y + 78, 20, SUB);
-      text('長打含二壘安打、三壘安打、全壘打', RIGHT, FOOT.y + 44, 24, SUB, 'right');
+      if (credit) text(credit, P, FOOT.y + 34, 20, SUB);
+      text('長打含二壘安打、三壘安打、全壘打', RIGHT, FOOT.y + 34, 22, SUB, 'right');
     });
     c.restore();
     return canvas;
@@ -1437,5 +1400,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, ART, artLook, videoArt, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
+  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpCounts, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, ART, artLook, videoArt, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
 })();

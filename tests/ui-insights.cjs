@@ -326,11 +326,42 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           marks.length=0;
           const cv=teamInsights.drawGameImage(g),rows=teamInsights.gameSummary(g).rows,texts=marks.filter(m=>m.t!=='logo');
           return {w:cv.width,h:cv.height,min:Math.min(...texts.map(m=>m.y)),max:Math.max(...texts.map(m=>m.y)),logo:marks.find(m=>m.t==='logo'),
-            names:rows.every(r=>texts.some(m=>m.t.startsWith(r.name))),columns:['打席','打數','安打','長打','保送','三振'].every(c=>texts.some(m=>m.t===c))};
+            names:rows.every(r=>texts.some(m=>m.t.startsWith(r.name))),columns:['打席','打數','安打','長打','保送','三振','全隊打擊率'].every(c=>texts.some(m=>m.t===c))};
         });
         proto.fillText=fill;proto.drawImage=draw;
         return {out,zone:teamInsights.SAFE};
       });
+      // WO-43 (PO-402): the image is rearranged, not cut. What the cells and numbers say gives back every fact the page holds.
+      const facts=await page.evaluate(()=>{
+        const proto=CanvasRenderingContext2D.prototype,fill=proto.fillText,wrong=[];let marks=[];
+        proto.fillText=function(t,x,y,...rest){const m=this.getTransform();marks.push({t:String(t),x:m.a*x+m.e,y:m.d*y+m.f});return fill.call(this,t,x,y,...rest);};
+        for(const g of allGames){
+          marks=[];teamInsights.drawGameImage(g);
+          const s=teamInsights.gameSummary(g),rec=teamInsights.gameRecords(g,s.rows),mvp=teamInsights.gameMvp(g,s.rows),all=marks.map(m=>m.t),scored=isGameScoreRecorded(g);
+          const need=(ok,what)=>{if(!ok) wrong.push(g.id+' '+what);},total=f=>s.rows.reduce((a,r)=>a+f(r),0),long=r=>r.h2+r.h3+r.hr;
+          const top=marks.find(m=>m.t==='每個打席').y,used=new Set();
+          for(const r of s.rows){
+            const at=marks.find(m=>m.y>top&&m.t===r.name&&!used.has(m.y));if(!at){need(false,r.name);continue;}used.add(at.y);
+            const line=marks.filter(m=>m!==at&&Math.abs(m.y-at.y)<14&&m.t!=='★').sort((a,b)=>a.x-b.x).map(m=>m.t),count=(...w)=>line.filter(t=>w.includes(t)).length;
+            const cells=line.filter(t=>/^[^0-9]+$/.test(t)&&t!=='替'),nums=line.slice(1).filter(t=>/^\d+$/.test(t));
+            need(line[0]===String(r.isSub?'替':r.slot),'order '+r.name);
+            need(cells.length===r.pa&&count('二安','三安','全壘打')===long(r)&&count('全壘打')===r.hr&&count('保送')===r.bb&&count('三振')===r.k&&count('一安','二安','三安','全壘打')===r.h,'cells '+r.name);
+            need(nums[0]===String(r.ab)&&nums[1]===String(r.h),'numbers '+r.name);
+            const runs=[rec.hitStreaks,rec.onBaseStreaks].map(l=>l.find(t=>t.startsWith(r.name+' '))).filter(Boolean).map(t=>t.slice(r.name.length+1));
+            need(JSON.stringify(line.filter(t=>/ 場$/.test(t)))===JSON.stringify(runs),'streaks '+r.name);
+          }
+          for(const v of [total(r=>r.pa),total(r=>r.ab),total(r=>r.h),total(long),total(r=>r.bb),total(r=>r.k)]) need(all.includes(String(v)),'total '+v);
+          for(const t of rec.marks) need(all.includes(t),t);
+          need(scored?all.includes(String(+g.finalScore.us))&&all.includes(String(+g.finalScore.opp))&&all.includes('終場'):all.includes('這場比分待確認'),'score');
+          if(g.ourRole) need(all.includes('先攻')&&all.includes('後攻'),'roles');
+          if(mvp){
+            for(const [v,label] of teamInsights.mvpCounts(mvp.actual)) need(all.includes(label)&&all.includes(String(v)),'best '+label);
+            for(const t of mvp.tags) need(all.join('、').includes(t)||/^連續 /.test(t)||t==='擊出全壘打'||rec.marks.includes(mvp.name+' '+t),'reason '+t);
+          }
+        }
+        proto.fillText=fill;return {wrong,games:allGames.length};
+      });
+      assert.ok(facts.games>0);assert.deepEqual(facts.wrong,[],'every fact of every game is on the image');
       // PO-395: the image wears the page's look, and the two looks are different pictures with the same words.
       const looks=await page.evaluate(()=>{const g=allGames.find(x=>x.id==='game_20260920_4922'),proto=CanvasRenderingContext2D.prototype,fill=proto.fillText;const of=look=>{const t=[];proto.fillText=function(s,...r){t.push(String(s));return fill.call(this,s,...r);};const cv=teamInsights.drawGameImage(g,{look});proto.fillText=fill;return {px:[...cv.getContext('2d').getImageData(20,1900,1,1).data],t:t.filter(x=>!x.includes('數據中心')&&!x.startsWith('照片 ')).join('|')};};const a=of('star'),b=of('sky');return {same:a.t===b.t,differs:a.px.join()!==b.px.join(),look:teamInsights.artLook()===(document.documentElement.classList.contains('art-sky')?'sky':'star')};});
       assert.deepEqual(looks,{same:true,differs:true,look:true},'星空 and 藍天 carry the same words on different pictures');
@@ -376,9 +407,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         proto.fillText=function(t,x,y,...rest){const m=this.getTransform();marks.push({t:String(t),y:m.d*y+m.f,size:m.d*parseFloat(this.font.match(/([\d.]+)px/)[1])});return fill.call(this,t,x,y,...rest);};
         teamInsights.drawGameImage(mvpGame);proto.fillText=fill;
         const best=teamInsights.gameMvp(mvpGame,teamInsights.gameSummary(mvpGame).rows),mt=teamInsights.mvpText(best);
-        const name=marks.filter(m=>m.t===best.name).sort((a,b)=>b.size-a.size)[0],header=marks.find(m=>m.t==='打席');
-        const card={big:!!name&&!!header&&name.size>=header.size*1.6,above:!!name&&!!header&&name.y<header.y,line:marks.some(m=>m.t===mt.line),rank:marks.some(m=>m.t===mt.rank),
-          tags:best.tags.every(t=>marks.map(m=>m.t).join('').includes(t)),marked:marks.filter(m=>m.t==='最佳').length===Math.max(1,(best.tied||[]).length)};
+        const name=marks.filter(m=>m.t===best.name).sort((a,b)=>b.size-a.size)[0],header=marks.find(m=>m.t==='每個打席');
+        const card={big:!!name&&!!header&&name.size>=header.size*1.6,above:!!name&&!!header&&name.y<header.y,line:teamInsights.mvpCounts(best.actual).every(([v,label])=>marks.some(m=>m.t===label)&&marks.some(m=>m.t===String(v))),rank:marks.some(m=>m.t===mt.rank),
+          tags:best.tags.filter(t=>!/^連續 /.test(t)&&t!=='擊出全壘打').every(t=>marks.map(m=>m.t).join('').includes(t)),marked:marks.filter(m=>m.t==='★').length===Math.max(1,(best.tied||[]).length)};
         return {games,flat,card};
       });
       for(const g of mvp.games){
