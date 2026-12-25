@@ -311,8 +311,9 @@
       copyTitle();
     };
     let barQueued = false;
-    window.addEventListener('scroll', () => { if (barQueued) return; barQueued = true; requestAnimationFrame(() => { barQueued = false; markBar(); }); }, {passive: true});
-    new MutationObserver(markBar).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
+    const queueBar = () => { if (barQueued) return; barQueued = true; requestAnimationFrame(() => { barQueued = false; markBar(); }); };
+    window.addEventListener('scroll', queueBar, {passive: true});
+    new MutationObserver(queueBar).observe(document.body, {attributes: true, attributeFilter: ['data-page']}); // still before the new page's first frame, but after its layout is final (WO-18)
     markBar();
   }
   // Desktop sidebar: the logo and team name at the top are a home button too.
@@ -379,7 +380,7 @@
     chip.style.left = `${left}px`;
     chip.style.top = `${Math.min(window.innerHeight - h - 10, top)}px`;
   }
-  window.addEventListener('scroll', () => { if (Math.abs(window.scrollY - chipY) > 40) hideChip(); }, {passive: true}); // a real scroll, not the nudge of opening
+  window.addEventListener('scroll', () => { if (chip && Math.abs(window.scrollY - chipY) > 40) hideChip(); }, {passive: true}); // a real scroll, not the nudge of opening
   // No body class around a page switch (WO-03 B4): toggling one restyles the whole document twice per switch, which cost
   // more than the transitions it stopped; .transition is already limited to opacity and transform in ui-theme.css.
   window.siteHooks.after('switchMainTab', 'ui-app-chip', hideChip);

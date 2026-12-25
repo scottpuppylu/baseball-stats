@@ -1566,7 +1566,7 @@
   // The team logo, tapped three times quickly, calls it out.
   let logoTaps = [];
   document.addEventListener('click', event => {
-    if (!event.target.closest?.('.fl-top-logo, .fl-side-brand')) return;
+    if (event.flResent || !event.target.closest?.('.fl-top-logo, .fl-side-brand')) return;
     // When the tap happened, not when a busy page got round to it (a page switch can hold taps back for a second).
     const now = event.timeStamp || performance.now();
     logoTaps = [...logoTaps.filter(x => now - x < 1400), now];

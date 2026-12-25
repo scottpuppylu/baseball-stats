@@ -291,9 +291,36 @@
       const list = [...pendingWords]; pendingWords.clear();
       // WO-18: a node inside another queued node is read with it, not a second time.
       const set = new Set(list), inside = n => { for (let up = n.parentNode; up; up = up.parentNode) if (set.has(up)) return true; return false; };
-      list.forEach(n => { if (n.isConnected && !inside(n)) words(n.nodeType === 3 ? n.parentElement : n); });
+      list.forEach(n => {
+        if (!n.isConnected || inside(n)) return;
+        const el = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; // a comment holds no words
+        if (!el) return;
+        const page = el.closest(ASLEEP);
+        if (page) readLater(page); else awake(el).forEach(words);
+      });
     });
   }
+  // WO-18: only the page on screen is read before it paints. The other pages are read one at a time once the browser is idle,
+  // or right away when one of them is opened first (ui-comfort.js asks before it names the page's tabs).
+  const ASLEEP = 'main > [id^="panel"].hidden';
+  const awake = el => (el.matches(ASLEEP) ? [] : el.querySelector(ASLEEP) ? [...el.children].flatMap(awake) : [el]);
+  const unread = new Set();
+  let idleSet = false;
+  const idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, {timeout: 4000}) : fn => setTimeout(fn, 300);
+  function readLater(page) {
+    unread.add(page);
+    if (idleSet) return;
+    idleSet = true;
+    idle(() => {
+      idleSet = false;
+      const [next] = unread;
+      if (!next) return;
+      window.flReadPage(next);
+      const [more] = unread;
+      if (more) readLater(more);
+    });
+  }
+  window.flReadPage = page => { if (unread.delete(page)) words(page); };
   let cardsLater = 0; // cards built later by a page's script join the canvas list (debounced)
   new MutationObserver(list => {
     let added = false;
@@ -339,7 +366,8 @@
     queued = true;
     requestAnimationFrame(() => {
       const scope = whole ? document.body : document.querySelector('main > [id^="panel"]:not(.hidden)') || document.body;
-      queued = whole = false; footer(); pills(true); words(scope); edgeFit(); luMore(); sbFade(); railShow();
+      if (whole) document.querySelectorAll(ASLEEP).forEach(readLater);
+      queued = whole = false; footer(); pills(true); awake(scope).forEach(words); edgeFit(); luMore(); sbFade(); railShow();
     });
   }
   // G3 round 2 (AUDIT_1215 52): a chip row that runs past the right edge fades there, so the cut chip reads as 「more to

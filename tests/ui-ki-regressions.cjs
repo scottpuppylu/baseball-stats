@@ -507,6 +507,12 @@ async function go(page, tab) {
         const ring = await s.page.evaluate(() => ['flPressLens', 'flRipple'].filter(id => { const e = document.getElementById(id); return e && e.getBoundingClientRect().width > 2 && getComputedStyle(e).opacity > 0; }));
         await s.page.mouse.up();
         assert.deepEqual(ring, [], `test_ki_g4_press_pill: pressing a page name draws no capsule at ${sizeName(size)}`);
+        // test_wo18_review_page: 比賽覆盤 draws its own page; no empty chip row stands above it and its words are translated.
+        await go(s.page, 'tabGames');
+        await s.page.waitForFunction(() => document.querySelector('.v2r-tabs')?.offsetParent);
+        await s.page.waitForTimeout(150);
+        const review = await s.page.evaluate(() => ({row: [...document.querySelectorAll('.ui-section-bar')].filter(b => b.offsetParent && !b.querySelector('button')).length, english: (document.querySelector('.v2r-main').innerText.match(/MVP|3D/g) || []).length}));
+        assert.deepEqual(review, {row: 0, english: 0}, `test_wo18_review_page: no empty row and no untranslated word at ${sizeName(size)}`);
         // test_ki_g4_old_pill (PO-363): no box keeps the old look (a bright rim on all four sides, or a gradient ground).
         const old = [];
         for (const name of ['Changelog', 'Records', 'Lineup', 'Leaderboard', 'Profile']) {

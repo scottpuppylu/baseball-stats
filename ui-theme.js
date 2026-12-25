@@ -159,7 +159,7 @@
   // PO-289: a page may set its own moving glass (--fl-moving-glass; ui-night.css has no frost outside reduce transparency)
   const movingGlass = () => getComputedStyle(document.documentElement).getPropertyValue('--fl-moving-glass').trim() || 'blur(10px) saturate(150%) brightness(.8)';
   function calmGlassWhile(el, finished) {
-    if (!el) return;
+    if (!el || /art-(star|sky)/.test(document.documentElement.className)) return; // no glass in the two looks (WO-18: reading the tone restyled the whole page as the drawer opened)
     el.style.setProperty('--fl-glass-moving', movingGlass());
     Promise.resolve(finished).catch(() => {}).then(() => el.style.removeProperty('--fl-glass-moving'));
   }
@@ -988,7 +988,8 @@
   const PRESS_DEFOCUS = .4, PRESS_SPLIT = 1, pressBend = (w, h) => Math.round(Math.max(6, Math.min(12, Math.min(w, h) * .22))), PRESS_TONE = 'saturate(185%) brightness(1.12) contrast(1.04)';
   const PRESS_FROST = 'blur(8px) saturate(170%) brightness(1.08)';
   const BARS = '.ui-mobile-nav, #appHeader, .fl-subnav, .ui-section-bar, #mainNavigation, #flTools';
-  const pressOn = () => (chromium || fakeLens) && !contrastQuery.matches && !document.body.classList.contains('v2-hc'); // 減少動態也開（只是不淡出，ui-theme.css）
+  const pressOn = () => glassOn && (chromium || fakeLens) && // WO-18: the two looks have no glass, so no lens is prepared for a press either
+    !contrastQuery.matches && !document.body.classList.contains('v2-hc'); // 減少動態也開（只是不淡出，ui-theme.css）
   const lensOverlay = document.createElement('div');
   lensOverlay.id = 'flPressLens';
   lensOverlay.setAttribute('aria-hidden', 'true');
@@ -1095,7 +1096,7 @@
   }
   let warmTimer = 0;
   const scheduleWarm = () => { clearTimeout(warmTimer); warmTimer = setTimeout(warmAll, 700); };
-  if (chromium || fakeLens) {
+  if (glassOn && (chromium || fakeLens)) {
     scheduleWarm();
     new MutationObserver(scheduleWarm).observe(document.body, {attributes: true, attributeFilter: ['data-page', 'class']});
     window.addEventListener('resize', scheduleWarm, {passive: true});
@@ -1156,12 +1157,12 @@
 // edge, dimming over a dark site), the 14 px gap above the floating desktop bar is covered, and it shows only while
 // content is scrolled under the bars. html.fl-under (scrolled) also lets the bars' label halo deepen (W219: shadows grow
 // as text scrolls underneath). html.fl-overlay-open (search, tools, the phone 更多 sheet) hides the back-to-top glass so
-// an open overlay keeps at most 5 backdrops. Geometry is read only on resize and class changes, never per scroll frame.
+// an open overlay keeps at most 5 backdrops. (WO-18: the strip itself is gone; what is left are the three marks.)
 (() => {
   'use strict';
   const root = document.documentElement;
   const v2 = () => root.classList.contains('fl-glass-v2');
-  let edge = null, frame = 0, under = false;
+  let frame = 0, under = false;
   // WO-20 CI4: the scene's scroll drift runs only while the page scrolls (see html.fl-scroll-still in ui-theme.css).
   let stillTimer = 0;
   const still = () => root.classList.add('fl-scroll-still');
@@ -1171,36 +1172,20 @@
     stillTimer = setTimeout(still, 200);
   }, {passive: true});
   still();
+  // WO-18: the fade strip is not drawn in the two looks (ui-simple.css), so its geometry is no longer measured. The marks
+  // that are still read (fl-sb-docked, fl-under, fl-overlay-open) come from classes and scroll events: reading a size or
+  // the scroll position on every class change made the browser lay the whole page out again (0.6-1.1 s on a slow phone).
   const measure = () => {
     frame = 0;
-    if (!v2()) { if (edge) edge.hidden = true; root.classList.remove('fl-under', 'fl-overlay-open'); return; }
-    if (!edge) {
-      edge = document.createElement('div');
-      edge.className = 'fl-scroll-edge';
-      edge.setAttribute('aria-hidden', 'true');
-      document.body.append(edge);
-    }
-    edge.hidden = false;
-    const header = document.getElementById('appHeader');
-    const bar = document.querySelector('.ui-section-bar.is-docked');
-    const hr = header ? header.getBoundingClientRect() : null;
-    const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
-    const top = hr ? Math.max(0, Math.round(hr.top)) : 0;
-    const bottom = Math.round(Math.max(hr ? hr.bottom : 0, br && hr && br.top <= hr.bottom + 2 ? br.bottom : 0));
-    edge.style.setProperty('--g-edge-top', top + 'px');
-    edge.style.setProperty('--g-edge-bottom', bottom + 'px');
-    // Floating desktop bar: the strip starts at the sidebar's edge (the gap beside it) and its cap covers the gap above.
-    edge.style.setProperty('--g-edge-left', (hr ? Math.max(0, Math.round(hr.left) - top) : 0) + 'px');
-    edge.style.setProperty('--g-edge-cap', top > 0 ? '.9' : 'var(--g-under-dim)');
-    root.classList.toggle('fl-sb-docked', Boolean(br));
-    const clear = header && header.classList.contains('fl-bar-clear');
-    edge.classList.toggle('is-on', under && !clear && bottom > 0);
+    if (!v2()) { root.classList.remove('fl-under', 'fl-overlay-open'); return; }
+    const docked = Boolean(document.querySelector('.ui-section-bar.is-docked:not([hidden])'));
+    if (root.classList.contains('fl-sb-docked') !== docked) root.classList.toggle('fl-sb-docked', docked);
   };
   const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
   const onScroll = () => {
     if (!v2()) return;
     const now = window.scrollY > 2;
-    if (now !== under) { under = now; root.classList.toggle('fl-under', now); queue(); }
+    if (now !== under) { under = now; root.classList.toggle('fl-under', now); }
   };
   const overlay = () => {
     if (!v2()) return;
@@ -1211,7 +1196,7 @@
   const start = () => {
     window.addEventListener('scroll', onScroll, {passive: true});
     window.addEventListener('resize', queue, {passive: true});
-    new MutationObserver(() => { onScroll(); queue(); overlay(); }).observe(root, {attributes: true, attributeFilter: ['class']});
+    new MutationObserver(() => { queue(); overlay(); }).observe(root, {attributes: true, attributeFilter: ['class']});
     new MutationObserver(() => { queue(); overlay(); }).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-page'], childList: true});
     const watch = () => {
       const header = document.getElementById('appHeader'), bar = document.querySelector('.ui-section-bar');

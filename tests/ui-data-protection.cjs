@@ -19,7 +19,7 @@ const cloud = (page, file) => page.evaluate(async file => {
 // WebKit's reload-cancelled script loads: shared rule in tests/helpers/webkit-cancelled-script.cjs (probeErrors() checks it).
 const origin = new URL(url).origin;
 
-async function device(browser, width = 1280) {
+async function device(browser, width = 1280, retried = false) {
   const context = await browser.newContext({viewport: {width, height: 900}, serviceWorkers: 'block'});
   await context.addInitScript(() => { window.confirm = () => true; window.alert = () => {}; });
   const page = await context.newPage();
@@ -32,9 +32,19 @@ async function device(browser, width = 1280) {
   // WebKit also reports a page script whose load a reload cancels: tests/helpers/webkit-cancelled-script.cjs.
   const cancelledScript = watchCancelledScripts(page, browser.browserType().name(), url);
   page.on('pageerror', e => { if (!cancelledByReload(e.message) && !cancelledScript(e)) errors.push(e.message); });
-  await page.goto(url);
-  await ready(page);
-  await page.evaluate(() => localCache.ready);
+  // WO-18: the CI machine's WebKit sometimes dies while a page opens for the first time (KI-G3-WEBKIT-CRASH; the same rule as
+  // ui-apple-webkit.cjs). Only a crash or closed page, only while opening, only once: anything else fails as before.
+  let crashed = false; page.on('crash', () => { crashed = true; });
+  try {
+    await page.goto(url);
+    await ready(page);
+    await page.evaluate(() => localCache.ready);
+  } catch (error) {
+    if (retried || browser.browserType().name() !== 'webkit' || !(crashed || /has been closed|crashed/i.test(error.message))) throw error;
+    console.log('webkit: the first open crashed, opened once more');
+    await context.close().catch(() => {});
+    return device(browser, width, true);
+  }
   return {context, page, errors};
 }
 

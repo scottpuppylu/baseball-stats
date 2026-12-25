@@ -459,7 +459,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   // WO-18: the same for the other taps that open a page, a player or a game, or redraw most of the page: the press is painted
   // first, then the tap goes on to its own handler. Mouse, keyboard and scripts are not delayed.
   const HEAVY_TAP = '#panelHome :is([data-go], [data-game], [data-player]), [data-record-player], .fl-top-logo, .fl-step [data-step], ' +
-    '.v2r :is([data-r="step"], [data-r="tab"], [data-r="game"]), #btnRuleNoDh, #btnRuleWithDh, #attendanceGrid [role="checkbox"]';
+    '.ui-section-bar [role="tab"], .v2r :is([data-r="step"], [data-r="tab"], [data-r="game"], [data-r="pa"]), #btnRuleNoDh, #btnRuleWithDh, #attendanceGrid [role="checkbox"]';
   document.addEventListener('click', event => {
     if (!event.isTrusted || (lastPointer !== 'touch' && lastPointer !== 'pen')) return;
     const from = event.target;
@@ -467,7 +467,14 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     event.stopPropagation();
     event.preventDefault();
     const {clientX, clientY} = event;
-    afterPaint(() => { if (from.isConnected) from.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window, clientX, clientY})); });
+    const tab = from.closest('.ui-section-bar [role="tab"]'); // the chosen chip lights up at once, its section follows
+    if (tab) tab.parentElement.querySelectorAll('[role="tab"]').forEach(x => x.setAttribute('aria-selected', String(x === tab)));
+    afterPaint(() => {
+      if (!from.isConnected) return;
+      const again = new MouseEvent('click', {bubbles: true, cancelable: true, view: window, clientX, clientY});
+      again.flResent = true; // whoever counts taps has already counted this one (ui-delight.js)
+      from.dispatchEvent(again);
+    });
   }, true);
 
   const scrollAreas = new Set();
@@ -1017,7 +1024,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     // WO-18: only the section about to be shown is styled and laid out; the ones going behind a tab are held at a nominal
     // size until showTab puts them away (Chromium; see .ui-gauge in ui-comfort.css).
     const held = [];
-    if (panel && appConfig.sectionTabs !== false && pageKey() !== 'Scorebook') {
+    if (panel && appConfig.sectionTabs !== false && pageKey() !== 'Scorebook' && pageKey() !== 'Games') { // 比賽覆盤 draws its own page; the old sections stay behind it
       const own = [...panel.children].filter(s => s.tagName === 'SECTION' && !s.hidden && !s.classList.contains('hidden'));
       const first = (wantedSection && own.includes(wantedSection) && wantedSection) || own.find(s => sectionLabel(s) === tabMemory[pageKey()]) || own.find(sectionLabel);
       // Showing the chip row or marking the body restyles the whole page (Tailwind's `> :not([hidden]) ~ :not([hidden])` spacing
@@ -1027,6 +1034,8 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     }
     try { measureSections(panel, waiting); } finally {
       held.forEach(s => s.classList.remove('ui-gauge'));
+      const none = sectionTargets.length < 2; // a guess above that did not hold leaves no empty row behind
+      if (sectionBar.hidden !== none) sectionBar.hidden = none;
       if (!tabMode) document.body.classList.remove('ui-tabbed');
     }
   }
@@ -1478,6 +1487,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
 
   let comfortQueued = false;
   function comfortPass() {
+    window.flReadPage?.(currentPanel()); // ui-night.js: a page opened before its idle read gets its words first (tab names come from them)
     enhanceTables(false); densify(); foldRetired();
     // WO-18: the sections waiting behind a tab are put away first, so only the table on screen is styled and measured
     // (before: every section of a page was measured on the switch and hidden afterwards, about half of the switch).
