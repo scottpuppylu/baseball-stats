@@ -119,7 +119,7 @@
       </div>
       <div class="fl-band">
         <div class="fl-band-head"><h2>近期比賽</h2><p>每一場的逐打席紀錄、<span class="fl-nb">比分（我隊：對手）與擊球落點。</span></p><button type="button" class="fl-more-link" data-go="Scorebook" data-sub="review">查看全部賽事 ›</button></div>
-        <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || '<p class="fl-empty">還沒有比賽紀錄，從「比賽場記」開始第一場。</p>'}</div>
+        <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || `<p class="fl-empty">${window.flFirstLoad ? '資料載入中…' : '還沒有比賽紀錄，從「比賽場記」開始第一場。'}</p>`}</div>
       </div>
       <div class="fl-band">
         <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・<span class="fl-nb">打擊率與攻擊指數要滿 ${minPa} 打席才列入，</span><span class="fl-nb">攻擊指數隊平均為 100。</span></p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
@@ -841,7 +841,9 @@
     // No pitcher in this range: every view keeps its tab and its title and says so in one line (shared addresses still open).
     const none = !(typeof getAggregatedPitcherStats === 'function' && getAggregatedPitcherStats().length);
     [pitchSection, pitchRank, pitchCompare].forEach(el => {
-      if (none && !el.querySelector(':scope > .fl-pitch-none')) el.firstElementChild?.insertAdjacentHTML('afterend', '<p class="fl-pitch-none text-sm text-slate-300" data-pitch-empty>這段期間還沒有投手的守備紀錄。</p>');
+      if (none && !el.querySelector(':scope > .fl-pitch-none')) el.firstElementChild?.insertAdjacentHTML('afterend', '<p class="fl-pitch-none text-sm text-slate-300" data-pitch-empty></p>');
+      const line = none && el.querySelector(':scope > .fl-pitch-none');
+      if (line) line.textContent = window.flFirstLoad ? '資料載入中…' : '這段期間還沒有投手的守備紀錄。';
       el.classList.toggle('is-empty', none);
     });
     const list = pitchers().filter(p => p.tbf > 0);
@@ -861,7 +863,7 @@
     // G3 round 2 (AUDIT_1215 76): no pitcher in this range -> one plain empty line, not four 「—／0」 tiles and a
     // sentence about a threshold nobody has reached.
     if (!list.length) {
-      const empty = '<div class="fl-pitch-head"><p data-pitch-line data-pitch-empty>這段期間還沒有投手的守備紀錄。</p></div>';
+      const empty = '<div class="fl-pitch-head"><p data-pitch-line data-pitch-empty>' + (window.flFirstLoad ? '資料載入中…' : '這段期間還沒有投手的守備紀錄。') + '</p></div>';
       if (team.innerHTML !== empty) team.innerHTML = empty;
       return;
     }
@@ -912,6 +914,11 @@
     podium.after(lbAfter);
     lbAfter.append(lbControls, document.getElementById('leaderboardMetricCard'));
     lbSection.append(lbCareer);
+    // WO-21 (blank-user test): people look for pitchers here first (PO-318 keeps their ranking in 投手), so the way there is on the page.
+    const toPitch = document.createElement('button');
+    toPitch.type = 'button'; toPitch.id = 'flLbToPitch'; toPitch.dataset.go = 'pitch-rank'; toPitch.textContent = '投手排行 ›';
+    toPitch.addEventListener('click', () => window.wo20.openPitchView('rank', {key: 'bbRate'}));
+    (document.querySelector('.ui-page-heading') || lbSection).append(toPitch); // on the date's line, so the table does not move down
     lbCareer.addEventListener('click', event => {
       const b = event.target.closest('[data-record-player]');
       if (b) openProfileOf(b.dataset.recordPlayer);
@@ -964,7 +971,7 @@
     const first = sorted[0] && byName.get(sorted[0].name);
     // G3 round 2 (AUDIT_1215 76): no pitcher rows -> one empty line instead of a header-only table.
     if (!rows.length) {
-      const empty = '<p class="fl-pitch-empty" data-pitch-empty>這段期間還沒有投手的守備紀錄，排行先空著。</p>';
+      const empty = '<p class="fl-pitch-empty" data-pitch-empty>' + (window.flFirstLoad ? '資料載入中…' : '這段期間還沒有投手的守備紀錄，排行先空著。') + '</p>';
       if (lbPitch.innerHTML !== empty) lbPitch.innerHTML = empty;
       return;
     }

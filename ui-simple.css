@@ -236,7 +236,7 @@
   @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #diagFilterMode { font-size: 17px !important; } }
   @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { flex-wrap: wrap; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { margin-left: 0 !important; } }
 
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-startbar { background: linear-gradient(transparent, var(--a-solid) 26px) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-startbar { background: linear-gradient(transparent, var(--a-solid) 26px, var(--a-solid) 62%, transparent) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #leaderboardTable th:first-child, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLeaderboard thead th:first-child { white-space: nowrap; min-width: 40px; padding-left: 0 !important; padding-right: 0 !important; }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Games"] .v2r-aside :is([aria-current], [aria-selected="true"], [aria-pressed="true"], .is-on, .on) { background: var(--a-sel) !important; box-shadow: none !important; }
@@ -711,4 +711,29 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the tab above already says it */
   /* KI-G4-PHOTO-LOGO: the airline's name sits under the big number; the left side fades to the deep blue, the plane comes out of it */
   @media (orientation: landscape) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Overview"] { --a-veil: linear-gradient(90deg, rgba(10, 27, 58, .95) 20%, rgba(10, 27, 58, .88) 34%, rgba(10, 27, 58, .72) 62%); } }
+
+  /* WO-21: a quiet way in for a first-time scorer, the four short answers, and the practice line on every page but the live board */
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-how { min-height: 44px; margin: 0 0 8px; padding: 0; border: 0; background: none; color: var(--a-sub); font-size: 15px; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--a-line); cursor: pointer; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2s-hows { display: grid; gap: 16px; margin: 4px 0 16px; padding: 0 6px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2s-how dt { font-size: 15px; font-weight: 700; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2s-how dd { margin: 4px 0 0; font-size: 15px; line-height: 1.6; opacity: .8; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flPracticeBar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; color: var(--a-ink); font-size: 15px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flPracticeBar button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--a-ink); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-oddsum { margin: 0 0 16px !important; font-size: 15px; color: var(--a-sub); }
+  #flLbToPitch { display: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Leaderboard"] #flLbToPitch { display: block; order: 9; align-self: flex-end; margin: -48px 0 0; height: 44px; padding: 0; border: 0; background: none; color: var(--a-ink); font-size: 15px; font-weight: 700; }
+  @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Leaderboard"] #flLbToPitch { align-self: flex-start; margin: 0; } }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-oddsum button { display: block; min-height: 44px; padding: 0; border: 0; background: none; color: var(--a-ink); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flPracticeBar small { display: block; font-size: 13px; color: var(--a-sub); }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-odd-why { color: var(--a-ink) !important; font-weight: 700; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-who .v2r-odd { color: var(--a-ink); white-space: normal; }
+
+  /* WO-21: the phone table hides the position column, so the position sits under the name; the slot chart got its bars back. */
+  .lu-pos { display: none; }
+  @media (max-width: 639px) {
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-pos { display: inline-block; white-space: nowrap; font-weight: 700; color: var(--a-ink) !important; margin-right: 6px; }
+    html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #recommendedLineupBody [data-hist-pa]::before { content: none; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupTableBody .lu-pos { display: block; font-size: 13px; color: var(--a-sub) !important; }
+  }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-slotbar { background: var(--fl-d-hi, #f5f5f7) !important; border-radius: 4px; width: 8px; }
 }

@@ -72,8 +72,8 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.ok(rec.innings>2 && rec.innings<=7);
       for(let i=1;i<rec.pa.length;i++) assert.ok(rec.pa[i]<=rec.pa[i-1]+1e-9,'plate appearances fall down the order');
       // R72 (WO-28 item 14): only the difference from the base order (The Book) is shown, never runs per game.
-      assert.ok(rec.summary.includes('基準打序') && !rec.summary.includes('分／場') && rec.summary.includes('模型如何計算'));
-      assert.ok(rec.roles.every(r=>/每場 [\d.]+ 打席/.test(r)) && rec.reasons.every(r=>r.includes('校正後上壘率')));
+      assert.ok(rec.summary.includes('常見排法') && !rec.summary.includes('分／場') && rec.summary.includes('怎麼算的'));
+      assert.ok(rec.roles.every(r=>/每場 [\d.]+ 打席/.test(r)) && rec.reasons.every(r=>r.includes('估計上壘率')));
       // Chance of a third plate appearance: shown for every slot and falling down the order.
       assert.ok(rec.roles.every(r=>/打到第 3 次 \d+%/.test(r)));
       for(let i=1;i<rec.third.length;i++) assert.ok(rec.third[i]<=rec.third[i-1]+1e-9);
@@ -101,8 +101,8 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         evaluateCustomLineup(getFullAgg());
         return {before:before.length>0,applied,reversed:document.getElementById('customLineupModelCard').textContent};
       });
-      assert.ok(custom.before && custom.applied.includes('和模型找到的打序一樣') && custom.applied.includes('基準打序'));
-      assert.ok(custom.reversed.includes('比模型找到的打序每場少約'));
+      assert.ok(custom.before && custom.applied.includes('和建議的棒次一樣') && custom.applied.includes('常見排法'));
+      assert.ok(custom.reversed.includes('比建議的棒次每場少約'));
       assert.ok(!/分／場|推薦/.test(custom.applied+custom.reversed),'relative difference only, no 推薦');
       // Loading the recommendation into game setup uses the optimised order.
       const setup=await page.evaluate(()=>{loadLineupIntoGameSetup('recommended');return [...setupLineupList];});

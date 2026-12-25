@@ -235,6 +235,7 @@
   }
   const writing = () => ui.syncing > 0 || (typeof gamesWritesInFlight !== 'undefined' && gamesWritesInFlight > 0);
   function syncState(g) {
+    if (window.flPractice) return {key: 'ok', text: '練習', label: '練習中，不會存檔'};
     if (writing()) return {key: 'busy', text: '上傳中', label: '上傳中'};
     if (navigator.onLine === false) return {key: 'off', text: '離線', label: '離線：紀錄先存在這台裝置'};
     if (ui.failed) return {key: 'fail', text: '重試', label: '上傳失敗，按一下看說明並重試'};
@@ -383,7 +384,7 @@
         + (bat ? '' : '<div class="v2l-three-row v2l-three-runs">' + DEF_PAD.filter(d => d[3] === 'RUN').map(([code, big]) =>
           `<button type="button" class="tone-run" data-act="def" data-code="${esc(code)}" data-v2-fb data-v2-hap>補記${esc(big)}</button>`).join('') + '</div>')
         + `<button type="button" class="v2l-big" data-act="inning" data-v2-fb data-v2-hap>換到 ${esc(halfLabel(nh.num, nh.half))} · ${nextBat ? '進攻' : '防守'}</button>`
-        + `<div class="v2l-three-row"><button type="button" data-act="upload" data-v2-fb data-v2-hap${ui.syncing ? ' disabled' : ''}>上傳本局</button>`
+        + '<div class="v2l-three-row">' + (window.flPractice ? '' : `<button type="button" data-act="upload" data-v2-fb data-v2-hap${ui.syncing ? ' disabled' : ''}>上傳本局</button>`)
         + '<button type="button" data-act="undo-last" data-v2-fb data-v2-hap>復原上一筆</button>'
         + '<button type="button" data-act="end" data-v2-fb data-v2-hap>結束比賽</button></div></div>';
     } else if (bat) {
@@ -934,7 +935,7 @@
   // 上傳成功與否看舊版的 writeEpoch（PUT 成功才 +1），不另外判斷。
   function upload() {
     const g = live();
-    if (!g || ui.syncing || ui.ending) return;
+    if (window.flPractice || !g || ui.syncing || ui.ending) return;
     const before = epoch();
     ui.syncing += 1; ui.syncGen += 1; ui.failed = '';
     render();
@@ -949,6 +950,7 @@
     });
   }
   function endGame() {
+    if (window.flPractice) { window.flPractice.end(); return; }
     if (!live() || finalizing() || ui.ending) return;
     ui.ending = true; ui.syncing += 1; ui.syncGen += 1; ui.failed = '';
     closeSheet();
@@ -976,13 +978,14 @@
     ui.failed = ''; ui.storageFull = false;
     render();
   }
-  function leave() { closeSheet(); switchMainTab('tabHome'); }
+  function leave() { if (window.flPractice) { openSheet('end'); return; } closeSheet(); switchMainTab('tabHome'); }
 
   // ---------- 開賽設定（B4；PO-30a／F2：先發打線預設帶入上一場，沒有上一場就手排，不預設最佳推薦） ----------
   // 只在畫面上暫存；按「開始比賽」時才把欄位與打線交給舊版開賽表單，呼叫同一個 startNewGameFromSetup（檢查、紀錄格式都照舊）。
   const POS_KEYS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RC', 'RF'];
   const POS_SHORT = {...POS_NAME, DH: '指打'};
   const SETUP_SHEETS = new Set(['su-player', 'su-pos']);
+  const BOTH_SHEETS = new Set(['how']); // WO-21: opens before the game and during it
   const valueOf = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const today = () => { try { return getTaipeiDateString(); } catch (error) { return new Date().toISOString().slice(0, 10); } };
   function lastGame() {
@@ -1034,22 +1037,23 @@
     const role = r => `<button type="button" role="radio" aria-checked="${s.role === r}" data-act="su-role" data-v="${r}">${r}</button>`;
     // WO-06：放在場記頁裡，網站標題列與導覽都在，不需要自己的「‹ 離開」。
     els.setup.innerHTML = '<header class="v2u-head"><h2 class="v2u-title">開賽設定</h2>'
+      + (window.flPractice ? '' : '<button type="button" class="v2u-how" data-act="how">第一次記場記？</button>')
       + (navigator.onLine === false ? '<span class="v2l-cap v2c-off" role="status">' + CAPSULE_ICON.off + '<span>離線</span></span>' : '')
       + (update ? '<button type="button" class="v2l-cap v2c-new" data-act="su-update" data-v2-update><i class="v2l-newdot" aria-hidden="true"></i><span>有新版・更新</span></button>' : '')
       + '</header>'
       + '<div class="v2u-form">'
       + `<label class="v2u-f v2u-date"><span>日期</span><input type="date" data-su="date" value="${esc(s.date)}"></label>`
-      + `<label class="v2u-f v2u-opp"><span>對手</span><input type="text" data-su="opponent" value="${esc(s.opponent)}" placeholder="對手隊名" maxlength="40" autocomplete="off"></label>`
+      + `<label class="v2u-f v2u-opp"><span>對手</span><input type="text" data-su="opponent" value="${esc(s.opponent)}" placeholder="沒填記成友隊選手" maxlength="40" autocomplete="off"></label>`
       + `<label class="v2u-f v2u-tag"><span>賽事</span><input type="text" data-su="tag" value="${esc(s.tag)}" placeholder="系壘例行賽" maxlength="40" autocomplete="off"></label>`
       + `<div class="v2u-seg2"><div class="v2u-seg" role="radiogroup" aria-label="先攻或後攻">${role('先攻')}${role('後攻')}</div>`
       + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>DH</span><small>${s.dh ? '11 人' : '10 人'}</small></button></div>`
       + '</div>'
       + '<div class="v2u-lineup" role="group" aria-label="先發打線">'
-      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : '沒有上一場，請逐棒選'}</small>`
+      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
       + `<button type="button" class="v2u-clear" data-act="su-clear"${filled ? '' : ' disabled'}>清空</button></div>`
       + `<ol class="v2u-list">${rows}</ol></div>`
       + `<p class="v2u-err" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`
-      + '<div class="v2u-startbar"><button type="button" class="v2s-primary tone-white v2u-start" data-act="su-start" data-v2-fb data-v2-hap>開始比賽</button></div>';
+      + '<div class="v2u-startbar"><button type="button" class="v2s-primary tone-white v2u-start" data-act="su-start" data-v2-fb data-v2-hap>' + (window.flPractice ? '開始練習' : '開始比賽') + '</button></div>';
     els.setup.hidden = false;
     haptics.attach(els.setup);
   }
@@ -1162,7 +1166,7 @@
   function drawSheet() {
     const g = live();
     const draw = SHEETS[ui.sheet];
-    if (!draw || (!g && !SETUP_SHEETS.has(ui.sheet)) || (g && SETUP_SHEETS.has(ui.sheet))) { closeSheet(); return; }
+    if (!draw || (!g && !SETUP_SHEETS.has(ui.sheet)) || (g && SETUP_SHEETS.has(ui.sheet))) { if (!draw || !BOTH_SHEETS.has(ui.sheet)) { closeSheet(); return; } }
     els.sheet.innerHTML = draw(g);
     els.sheet.setAttribute('aria-label', els.sheet.querySelector('.v2s-title')?.textContent || '');
     haptics.attach(els.sheet);
@@ -1194,8 +1198,9 @@
       return sheetHead('更多操作')
         + (ui.update ? '<p class="v2s-new" data-v2-update-row><i class="v2l-newdot" aria-hidden="true"></i><span><b>有新版</b>比賽結束或離開場記後再更新，記分中不會重新整理。</span></p>' : '')
         + '<p class="v2s-group">人員</p>' + item('pitcher', '換投', `目前 ${esc(g.pitcherName || '未選')}`) + item('sub', '換人', '代打、代跑、守備換人') + item('batter', '改目前打者', `目前第 ${(g.currentBatterIdx || 0) + 1} 棒 ${esc(g.lineup?.[g.currentBatterIdx] || '')}`) + item('dh', 'DH 制', g.hasDh ? '目前：有 DH' : '目前：沒有 DH')
-        + '<p class="v2s-group">紀錄</p>' + item('all', '全部紀錄', '任一筆可改或刪') + item('inning-direct', '直接換局', '出局數沒記完整也能換') + item('upload', '上傳本局', ui.syncing ? '上傳中…' : navigator.onLine === false ? '連線後再按上傳本局' : '', '', !!ui.syncing)
-        + '<p class="v2s-group">比賽</p>' + item('end', '結束比賽', '結束並同步')
+        + '<p class="v2s-group">紀錄</p>' + item('all', '全部紀錄', '任一筆可改或刪') + item('inning-direct', '直接換局', '出局數沒記完整也能換') + (window.flPractice ? '' : item('upload', '上傳本局', ui.syncing ? '上傳中…' : navigator.onLine === false ? '連線後再按上傳本局' : '', '', !!ui.syncing))
+        + '<p class="v2s-group">比賽</p>' + (window.flPractice ? item('end', '結束練習', '剛剛記的不會留下') : item('end', '結束比賽', '結束並同步'))
+        + item('how', '怎麼記', window.flPractice ? '順序、改錯' : '順序、改錯、先練習一場')
         + sw('hc', '戶外高對比', root.classList.contains('hc'), '', false)
         + sw('haptics', '觸覺回饋', !hapOff && haptics.enabled, hapNote, hapOff)
         // WO-20 G2 (R10, L-16): the one action that cannot be undone sits apart, in its own group at the bottom.
@@ -1267,7 +1272,28 @@
         + `<button type="button" class="v2s-primary tone-white" data-act="dh-yes" data-v2-fb data-v2-hap data-autofocus>${g.hasDh ? '取消 DH' : '改用 DH'}</button>`
         + '<button type="button" class="v2s-secondary" data-act="close">先不要</button>';
     },
+    // WO-21 (N11, N19, SWEEP-B13): opened by the reader only, never by itself; four short answers, then the practice game.
+    how() {
+      const row = (q, a) => `<div class="v2s-how"><dt>${q}</dt><dd>${a}</dd></div>`;
+      return sheetHead('怎麼記')
+        + '<dl class="v2s-hows">'
+        + row('打完一個人', '點結果，再點球落在哪。落點可以略過。')
+        + row('滾地、平飛、高飛', '球先落地是滾地，直直飛是平飛，往上飛是高飛。點落點會先幫你選，不對再改。')
+        + row('接殺還是犧牲打', '高飛被接殺，跑者因此回來得分，才記高飛犧牲打。')
+        + row('壘包圖', '不會自己動，不記也沒關係。想記就點它。')
+        + row('記錯了', '剛記的按「復原」。之後點「本半局」裡那一筆就能改，更早的在「⋯」的「全部紀錄」。')
+        + row('沒有網路', '照樣記，會先存在這台裝置。連線後再按「上傳本局」。')
+        + '</dl>'
+        + (window.flPractice ? '<button type="button" class="v2s-secondary" data-act="close" data-autofocus>繼續練習</button>'
+          : '<button type="button" class="v2s-primary tone-white" data-act="practice" data-autofocus>先練習一場</button>'
+          + `<p class="v2s-hint">和真的一樣，但不會存檔、不算成績。${live() ? '這場比賽會留著，回來再繼續記。' : ''}</p>`);
+    },
     end() {
+      if (window.flPractice) {
+        return sheetHead('結束練習？') + '<p class="v2s-body">剛剛記的不會留下。</p>'
+          + '<button type="button" class="v2s-primary tone-white" data-act="end-yes" data-autofocus>結束練習</button>'
+          + '<button type="button" class="v2s-secondary" data-act="close">繼續練習</button>';
+      }
       return sheetHead('結束比賽？')
         + '<p class="v2s-body">把這場標成結束，上傳比賽紀錄並更新成績。上傳中不能再記錄。</p>'
         + '<button type="button" class="v2s-primary tone-white" data-act="end-yes" data-v2-fb data-v2-hap data-autofocus>結束並同步</button>'
@@ -1318,6 +1344,7 @@
     },
     // 點膠囊：說明現在的狀態，給「上傳本局」（只在按下時上傳，語意不變）。
     sync(g) {
+      if (window.flPractice) return SHEETS.end();
       const s = syncState(g);
       const off = s.key === 'off';
       const text = {ok: '這場的紀錄都已經在雲端。', pend: `${s.label}。紀錄都存在這台裝置，按「上傳本局」才會寫到雲端。`,
@@ -1485,6 +1512,8 @@
     'su-guest'() { setupAddGuest(); },
     'su-start'(btn) { startFromSetup(btn); },
     'su-update'() { const b = document.querySelector('#uiUpdateBar [data-act="update"]'); if (b) b.click(); },
+    how() { openSheet('how'); },
+    practice() { location.assign(`${location.pathname}?practice=1#/scorebook`); },
     end() { openSheet('end'); },
     'end-yes'() { endGame(); },
     clear() { openSheet('clear'); },
@@ -1813,7 +1842,7 @@
     const SHEETS = {
       menu: () => head('打線・更多') + '<div class="v2r-menu"><button type="button" class="v2s-item" data-lu="rec"><span>建議打線</span><small>依目前出席與 DH 設定排出棒次和守位</small></button></div>',
       rec: () => head('建議打線')
-        + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在打線頁。資料或出席有變動會自動重算；也可以再算一次。' : '打線頁不會自動算。按「計算」才載入算法，依目前的出席名單和 DH 設定排出棒次與守位，結果顯示在打線頁。'}</p>`
+        + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在「推薦」。改了出席會自動重算。' : '照今天的出席名單和 DH 設定，排出棒次與守位。'}</p>`
         + '<p class="v2lu-status" role="status" aria-live="polite"></p>'
         + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="close">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
     };
@@ -1880,6 +1909,12 @@
       if (title && !title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
       closeSheet(title);
       section.scrollIntoView({block: 'start'});
+      // WO-21 (N10): on a phone the page is split into tabs and the result has its own, built a moment later: open it.
+      const toResult = left => {
+        const tab = [...(sectionBar ? sectionBar.querySelectorAll('button') : [])].find(b => b.textContent.trim() === '推薦');
+        if (tab) tab.click(); else if (left) setTimeout(toResult, 60, left - 1);
+      };
+      toResult(20);
     }
   }
   lineupV2();

@@ -248,7 +248,14 @@
     return `${mvp}<section class="v2r-card"><h3 class="v2r-h">關鍵時刻</h3>${moments}</section>`
       + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">${s.scored ? '比分走勢' : '每局安打'}</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
   }
-  function paRow(g, innIdx, paIdx, pa) {
+  // WO-21 (KI-GPT1216-AUTOCHECK): plays that cannot fit what came before them. Marked for whoever fixes the record; nothing is changed.
+  const oddOf = g => (typeof StatsCore !== 'undefined' && StatsCore.recordChecks && typeof isInningOurBat === 'function' && !isLive(g.id) ? StatsCore.recordChecks(g, isInningOurBat) : {rows: [], total: ''});
+  const oddText = (odd, inn, i) => odd.rows.filter(r => r.inning === (Number(inn.inningNum) || 0) && r.topBottom === inn.topBottom && r.index === i).map(r => r.text).join('；');
+  function oddNote(odd) {
+    const bits = [odd.rows.length ? `有 ${odd.rows.length} 筆和前後對不上，已標在下面。` : '', odd.total ? `${odd.total}。` : ''].filter(Boolean);
+    return bits.length ? `<p class="v2r-note v2r-oddsum">${esc(bits.join(''))}${odd.rows.length ? '<button type="button" data-r="to-odd">看第一筆</button>' : ''}</p>` : '';
+  }
+  function paRow(g, innIdx, paIdx, pa, odd = '') {
     const runner = isRunnerOut(pa);
     const code = runner ? 'OUT' : pa.result;
     const how = runner ? '壘上跑者出局' : [TRAJ[pa.trajectory] && pa.trajectory !== 'none' ? TRAJ[pa.trajectory] : '', PLACE[pa.location] && pa.trajectory !== 'none' ? PLACE[pa.location] : ''].filter(Boolean).join('・');
@@ -259,7 +266,7 @@
     // 舊資料沒有 slot、只有 batterOrder（只讀來顯示）；兩個都沒有時留白，不標成替補。
     const slot = runner ? '—' : pa.slot ? (pa.slot < 90 ? pa.slot : '替') : (pa.batterOrder || '');
     return `<button type="button" class="v2r-row" data-r="pa" data-inn="${innIdx}" data-i="${paIdx}">`
-      + `<span class="v2r-slot">${esc(slot)}</span><span class="v2r-who"><b>${esc(pa.batterName || '跑者')}</b><small>${esc(how || '—')}</small></span>`
+      + `<span class="v2r-slot">${esc(slot)}</span><span class="v2r-who"><b>${esc(pa.batterName || '跑者')}</b><small>${esc(how || '—')}</small>${odd ? `<small class="v2r-odd">對不上：${esc(odd)}</small>` : ''}</span>`
       + `<span class="v2r-tag tone-${TONE[code] || 'out'}">${esc(RESULT_NAME[code] || code || '—')}</span>${runs ? `<span class="v2r-run">得 ${runs} 分</span>` : ''}<span class="v2r-go" aria-hidden="true">›</span></button>`;
   }
   // KI-AUD1215-67/68: a defence row says each thing once. Its title is the pitcher (an offence row's is the batter), the
@@ -284,14 +291,15 @@
     const order = inningOrder(g);
     if (!order.length) return '<p class="v2r-empty">沒有逐局紀錄。</p>';
     const editable = !isLive(g.id);
-    return gapNote(s) + order.map(idx => {
+    const odd = oddOf(g);
+    return gapNote(s) + oddNote(odd) + order.map(idx => {
       const inn = g.innings[idx], ours = ourBat(g, inn);
       const list = ours ? (inn.plateAppearances || []) : (inn.defensiveEvents || []);
       const halfPitcher = ours ? '' : (list.find(d => d.pitcher) || {}).pitcher || g.pitcherName || '';
       const head = `<div class="v2r-half-h"><span class="v2r-half-n">${halfName(inn.inningNum, inn.topBottom)}</span>`
         + `<span class="v2r-half-k">${ours ? '本隊進攻' : `防守${halfPitcher ? `・投手 ${esc(halfPitcher)}` : ''}`}${s.scored ? `・${ours ? '得' : '失'} ${Number(inn.runs) || 0} 分` : ''}・${Number(inn.hits) || 0} 安打</span>`
         + (editable ? `<button type="button" class="v2r-add" data-r="${ours ? 'add-pa' : 'add-def'}" data-inn="${idx}" aria-label="${halfName(inn.inningNum, inn.topBottom)}補${ours ? '打席' : '防守事件'}">${ours ? '＋補打席' : '＋補防守'}</button>` : '') + '</div>';
-      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x) : defRow(g, idx, i, x, halfPitcher))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
+      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x, oddText(odd, inn, i)) : defRow(g, idx, i, x, halfPitcher))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
       return `<section class="v2r-half v2r-card${ours ? ' v2r-half-us' : ''}" data-half="${inn.inningNum}-${inn.topBottom}">${head}<div class="v2r-rows">${rows}</div></section>`;
     }).join('') + (editable ? '' : '<p class="v2r-note">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>');
   }
@@ -355,7 +363,7 @@
     const list = newest();
     if (!body.classList.contains('v2r-host')) body.classList.add('v2r-host');
     if (!list.length) {
-      if (ui.sig !== 'empty') { body.innerHTML = '<div class="v2r v2r-none"><p class="v2r-empty">還沒有已記錄的比賽。完成一場比賽後，這裡會自動出現覆盤。</p></div>'; ui.sig = 'empty'; ui.root = null; }
+      if (ui.sig !== (window.flFirstLoad ? 'loading' : 'empty')) { body.innerHTML = `<div class="v2r v2r-none"><p class="v2r-empty">${window.flFirstLoad ? '資料載入中…' : '還沒有已記錄的比賽。完成一場比賽後，這裡會自動出現覆盤。'}</p></div>`; ui.sig = window.flFirstLoad ? 'loading' : 'empty'; ui.root = null; }
       return;
     }
     ui.id = pickId(list);
@@ -583,6 +591,7 @@
       case 'log': legacy('syncReviewGameToTeamLogs', id); break;
       case 'unlog': legacy('undoGameFromTeamLogs', id); break;
       case 'delete': legacy('deleteReviewGame', id); break;
+      case 'to-odd': { const row = ui.root?.querySelector('.v2r-odd')?.closest('.v2r-row'); row?.scrollIntoView({block: 'center'}); row?.focus({preventScroll: true}); break; }
       case 'info': { const m = await needEdit(); m.edit.openInfo(id); break; }
       case 'pa': { const m = await needEdit(); m.detail.openPa(id, Number(t.dataset.inn), Number(t.dataset.i)); break; }
       case 'def': { const m = await needEdit(); m.detail.openDef(id, Number(t.dataset.inn), Number(t.dataset.i)); break; }
@@ -618,7 +627,7 @@
 
   window.reviewV2 = {
     ui, esc, TONE, RESULT_NAME, DEF_NAME, TRAJ, PLACE, HITS, US,
-    games, findGame, isLive, ourBat, isRunnerOut, halfName, inningOrder, summarize, summaryOf,
+    oddOf, oddText, games, findGame, isLive, ourBat, isRunnerOut, halfName, inningOrder, summarize, summaryOf,
     draw, redraw, need, sheet: {open: openSheet, set: setSheet, close: closeSheet, head: sheetHead, handlers: sheetHandlers}, snack, hideSnack, toast,
     cache
   };

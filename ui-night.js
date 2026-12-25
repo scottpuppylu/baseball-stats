@@ -394,6 +394,8 @@
     const table = lbBody.closest('table');
     // The last column's heading reads as the chosen metric (「攻擊指數」) instead of 「當前排行指標」; the heading's own text
     // stays for the column-fold ranking in ui-comfort.js (it matches header text), only the shown words change (CSS).
+    // The option's words turn into their code (「OPS+」) a moment after the first paint, so the heading follows them.
+    new MutationObserver(() => lbDup()).observe(lbSelect, {childList: true, subtree: true, characterData: true});
     const lbDup = () => {
       const c = String(COL[lbSelect.value] || 0);
       if (table.dataset.g3Dup !== c) table.dataset.g3Dup = c;

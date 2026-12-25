@@ -225,6 +225,31 @@ test('PO-103: a half-inning with more runners than runs + runner outs + 3 left o
   assert.deepEqual(SCc.halfInningCheck(null, ourBat), []);
 });
 
+test('WO-21: recordChecks marks only plays that cannot fit what came before them', () => {
+  const S = require('../stats-core.js');
+  const ourBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
+  // '2H+1' = a double with one run; outs as the scorebook writes them
+  const OUTS = {K: 1, FO: 1, GO: 1, LO: 1, SF: 1, FC: 1, DP: 2, OUT: 1};
+  const game = (final, ...halves) => ({ourRole: '先攻', scoreTracked: true, finalScore: {us: final, opp: 0}, innings: halves.map((h, i) => ({inningNum: i + 1, topBottom: 'top', runs: 0,
+    plateAppearances: h.split(' ').map(x => { const [r, n] = x.split('+'); return {result: r, runsScored: Number(n) || 0, outsAdded: OUTS[r] || 0}; })}))});
+  const texts = (...a) => S.recordChecks(game(...a), ourBat).rows.map(r => `${r.inning}#${r.index + 1} ${r.text}`);
+  assert.deepEqual(texts(2, 'K FC HR+1 1H+1'), ['1#2 壘上沒有人，卻記野手選擇']);
+  assert.deepEqual(texts(5, '1H BB K 1H 2H+1 BB 2H+4 SF LO'), ['1#5 二壘安打，壘上 3 人：至少 2 分，卻記 1 分', '1#8 前一棒記 4 分後，壘上沒有人，卻記高飛犧牲打']);
+  assert.deepEqual(texts(1, '1H+1 1H 1H SF K'), ['1#4 高飛犧牲打，壘上 2 人：至少 1 分，卻記 0 分']);
+  assert.deepEqual(texts(5, '1H FO+3 BB+2'), ['1#2 壘上最多 1 人，卻記 3 分', '1#3 壘上最多 0 人，卻記 2 分']);
+  // possible, so never marked: the batter comes home on a bad throw, a runner is out on the play, a normal inning, no runs written at all
+  assert.deepEqual(texts(3, 'BB BB 3H+3 K K K'), []);
+  assert.deepEqual(texts(3, '1H 1H 2H OUT HR+3 K K'), []);
+  assert.deepEqual(texts(4, '1H 1H 2H+1 SF+1 1H+1 HR+1 K K', 'BB 1H DP K').filter(x => x.startsWith('2')), []);
+  assert.deepEqual(texts(4, '1H 2H SF K K'), [], 'runs were not written for this game');
+  assert.equal(S.recordChecks(game(4, '1H 2H SF K K'), ourBat).total, '每一棒的得分加起來 0 分，終場是 4 分');
+  assert.equal(S.recordChecks(game(1, '1H 1H 1H 1H 1H+1 K K K'), ourBat).total, '照每一棒算至少 2 分，終場卻是 1 分');
+  assert.equal(S.recordChecks(game(1, 'HR+1 K K K'), ourBat).total, '');
+  const g = game(1, 'HR+1 K K K'); const before = JSON.stringify(g); S.recordChecks(g, ourBat);
+  assert.equal(JSON.stringify(g), before, 'read only');
+  assert.deepEqual(S.recordChecks(null, ourBat).rows, []);
+});
+
 test('PO-103: both review line scores carry the small 「逐局得分可能不準，終場為準。」 note when the score is recorded', () => {
   assert.match(read('review-v2/review-core.js'), /\$\{s\.scored \? INNING_NOTE : ''\}/);
   assert.match(read('review-v2/review-core.js'), /逐局得分可能不準，終場為準。/);

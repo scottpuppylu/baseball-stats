@@ -224,6 +224,44 @@
     return out;
   }
 
+  // WO-21 (KI-GPT1216-AUTOCHECK): plays in our half-innings that cannot fit what came before them, for the person who fixes
+  // records. Read only: no algorithm uses it, nothing is blocked, the scorer types nothing new.
+  function recordChecks(game, isOurBat) {
+    const rows = [], WHY = {FC: '野手選擇', DP: '雙殺', SF: '高飛犧牲打'};
+    let least = 0, listed = 0;
+    const halves = ((game && game.innings) || []).filter(inn => inn && isOurBat(game.ourRole, inn.topBottom));
+    for (const inn of halves) for (const p of inn.plateAppearances || []) listed += num(p.runsScored) || 0;
+    for (const inn of halves) {
+      let most = 0, on = 0, outs = 0, came = 0; // runners on base: at most, at least; runs written on the play before
+      const plays = inn.plateAppearances || [];
+      plays.forEach((p, index) => {
+        const r = p.result, runs = num(p.runsScored) || 0, added = num(p.outsAdded) || 0, runnerOut = isRunnerOutRecord(p);
+        const flag = text => rows.push({inning: num(inn.inningNum), topBottom: inn.topBottom, index, playId: p.playId, batter: p.batterName, result: r, text});
+        const needs = !runnerOut && WHY[r], empty = needs && most === 0, hr = r === 'HR';
+        const reached = !runnerOut && REACH.has(r);
+        const lost = runnerOut ? Math.max(1, added) : r === 'FC' || r === 'DP' ? 1 : reached ? added : Math.max(0, added - 1);
+        let gone = reached ? lost : 0; // a runner put out on this play is written as its own line right after it
+        for (let j = index + 1; j < plays.length && isRunnerOutRecord(plays[j]); j++) gone++;
+        if (outs >= 3) flag('前面已經三出局');
+        if (empty) flag(`${came ? `前一棒記 ${came} 分後，` : ''}壘上沒有人，卻記${WHY[r]}`);
+        else if (runs > most + (reached ? 1 : 0)) flag(`壘上最多 ${most} 人，卻記 ${runs} 分`); // a batter can come all the way home on a bad throw
+        // who must have come home on this play: everyone on a homer, everyone ahead of a triple, all but one ahead of a double
+        const forced = runnerOut ? 0 : hr ? on + 1 : Math.max(0, (r === '3H' ? on : r === '2H' ? on - 1 : r === 'SF' ? 1 : 0) - gone);
+        if (!empty && listed > 0 && forced > runs) flag(`${{HR: '全壘打', '3H': '三壘安打', '2H': '二壘安打', SF: '高飛犧牲打'}[r]}${on > 0 ? `，壘上 ${on} 人` : ''}：至少 ${forced} 分，卻記 ${runs} 分`);
+        const home = Math.max(runs, forced), batterOn = reached && !hr ? 1 : 0;
+        least += home;
+        most = hr ? 0 : Math.min(3, Math.max(0, most + batterOn - lost - home)); // the batter may be one of those who came home
+        on = hr ? 0 : Math.max(0, on + batterOn - lost - home);
+        if (on > 3) { least += on - 3; on = 3; }
+        came = runs;
+        outs += added;
+      });
+    }
+    const score = scoreCheck(game, isOurBat), final = score.tracked ? score.us.final : null;
+    return {rows, final, listed, least, total: final === null ? '' : least > final ? `照每一棒算至少 ${least} 分，終場卻是 ${final} 分`
+      : listed !== final ? `每一棒的得分加起來 ${listed} 分，終場是 ${final} 分` : ''};
+  }
+
   // WO-23 item 6: one wording for a player below the ranking threshold (20 PA / 20 BF since PO-123, stats-thresholds.js).
   // WO-28 G3 (B02): display text only. PO-367: the count itself, never 「還沒排」; the logic is unchanged.
   function unrankedText(n, need, unit = 'PA') { // eslint-disable-line no-unused-vars
@@ -996,7 +1034,7 @@
   const radarValue = (p, axis) => axis.field === 'k_pct' ? (p.pa > 0 ? (p.k || 0) / p.pa : (p.k_pct ?? null)) : p[axis.field];
 
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
-    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, isScoreOverride,
+    goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, recordChecks, isScoreOverride,
     wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
     inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, baseRuns, baseRunsMultiplier, BASERUNS_MULT, METRIC_VERSION, METRIC_DEFINITIONS, metricVersionText, dpRisk, walkFreeShare, pitcherFixedScale, rPer3Spread, rPer3Shrunk, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage,

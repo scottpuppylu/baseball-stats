@@ -6,7 +6,7 @@
 
   // 更多 (PO-351 / 356): search on top, the tools right under it (one tap, no second panel), then every page with a few words
   // on what it shows. The tools are the panel's own buttons: this row only presses them.
-  const SAYS = {Profile: '一個人的成績', Leaderboard: '誰打得最好', Compare: '兩個人並排看', Health: '全隊名單', Scorebook: '比賽時記錄', Games: '回看每一場',
+  const SAYS = {Profile: '一個人的成績', Leaderboard: '誰打得最好', Compare: '兩個人並排看', Health: '全隊名單', Scorebook: '比賽時記錄，也能練習', Games: '回看每一場',
     Lineup: '排棒次和守位', Overview: '全隊成績', Analytics: '找出強項弱項', Pitching: '投手成績', Records: '紀錄和里程碑', Glossary: '數據怎麼算', Changelog: '網站改了什麼'};
   if (nav && !nav.querySelector('.ua-nav-tools')) {
     const icon = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

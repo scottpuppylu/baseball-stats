@@ -600,7 +600,8 @@
           <tr>
             <td colspan="9" class="p-8 text-center bg-slate-950/60 text-amber-400 font-mono space-y-2">
               <div class="text-base font-bold">⚠️ 目前選取出席球員不足 ${targetSize} 人 (僅 ${rec.items ? rec.items.length : 0} 位)</div>
-              <div class="text-xs text-slate-400">${isDhEnabled ? '有 DH 制需 11 位打者 (10 守備員含投手 + 1 純 DH)。' : '無 DH 制需 10 位打者 (全打全守)。'}請在上方「今日出席陣容篩選」區塊勾選到場選手，或點擊「全選出席」。</div>
+              <div class="text-xs text-slate-400">${isDhEnabled ? '有 DH 制需 11 位打者 (10 守備員含投手 + 1 純 DH)。' : '無 DH 制需 10 位打者 (全打全守)。'}到「出席」把到場的人點回來。</div>
+              ${Object.keys((window.lineupLocksNow ? window.lineupLocksNow() : {})).length ? `<div class="text-xs text-slate-400" data-locks-wait>${Object.entries((window.lineupLocksNow ? window.lineupLocksNow() : {})).map(([n, k]) => `${window.flEscapeHtml(n)}鎖第 ${k} 棒`).join('、')}：人數夠了才套用。</div>` : ''}
             </td>
           </tr>
         `;
@@ -625,7 +626,7 @@
               ${renderAvatarElement(item.player.name, 'w-10 h-10 text-sm ring-1 ring-slate-700')}
               <div>
                 <span>#${NAME_TO_JERSEY[item.player.name] ?? ''} ${item.player.name}</span>
-                <span class="block text-[10px] text-slate-500 font-mono" data-hist-pa>歷史 ${item.histPa} 打席</span>
+                <span class="block text-[10px] text-slate-500 font-mono" data-hist-pa><b class="lu-pos">${item.posInfo.label.replace(/ ?\(.*\)$/, '')}</b>歷史 ${item.histPa} 打席</span>
               </div>
             </td>
             <td class="p-3 text-center font-mono font-bold text-amber-300">
@@ -669,7 +670,7 @@
           recDedInfo.innerHTML = `
             <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
               <span class="flex items-center gap-1.5">
-                <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+                <span class="shrink-0">✓</span> 10 個人都打擊也都守備，10 個守位都有人。
               </span>
             </div>
           `;
@@ -884,8 +885,8 @@
       const analysis = typeof window.analyzeLineupOrder === 'function' ? window.analyzeLineupOrder(customLineup.slice(0, targetSize), pList) : null;
       // WO-28 第 14 項：只講相對差（和基準打序、和模型找到的打序），不顯示每場得分絕對值；差不到 0.05 分寫「一樣」。
       const relText = typeof window.lineupRelativeRunsText === 'function' ? window.lineupRelativeRunsText : null;
-      const vsBase = analysis && relText && analysis.baseRuns != null ? relText(analysis.runs - analysis.baseRuns, '基準打序') : '按「建議打線」算過才有';
-      const vsModel = analysis && relText ? relText(analysis.runs - analysis.recommendedRuns, '模型找到的打序') : '模型還沒算好';
+      const vsBase = analysis && relText && analysis.baseRuns != null ? relText(analysis.runs - analysis.baseRuns, '常見排法') : '按「建議打線」算過才有';
+      const vsModel = analysis && relText ? relText(analysis.runs - analysis.recommendedRuns, '建議的棒次') : '還沒算好';
       const SAME_SHOWN = 0.05;
 
       // 各棒 OPS 差距（標準差）
@@ -910,7 +911,7 @@
           <span class="text-[10px] text-slate-500 block">先發各棒 OPS 的平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-          <span class="text-[10px] text-slate-400 block font-medium">和基準打序比（模擬比賽估算）</span>
+          <span class="text-[10px] text-slate-400 block font-medium">和常見排法比（模擬比賽估算）</span>
           <span class="text-cyan-300 font-black text-sm block leading-snug">${vsBase}</span>
           ${analysis && relText ? `<span class="text-[10px] text-slate-500 block">${vsModel}</span>` : ''}
         </div>
@@ -1002,7 +1003,7 @@
             <td class="p-2.5 text-center font-bold ${posInfo.isDh ? 'text-amber-400' : 'text-slate-400'}">${slot}</td>
             <td class="p-2.5 font-bold text-white flex items-center space-x-2 font-sans">
               ${renderAvatarElement(p.name, 'w-8 h-8 text-xs ring-1 ring-slate-700')}
-              <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}</span>
+              <span>#${NAME_TO_JERSEY[p.name] ?? ''} ${p.name}<b class="lu-pos">${posInfo.label.replace(/ ?\(.*\)$/, '')}</b></span>
             </td>
             <td class="p-2.5 text-center font-sans text-xs">
               ${posBadge}
@@ -1048,7 +1049,7 @@
           customDedInfo.innerHTML = `
             <div class="mt-3 p-3 bg-slate-950/80 rounded-xl border border-emerald-800/60 flex items-center justify-between text-xs text-emerald-300">
               <span class="flex items-center gap-1.5">
-                <span class="shrink-0">✓</span> 攻守合一配置：10 位先發打者全員下場防守，完整覆蓋 10 個正規慢壘守備位置。
+                <span class="shrink-0">✓</span> 10 個人都打擊也都守備，10 個守位都有人。
               </span>
             </div>
           `;

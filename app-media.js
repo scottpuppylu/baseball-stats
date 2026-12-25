@@ -149,6 +149,8 @@ window.toggleDiagnosticsCollapse = function() {
 
     window.loadLogsFromGitHub = loadLogsFromGitHub;
     async function loadLogsFromGitHub() {
+      // First read only: until it ends, an empty view says it is loading, not that there is no record.
+      if (window.flFirstLoad === undefined) window.flFirstLoad = true;
       setStatusBadge('雲端資料庫：連線同步中...', 'pending');
       const names = ['頭像', '標籤', '守位', '賽事', '支援名冊', '日誌', '名冊資料'];
       const results = await Promise.allSettled([
@@ -177,6 +179,7 @@ window.toggleDiagnosticsCollapse = function() {
         const online = !(typeof navigator !== 'undefined' && navigator.onLine === false);
         if (online && cloudReadTimeoutMs === CLOUD_READ_TIMEOUT_MS && sources.some(s => s === 'static' || s === 'cache')) setTimeout(retryCloudRead, 0);
       }
+      window.flFirstLoad = false;
       renderAll();
       // 只有雲端讀取正常時才檢查舊版頁面寫到 main 的資料；併入後重新載入，讓畫面與雲端一致。
       if (!fallback.length && await mergeLegacyMainWrites()) {

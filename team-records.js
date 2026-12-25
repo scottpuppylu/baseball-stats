@@ -154,7 +154,7 @@
           <span class="fl-rank-main flex flex-col min-w-0 flex-1"><button type="button" data-record-player="${esc(x.p.name)}" class="relative flex items-center gap-2 min-w-0 text-left hover:text-sky-200">${renderAvatarElement(x.p.name, 'w-6 h-6 text-[9px] ring-1 ring-slate-700')}<span class="truncate">${esc(x.p.name)}</span></button>
           <span class="fl-rank-track" aria-hidden="true"><span style="width:${pct}%"></span></span></span>
           <b class="fl-rank-val relative font-mono text-slate-100">${format(x.v)}</b></li>`;
-    }).join('')}</ol>` : empty('尚無紀錄');
+    }).join('')}</ol>` : empty(window.flFirstLoad ? '載入中…' : '尚無紀錄');
     return `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5" data-record-card="${esc(title)}">
         <div class="flex items-baseline justify-between gap-2"><h4 class="text-sm font-black text-slate-100">${title}</h4>${note ? `<span class="text-[10px] text-slate-500">${note}</span>` : ''}</div>${body}</div>`;
   }
@@ -166,7 +166,7 @@
         <div class="flex items-baseline justify-between gap-2"><h4 class="text-sm font-black text-slate-100">${title}</h4>${note ? `<span class="text-[10px] text-slate-500">${note}</span>` : ''}</div>
         ${rows.length ? `<ol class="space-y-2">${rows.map(r => `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 ${r.rank === 1 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${r.v}">
             <b class="font-mono ${r.rank === 1 ? 'text-xl text-amber-200' : 'text-base text-slate-200'} w-16 shrink-0">${r.v}<span class="text-[11px] font-sans font-semibold text-slate-400"> ${unit}</span></b>
-            ${avatars(r.players)}<span class="text-xs text-slate-300 leading-relaxed basis-full pl-1">${people(r.players)}</span></li>`).join('')}</ol>` : empty('尚無紀錄')}</div>`;
+            ${avatars(r.players)}<span class="text-xs text-slate-300 leading-relaxed basis-full pl-1">${people(r.players)}</span></li>`).join('')}</ol>` : empty(window.flFirstLoad ? '載入中…' : '尚無紀錄')}</div>`;
   }
 
   // Single-game bests: value, player and the game.
@@ -206,7 +206,7 @@
               <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 text-left">${renderAvatarElement(x.p.name, 'w-7 h-7 text-[10px] ring-1 ring-slate-700')}<span class="text-xs font-bold text-white ui-record-wrap">${esc(x.p.name)}</span></button>
               <button type="button" class="ui-record-game" data-record-game data-touch-detail="${esc(gameSentence(x, order))}" data-touch-detail-label="關閉這場成績" aria-label="看這場成績：${esc(x.g.date)}${no ? ` ${no}` : ''}・${esc(gameLabel(x.g.tag))}"><span class="font-mono">${esc(x.g.date)}</span>${no ? `<span class="ui-record-game-no">${no}</span>` : ''}・${esc(gameLabel(x.g.tag))}<span class="ui-record-game-more" aria-hidden="true">看成績 ›</span></button>
             </span></li>`;
-        }).join('')}</ol>` : empty('尚無紀錄')}</div>`;
+        }).join('')}</ol>` : empty(window.flFirstLoad ? '載入中…' : '尚無紀錄')}</div>`;
   }
 
   // ---------- Career rankings (WO-20 G2 R15: shown on 排行 → 生涯, no longer a section of this page) ----------
@@ -253,7 +253,7 @@
       heroOf('最長連續安打', list, p => p.streaks.bestHit, v => v, ' 場')
     ];
     const latest = feed[0];
-    const heroTile = h => h.empty ? `<div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-3" data-record-hero="${esc(h.label)}"><div class="text-[11px] text-slate-400">${h.label}</div><div class="text-sm text-slate-500 mt-2">尚無紀錄</div></div>`
+    const heroTile = h => h.empty ? `<div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-3" data-record-hero="${esc(h.label)}"><div class="text-[11px] text-slate-400">${h.label}</div><div class="text-sm text-slate-500 mt-2">${window.flFirstLoad ? '載入中…' : '尚無紀錄'}</div></div>`
       : `<div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 via-slate-950/80 to-slate-950 p-3 space-y-2" data-record-hero="${esc(h.label)}">
           <div class="text-[11px] font-bold text-amber-300 tracking-wide">${h.label}</div>
           <div class="flex items-start gap-3">${avatars(h.holders, 3, 'w-12 h-12 text-xs')}<div class="min-w-0"><div class="text-sm font-black text-white leading-tight">${people(h.holders)}</div><div class="font-mono text-2xl font-black text-amber-200 leading-tight">${h.value}</div></div></div>
@@ -273,7 +273,7 @@
         <h4 class="text-sm font-black text-slate-100">全隊單場／單局紀錄 <span class="text-[10px] font-normal text-slate-500">只看場記的比賽（手動補登沒有逐局資料）</span></h4>
         <ul class="grid grid-cols-2 gap-2">${team.map(r => `<li class="rounded-lg bg-slate-900/70 border border-slate-800 p-2" data-record-row data-value="${r.value}">
           <div class="text-[10px] text-slate-400">${r.key}</div><div class="font-mono text-xl font-black ${r.value ? 'text-white' : 'text-slate-600'}">${r.value || 0}</div>
-          <div class="text-[10px] text-slate-500 truncate">${r.game ? `${esc(r.game.date)}${r.note ? `・${esc(r.note)}` : ''}` : '尚無紀錄'}</div></li>`).join('')}</ul></div>`;
+          <div class="text-[10px] text-slate-500 truncate">${r.game ? `${esc(r.game.date)}${r.note ? `・${esc(r.note)}` : ''}` : window.flFirstLoad ? '載入中…' : '尚無紀錄'}</div></li>`).join('')}</ul></div>`;
     const streakCards = [
       ['最長連續安打', p => p.streaks.bestHit], ['最長連續有上壘的場數', p => p.streaks.bestOnBase], ['最長連續無三振', p => p.fun.noK.best],
       ['進行中：連續安打', p => p.streaks.hit], ['進行中：連續有上壘的場數', p => p.streaks.onBase]

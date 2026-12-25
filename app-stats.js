@@ -1333,7 +1333,7 @@
         // G3 round 2 (AUDIT_1215 11): when neither player has a direction yet, say so once (it was said four times).
         const noDir = !pA.directionTracked && !pB.directionTracked;
         // WO-38: the run index is a row of 「看全部數字」, and the batted-ball kinds are drawn above this (ui-charts.js), so only the direction is said here.
-        summary.innerHTML = noDir ? `<p>${noPts ? '兩人的落點都還沒記。' : '還沒設定左右打，不能分拉打、推打。'}</p>`
+        summary.innerHTML = noDir ? `<p>${window.flFirstLoad ? '資料載入中…' : noPts ? '兩人的落點都還沒記。' : '還沒設定左右打，不能分拉打、推打。'}</p>`
           : [[pA, typeA], [pB, typeB]].map(([p, type]) => `<p><b>${p.name}</b>　${type}${p.directionTracked ? `<br>${dualSprayLine(p)}` : ''}</p>`).join('');
       }
     };
@@ -1454,8 +1454,9 @@
       const NUM = ['零', '一', '兩', '三', '四'], ok = sets[0].map((v, i) => sets.every(s => s[i] !== null && s[i] !== undefined) ? i : -1).filter(i => i >= 0), n = ok.length;
       if (!n) { el.textContent = '四項能力'; return; }
       if (sets.length === 1) {
-        const up = ok.filter(i => sets[0][i] > 50).length;
-        el.textContent = up === n ? `${NUM[n]}項都比隊平均好` : up ? `${NUM[n]}項裡有${NUM[up]}項比隊平均好` : `${NUM[n]}項都沒有超過隊平均`;
+        // Names the items: 「四項裡有一項」 read like a contradiction beside a batting average above the team's (blank-user test, WO-21).
+        const nm = i => StatsCore.RADAR_AXES[i].label, good = ok.filter(i => sets[0][i] > 50), rest = ok.filter(i => !(sets[0][i] > 50));
+        el.textContent = !rest.length ? `${NUM[n]}項都比隊平均好` : !good.length ? `${NUM[n]}項都沒有超過隊平均` : good.length <= 2 ? `${good.map(nm).join('、')}比隊平均好` : `只有${rest.map(nm).join('、')}沒超過隊平均`;
       } else {
         const a = ok.filter(i => sets[0][i] > sets[1][i]).length, b = ok.filter(i => sets[1][i] > sets[0][i]).length;
         el.textContent = a === b ? `${NUM[n]}項裡兩人各贏${NUM[a]}項` : `${NUM[n]}項裡${names[a > b ? 0 : 1]}贏${NUM[Math.max(a, b)]}項`;
@@ -1472,6 +1473,7 @@
       box.innerHTML = html ? `<summary class="cursor-pointer text-sky-300 font-bold">看每一軸的刻度和隊平均</summary>${html}` : '';
     }
     function radarSampleNote(canvas, text, people = [], empty = false) {
+      if (text && window.flFirstLoad) text = '資料載入中…';
       const host = canvas && canvas.parentElement;
       const card = host && host.parentElement;
       if (!card) return;

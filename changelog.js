@@ -7,12 +7,26 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '新手更好上手：第一次記場記，可以先練習一場。'},
+    {status: '進行中', text: '補紀錄更完整：漏記的換投和換人，賽後也補得回來。'},
     {status: '接下來', text: '在真的手機上測流暢度，確認好讀又順。'},
     {status: '接下來', text: '整理交接文件，讓學弟妹能接手維護。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261225.0824', items: [
+  '場記可以先練習一場：和真的一樣，不會存檔、不算成績。',
+  '開賽設定多了「第一次記場記？」，記分時也能點「怎麼記」。',
+  '覆盤逐局會標出前後對不上的紀錄，並寫出哪裡不對。',
+  '對不上的紀錄可以一鍵跳過去看，點開寫得出原因。',
+  '排行榜上面多了「投手排行」，不用再到處找。',
+  '建議打線算完，直接跳到結果。',
+  '推薦打線在手機上也看得到守位。',
+  '沒套用的鎖定棒次，標題下就寫出原因。',
+  '打線頁的說明改成白話，不再用看不懂的詞。',
+  '球員頁雷達標題，直接寫哪幾項比隊平均好。',
+  '直接開排行榜時，表頭和選單的名稱一致了。',
+  '資料還沒載完時寫「資料載入中」，不再誤寫沒有紀錄。',
+    ]},
     {v: 'v261225.0737', items: [
   '投手排行改成長條圖：標題先講誰最好，一人一列。',
   '投手的完整表格收進「看全部數字」，點開都還在。',

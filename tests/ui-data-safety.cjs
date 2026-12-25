@@ -76,6 +76,35 @@ const cloud = (page, file) => page.evaluate(async file => {
       await A.context.close(); await B.context.close();
       checks.push('5-distinct-games-two-devices');
     }
+    // ---------- 6. Practice game (WO-21, PO-89): nothing of it is kept, and a real game in progress is not touched ----------
+    if (want('6')) {
+      const P = await device(390), page = P.page, sent = [];
+      page.on('request', r => { if (!/^(GET|HEAD)$/.test(r.method())) sent.push(r.url()); });
+      await page.evaluate(() => { localStorage.setItem('rebas_pending_sync', '{"qa":1}'); switchMainTab('tabScorebook'); });
+      await page.waitForSelector('.v2l-setup [data-act="how"]');
+      const store = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+      const before = await store(); sent.length = 0;
+      const click = sel => page.evaluate(sel => { if (window.uiV2) window.uiV2.live.state.busyUntil = 0; const b = document.querySelector(sel); if (!b) throw new Error('missing ' + sel); b.click(); }, sel);
+      await click('.v2l-setup [data-act="how"]');
+      await Promise.all([page.waitForURL(/practice=1/), click('.v2l-sheet [data-act="practice"]')]);
+      await page.waitForFunction(() => window.flPractice && document.querySelector('.v2l-setup [data-act="su-start"]'));
+      assert.deepEqual(await page.evaluate(() => [localStorage.getItem('rebas_pending_sync'), String(window.indexedDB), document.getElementById('flPracticeBar').textContent]), [null, 'undefined', '練習中，不會存檔。壘包圖要自己點，不點也行。結束練習']);
+      await click('.v2l-setup [data-act="su-start"]');
+      await page.waitForFunction(() => document.body.classList.contains('v2-live-on'));
+      await click('.v2-live [data-act="off"][data-code="BB"]');
+      assert.equal(await page.evaluate(() => activeGame.innings[0].plateAppearances.length), 1, 'the practice records like the real one');
+      await click('.v2-live [data-act="menu"]');
+      assert.equal(await page.evaluate(() => !!document.querySelector('.v2l-sheet [data-act="upload"]')), false, 'no upload in practice');
+      assert.equal(await page.evaluate(() => fetch('/__mock-api/data/games.json', {method: 'PUT', body: '{}'}).then(() => 'sent', () => 'refused')), 'refused');
+      await click('.v2l-sheet [data-act="end"]');
+      await Promise.all([page.waitForURL(u => !/practice/.test(String(u))), click('.v2l-sheet [data-act="end-yes"]')]);
+      await ready(page);
+      assert.equal(await page.evaluate(() => !!window.flPractice || !!activeGame), false, 'back on the normal page, no game left');
+      assert.equal(await store(), before, 'this device holds exactly what it held before');
+      assert.deepEqual(sent, [], 'nothing was sent');
+      await P.context.close();
+      checks.push('6-practice-leaves-nothing');
+    }
     // ---------- 2. Live scorer ----------
     // B8-3：舊版實況場記已刪，改在新版場記（scorebook-v2）上測同一串規則；資料仍經同一批寫入函式。
     if (want('2')) {

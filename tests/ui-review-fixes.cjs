@@ -174,7 +174,7 @@ async function sit(page,...selectors){
     await click(page,'button[onclick="applyRecommendedToCustom()"]');
     const evalText=await page.locator('#lineupEvalMetrics').textContent();
     // R72 (WO-28 第 14 項，old /推薦打線 \d+\.\d{2} 分/)：只講和基準打序的相對差（差不到 0.05 分寫「一樣」），不顯示絕對得分。
-    assert.match(evalText,/和基準打序比[\s\S]*(和基準打序一樣|比基準打序每場[多少]約 \d+\.\d{2} 分)/,'custom lineup shows runs relative to the baseline order');
+    assert.match(evalText,/和常見排法比[\s\S]*(和常見排法一樣|比常見排法每場[多少]約 \d+\.\d{2} 分)/,'custom lineup shows runs relative to the baseline order');
     assert.doesNotMatch(evalText,/推薦打線 \d+\.\d{2} 分/,'no absolute runs per game');
     assert.doesNotMatch(await page.locator('#panelLineup').textContent(),/超級二棒/);
 

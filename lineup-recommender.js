@@ -51,6 +51,7 @@
       return Object.fromEntries(Object.entries(saved).filter(([, slot]) => Number.isInteger(slot) && slot >= 1));
     } catch (error) { return {}; }
   }
+  window.lineupLocksNow = loadLocks; // the「不足 10 人」note names the locks that are waiting
   function saveLocks(locks) {
     try { localStorage.setItem(LOCKS_KEY, JSON.stringify(locks)); } catch (error) { /* preference only */ }
   }
@@ -271,13 +272,13 @@
       const own = Math.round((1 - m.shrink) * 100);
       let reason = sens.locked ? `教練鎖定第 ${idx + 1} 棒。` : '';
       // B11：不寫「x% 來自本人」的百分比（shrink 只用一壘安打的先驗，代表不了上壘率或長打率），改講方向。
-      reason += `校正後上壘率 ${r3(m.obp)}、長打率 ${r3(m.slg)}（${m.pa} 打席；打席越少，越往全隊平均拉）。`;
+      reason += `估計上壘率 ${r3(m.obp)}、長打率 ${r3(m.slg)}。`;
       if (sens.locked) { /* the coach's choice: no swap advice */ }
       else if (!Number.isFinite(sens.loss)) reason += '其他棒次皆已鎖定。';
       else reason += sens.loss < SAME_SHOWN
-        ? `和第 ${sens.partnerSlot} 棒互換一樣（每場差不到 0.05 分）。`
-        : `移到其他棒次，每場至少少約 ${sens.loss.toFixed(2)} 分。`;
-      if (posInfo.isDh) reason += '專職 DH，純打擊不守備。';
+        ? `和第 ${sens.partnerSlot} 棒互換也一樣。`
+        : `換到別棒，每場少約 ${sens.loss.toFixed(2)} 分。`;
+      if (posInfo.isDh) reason += '只打擊，不守備。';
       else if (posInfo.posKey === 'P') reason += '投手兼任打擊。';
       return {
         slot: idx + 1, player: p, posInfo,
@@ -342,7 +343,7 @@
     return `<div class="flex items-end gap-1" role="img" aria-label="每棒每場預期打席與打到第 3 次的機率">${detail.paBySlot.map((pa, i) => `
       <div class="flex-1 flex flex-col items-center justify-end gap-1 min-w-0">
         <span class="text-[10px] font-mono text-slate-300">${pa.toFixed(1)}</span>
-        <div class="w-full rounded-t bg-sky-500/70" style="height:${Math.max(4, (pa / max) * 48)}px"></div>
+        <div class="w-full lu-slotbar" style="height:${Math.max(4, (pa / max) * 48)}px"></div>
         <span class="text-[10px] font-mono text-slate-500">${i + 1}</span>
         <span class="text-[10px] font-mono text-amber-300">${Math.round(detail.paAtLeast[i][2] * 100)}%</span>
       </div>`).join('')}</div>`;
@@ -360,14 +361,14 @@
     }
     const subtitle = document.getElementById('recLineupSubtitle');
     const settings = loadSettings();
-    if (subtitle) subtitle.textContent = `依 ${settings.timeLimit} 分鐘計時賽逐打席模擬，和基準打序比多得或少得幾分；出席、投手與守位仍依教練團設定`;
+    if (subtitle) subtitle.textContent = `棒次照 ${settings.timeLimit} 分鐘的比賽模擬，守位和投手照教練排的順位。`;
     if (!lastResult || lastResult.items.length < lastResult.targetSize) { box.innerHTML = ''; return; }
     const {sim} = lastResult;
     const locked = sim.lockedSlots.length > 0;
     const base = sim.bookRuns;
     // 第 14 項：不顯示每場得分的絕對值，只寫和基準打序（The Book：最強打者排 1、2、4 棒）的相對差。C13：較差的排法照實寫「本次搜尋中較差的排法」。
     const compare = [
-      ['舊版規則排法（同一批球員）', sim.legacyRuns], ['隨機排列平均', sim.randomRuns], ['本次搜尋中較差的排法（強打者大多在後段）', sim.worstRuns]
+      ['網站以前的排法', sim.legacyRuns], ['隨便排（平均）', sim.randomRuns], ['強打者排在後面', sim.worstRuns]
     ].filter(([, v]) => v != null).map(([label, v]) => `<li class="flex justify-between gap-3"><span class="text-slate-400 min-w-0">${label}</span><span class="text-slate-200 shrink-0">${relativeRunsShort(base == null ? null : v - base)}</span></li>`).join('');
     const lockCost = sim.freeRuns - sim.runs;
     // Why the order matters little: with a high on-base rate the three outs come slowly in every inning.
@@ -379,17 +380,17 @@
     box.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
         <div class="bg-slate-950/80 border ${locked ? 'border-amber-700/60' : 'border-sky-800/60'} rounded-xl p-3 space-y-2">
-          <div class="text-slate-400">${locked ? '鎖定後的打序' : '模型找到的打序'}</div>
-          <div id="lineupModelDiff" class="text-lg font-black ${locked ? 'text-amber-300' : 'text-sky-300'} leading-snug">${relativeRunsText(base == null ? null : sim.runs - base, '基準打序')}</div>
-          <div class="text-slate-500">基準打序＝最強打者排 1、2、4 棒的排法（The Book）。每場差不到 0.05 分，當作一樣。</div>
+          <div class="text-slate-400">${locked ? '鎖定後的棒次' : '這份棒次好多少'}</div>
+          <div id="lineupModelDiff" class="text-lg font-black ${locked ? 'text-amber-300' : 'text-sky-300'} leading-snug">${relativeRunsText(base == null ? null : sim.runs - base, '常見排法')}</div>
+          <div class="text-slate-500">常見排法：最強的三個人排第 1、2、4 棒。每場差不到 0.05 分就當作一樣。</div>
           <div class="text-slate-400">每場約 ${sim.detail.innings.toFixed(1)} 個進攻局；全隊每場大約 ${sim.detail.teamPa.p10}～${sim.detail.teamPa.p90} 個打席（十場有八場落在這裡）</div>
-          ${locked ? `<div id="lineupLockCost" class="text-amber-200">和完全不鎖定的打序比：${lockCost < SAME_SHOWN ? '鎖定後一樣' : `鎖定後每場少約 ${lockCost.toFixed(2)} 分`}</div>` : ''}
-          <div class="pt-1 border-t border-slate-800 text-slate-400">其他排法和基準打序比（每場）</div>
+          ${locked ? `<div id="lineupLockCost" class="text-amber-200">和都不鎖定比：${lockCost < SAME_SHOWN ? '鎖定後一樣' : `鎖定後每場少約 ${lockCost.toFixed(2)} 分`}</div>` : ''}
+          <div class="pt-1 border-t border-slate-800 text-slate-400">別種排法和常見排法比（每場）</div>
           <ul class="space-y-1">${compare}</ul>
-          ${perInning && spread != null ? `<p id="lineupOrderImpact" class="text-slate-300 leading-relaxed pt-1 border-t border-slate-800">每個進攻局都要到 3 個出局才結束：以全隊上壘率 ${teamObp.toFixed(3).replace(/^0/, '')} 計算，平均每局 ${perInning.pa.toFixed(1)} 個打席。上壘率越高，出局來得越慢，棒次的影響越小——模型找到的打序和本次搜尋中較差的排法，每場${spread < SAME_SHOWN ? '一樣' : `只差約 ${spread.toFixed(2)} 分`}，差距主要來自前段棒次多打的打席。</p>` : ''}
+          ${perInning && spread != null ? `<p id="lineupOrderImpact" class="text-slate-300 leading-relaxed pt-1 border-t border-slate-800">全隊上壘率 ${teamObp.toFixed(3).replace(/^0/, '')}，每局平均有 ${perInning.pa.toFixed(1)} 個人上場打，所以棒次的影響不大。最好和最差的排法，每場${spread < SAME_SHOWN ? '一樣' : `只差約 ${spread.toFixed(2)} 分`}。</p>` : ''}
         </div>
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="text-slate-400">每棒每場預期打席（藍）與<span class="text-amber-300">打到第 3 次的機率</span>（計時賽越後段越少）</div>
+          <div class="text-slate-400">每一棒一場大約打幾次<br>最下面是打到第 3 次的機率</div>
           ${slotBars(sim.detail)}
         </div>
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
@@ -409,7 +410,7 @@
       </div>
       ${lockCard(sim, lastResult.targetSize)}
       <details class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
-        <summary class="cursor-pointer text-slate-300 font-bold">模型如何計算？</summary>
+        <summary class="cursor-pointer text-slate-300 font-bold">這份棒次怎麼算的？</summary>
         <ul class="list-disc pl-5 mt-2 space-y-1">
           <li>逐打席精確計算每個半局（出局數 × 壘上狀態的馬可夫鏈），包含保送推進、安打帶跑、雙殺、高飛犧牲打；再依比賽時鐘串起整場：時間到 ${settings.rule === 'hardStop' ? '立即結束' : '後不開新局'}，最多 ${settings.maxInnings} 局。</li>
           <li>比賽節奏：${sim.history.games >= 2 ? `依過去 ${sim.history.games} 場平均我方 ${sim.history.average.toFixed(1)} 個進攻局（${HISTORY_FORMAT.timeLimit} 分鐘賽制）校準，` : '歷史場次不足，採預設值，'}每打席平均約 ${sim.minutesPerPa.toFixed(1)} 分鐘，每半局換場 1 分鐘；對手半局假設與全隊平均打線同節奏。</li>
@@ -449,14 +450,17 @@
     }).join('');
     const ignored = sim.ignoredLocks.length
       ? `<ul class="text-amber-300 space-y-0.5">${sim.ignoredLocks.map(t => `<li>⚠️ ${esc(t)}</li>`).join('')}</ul>` : '';
+    // WO-21 (N07): the reasons sit in the card far below, so the title says that some locks did not apply.
+    const note = document.getElementById('recLockNote');
+    if (note) { note.hidden = !sim.ignoredLocks.length; note.textContent = sim.ignoredLocks.join('；'); }
     return `<div id="lineupLockCard" class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-slate-300 font-bold">🔒 鎖定棒次</span>
         ${Object.keys(locks).length ? '<button type="button" id="lineupLockClear" class="text-[11px] text-rose-300 border border-rose-800/60 rounded-lg px-2 py-1 hover:bg-rose-950/60">清除全部鎖定</button>' : ''}
       </div>
-      <p class="text-[11px] text-slate-500">先固定某些球員的棒次，模型再幫其他人排出最佳順序，並顯示與完全最佳化的差距。鎖定的板凳球員會列入先發；同一棒只能鎖定一人。設定只存在這台裝置。</p>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${rows}</div>
       ${ignored}
+      <p class="text-[11px] text-slate-500">先固定誰打第幾棒，其他人再排成最好的順序。鎖定的板凳球員會排進先發，一棒只能鎖一個人。設定只存在這台裝置。</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${rows}</div>
     </div>`;
   }
 
@@ -486,8 +490,8 @@
     const worse = diff <= -SAME_SHOWN;
     card.innerHTML = `
       <div class="bg-slate-950/80 border ${worse ? 'border-amber-600/60' : 'border-emerald-700/60'} rounded-xl p-3 text-xs flex flex-col gap-1">
-        <span class="text-slate-300">自訂打序（計時賽模擬，約 ${result.innings.toFixed(1)} 局）：<b class="text-white">${relativeRunsText(diffBase, '基準打序')}</b></span>
-        <span class="${worse ? 'text-amber-300' : 'text-emerald-300'}">${relativeRunsText(diff, '模型找到的打序')}${duplicate ? '・有重複選手' : ''}</span>
+        <span class="text-slate-300">你排的棒次：<b class="text-white">${relativeRunsText(diffBase, '常見排法')}</b></span>
+        <span class="${worse ? 'text-amber-300' : 'text-emerald-300'}">${relativeRunsText(diff, '建議的棒次')}${duplicate ? '・有重複選手' : ''}</span>
       </div>`;
   }
 

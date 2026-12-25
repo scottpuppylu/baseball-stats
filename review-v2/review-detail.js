@@ -16,13 +16,15 @@
     const dot = typeof sprayDotsSvg === 'function' ? sprayDotsSvg([pa], {scale: 1.3, opacity: 1}) : `<circle cx="${pa.x * 400}" cy="${pa.y * 400}" r="8" fill="#f43f5e"/>`;
     return `<svg class="v2r-field" viewBox="0 0 400 400" role="img" aria-label="落點">${base}${dot}</svg>`;
   }
+  // The scorer's stock sentence keeps codes (「擊出 RC 方向 SF」); the display layer reads RC and SF as other stats, so they are named here.
+  const plain = text => String(text).replace(/ ([A-Z0-9]{1,2}) 方向 ?/, (m, c) => `${PLACE[c] || c}方向`).replace(/(方向|擊出) ?([A-Z0-9]{2})$/, (m, a, c) => a + (RESULT_NAME[c] || c));
   const fact = (k, v) => `<div class="v2r-fact"><span>${k}</span><b>${esc(v)}</b></div>`;
 
   function openPa(id, innIdx, i) {
     const g = R.findGame(id), inn = g && g.innings && g.innings[innIdx], pa = inn && (inn.plateAppearances || [])[i];
     if (!pa) return;
     const runner = R.isRunnerOut(pa), code = runner ? 'OUT' : pa.result;
-    const live = R.isLive(id);
+    const live = R.isLive(id), odd = R.oddText(R.oddOf(g), inn, i);
     const facts = [
       fact('結果', RESULT_NAME[code] || code || '—'),
       runner ? '' : fact('型態', TRAJ[pa.trajectory] || pa.trajectory || '—'),
@@ -33,7 +35,7 @@
     ].join('');
     const can3d = !runner && pa.trajectory !== 'none' && Number.isFinite(pa.x) && Number.isFinite(pa.y);
     R.sheet.open('pa', R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${esc(pa.batterName || '跑者')}`, TONE[code] || 'out')
-      + `<div class="v2r-detail">${field(pa)}<div class="v2r-facts">${facts}</div>${pa.desc ? `<p class="v2r-desc">${esc(pa.desc)}</p>` : ''}</div>`
+      + `<div class="v2r-detail">${field(pa)}<div class="v2r-facts">${facts}</div>${odd ? `<p class="v2r-desc v2r-odd-why">對不上：${esc(odd)}</p>` : ''}${pa.desc ? `<p class="v2r-desc">${esc(plain(pa.desc))}</p>` : ''}</div>`
       + (live ? '<p class="v2s-hint">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>' : '')
       // WO-21a（RG-04）：漏記的打席可以插在這一筆之前，和「編輯」開同一套輸入。
       + `<button type="button" class="v2s-secondary v2r-ins" data-r="ins-pa"${live ? ' disabled' : ''}>在這筆之前插入</button>`
