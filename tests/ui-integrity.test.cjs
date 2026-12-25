@@ -208,7 +208,7 @@ const BASELINE = {
     // WO-21 (2026-12-25): recordChecks (stats-core.js, read only) marks records that contradict each other; the lineup page and the
     // loading lines use plain words; #recLockNote is new. No stat formula, threshold or lineup model value changed.
     // WO-21b (2026-12-25): fetchGitHubHistory (read only) lists the uploads of one data file for 覆盤 修改紀錄／找回比賽; no formula changed.
-    "script": "b843ac4c999d3e983fdadf31c2eba837a1e4a1350537cc9711e5e6374eaf61c3",
+    "script": "d587b1c32bca99f73c0b811a7e3cd47706306b8bb62d27efad55d0cae953c464",
   "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
   "idCount": 278,
   "ids": "ee85d1041cba8f6eeb45e23095e37099a1e8ca4f71acacf5a178d7af87842eec"

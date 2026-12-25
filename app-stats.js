@@ -1106,7 +1106,7 @@
                 fill: false,
                 borderColor: PAIR_INK.a,
                 pointBackgroundColor: PAIR_INK.a,
-                borderWidth: 2
+                borderWidth: 3
               },
               {
                 label: pB.name,
@@ -1116,7 +1116,7 @@
                 borderColor: PAIR_INK.b,
                 pointBackgroundColor: PAIR_INK.b,
                 pointStyle: 'rectRot',
-                borderWidth: 2
+                borderWidth: 3
               },
               radarAvgRing(dvR)
             ]
@@ -1130,7 +1130,7 @@
               title: radarTitle(),
               tooltip: { enabled: false }
             },
-            layout: { padding: { bottom: 30, left: 6, right: 6 } }
+            layout: { padding: { bottom: 8, left: 4, right: 4 } }
           },
           plugins: [radarPrLabelPlugin]
         });
@@ -1438,14 +1438,16 @@
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
     // the team average is a grey dashed ring at 50 on every axis (D-DATAVIZ 3 baseline style); it carries no label
-    const radarAvgRing = c => ({label: '隊平均', data: StatsCore.RADAR_AXES.map(() => 50), fill: false, borderColor: c.avg, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, avgRing: true});
+    const radarAvgRing = c => ({label: '隊平均', data: StatsCore.RADAR_AXES.map(() => 50), fill: false, borderColor: 'rgba(255, 255, 255, 0.85)', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, avgRing: true});
+    const radarEdge = ctx => !!ctx.tick && ctx.tick.value >= 100;
     const radarScaleOpts = (c, ...sets) => ({
       min: window.flRadarScale ? flRadarScale.radarMin(sets.flat()) : 0, max: 100, ticks: { stepSize: 25, display: false },
-      grid: { color: 'rgba(255, 255, 255, 0.08)' },
-      angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+      // PO-374: the outer edge is a clear line on both looks; the rings and spokes inside stay quieter than the player's line
+      grid: { color: ctx => radarEdge(ctx) ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.24)', lineWidth: ctx => radarEdge(ctx) ? 1.5 : 1 },
+      angleLines: { color: 'rgba(255, 255, 255, 0.34)' },
       pointLabels: { color: 'rgba(0, 0, 0, 0)', font: { size: 14, lineHeight: 1.25 }, padding: 6 } // drawn by radarPrLabelPlugin
     });
-    const RADAR_NAME_INK = '#cbd5e1';
+    const RADAR_NAME_INK = '#e8ebf0';
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
     const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#cbd5e1', font: {size: 13, weight: '500'}, padding: {top: 0, bottom: 8}});
     // PO-369/371: the title above a radar says the answer. sets = one or two lists of radii (50 = the team average, more is better).
@@ -1524,7 +1526,7 @@
           lines.forEach((line, k) => {
             const ds = k ? sets[k - 1] : null, small = k > sets.length; // the last line (「越少越外圈」) is a quiet note
             ctx.font = `${small ? 500 : k || strong ? 700 : 600} ${small ? size - 1 : size}px ui-sans-serif, system-ui, sans-serif`;
-            ctx.fillStyle = small ? '#94a3b8' : k ? ((ds && (ds.prLabelColor || ds.borderColor)) || '#e2e8f0') : RADAR_NAME_INK;
+            ctx.fillStyle = small ? '#d5dbe4' : k ? ((ds && (ds.prLabelColor || ds.borderColor)) || '#e2e8f0') : RADAR_NAME_INK;
             ctx.fillText(line, x, it.top + lh * (k + 0.5));
           });
         });
@@ -2149,17 +2151,17 @@ function renderPlayerProfile(agg) {
             label: `${p.name} 實際數字`,
             data: radarR,
             valueTexts: radarModel.texts(p),
-            backgroundColor: 'rgba(201, 209, 220, 0.10)',
-            borderColor: dvR.neutral,
-            pointBackgroundColor: dvR.neutral,
-            borderWidth: 2
+            backgroundColor: 'rgba(255, 255, 255, 0.22)',
+            borderColor: '#fff',
+            pointBackgroundColor: '#fff',
+            borderWidth: 3
           }, radarAvgRing(dvR)]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           scales: { r: radarScaleOpts(dvR, radarR) },
-          layout: { padding: { bottom: 26, left: 6, right: 6 } },
+          layout: { padding: { bottom: 8, left: 4, right: 4 } },
           plugins: { legend: { display: false }, title: radarTitle(), tooltip: { enabled: false } }
         },
         plugins: [radarPrLabelPlugin]

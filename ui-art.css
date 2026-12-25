@@ -28,41 +28,44 @@
   html[class*="art-"] body { font-size: var(--a-body); }
   html[class*="art-"].ui-flight main :is(h2, h3):not(#g3x) { letter-spacing: 0 !important; }
 
-  /* PO-338: daylight is as frameless as space: one of the PO's aircraft photographs fills the screen, one deep-blue veil, white words */
-  html.art-sky { --a-bg: #0b1c38; --a-ink: #fff; --a-sub: rgba(255, 255, 255, .9); --a-line: rgba(255, 255, 255, .28); --a-sel: rgba(255, 255, 255, .22); --a-key: rgba(255, 255, 255, .15);
-    --a-btn: #fff; --a-btn-ink: #0b1c38; --a-bar: rgba(9, 24, 50, .8); --a-sheet: #0f2240; --a-title: "TK Gothic", "Noto Sans TC", sans-serif; --a-veil: linear-gradient(rgba(8, 22, 48, .34), rgba(8, 22, 48, .78) 46%); }
+  /* PO-338: daylight is as frameless as space: one of the PO's aircraft photographs fills the screen, white words.
+     PO-374: only a light veil: a navy layer of 80% hid the aircraft on a phone. The day-NN files are the same photographs with only their bright
+     parts brought down (scripts/tone_sky_photos.py), so white text keeps 4.5:1 and the sky stays blue. */
+  html.art-sky { --a-bg: #0b1c38; --a-ink: #fff; --a-sub: rgba(255, 255, 255, .94); --a-line: rgba(255, 255, 255, .34); --a-sel: rgba(255, 255, 255, .22); --a-key: rgba(255, 255, 255, .15);
+    --a-btn: #fff; --a-btn-ink: #0b1c38; --a-bar: rgba(9, 24, 50, .8); --a-sheet: #0f2240; --a-title: "TK Gothic", "Noto Sans TC", sans-serif; --a-veil: linear-gradient(rgba(8, 26, 60, .12), rgba(8, 26, 60, .12) 110px, rgba(8, 26, 60, .3) 45%); }
   html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-d.webp"); }
-  html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-d.webp"); }
-  html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-d.webp"); }
-  html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-d.webp"); }
-  html.art-sky body[data-page="Health"] { --a-photo: url("assets/sky-30-d.webp"); }
-  html.art-sky body[data-page="Overview"] { --a-photo: url("assets/sky-47-d.webp"); }
-  html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-d.webp"); }
-  html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-d.webp"); }
-  html.art-sky body[data-page="Records"] { --a-photo: url("assets/sky-42-d.webp"); }
-  html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-d.webp"); }
-  html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-d.webp"); }
-  html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-d.webp"); }
-  html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/sky-04-d.webp"); }
-  html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-d.webp"); }
+  html.art-sky body[data-page="Profile"] { --a-photo: url("assets/day-58-d.webp"); }
+  html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/day-10-d.webp"); }
+  html.art-sky body[data-page="Compare"] { --a-photo: url("assets/day-25-d.webp"); }
+  html.art-sky body[data-page="Health"] { --a-photo: url("assets/day-30-d.webp"); }
+  html.art-sky body[data-page="Overview"] { --a-photo: url("assets/day-47-d.webp"); }
+  html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/day-57-d.webp"); }
+  html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/day-03-d.webp"); }
+  html.art-sky body[data-page="Records"] { --a-photo: url("assets/day-42-d.webp"); }
+  html.art-sky body[data-page="Games"] { --a-photo: url("assets/day-15-d.webp"); }
+  html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/day-13-d.webp"); }
+  html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/day-59-d.webp"); }
+  html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/day-04-d.webp"); }
+  html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/day-59-d.webp"); }
   @media (orientation: portrait) {
     html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-m.webp"); }
-    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-m.webp"); }
-    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-m.webp"); }
-    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-m.webp"); }
-    html.art-sky body[data-page="Health"] { --a-photo: url("assets/sky-30-m.webp"); }
-    html.art-sky body[data-page="Overview"] { --a-photo: url("assets/sky-47-m.webp"); }
-    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-m.webp"); }
-    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-m.webp"); }
-    html.art-sky body[data-page="Records"] { --a-photo: url("assets/sky-42-m.webp"); }
-    html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-m.webp"); }
-    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-m.webp"); }
-    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-m.webp"); }
-    html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/sky-04-m.webp"); }
-    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-m.webp"); }
+    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/day-58-m.webp"); }
+    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/day-10-m.webp"); }
+    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/day-25-m.webp"); }
+    html.art-sky body[data-page="Health"] { --a-photo: url("assets/day-30-m.webp"); }
+    html.art-sky body[data-page="Overview"] { --a-photo: url("assets/day-47-m.webp"); }
+    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/day-57-m.webp"); }
+    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/day-03-m.webp"); }
+    html.art-sky body[data-page="Records"] { --a-photo: url("assets/day-42-m.webp"); }
+    html.art-sky body[data-page="Games"] { --a-photo: url("assets/day-15-m.webp"); }
+    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/day-13-m.webp"); }
+    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/day-59-m.webp"); }
+    html.art-sky body[data-page="Glossary"] { --a-photo: url("assets/day-04-m.webp"); }
+    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/day-59-m.webp"); }
   }
   html.art-sky.ui-flight body[data-page] { --scene-url: var(--a-photo); --scene-veil: var(--a-veil); }
   html.art-sky body #appWorkspace::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--a-veil), var(--a-photo) center / cover no-repeat, var(--a-bg); pointer-events: none; }
+  html.art-sky body:is([data-page="Leaderboard"], [data-page="Lineup"], [data-page="Games"]) { --a-veil: linear-gradient(rgba(8, 26, 60, .2), rgba(8, 26, 60, .2) 110px, rgba(8, 26, 60, .46) 40%); } /* a white aircraft behind rows of numbers */
   html.art-sky body[data-page="Home"] { --a-veil: linear-gradient(rgba(8, 22, 48, .04) 34%, rgba(8, 22, 48, .82) 76%); }
   html.art-sky body > canvas, html.art-sky body[data-page="Home"] #appWorkspace { background-image: none !important; }
 

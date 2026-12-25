@@ -684,8 +684,8 @@
           datasets: [{
             label: `${p.name} 實際數字`, data,
             valueTexts: texts,
-            backgroundColor: 'rgba(201, 209, 220, 0.10)', borderColor: c.neutral, pointBackgroundColor: c.neutral,
-            pointRadius: ctx2 => ctx2.dataIndex === 0 ? 6 : 3, borderWidth: 2, spanGaps: true
+            backgroundColor: 'rgba(255, 255, 255, 0.22)', borderColor: '#fff', pointBackgroundColor: '#fff',
+            pointRadius: ctx2 => ctx2.dataIndex === 0 ? 6 : 3, borderWidth: 3, spanGaps: true
           }, radarAvgRing(c)].map((d, i) => i === 1 ? Object.assign(d, {data: PITCHER_RADAR_AXES.map(() => 50)}) : d)
         },
         options: {

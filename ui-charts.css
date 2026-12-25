@@ -87,6 +87,7 @@
   @media (min-width: 1024px) { .rad-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .rad-title:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { margin: 0 0 8px !important; width: 100%; font-size: 22px !important; line-height: 1.35 !important; font-weight: 600 !important; color: var(--a-ink) !important; text-align: left; text-wrap: balance; }
   .rad-top .g3-radar-box:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { height: 340px !important; }
+  @media (max-width: 767.98px) { #panelCompare .rad-top .g3-radar-box:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { height: 380px !important; } } /* two lines of numbers per axis: the web needs the height */
   @media (min-width: 1024px) { .rad-top .g3-radar-box:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { height: 420px !important; } }
   /* PO-372: the two people come first (photo, name, number), then the radar; the lines under it repeat no photo. */
   html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fl-cmp-pair { align-items: start !important; gap: 8px !important; }

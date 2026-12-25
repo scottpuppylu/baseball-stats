@@ -115,7 +115,7 @@
     group.className = 'fl-tools-group'; group.dataset.k = 'look';
     group.innerHTML = `<h3>背景</h3><div class="ua-looks" role="group" aria-label="背景"><button type="button" data-look="star">星空</button><button type="button" data-look="sky">藍天</button></div>
       <p class="ua-note">每次打開網站會隨機出現一種。</p>
-      <details class="ua-credits"><summary>飛機照片來源</summary><ul>${PHOTOS.map(([page, what, who, licence, url, licenceUrl]) => `<li>${esc(page)}：<a href="${esc(url)}" target="_blank" rel="noopener">${esc(what)}</a>，${esc(who)}，${licenceUrl ? `<a href="${esc(licenceUrl)}" target="_blank" rel="noopener">${esc(licence)}</a>` : esc(licence)}</li>`).join('')}</ul><p>照片都裁切並縮小過，上面加了一層深藍色。</p></details>`;
+      <details class="ua-credits"><summary>飛機照片來源</summary><p class="ua-note">照片經過裁切和調色。</p><ul>${PHOTOS.map(([page, what, who, licence, url, licenceUrl]) => `<li>${esc(page)}：<a href="${esc(url)}" target="_blank" rel="noopener">${esc(what)}</a>，${esc(who)}，${licenceUrl ? `<a href="${esc(licenceUrl)}" target="_blank" rel="noopener">${esc(licence)}</a>` : esc(licence)}</li>`).join('')}</ul><p>照片都裁切並縮小過，上面加了一層深藍色。</p></details>`;
     const mark = () => group.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === now())));
     group.addEventListener('click', event => {
       const look = event.target.closest('[data-look]')?.dataset.look; if (!look) return;

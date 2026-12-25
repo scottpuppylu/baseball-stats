@@ -546,7 +546,7 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
 #panelGlossary details.fl-algo { margin-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 6px; }
 #panelGlossary details.fl-algo > summary { cursor: pointer; color: var(--fl-c-7dd3fc); font-size: var(--fl-fs-3); font-weight: var(--fl-fw-700); list-style-position: inside; }
 #panelGlossary .fl-algo-body { margin-top: 6px; display: grid; gap: 4px; font-size: var(--fl-fs-3); line-height: 1.55; color: var(--fl-c-cbd5e1); overflow-wrap: anywhere; }
-#panelGlossary .fl-algo-body b { color: var(--fl-c-94a3b8); font-weight: var(--fl-fw-600); }
+#panelGlossary .fl-algo-body b { color: inherit; font-weight: var(--fl-fw-600); }
 #panelGlossary .fl-algo-lead { color: var(--fl-c-f1f5f9); font-weight: var(--fl-fw-600); } /* the one-line plain meaning comes first (PO-111c) */
 #panelGlossary .fl-algo-ver { color: var(--fl-c-94a3b8); }
 .ui-shelf-btn { display: none; } /* phone only (shown inside the phone block above) */

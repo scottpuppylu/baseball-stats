@@ -12,7 +12,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: # WO-36 (PO 2026-12-21): five groups at the same time, about 10 minutes of tests each; the site deploys only when all pass
+    strategy: # WO-36 (PO 2026-12-21): five groups at the same time, about 7 minutes of tests each; the site deploys only when all pass
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5]
@@ -58,9 +58,30 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: webkit-${{ hashFiles('package-lock.json') }}
+      # PO-375: the package mirror once took 20 minutes for these libraries. The packages are cached per runner image; when they
+      # must be fetched, a download over 3 minutes is stopped and goes on from Ubuntu's main mirror (finished files are kept).
+      - name: Runner image version
+        if: steps.wk.outputs.need == 'yes'
+        id: image
+        run: echo "v=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: WebKit system packages
+        if: steps.wk.outputs.need == 'yes'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/wk-deb
+          key: webkit-deb-${{ steps.image.outputs.v }}-${{ hashFiles('package-lock.json') }}
       - name: WebKit runtime and system libraries
         if: steps.wk.outputs.need == 'yes'
-        run: npx playwright install --with-deps webkit
+        run: |
+          npx playwright install webkit
+          mkdir -p ~/wk-deb/partial
+          if ! ls ~/wk-deb/*.deb >/dev/null 2>&1; then
+            pkgs=$(npx playwright install-deps --dry-run webkit 2>&1 | sed -n 's/^  \([a-z0-9.+-]*\)$/\1/p' | tr '\n' ' ')
+            fetch() { sudo timeout "$1" sh -c "apt-get update && apt-get install -y --no-install-recommends --download-only -o Dir::Cache::archives=$HOME/wk-deb $pkgs"; }
+            fetch 180 || { sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true; fetch 600; } || rm -f ~/wk-deb/*.deb
+            sudo chown -R "$USER" ~/wk-deb
+          fi
+          sudo dpkg -i ~/wk-deb/*.deb || npx playwright install-deps webkit
       # Chromium uses the runner's Google Chrome; Apple compatibility uses Playwright WebKit, not physical devices.
       - run: npm test
         env:

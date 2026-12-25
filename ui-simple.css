@@ -172,9 +172,6 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .pf-pick-label { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; padding: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-text { min-width: max-content !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick .pf-pick-name { overflow: visible !important; }
 
-  @media (min-width: 1280px) {
-    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .74), rgba(8, 22, 48, .68) 160px, rgba(8, 22, 48, .84) 42%); }
-  }
 
   #uaTeam, [data-part-bars] { margin: 24px 0 48px; }
   #uaTeam > .ua-title { margin: 0 0 16px; font-size: 22px; font-weight: 700; color: var(--a-ink); }
@@ -195,8 +192,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-vsavg-fill.is-above { background: var(--a-ink) !important; }
 
   /* measured 12/24 on all 14 pages: words need 4.5:1 on every photograph */
-  html.art-sky { --a-sub: rgba(255, 255, 255, .88); }
-  @media (max-width: 1279.98px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .62), rgba(8, 22, 48, .5) 130px, rgba(8, 22, 48, .8) 46%); } }
+  
   html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-veil: linear-gradient(rgba(8, 22, 48, .5), rgba(8, 22, 48, .24) 120px, rgba(8, 22, 48, .3) 34%, rgba(8, 22, 48, .84) 72%); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .bg-emerald-500:not(button) { background-color: #136c34 !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main .bg-rose-500:not(button) { background-color: #b4232f !important; }
 
@@ -351,7 +347,6 @@
   @media (max-width: 1279.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ui-section-bar { top: 0 !important; } }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-veil: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .3) 110px, rgba(0, 0, 0, .66) 190px); } /* the bright horizon crosses the form */
   @media (min-width: 768px) { html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-veil: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .3) 170px, rgba(0, 0, 0, .66) 250px); } }
-  @media (max-width: 1279.98px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body:not([data-page="Home"]) { --a-veil: linear-gradient(rgba(8, 22, 48, .62), rgba(8, 22, 48, .56) 130px, rgba(8, 22, 48, .82) 36%); } }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Lineup"] { --a-veil: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .14) 150px, rgba(0, 0, 0, .52) 60%); }
   @media (min-width: 768px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-subnav > button { min-width: 40px !important; justify-content: flex-start; text-align: left; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page]:not([data-page="Home"]) .ui-page-heading > div:first-child { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
@@ -423,7 +418,7 @@
     html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Changelog"] { --a-pos: 54% 31%; }
   }
   @media (min-aspect-ratio: 7/4) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Leaderboard"] { --a-photo: url("assets/sky-07-d.webp"); --a-pos: 28% 0%; } }
-  @media (min-aspect-ratio: 12/5) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Games"] { --a-photo: url("assets/sky-25-d.webp"); --a-pos: 47% 50%; } }
+  @media (min-aspect-ratio: 12/5) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Games"] { --a-photo: url("assets/day-25-d.webp"); --a-pos: 47% 50%; } }
   /* PO-352: one left edge on wide screens: the home title starts where the badge starts. */
   @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] .fl-hero { padding-left: max(0px, calc(50vw - 720px)) !important; padding-right: max(0px, calc(50vw - 720px)) !important; } }
   @media (min-aspect-ratio: 2/1) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Home"] { --a-photo: url("assets/sky-58-d.webp"); --a-pos: 81% 25%; } } /* a low, wide window: the plane flies right of the title */
@@ -648,16 +643,16 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherOutTitle { font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--a-ink); }
   /* KI-G4-PHOTO-CROP: an upright tablet takes the wide photo centred on the plane; the four airliners keep the tall one at the plane's height */
   @media (orientation: portrait) and (min-width: 600px) {
-    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/sky-58-d.webp"); --a-pos: 100% 50%; }
+    html.art-sky body[data-page="Profile"] { --a-photo: url("assets/day-58-d.webp"); --a-pos: 100% 50%; }
     html.art-sky body[data-page="Home"] { --a-photo: url("assets/sky-07-d.webp"); --a-pos: 16% 50%; }
-    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/sky-10-d.webp"); --a-pos: 86% 50%; }
-    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/sky-25-d.webp"); --a-pos: 67% 50%; }
-    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/sky-57-d.webp"); --a-pos: 74% 50%; }
-    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/sky-03-d.webp"); --a-pos: 34% 50%; }
-    html.art-sky body[data-page="Games"] { --a-photo: url("assets/sky-15-d.webp"); --a-pos: 48% 50%; }
-    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/sky-13-d.webp"); --a-pos: 44% 50%; }
-    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/sky-59-d.webp"); --a-pos: 55% 50%; }
-    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/sky-59-d.webp"); --a-pos: 55% 50%; }
+    html.art-sky body[data-page="Leaderboard"] { --a-photo: url("assets/day-10-d.webp"); --a-pos: 86% 50%; }
+    html.art-sky body[data-page="Compare"] { --a-photo: url("assets/day-25-d.webp"); --a-pos: 67% 50%; }
+    html.art-sky body[data-page="Analytics"] { --a-photo: url("assets/day-57-d.webp"); --a-pos: 74% 50%; }
+    html.art-sky body[data-page="Pitching"] { --a-photo: url("assets/day-03-d.webp"); --a-pos: 34% 50%; }
+    html.art-sky body[data-page="Games"] { --a-photo: url("assets/day-15-d.webp"); --a-pos: 48% 50%; }
+    html.art-sky body[data-page="Lineup"] { --a-photo: url("assets/day-13-d.webp"); --a-pos: 44% 50%; }
+    html.art-sky body[data-page="Scorebook"] { --a-photo: url("assets/day-59-d.webp"); --a-pos: 55% 50%; }
+    html.art-sky body[data-page="Changelog"] { --a-photo: url("assets/day-59-d.webp"); --a-pos: 55% 50%; }
     html.art-sky body[data-page="Health"] { --a-pos: 50% 100%; }
     html.art-sky body[data-page="Overview"] { --a-pos: 50% 45%; }
     html.art-sky body[data-page="Records"] { --a-pos: 50% 45%; }
@@ -714,7 +709,11 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank .fl-prank-row:not(.fl-prank-team) { min-height: 64px !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #pitcherRank h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the tab above already says it */
   /* KI-G4-PHOTO-LOGO: the airline's name sits under the big number; the left side fades to the deep blue, the plane comes out of it */
-  @media (orientation: landscape) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Overview"] { --a-veil: linear-gradient(90deg, rgba(10, 27, 58, .95) 20%, rgba(10, 27, 58, .88) 34%, rgba(10, 27, 58, .72) 62%); } }
+  @media (orientation: landscape) and (min-width: 768px) { html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Overview"] { --a-veil: linear-gradient(90deg, rgba(10, 32, 72, .9) 24%, rgba(10, 32, 72, .62) 46%, rgba(10, 32, 72, .3) 78%); }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Records"] { --a-veil: linear-gradient(rgba(8, 26, 60, .3), rgba(8, 26, 60, .62) 45%); } }
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell:not(.none, .h1, .h2, .h3) { background: rgba(6, 20, 48, .22) !important; } html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h1 { background: rgba(255, 255, 255, .07) !important; } html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h2 { background: rgba(255, 255, 255, .18) !important; } /* 2 hits: white digits stay readable on the light sky */
+  /* PO-374: the daylight ground is lighter now, so the quiet greys go up with it (4.5:1 on the brightest photograph) */
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s), html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body { --fl-ink-2: rgba(255, 255, 255, .95) !important; --fl-ink-3: rgba(255, 255, 255, .92) !important; --fl-label-2: rgba(255, 255, 255, .94) !important; --fl-label-3: rgba(255, 255, 255, .9) !important; }
 
   /* WO-21: a quiet way in for a first-time scorer, the four short answers, and the practice line on every page but the live board */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2u-how { min-height: 44px; margin: 0 0 8px; padding: 0; border: 0; background: none; color: var(--a-sub); font-size: 15px; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--a-line); cursor: pointer; }
