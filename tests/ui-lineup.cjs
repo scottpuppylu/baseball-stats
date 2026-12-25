@@ -13,6 +13,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
   try {
     for(const [width,height] of [[1440,900],[390,844]]) {
       const page=await browser.newPage({viewport:{width,height},hasTouch:width<768});
+      // WO-29: without Worker the search runs in place, so every check below reads the answer at once (this is also the
+      // fallback for a browser without workers); the background path is checked in ui-v2-lineup-rec.
+      await page.addInitScript(()=>{delete window.Worker;});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       page.on('dialog',d=>d.accept());
@@ -23,7 +26,10 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       const attendance=await page.evaluate(()=>{
         const hist={};
         allLogs.forEach(l=>{hist[l.name]=(hist[l.name]||0)+(Number(l.pa)||0);});
-        const expected=Object.values(JERSEY_TO_NAME).filter(n=>(hist[n]||0)>=14).sort();
+        // R72 (WO-29, PO-138 C-07): whoever batted in the latest game counts as coming too.
+        const latest=allLogs.reduce((d,l)=>/^\d{4}-\d\d-\d\d$/.test(l.date)&&l.date>d?l.date:d,'');
+        const played=new Set(allLogs.filter(l=>l.date===latest&&Number(l.pa)>0).map(l=>l.name));
+        const expected=Object.values(JERSEY_TO_NAME).filter(n=>(hist[n]||0)>=14||played.has(n)).sort();
         return {present:[...presentPlayersSet].sort(),expected,badge:document.getElementById('attendanceCountBadge').textContent,
           button:[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='打席 14 以上')};
       });
@@ -37,15 +43,9 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.equal(kept,false);
       // With more players present than slots, the player fielding P must come from the pitcher ranking.
       // WO-05B8 (option B): the model loads the first time 打線 opens; open it and wait before asking for the recommendation.
-      // B8-3：打線頁只有新版；模型不在開頁時載入，改走「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），之後的斷言照舊。
+      // R72 (WO-29): the page works the order out by itself; no 更多 → 計算 any more.
       await page.evaluate(()=>switchMainTab('tabLineup'));
-      await page.waitForFunction(()=>!document.getElementById('panelLineup').classList.contains('hidden')&&document.querySelector('.v2lu-more'));
-      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
-        await page.locator(sel).first().click({timeout:5000});
-        await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
-      }
-      await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer'),null,{timeout:20000});
-      await page.waitForFunction(()=>typeof window.analyzeLineupOrder==='function'&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
+      await page.waitForFunction(() => document.getElementById('luRec')?.dataset.luState === 'ready' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
       const pitching=await page.evaluate(()=>{
         const r=calculateRecommendedLineup(getFullAgg().players);
         const ranks=defenseRankings.P||DEFAULT_DEFENSE_RANKINGS.P||[];
@@ -74,11 +74,11 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       // R72 (WO-28 item 14): only the difference from the base order (The Book) is shown, never runs per game.
       assert.ok(rec.summary.includes('常見排法') && !rec.summary.includes('分／場') && rec.summary.includes('怎麼算的'));
       assert.ok(rec.roles.every(r=>/每場 [\d.]+ 打席/.test(r)) && rec.reasons.every(r=>r.includes('估計上壘率')));
-      // Chance of a third plate appearance: shown for every slot and falling down the order.
-      assert.ok(rec.roles.every(r=>/打到第 3 次 \d+%/.test(r)));
+      // R72 (WO-29): the chance of a third plate appearance read 5.84 slots where 3.89 got one, so it is off the page; the model keeps it, falling down the order.
+      assert.ok(rec.roles.every(r=>!r.includes('第 3 次'))&&!rec.summary.includes('第 3 次'));
       for(let i=1;i<rec.third.length;i++) assert.ok(rec.third[i]<=rec.third[i-1]+1e-9);
       assert.ok(rec.third[0]>0.5 && rec.third[0]-rec.third[rec.third.length-1]>0.3);
-      assert.ok(rec.summary.includes('打到第 3 次的機率') && /全隊每場大約 \d+～\d+ 個打席/.test(rec.summary));
+      assert.ok(/全隊每場大約 \d+～\d+ 個打席/.test(rec.summary));
       // R72 (WO-28 PO-131b): the game is always 60 minutes. There is no game-length input, and an old stored length (90) is ignored.
       const fixed=await page.evaluate(()=>{
         localStorage.setItem('rebas_lineup_sim_settings',JSON.stringify({timeLimit:90,maxInnings:7,rule:'noNewInning'}));
@@ -136,7 +136,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         const lastSlot=isDhEnabled?11:10;
         setLineupLock(nine[3],lastSlot);
         try{const r=calculateRecommendedLineup(getFullAgg().players);out.nine={len:r.items.length,ignored:r.model.ignoredLocks.join('|'),slot:lastSlot,
-          shown:(renderLineupAnalysis(getFullAgg()),document.body.textContent.includes(`出席球員不足 ${lastSlot} 人`))};}catch(e){out.nine={error:String(e)};}
+          shown:(renderLineupAnalysis(getFullAgg()),/今天 9 個人，先排 9 棒，再來 \d 個就排滿/.test(document.getElementById('luBoard').textContent)&&document.querySelectorAll('#luBoard .lu-row').length===9)};}catch(e){out.nine={error:String(e)};}
         clearLineupLocks();
         for(const n of [...presentPlayersSet])if(!savedPresent.has(n))toggleAttendancePlayer(n);
         for(const n of savedPresent)if(!presentPlayersSet.has(n))toggleAttendancePlayer(n);
@@ -184,6 +184,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       // DH format: 11 hitters, one designated hitter.
       const dh=await page.evaluate(()=>{setDhRule(true);const r=calculateRecommendedLineup(getFullAgg().players);const out={n:r.items.length,dh:r.items.filter(i=>i.posInfo.isDh).length,rows:document.querySelectorAll('#recommendedLineupBody tr').length};setDhRule(false);return out;});
       assert.deepEqual(dh,{n:11,dh:1,rows:11});
+      await page.evaluate(()=>{document.getElementById('luAll').open=true;}); // the full table and the model summary live in this box (WO-29)
       await page.locator('#lineupModelSummary').scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(output,`${width}-LineupModel.png`)});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'page must not overflow');

@@ -67,7 +67,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261225.1254</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261225.1423</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -380,8 +380,8 @@
           </div>
 
 
-          <!-- PO-372/373: the radar, five rates and two charts are the page; every other number opens here, none removed. -->
-          <details class="fl-all"><summary>看全部數字</summary>
+          <!-- PO-372/373: the radar, five rates and two charts are the page; every other number follows here, none removed or folded (PO-382). -->
+          <div class="fl-all"><h3>全部數字</h3>
           <!-- 上層：球員個人身份與視覺化圖表 (四維能力雷達 + 區間長打分佈) -->
           <div class="grid grid-cols-1 gap-6 items-stretch">
             <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
@@ -398,7 +398,7 @@
           <!-- 下層：全寬 5 大核心數據指標卡片 (無 truncate，徹底解決字元截斷與UI遮蓋問題) -->
           <div id="playerProfileCard" class="space-y-4"></div>
           <div id="playerAbilityCard" class="space-y-3" data-ability-card></div>
-          </details>
+          </div>
         </section>
 
 
@@ -803,7 +803,7 @@
             </div>
             <div class="rad-side"></div>
           </div>
-          <details class="fl-all"><summary>看全部數字</summary>
+          <div class="fl-all"><h3>全部數字</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-950 p-4 rounded-2xl border border-sky-500/30 space-y-3 shadow-lg">
               <div class="flex items-center justify-between">
@@ -843,7 +843,7 @@
 
 
           </div>
-          </details>
+          </div>
 
           <!-- ★★★ 雙人選手球場擊球噴流圖雙屏對照 (Side-by-Side Spray Comparison) ★★★ -->
           <div class="border-t border-slate-800 pt-5 space-y-4">
@@ -901,41 +901,20 @@
             <button id="btnRuleNoDh" onclick="setDhRule(false)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">無・10 棒</button>
             <button id="btnRuleWithDh" onclick="setDhRule(true)" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">有・11 棒</button>
           </div>
+          <span class="g3-rule-name">我們</span>
+          <div class="fl-seg" role="group" aria-label="先攻或後攻">
+            <button id="btnRoleFirst" onclick="setLineupRole('先攻')" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">先攻</button>
+            <button id="btnRoleLast" onclick="setLineupRole('後攻')" class="text-xs px-3 py-1.5 rounded-lg font-bold transition">後攻</button>
+          </div>
         </div>
-        <!-- 今日出賽名單過濾 (出席/未到/請假勾選) -->
-        <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 backdrop-blur-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div class="flex items-center space-x-2">
-              <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">今日出席陣容</h3>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 g3-att-tools">
-              <span id="attendanceCountBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg"></span>
-              <button onclick="selectAllAttendance()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">全選出席</button>
-              <button onclick="selectPa15Attendance()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">打席 14 以上</button>
-              <button onclick="clearAttendance()" class="bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">清空選取</button>
-            </div>
-          </div>
-          <p class="text-xs text-slate-400">點卡片切換出席，劃掉的不排進打線。打席少於 14 的先劃掉，人有來就點回來。</p>
-          <div id="attendanceGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
-        </section>
-
-
-        <!-- 建議先發十人棒次 -->
-        <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5 backdrop-blur-sm">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-              <div class="flex items-center space-x-2.5">
-                <h2 id="recLineupTitle" class="text-xl font-black text-white tracking-tight">推薦棒次</h2>
-              </div>
-              <p id="recLineupSubtitle" class="text-xs text-slate-400 mt-1">依出席的人和各守位排名，排出先發棒次和守位</p>
-              <p id="recLockNote" class="text-xs text-slate-300 mt-1" hidden></p>
-            </div>
-            <button onclick="applyRecommendedToCustom()" class="self-start md:self-auto bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs px-3.5 py-1.5 rounded-xl font-medium transition flex items-center gap-1.5">
-              <span>帶入自訂棒次分析 ➔</span>
-            </button>
-          </div>
-
-
+        <!-- 建議棒次：打開打線頁先看到它（WO-29）。清單由 ui-lineup.js 畫，原本的表格、摘要和設定收在「看全部數字」。 -->
+        <section id="luRec" data-lu-state="waiting" class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5 backdrop-blur-sm">
+          <h2 id="recLineupTitle" class="text-xl font-black text-white tracking-tight">推薦棒次</h2>
+          <div id="luBoard" class="lu-host" aria-live="polite"><p role="status">正在排今天的棒次…</p></div>
+          <details id="luAll" class="fl-form-more">
+          <summary>看全部數字和設定</summary>
+          <p id="recLineupSubtitle" class="text-xs text-slate-400 mt-1"></p>
+          <p id="recLockNote" class="text-xs text-slate-300 mt-1" hidden></p>
           <!-- 建議棒次表格 -->
           <div class="overflow-x-auto rounded-xl border border-slate-800 -mx-1 sm:mx-0">
             <table class="w-full text-left text-xs whitespace-nowrap">
@@ -956,6 +935,25 @@
             </table>
           </div>
           <div id="recDedicatedFielderInfo"></div>
+          </details>
+        </section>
+
+
+        <!-- 今日出賽名單過濾 (出席/未到/請假勾選) -->
+        <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 backdrop-blur-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div class="flex items-center space-x-2">
+              <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">今日出席陣容</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 g3-att-tools">
+              <span id="attendanceCountBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg"></span>
+              <button onclick="selectAllAttendance()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">全選出席</button>
+              <button onclick="selectPa15Attendance()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">打席 14 以上</button>
+              <button onclick="clearAttendance()" class="bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs px-2.5 py-1 rounded-lg transition font-medium border border-slate-700">清空選取</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400">點卡片切換出席，劃掉的不排進打線。生涯不到 14 打席、最近一場也沒上場的先劃掉，人有來就點回來。</p>
+          <div id="attendanceGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
         </section>
 
 
@@ -966,7 +964,7 @@
               <div class="flex items-center space-x-2.5">
                 <h3 class="text-xl font-black text-indigo-300 tracking-tight">自訂棒次分析</h3>
               </div>
-              <p class="text-xs text-slate-400 mt-1">自己排 1～10 棒，列出每一棒的整體攻擊 (OPS)、攻擊指數（隊平均＝100），以及和常見排法比，每場多幾分或少幾分</p>
+              <p class="text-xs text-slate-400 mt-1">自己排每一棒，列出每一棒的整體攻擊 (OPS)、攻擊指數（隊平均＝100），以及和常見排法比，每場多幾分或少幾分</p>
             </div>
             <button onclick="resetCustomLineupToDefault()" class="self-start md:self-auto bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 text-xs px-3 py-1.5 rounded-xl transition">
               重置配置
@@ -988,7 +986,7 @@
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                自訂打線 1~10 棒逐棒攻守數據與適配評等 (即時聯動)
+                自訂打線逐棒攻守數據與適配評等 (即時聯動)
               </span>
             </div>
             <div class="overflow-x-auto rounded-xl border border-slate-800/80 -mx-1 sm:mx-0">
@@ -1022,7 +1020,7 @@
             <div class="lg:col-span-7 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span class="fc-title" id="lineupFlowTitle">各棒整體攻擊</span>
-                <span class="text-[10px] text-slate-500">括號內是攻擊指數，只列數字不評好壞</span>
+                <span class="text-[10px] text-slate-500">括號內是攻擊指數，隊平均是 100</span>
               </div>
               <div class="h-64 sm:h-72 w-full relative">
                 <canvas id="lineupFlowChart" role="img" aria-label="打序得分流程圖（尚無資料）"></canvas>
@@ -1433,7 +1431,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p>OPS 會高估上壘率低的長打者：長打率的數字本來比上壘率大，相加時長打占得比較重。</p>
-                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列最近 5 場（N＝5）的整體攻擊，和這 5 場以前的比賽比（最近 5 場不算進基準）；回測顯示最近 5 場預測下一場不比本期準，所以只列數字。近況基準、逐場累計和走勢線終點都只用場記逐場資料。</p>
+                      <p><span class="text-slate-400">近況：</span>個人頁「近況」列最近 5 場（N＝5）的整體攻擊，和這 5 場以前的比賽比（最近 5 場不算進基準）；一律寫出上壘率高了多少或低了多少，場次少也照寫；回測顯示最近 5 場預測下一場不比本期準，所以只當最近的手感看。近況基準、逐場累計和走勢線終點都只用場記逐場資料。</p>
                     </div>
                   </details>
                   <details class="fl-algo" data-algo-change>
@@ -1905,7 +1903,7 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">保送率 = BB / BF</span>（BF＝面對打者數），附 95% 範圍（人數少也不會算歪的 Wilson 區間）。面對滿 15 位打者畫長條、跟自己前後期比，滿 20 位才和隊友排名；排行照保送率由低到高，兩人差距比誤差大才分先後，分不出的寫成範圍（例如「第 1～2 名」）。</p>
+                      <p><span class="font-mono text-sky-400">保送率 = BB / BF</span>（BF＝面對打者數），附 95% 範圍（人數少也不會算歪的 Wilson 區間）。面對滿 15 位打者畫長條、跟自己前後期比，滿 20 位才和隊友排名；排行照保送率由低到高，照數字直接排第幾名；把運氣算進去的名次範圍，點開那一項看得到。</p>
                       <p>長條上的隊平均，是扣掉他自己以後的其他投手合計。</p>
                       <p>保送換算值＝保送率 × 0.69 ÷ 1.2（借用大聯盟 2013 年的權重，是保送跟出局比的相對值），只放在細項，不是實際失分。</p>
                     </div>
@@ -1916,7 +1914,7 @@
                       <div><b>改了什麼：</b>投手總覽的主數字改成保送率本身，換算值移到細項；名次改用和打者一樣的規則；長條上的隊平均扣掉投手自己。</div>
                       <div><b>為什麼：</b>換算值用的是大聯盟權重，放在主數字容易被當成實際失分；投手自己算進隊平均，會把隊平均拉向自己。</div>
                       <div><b>數字怎麼變：</b>兩位主力的名次由「都是第 1～2 名」變成第 1 名、第 2 名。</div>
-                      <div><b>顯示改前／改後：</b>主數字名稱由「保送估計讓對手多得幾分」改成「保送率」。</div>
+                      <div><b>顯示改前／改後：</b>主數字名稱由「保送估計讓對手多得幾分」改成「保送率」；差距小的兩人以前並寫「第 1～2 名」，現在照數字直接寫第幾名，範圍收在點開的說明（計算方式沒變）。</div>
                       <div class="fl-algo-ver"><b>版本：</b>v261208.2052</div>
                     </div>
                   </details>
@@ -1941,7 +1939,7 @@
                       <div><b>改了什麼：</b>投手頁加「逐場保送」卡和雷達第四軸「穩定性」（原名連續保送，算法沒變）；比賽頁加換投時間軸。</div>
                       <div><b>為什麼：</b>看保送集中在哪一場、哪一局，比單一個穩定度分數有用。</div>
                       <div><b>數字怎麼變：</b>原本的數字都沒變；無保送半局比例和前後期比較照舊。</div>
-                      <div class="fl-algo-ver"><b>版本：</b>v261225.1254</div>
+                      <div class="fl-algo-ver"><b>版本：</b>v261225.1423</div>
                     </div>
                   </details>
                 </div>
@@ -3251,22 +3249,36 @@
     // 新舊版本來就用同一份資料，這裡不搬資料。
     (function () {
       try { localStorage.removeItem('rebas_ui_v2'); } catch (error) { /* 私密模式：沒有可清的 */ }
-      // WO-05 B8（PO-30a）：建議打線算法按需載入（按「計算」時）。不帶版本參數，離線由 sw 預先快取。
+      // 建議棒次的算法和清單：第一次打開打線頁才載入（WO-29：不用再按「計算」）。不帶版本參數，離線由 sw 預先快取。
       const rec = {loaded: false, loading: null};
       function loadRecommender() {
         if (rec.loaded) return Promise.resolve();
         if (!rec.loading) {
-          rec.loading = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'lineup-recommender.js';
-            script.dataset.onDemand = 'lineup-recommender';
-            script.onload = () => (typeof window.analyzeLineupOrder === 'function' ? resolve() : reject(new Error('lineup-recommender did not start')));
-            script.onerror = () => { script.remove(); reject(new Error('lineup-recommender not loaded')); };
-            document.body.append(script);
-          }).then(() => { rec.loaded = true; }, error => { rec.loading = null; throw error; });
+          const add = (tag, attrs) => new Promise((resolve, reject) => {
+            const el = Object.assign(document.createElement(tag), attrs);
+            el.dataset.onDemand = 'lineup';
+            el.onload = resolve;
+            el.onerror = () => { el.remove(); reject(new Error('lineup file not loaded')); };
+            document.head.append(el);
+          });
+          rec.loading = Promise.all([
+            add('link', {rel: 'stylesheet', href: 'ui-lineup.css'}),
+            add('script', {src: 'ui-lineup.js', async: false}),
+            add('script', {src: 'lineup-recommender.js', async: false})
+          ]).then(() => {
+            if (typeof window.analyzeLineupOrder !== 'function') throw new Error('lineup-recommender did not start');
+            rec.loaded = true;
+          }).catch(error => { rec.loading = null; throw error; });
         }
         return rec.loading;
       }
+      const lineupPanel = document.getElementById('panelLineup'), lineupBoard = document.getElementById('luBoard');
+      const openLineup = () => loadRecommender().catch(() => {
+        document.getElementById('luRec').dataset.luState = 'error';
+        lineupBoard.innerHTML = '<p role="status">排棒的程式沒載入成功，連上網路再試一次。</p><button type="button" class="lu-again">再試一次</button>';
+        lineupBoard.querySelector('button').onclick = openLineup;
+      });
+      window.siteHooks.after('switchMainTab', 'lineup-loader', () => { if (!rec.loaded && !lineupPanel.classList.contains('hidden')) openLineup(); });
       window.uiV2LineupRec = {load: loadRecommender, get loaded() { return rec.loaded; }};
       // 打線頁兩個要模型棒次的按鈕：未載入時先載入再呼叫原函式。
       for (const name of ['applyRecommendedToCustom', 'resetCustomLineupToDefault']) {

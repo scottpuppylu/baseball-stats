@@ -368,8 +368,12 @@ test('R-S04: same-day order reads an edited game again (start cache keyed on the
   p.ctx.allGames[p.ctx.allGames.indexOf(a)] = shift;
   assert.ok(order() > 0, 'the cache does not keep the old start');
 });
-test('R-S04: the compare page ranges read the same rows as the numbers beside them', () => {
-  assert.match(read('app-stats.js'), /function compareRanges\(name\)[\s\S]{0,500}getFilteredLogs\(\)\.filter\(r => r\.name === name\)/);
+// R72 (WO-29, PO-383): the page has no ranges any more; the lead comes from the very numbers in the two cells.
+test('R-S04: the compare page lead reads the same numbers as the cells beside it', () => {
+  const s = read('app-stats.js');
+  assert.doesNotMatch(s, /function compareRanges/);
+  assert.match(s, /= compareLead\(m, valA, valB\);/);
+  assert.match(s, /m\.fmt\(valA\)[\s\S]{0,900}m\.fmt\(valB\)/);
 });
 
 // ================================================================================================ R-S01

@@ -436,12 +436,13 @@ test('item 28 (PO-114): fixed scale, team average, range, rank among main pitche
     {name: 'C', tbf: 19, bb: 0, k_total: 9, hits: 0, outs: 19, runs: 0, gameLines: []}]);
   // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule (z = normInv(1 - 0.05 / (2(n-1))), se of the
   // difference). 5/55 vs 13/54: difference .150 > 1.96 x .070, so the two are told apart (the old rule said 1-2).
-  assert.deepEqual(two.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 1, n: 2}, '主力 n 人中第幾 among rankTbf pitchers');
-  assert.deepEqual(two.B.metrics.bbRate.rank, {rankLo: 2, rankHi: 2, n: 2});
+  // R72 (WO-29, PO-383): place = the order by the number alone, added beside the range.
+  assert.deepEqual(two.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 1, n: 2, place: 1}, '主力 n 人中第幾 among rankTbf pitchers');
+  assert.deepEqual(two.B.metrics.bbRate.rank, {rankLo: 2, rankHi: 2, n: 2, place: 2});
   const close2 = S.pitcherFixedScale([
     {name: 'A', tbf: 55, bb: 9, k_total: 2, hits: 21, outs: 30, runs: 12, gameLines: []},
     {name: 'B', tbf: 54, bb: 13, k_total: 6, hits: 13, outs: 32, runs: 12, gameLines: []}]);
-  assert.deepEqual(close2.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 2, n: 2}, 'overlapping pitchers share a range');
+  assert.deepEqual(close2.A.metrics.bbRate.rank, {rankLo: 1, rankHi: 2, n: 2, place: 1}, 'overlapping pitchers share a range');
   assert.equal(two.C.metrics.bbRate.rank, null, 'under rankTbf: listed, not ranked');
   assert.equal(p1.mainPitcher, true);
   assert.equal(bb.trend.insufficient, false);

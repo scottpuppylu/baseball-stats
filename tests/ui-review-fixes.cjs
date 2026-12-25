@@ -165,13 +165,9 @@ async function sit(page,...selectors){
     await tab(page,'Lineup');
     await click(page,'button[onclick="selectAllAttendance()"]');
     await click(page,'#btnRuleWithDh');
-    // B8-3：新版打線頁進頁不算推薦；先按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），再套用到自訂打線。
-    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
-      await page.locator(sel).first().click({timeout:5000});
-      await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
-    }
-    await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer')&&window.uiV2LineupRec?.loaded,null,{timeout:20000});
-    await click(page,'button[onclick="applyRecommendedToCustom()"]');
+    // R72 (WO-29): the page works the order out by itself; no 更多 → 計算 any more.
+    await page.waitForFunction(() => document.getElementById('luRec')?.dataset.luState === 'ready' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
+    await click(page,'#luBoard [data-lu-go="custom"]');
     const evalText=await page.locator('#lineupEvalMetrics').textContent();
     // R72 (WO-28 第 14 項，old /推薦打線 \d+\.\d{2} 分/)：只講和基準打序的相對差（差不到 0.05 分寫「一樣」），不顯示絕對得分。
     assert.match(evalText,/和常見排法比[\s\S]*(和常見排法一樣|比常見排法每場[多少]約 \d+\.\d{2} 分)/,'custom lineup shows runs relative to the baseline order');

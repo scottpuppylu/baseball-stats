@@ -223,7 +223,7 @@
       return {num: Math.max(0, p.h - p.hr), den: rowNum(r.ab) - S.kParts(r.k, r.k_foul, r.k_swing).total - p.hr + rowNum(r.sf)}; };
     const stat = t => (t.den > 0 ? t.num / t.den : null);
     const r = gameBootstrap(rows, unit, stat, {seed, fallback: t => wilson(Math.min(t.num, t.den), t.den)});
-    return r ? {...r, note: '分不出運氣與實力'} : null;
+    return r ? {...r, note: '運氣的成分也很大'} : null;
   }
 
   // ---------------------------------------------------------------------------------------------- spread (tau)

@@ -990,20 +990,22 @@
   const today = () => { try { return getTaipeiDateString(); } catch (error) { return new Date().toISOString().slice(0, 10); } };
   function lastGame() {
     const list = typeof allGames !== 'undefined' && Array.isArray(allGames) ? allGames : [];
-    const withLineup = list.filter(x => x && Array.isArray(x.startingLineup || x.lineup) && (x.startingLineup || x.lineup).length >= 10);
+    const withLineup = list.filter(x => x && Array.isArray(x.startingLineup || x.lineup) && (x.startingLineup || x.lineup).length >= 9);
     // 和舊版覆盤清單同一個順序（日期新到舊、同日期再比 id）。
     withLineup.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
     return withLineup[0] || null;
   }
   function initSetup() {
     const prev = lastGame();
-    const s = {date: valueOf('setup_game_date') || today(), opponent: '', tag: valueOf('setup_game_tag'), role: valueOf('setup_game_role') || '先攻',
+    const s = {date: valueOf('setup_game_date') || today(), opponent: '', tag: valueOf('setup_game_tag'), role: (window.lineupRole && window.lineupRole()) || valueOf('setup_game_role') || '先攻', // the same side as on the lineup page
       dh: false, lineup: [], pos: [], from: null, touched: false, error: ''};
     if (prev) {
       const names = (prev.startingLineup || prev.lineup).slice();
       s.dh = names.length >= 11 && !!prev.hasDh;
       const size = s.dh ? 11 : 10;
       s.lineup = names.slice(0, size);
+      while (s.lineup.length < size) s.lineup.push(''); // a nine-player game leaves the last one to pick
+      s.fit = names.length > size ? `上一場 ${names.length} 棒，${names.slice(size).join('、')}沒有排進來` : names.length < size ? `上一場 ${names.length} 棒，還差 ${size - names.length} 個要選` : '';
       s.pos = normalizeLineupPositions(s.lineup, (prev.startingPositions || prev.lineupPositions || []).slice(0, size), s.dh);
       if (s.pos.every(p => !p)) {
         // 舊紀錄沒存守位：和舊版開賽表單載入打線時一樣（suggestSetupPositions），只替這幾位配守位，不換人、不改棒次。
@@ -1049,7 +1051,7 @@
       + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>DH</span><small>${s.dh ? '11 人' : '10 人'}</small></button></div>`
       + '</div>'
       + '<div class="v2u-lineup" role="group" aria-label="先發打線">'
-      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
+      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.fit ? `・${esc(s.fit)}` : s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
       + `<button type="button" class="v2u-clear" data-act="su-clear"${filled ? '' : ' disabled'}>清空</button></div>`
       + `<ol class="v2u-list">${rows}</ol></div>`
       + `<p class="v2u-err" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`
@@ -1677,254 +1679,4 @@
   guardReview('saveEditedReviewGame', args => args[0]);
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (shown) render(); }, 120); });
   showFor();
-})();
-
-// WO-05 B7／B8（PO-30a）：新版打線頁的「更多 → 建議打線 → 計算」。B8 從 index.html 旗標 script 搬來（頁面 HTML 預算），
-// 行為不變；算法的按需載入器在 index.html（window.uiV2LineupRec，旗標關時也用同一個）。
-(function () {
-  'use strict';
-  const rec = window.uiV2LineupRec;
-  if (!rec) return;
-  // WO-05 B7（PO-30a）：新版打線頁按「更多 → 建議打線 → 計算」才載入算法；建議打線區塊在計算前藏起來。
-  function lineupV2() {
-    const panel = document.getElementById('panelLineup');
-    const table = document.getElementById('recommendedLineupBody');
-    const section = table && table.closest('section');
-    if (!panel || !section) return;
-    const hc = () => { try { const v = localStorage.getItem('rebas_ui_v2_contrast'); return v === '1' || (v === null && localStorage.getItem('rebas_ui_v2_hc') === '1'); } catch (error) { return false; } };
-    const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
-    const state = {layer: null, back: null};
-    section.classList.add('hidden');
-    section.dataset.v2Rec = 'waiting';
-    // WO-05 B8：標題括號那段包成一塊整段換行；舊程式會換掉標題，所以每次重包。
-    // WO-05 B8（總監 AC-5 B）：本頁每個「英文小標＋大標題」列（MATCH RULES、ROSTER FILTER、RECOMMENDED LINEUP、
-    // CUSTOM LINEUP ANALYZER）都改成小標在上、大標題在下，不只建議打線一個。
-    panel.querySelectorAll('span.rounded-full.font-mono').forEach(kicker => {
-      const title = kicker.nextElementSibling;
-      if (!kicker.previousElementSibling && title && /^H[23]$/.test(title.tagName)) kicker.parentElement.classList.add('v2lu-rec-head');
-    });
-    const recTitle = document.getElementById('recLineupTitle');
-    if (recTitle) {
-      const wrapNote = () => {
-        if (recTitle.querySelector('.v2lu-title-note')) return;
-        const match = /^(.*?)\s*(\(.*\))\s*$/.exec(recTitle.textContent);
-        if (!match) return;
-        const note = document.createElement('span');
-        note.className = 'v2lu-title-note';
-        note.textContent = match[2];
-        const main = document.createElement('span');
-        main.className = 'v2lu-title-main';
-        main.textContent = match[1];
-        recTitle.replaceChildren(main, document.createTextNode(' '), note);
-      };
-      wrapNote();
-      new MutationObserver(wrapNote).observe(recTitle, {childList: true});
-    }
-    // WO-05 B8（總監 AC-5 A）／B8-2（總監：採 A）：「⋯ 更多」是真的 <button>，不自己佔一列。手機、平板疊在段落 chips 那排右端：
-    // 按鍵是那排的下一個兄弟（在 tablist 外面，ui-comfort.js 用 querySelectorAll('button') 算的分頁序號不變；Tab 鍵也是 chips 走完才到它），
-    // sticky 用和那排同一個 top，停靠時一起停；那排右邊讓出「按鍵寬＋8 px」，chips 橫向捲動不會被蓋住。
-    // 那排放不下（讓出空間後仍要捲）或沒有那排（桌機），就放在頁首標題列右側（和 r5 同一個位置規則）。
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'v2lu-more';
-    more.dataset.lu = 'more';
-    more.setAttribute('aria-haspopup', 'dialog');
-    more.innerHTML = '<span aria-hidden="true">⋯</span>更多';
-    more.addEventListener('click', () => openSheet('rec')); // 總監 12/24 (REVIEW 25): one tap to 「計算」, no menu with a single item
-    const sectionBar = document.querySelector('.ui-section-bar');
-    const heading = document.querySelector('.ui-page-heading');
-    // 那排讓出的空間：只寫一個變數在那排上，規則在 ui-simple.css。（WO-18：以前每次改寫一張 <style>，整頁樣式都要重算。）
-    const setGap = px => {
-      if (!sectionBar || sectionBar.style.getPropertyValue('--v2lu-gap') === (px ? `${px}px` : '')) return;
-      if (px) sectionBar.style.setProperty('--v2lu-gap', `${px}px`); else sectionBar.style.removeProperty('--v2lu-gap');
-    };
-    // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
-    const tabWidths = window.matchMedia('(max-width: 1279.98px)');
-    let fallbackTimer = 0, fallbackDue = false;
-    const gapSeen = new WeakMap(); // the block after the bar -> the window width and the distance measured there
-    function toHeading() {
-      setGap(0);
-      more.classList.remove('v2lu-more-bar', 'v2lu-off');
-      // WO-19 G2 batch 4（總監）：沒有 chips 那排時放進頂列（工具鍵左邊），不再自己佔一列；頂列不存在才退回頁首標題列。
-      const topbar = document.getElementById('flTopbar'), tools = document.getElementById('flToolsButton');
-      if (topbar && tools && tools.parentElement === topbar) {
-        more.classList.remove('v2lu-more-head');
-        more.classList.add('v2lu-more-top');
-        if (more.nextElementSibling !== tools) topbar.insertBefore(more, tools);
-        return;
-      }
-      more.classList.remove('v2lu-more-top');
-      if (!heading) { more.remove(); return; }
-      more.classList.add('v2lu-more-head');
-      if (heading.lastElementChild !== more) heading.append(more);
-    }
-    function placeMore() {
-      if (document.body.dataset.page !== 'Lineup' || panel.classList.contains('hidden')) { setGap(0); more.remove(); return; }
-      const barShown = sectionBar && !sectionBar.hidden && sectionBar.getClientRects().length;
-      // 手機、平板剛切到打線頁時 chips 那排還沒建好：先不放（免得先出現在標題列再跳過去），建好時 observer 會再叫；
-      // 1 秒後那排還是沒有出現，才退到標題列。
-      if (!barShown && sectionBar && tabWidths.matches && !fallbackDue) {
-        // WO-18: already in its place but not shown (.v2lu-off), so placing it later does not restyle the page once more.
-        setGap(0);
-        more.classList.remove('v2lu-more-head', 'v2lu-more-top');
-        more.classList.add('v2lu-more-bar', 'v2lu-off');
-        if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
-        clearTimeout(fallbackTimer);
-        fallbackTimer = setTimeout(() => { fallbackDue = true; placeMore(); fallbackDue = false; }, 1000);
-        return;
-      }
-      clearTimeout(fallbackTimer);
-      if (!barShown) { toHeading(); return; }
-      more.classList.remove('v2lu-more-head', 'v2lu-more-top');
-      more.classList.add('v2lu-more-bar');
-      // 先量 r5 原本的樣子（按鍵還沒插進來、那排沒讓位）：那排下緣到下一塊上緣的距離。
-      // （下一塊的上間距有的是跟著「那排的下一個兄弟」的規則給的，插進按鍵後可能變，所以用量的、不用算的。）
-      // WO-18: that distance needs the button taken out and the page laid out again, so it is measured once per block and
-      // window width (the gap on the bar's right side does not change it).
-      const next = sectionBar.nextElementSibling === more ? more.nextElementSibling : sectionBar.nextElementSibling;
-      const seen = next && gapSeen.get(next);
-      let gap0 = seen && seen.w === window.innerWidth ? seen.gap : 0;
-      if (next && !(seen && seen.w === window.innerWidth)) {
-        more.classList.add('v2lu-off');
-        if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
-        gap0 = next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom;
-        gapSeen.set(next, {w: window.innerWidth, gap: gap0});
-      }
-      if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
-      more.classList.remove('v2lu-off');
-      // 按鍵右緣放在 r5 同一個位置：那排原本的右緣往內一個右內距。
-      // 總監 12/24: a glass bar is as wide as its items and has no right margin of its own; reading one back can return the gap set last time,
-      // which pushed the button onto the tabs. So the glass bar counts as 0.
-      const bar = getComputedStyle(sectionBar), barMr = document.documentElement.classList.contains('g3n') ? 0 : parseFloat(bar.marginRight) || 0, padR = parseFloat(bar.paddingRight) || 0;
-      const right = barMr + padR, w = more.offsetWidth;
-      more.style.setProperty('--v2lu-right', `${right}px`);
-      // 讓出「按鍵寬＋8 px」：那排右緣停在按鍵左緣再往左 8 px。
-      setGap(right + w + 8);
-      // 疊到那排同一列，在那排框線內置中（r5 是 flex 置中，框線不算）。
-      const barH = sectionBar.offsetHeight, below = parseFloat(bar.marginBottom) || 0, h = more.offsetHeight;
-      const bt = parseFloat(bar.borderTopWidth) || 0, bb = parseFloat(bar.borderBottomWidth) || 0;
-      const inset = bt + (barH - bt - bb - h) / 2;
-      more.style.setProperty('--v2lu-top', `${(parseFloat(bar.top) || 0) + inset}px`);
-      more.style.setProperty('--v2lu-up', `${-(barH + below) + inset}px`);
-      more.style.setProperty('--v2lu-down', `${barH - inset - h + gap0}px`);
-      // 下方 margin 會和下一塊的上間距疊合；量一次實際距離，差多少補多少，後面內容的位置和 r5 一樣。
-      if (next) {
-        const off = gap0 - (next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom);
-        if (Math.abs(off) > 0.01) more.style.setProperty('--v2lu-down', `${barH - inset - h + gap0 + off}px`);
-      }
-      // the glass bar scrolls sideways when it runs out of room (360 px); only the plain bar gives the button up to the heading
-      if (!document.documentElement.classList.contains('g3n') && sectionBar.scrollWidth > sectionBar.clientWidth + 1) toHeading();
-    }
-    let placeQueued = false;
-    const queuePlace = () => {
-      if (placeQueued) return;
-      placeQueued = true;
-      requestAnimationFrame(() => { placeQueued = false; placeMore(); });
-    };
-    const onlyMore = records => records.every(r => r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(node => node === more));
-    // chips 那排重建時當下就放（MutationObserver 在畫面更新前回呼），不等下一個畫格，避免跳動。
-    const watch = new MutationObserver(records => { if (!onlyMore(records)) placeMore(); });
-    if (sectionBar) watch.observe(sectionBar, {childList: true, attributes: true, attributeFilter: ['hidden']});
-    // ui-comfort.js 會把那排搬回 subnav 後面（home.after(sectionBar)）：搬了就重新放到它後面。
-    if (sectionBar && sectionBar.parentElement) watch.observe(sectionBar.parentElement, {childList: true});
-    watch.observe(document.body, {attributes: true, attributeFilter: ['data-page']});
-    watch.observe(panel, {attributes: true, attributeFilter: ['class']});
-    window.addEventListener('resize', queuePlace, {passive: true});
-    // 字型載入完、chips 那排變寬或變窄（分頁模式切換）時重新判斷放得下放不下；只看寬度，避免放進放出改變高度又觸發。
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queuePlace);
-    if (sectionBar && window.ResizeObserver) {
-      let barWidth = -1;
-      new ResizeObserver(entries => {
-        const width = Math.round(entries[entries.length - 1].contentRect.width);
-        if (width !== barWidth) { barWidth = width; queuePlace(); }
-      }).observe(sectionBar);
-      // G3: the button's own width can change after placing (GPT glass pads its capsule) -> re-reserve the room.
-      let moreWidth = -1;
-      new ResizeObserver(() => {
-        const width = Math.round(more.offsetWidth);
-        if (more.isConnected && width && width !== moreWidth) { moreWidth = width; queuePlace(); }
-      }).observe(more, {box: 'border-box'}); // padding changes do not move the content box
-    }
-    placeMore();
-
-    const head = title => `<div class="v2s-head"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-lu="close" aria-label="關閉">×</button></div>`;
-    const SHEETS = {
-      menu: () => head('打線・更多') + '<div class="v2r-menu"><button type="button" class="v2s-item" data-lu="rec"><span>建議打線</span><small>依目前出席與 DH 設定排出棒次和守位</small></button></div>',
-      rec: () => head('建議打線')
-        + `<p class="v2s-hint v2lu-hint">${rec.loaded ? '已經算過，結果在「推薦」。改了出席會自動重算。' : '照今天的出席名單和 DH 設定，排出棒次與守位。'}</p>`
-        + '<p class="v2lu-status" role="status" aria-live="polite"></p>'
-        + `<div class="v2r-sheet-foot"><button type="button" class="v2s-secondary" data-lu="close">返回</button><button type="button" class="v2s-primary" data-lu="calc">${rec.loaded ? '重新計算' : '計算'}</button></div>`
-    };
-    function openSheet(name) {
-      // 點擊光暈一起收掉（同覆盤 sheet）。
-      try { const ripple = document.getElementById('flRipple'); if (ripple) ripple.getAnimations({subtree: true}).forEach(a => a.cancel()); } catch (error) { /* ignore */ }
-      if (!state.layer) {
-        const layer = document.createElement('div');
-        layer.className = 'v2r-layer v2lu-layer';
-        layer.innerHTML = '<div class="v2r-scrim" data-lu="close"></div><div class="v2r-sheet" role="dialog" aria-modal="true"></div>';
-        layer.addEventListener('click', onSheetClick);
-        layer.addEventListener('keydown', event => { if (event.key === 'Escape') closeSheet(); });
-        document.body.append(layer);
-        state.layer = layer;
-        state.back = document.activeElement;
-        document.body.classList.add('v2r-sheet-on');
-      }
-      const layer = state.layer, sheet = layer.querySelector('.v2r-sheet');
-      layer.classList.toggle('hc', hc());
-      layer.classList.toggle('v2r-rise', !reduced.matches);
-      layer.dataset.sheet = name;
-      sheet.innerHTML = SHEETS[name]();
-      sheet.setAttribute('aria-label', sheet.querySelector('.v2s-title').textContent);
-      const first = sheet.querySelector(name === 'rec' ? '[data-lu="calc"]' : '.v2s-item');
-      if (first) first.focus({preventScroll: true});
-    }
-    function closeSheet(focusTarget) {
-      if (!state.layer) return;
-      state.layer.remove();
-      state.layer = null;
-      if (!document.querySelector('.v2r-layer:not([hidden])')) document.body.classList.remove('v2r-sheet-on');
-      const back = focusTarget || state.back;
-      state.back = null;
-      if (back && document.body.contains(back)) back.focus({preventScroll: true});
-    }
-    function onSheetClick(event) {
-      const act = event.target.closest('[data-lu]')?.dataset.lu;
-      if (act === 'close') closeSheet();
-      else if (act === 'rec') openSheet('rec');
-      else if (act === 'back') openSheet('menu');
-      else if (act === 'calc') calculate(event.target.closest('[data-lu]'));
-    }
-    async function calculate(button) {
-      const status = state.layer.querySelector('.v2lu-status');
-      button.disabled = true;
-      button.textContent = '計算中…';
-      status.textContent = rec.loaded ? '' : '載入算法…';
-      // 先讓「計算中…」畫出來，再做同步的計算。
-      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-      try {
-        const first = !rec.loaded;
-        await rec.load();
-        // 第一次載入時算法自己會重畫。
-        if (!first) renderLineupAnalysis(getFullAgg());
-      } catch (error) {
-        button.disabled = false;
-        button.textContent = '計算';
-        status.textContent = '算法載入失敗，請連線後再試一次。';
-        return;
-      }
-      section.classList.remove('hidden');
-      section.dataset.v2Rec = 'shown';
-      const title = document.getElementById('recLineupTitle');
-      if (title && !title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
-      closeSheet(title);
-      section.scrollIntoView({block: 'start'});
-      // WO-21 (N10): on a phone the page is split into tabs and the result has its own, built a moment later: open it.
-      const toResult = left => {
-        const tab = [...(sectionBar ? sectionBar.querySelectorAll('button') : [])].find(b => b.textContent.trim() === '推薦');
-        if (tab) tab.click(); else if (left) setTimeout(toResult, 60, left - 1);
-      };
-      toResult(20);
-    }
-  }
-  lineupV2();
 })();

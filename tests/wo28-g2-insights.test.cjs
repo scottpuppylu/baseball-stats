@@ -28,27 +28,30 @@ function loadInsights(games = []) {
 const line = (pa, onBase, ab = pa) => ({pa, ab, h: onBase, bb: 0, obp: onBase / pa});
 
 // ---------------- item 5: recent form ----------------
-test('item 5: PA 14 never compares, PA 15 compares when the ranges are apart', () => {
+// R72 (WO-29, PO-383, 12/25: a small sample still gets a result): the sentence always gives the direction and the gap; `separated`
+// (15 PA and apart ranges) stays in the data.
+test('item 5: every window says higher or lower; separated still needs 15 PA and apart ranges', () => {
   const {ti} = loadInsights();
   assert.equal(ti.FORM_MIN_PA, 15);
   const base = line(200, 60); // .300
   const r14 = ti.formCompare(line(14, 13), base, 5);
   assert.equal(r14.separated, false, '14 PA: below the floor');
-  assert.equal(r14.text, '跟平常看不出差別');
+  assert.match(r14.text, /^近 5 場上壘率比之前高 \.\d{3}$/);
   const r15 = ti.formCompare(line(15, 14), base, 5);
   assert.equal(r15.separated, true, '15 PA and apart ranges');
-  // WO-31 R-M09: the baseline is the games before the last 5, so the sentence says 之前的比賽 (was 本期).
-  assert.match(r15.text, /^近 5 場上壘率比之前的比賽高 \.\d{3}（範圍不重疊）$/);
+  // WO-31 R-M09: the baseline is the games before the last 5, so the sentence says 之前 (was 本期).
+  assert.match(r15.text, /^近 5 場上壘率比之前高 \.\d{3}$/);
   const low = ti.formCompare(line(30, 0), line(200, 120), 5);
   assert.equal(low.separated, true);
-  assert.match(low.text, /比之前的比賽低 \.600/);
+  assert.match(low.text, /比之前低 \.600/);
 });
 
-test('item 5: overlapping ranges (and touching ends) read 跟平常看不出差別, no hot/cold word, no arrow', () => {
+test('item 5: overlapping ranges still give the gap, touching ends are not separated, no hot/cold word, no arrow', () => {
   const {ti, ctx} = loadInsights();
   const r = ti.formCompare(line(15, 6), line(200, 60), 5); // .400 vs .300, Wilson ranges overlap
   assert.equal(r.separated, false);
-  assert.equal(r.text, '跟平常看不出差別');
+  assert.equal(r.text, '近 5 場上壘率比之前高 .100');
+  assert.equal(ti.formCompare(line(10, 3), line(200, 60), 5).text, '近 5 場上壘率和之前一樣');
   // touching ends count as overlap: fake ranges obp ± .1 -> .6 vs .4 meet at .5
   const real = ctx.StatsCore;
   ctx.StatsCore = {...real, wilson: (k, n) => [k / n - 0.1, k / n + 0.1]};
@@ -179,8 +182,17 @@ test('charts: batted balls per ten, and with few balls the counts themselves', (
   assert.match(html, /P1（20 球）/);
   assert.match(html, /P2（20 球）/);
   assert.match(FLCharts.charts.balls(p('P1', 1, 2, 0, 0), p('P2', 2, 10, 8, 0)), /P1 3 球有 1 球平飛，P2 20 球有 2 球平飛/);
-  assert.match(FLCharts.charts.balls(p('P1', 5, 5, 0, 0), p('P2', 5, 5, 0, 0)), /兩人的平飛球一樣多/);
+  assert.match(FLCharts.charts.balls(p('P1', 5, 5, 0, 0), p('P2', 5, 5, 0, 0)), /平飛球：P1 50%，P2 50%/); // R72 (WO-29, PO-383): the two numbers
   assert.equal(FLCharts.charts.balls(p('P1', 0, 0, 0, 0), p('P2', 0, 0, 0, 0)), '');
+});
+test('versus: a part that only rounds apart is not named in the title (WO-29)', () => {
+  const {FLCharts} = loadCharts();
+  const side = (name, x, h, w, o) => [['HR', 'h', x], ['1B', 'h', h], ['BB', 'w', w], ['GO', 'o', o]].flatMap(([result, kind, n]) => Array.from({length: n}, () => ({name, result, kind})));
+  // walks: 2 of 43 (4.7%) and 3 of 61 (4.9%) round to 0 and 1 of ten
+  const html = FLCharts.charts.versus([...side('P1', 5, 16, 2, 20), ...side('P2', 26, 15, 3, 17)], 'P1', 'P2');
+  const title = html.match(/fc-title">([^<]*)/)[1];
+  assert.match(title, /P2多 \d 支長打/);
+  assert.doesNotMatch(title, /保送/);
 });
 function loadCharts() {
   const vm = require('node:vm'), ctx = {};
@@ -188,3 +200,12 @@ function loadCharts() {
   vm.runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'ui-charts.js'), 'utf8'), ctx);
   return ctx.window || ctx;
 }
+test('ten: both bars share one base, and reaching on an error is not an out (WO-29)', () => {
+  const {FLCharts} = loadCharts();
+  const side = (name, list) => list.flatMap(([result, kind, n]) => Array.from({length: n}, () => ({name, result, kind})));
+  const html = FLCharts.charts.ten([...side('P1', [['1B', 'h', 2], ['E', 'o', 1], ['GO', 'o', 4]]), ...side('P2', [['1B', 'h', 30], ['GO', 'o', 30]])], 'P1');
+  const bars = [...html.matchAll(/aria-label="([^"]*)"/g)].map(m => m[1]);
+  assert.equal(bars[0], '安打 2 次、失誤 1 次、出局 4 次');
+  assert.equal([...bars[1].matchAll(/(\d+) 次/g)].reduce((a, m) => a + Number(m[1]), 0), 7, 'the team is also cut into 7');
+  assert.match(html, /全隊也換算成每 7 次上場/);
+});

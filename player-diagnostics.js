@@ -68,8 +68,8 @@
     const bip = typedView(p).bip || 0;
     const counts = `（${p.pa} 打席、${bip} 顆有型態的擊球）`;
     if (p.pa >= TRIGGER.pa && bip >= TRIGGER.bip) return {level: 'high', label: `紀錄夠多${counts}`, note: `打席與擊球都夠（${TRIGGER.pa} 打席、${TRIGGER.bip} 顆有型態的擊球）；下面只寫明顯和隊平均不一樣的項目。`};
-    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `紀錄還不多${counts}`, note: `三振、保送、長打可以看；記了型態的擊球只有 ${bip} 顆，型態只列數字、不下結論。`};
-    return {level: 'low', label: `紀錄還少${counts}`, note: `只有 ${p.pa} 打席：數字照列，還不下結論。`};
+    if (p.pa >= TRIGGER.pa) return {level: 'mid', label: `紀錄還不多${counts}`, note: `三振、保送、長打可以看；記了型態的擊球有 ${bip} 顆。`};
+    return {level: 'low', label: `紀錄還少${counts}`, note: `目前 ${p.pa} 打席，下面照這些打席看。`};
   }
   // WO-28 G3 (D-05): the range written as 「大約 a～b」 inside the observation sentence.
   const about = (lo, hi) => `大約 ${lo}～${hi}`;
@@ -266,7 +266,7 @@
     const order = new Map(issues.map((x, i) => [x.key, i]));
     plan.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99));
     if (issues.some(x => x.key === 'value')) plan.push({key: 'value', focus: '先提高擊球強度與平飛比例', drill: '固定打擊練習以強勁平飛打向外野手之間為目標，每輪記錄平飛球數；比賽中鎖定好打的球全力擊出，不求推打。', target: `攻擊指數拉到隊平均的 9 成以上、平飛比例達 ${pct(team.ld)}`});
-    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '還看不出特別要補的地方', drill: '每場把擊球型態和落點記下來，診斷會自動更新。', target: `目前 ${p.pa} 打席、${bip} 球有記型態`});
+    if (!plan.length && rel.level === 'low') plan.push({key: 'sample', focus: '把擊球型態記完整', drill: '每場把擊球型態和落點記下來，診斷會自動更新。', target: `目前 ${p.pa} 打席、${bip} 球有記型態`});
     if (!plan.length) plan.push({key: 'keep', focus: '維持目前打法', drill: '各項沒有明顯缺口；固定打擊練習以平飛打向外野空檔為主，維持節奏。', target: '維持目前平飛比例與三振率'});
     const severity = issues.reduce((s, x) => s + x.severity, 0) * (rel.level === 'low' ? 0.5 : 1);
     return {name: p.name, archetype, reliability: rel, scores, strengths, issues, insights, plan: plan.slice(0, 3), severity,
@@ -324,6 +324,16 @@
       return `<div class="fl-diag-row"><span class="text-xs text-slate-300">${esc(label)}</span>${AbilityCard.vsAvgBarHtml(own, 50, v === null || own === 50 ? '' : own > 50 ? 'is-above' : 'is-below')}<b class="text-xs tabular-nums ${v === null ? 'text-slate-500' : 'text-slate-200'}" data-diag-pr>${esc(text)}</b></div>${/三振/.test(label) ? kParts(p) : ''}`;
     }).join('')}</div>`;
   }
+  // PO-383: with no strength or weakness past the rules, the card still says his best and his weakest of the four, from the
+  // same positions the bars draw (above 50 = better than the team average).
+  function ends(p, model) {
+    const radii = model ? model.radii(p) : [], texts = model ? model.texts(p) : [];
+    const list = dimensions().map(([, label], i) => ({label, v: radii[i], text: String(texts[i] || '').replace(/^(保送|三振) /, '')})).filter(x => Number.isFinite(x.v)).sort((a, b) => b.v - a.v);
+    if (!list.length) return '還沒有打席紀錄。';
+    const best = list[0], last = list[list.length - 1], say = x => `${x.label} ${x.text}`;
+    if (best === last || best.v === last.v) return `${say(best)}。`;
+    return `${best.v > 50 ? '最好的是' : '最接近隊平均的是'}${say(best)}，${last.v < 50 ? '最該加強的是' : '其次要顧的是'}${say(last)}。`;
+  }
   // PO-124a (missed until 12/24): under the strikeout row, how the strikeouts came about, as one thin two-part line (from 10 K).
   function kParts(p) {
     const s = p && window.StatsCore && typeof StatsCore.kSplit === 'function' ? StatsCore.kSplit(p.k, p.k_foul, p.k_swing) : null;
@@ -354,7 +364,7 @@
       </div>
       ${bars(r.scores, p.pa, p, model)}
       ${r.reliability.level !== 'high' ? `<p class="text-[11px] text-amber-200/80 bg-amber-950/20 border border-amber-900/40 rounded-lg px-2.5 py-1.5">${esc(r.reliability.note)}</p>` : ''}
-      ${nothing ? '<p class="text-xs text-slate-300" data-diag-none>差距還在誤差內，先不下結論。</p>' : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${nothing ? `<p class="text-xs text-slate-300" data-diag-none>${esc(ends(p, model))}</p>` : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${r.strengths.length ? `<div>
           <div class="text-[11px] font-bold text-emerald-400 mb-1">優勢</div>
           ${list(r.strengths, '暫無明顯突出的項目', s => `<li class="bg-emerald-950/20 border border-emerald-900/30 rounded-lg p-2" data-diag-strength><b class="text-emerald-300 text-[11px] block">${esc(s.title)}</b><span class="text-[11px] text-slate-400">${esc(s.evidence)}</span></li>`)}
@@ -379,7 +389,7 @@
     <summary class="cursor-pointer text-slate-300 font-bold">怎麼讀這份診斷？（指標意義與交叉判讀）</summary>
     <ul class="mt-2 space-y-1.5 leading-relaxed">
       <li><b class="text-slate-200">比較基準</b>：一律與本隊同期比較（慢壘的打擊率、長打率遠高於棒球，套用大聯盟標準會失真）。上方四條長條和雷達同一套刻度：中間的線是隊平均，往右比較好，右邊寫實際數字；打席少的人也畫，旁邊看得到打席數。</li>
-      <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。打席還少時，數字會先往隊平均調整一點（和能力長條的算法一樣），調整後的 95% 範圍整段高於或低於全隊，才列為「觀察」，不到門檻只列數字。</li>
+      <li><b class="text-slate-200">什麼時候才判讀</b>：三振、保送、長打要滿 ${TRIGGER.pa} 打席；擊球型態還要滿 ${TRIGGER.bip} 球。打席還少時，數字會先往隊平均調整一點（和能力長條的算法一樣），調整後的 95% 範圍整段高於或低於全隊，才列為「觀察」；沒有這種項目時，直接說四項裡最好和最該加強的是哪一項。</li>
       <li><b class="text-slate-200">K%（三振率）</b>：慢壘幾乎每球都能打進場內，三振是最可避免的出局；界外K 多代表兩好球後時機或擊球點問題，而非選球。</li>
       <li><b class="text-slate-200">BB%（保送率）</b>：慢壘保送少，高 BB% 是加分，但低 BB% 本身不是問題。</li>
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>

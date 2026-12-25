@@ -497,20 +497,22 @@
     return order.map((_, i) => {
       if (locks && locks.has(i)) return {locked: true, loss: null, partnerSlot: 0};
       let minLoss = Infinity, partner = -1;
+      const same = []; // every slot where the swap costs under 0.05 runs, not only the nearest one
       for (let j = 0; j < order.length; j++) {
         if (j === i || (locks && locks.has(j))) continue;
         const o = order.slice();
         [o[i], o[j]] = [o[j], o[i]];
         const loss = base - evaluateCompiled(o.map(x => compiled[x]), cfg).runs;
+        if (loss < 0.05) same.push(j + 1);
         if (loss < minLoss) { minLoss = loss; partner = j; }
       }
-      return {loss: minLoss, partnerSlot: partner + 1};
+      return {loss: minLoss, partnerSlot: partner + 1, same};
     });
   }
 
   // The whole recommendation search for one chosen lineup, from plain data to plain data (orders as indexes into
   // `models`), so it gives the same numbers on the page or in a background worker.
-  function simulateRecommendation({models, team, settings, lineupSize, history, historyFormat, legacyStarts = [], lockEntries = [], legacyModels = null}) {
+  function simulateRecommendation({models, team, settings, lineupSize, history, historyFormat, legacyStarts = [], lockEntries = [], legacyModels = null, freeModels = null}) {
     const n = models.length;
     const locks = validLocks(new Map(lockEntries), n);
     const minutesPerPa = history.games >= 2
@@ -519,9 +521,11 @@
     const cfg = makeConfig({...settings, minutesPerPa}, team, lineupSize);
     const free = n ? optimizeOrder(models, cfg, legacyStarts) : {order: [], runs: 0, evaluations: 0};
     const best = locks.size ? optimizeOrder(models, cfg, [...legacyStarts, free.order], locks) : free;
+    // A lock can bring in someone who would not start: the price is against the nine or ten who would (freeModels), not the same people reordered.
+    const without = freeModels && freeModels.length ? optimizeOrder(freeModels, cfg).runs : free.runs;
     return {
       order: best.order, runs: best.runs, detail: n ? evaluateOrder(models, best.order, cfg) : null,
-      freeOrder: free.order, freeRuns: free.runs,
+      freeOrder: free.order, freeRuns: Math.max(without, best.runs),
       legacyRuns: legacyModels ? evaluateOrder(legacyModels, legacyModels.map((m, i) => i), cfg).runs : null,
       sensitivity: n ? slotSensitivity(models, best.order, cfg, locks) : [],
       bookRuns: n >= 5 ? evaluateOrder(models, bookOrder(models), cfg).runs : null,
@@ -532,11 +536,17 @@
     };
   }
 
+  // Any given order (the custom lineup): the game it gives and what each slot's best swap would change.
+  function analyzeOrder({models, cfg}) {
+    const order = models.map((m, i) => i);
+    return {detail: evaluateOrder(models, order, cfg), sensitivity: slotSensitivity(models, order, cfg)};
+  }
+
   const api = {
     EVENTS, PRIOR_PA, PRIOR_LIMITS, ADVANCE, DEFAULTS, MAX_PA_PER_INNING,
     teamRates, estimatePriorPa, batterModel, averageBatter, eventOutcomes, compileBatter, halfInning,
     makeConfig, calibrateMinutesPerPa, evaluateOrder, evaluateCompiled, bookOrder,
-    applyLocks, validLocks, optimizeOrder, worstOrder, randomOrderMean, slotSensitivity, simulateRecommendation
+    applyLocks, validLocks, optimizeOrder, worstOrder, randomOrderMean, slotSensitivity, simulateRecommendation, analyzeOrder
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LineupModel = api;

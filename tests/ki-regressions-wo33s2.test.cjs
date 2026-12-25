@@ -98,7 +98,7 @@ test('test_ki_algo_c4_babip_range', () => {
   near(r.value, (c.h - c.hr) / (c.ab - c.k - c.hr + c.sf));
   assert.equal(r.method, 'game-bootstrap');
   assert.ok(r.range[0] <= r.value && r.value <= r.range[1]);
-  assert.equal(r.note, '分不出運氣與實力');
+  assert.equal(r.note, '運氣的成分也很大'); // R72 (WO-29, PO-383): was 分不出運氣與實力; the caution stays, the shrug goes
   const few = A.babipRange(rows.slice(0, 2), S);
   assert.equal(few.method, 'fallback');
   const c2 = rows.slice(0, 2).reduce((acc, x) => A.addRow(acc, x, S), A.emptyCounts());

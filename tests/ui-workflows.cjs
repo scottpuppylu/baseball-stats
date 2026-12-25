@@ -43,13 +43,9 @@ async function menu(page, act) { await v2(page, '.v2-live [data-act="menu"]'); a
     await tab(page,'Lineup',mobile);
     await click(page,'button[onclick="selectAllAttendance()"]');
     await click(page,dh?'#btnRuleWithDh':'#btnRuleNoDh');
-    // B8-3：新版打線頁進頁不算推薦；先按「更多 → 建議打線 → 計算」（同 ui-v2-lineup-rec），再套用到自訂打線。
-    for (const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
-      await page.locator(sel).first().click({timeout:5000});
-      await page.waitForFunction(() => !document.querySelector('.v2lu-layer') || !document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a => a.playState === 'running'));
-    }
-    await page.waitForFunction(() => document.querySelector('[data-v2-rec]')?.dataset.v2Rec === 'shown' && !document.querySelector('.v2lu-layer') && window.uiV2LineupRec?.loaded, null, {timeout:20000});
-    await click(page,'button[onclick="applyRecommendedToCustom()"]');
+    // R72 (WO-29): the page works the order out by itself; no 更多 → 計算 any more.
+    await page.waitForFunction(() => document.getElementById('luRec')?.dataset.luState === 'ready' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
+    await click(page,'#luBoard [data-lu-go="custom"]');
     assert.equal(await page.locator('#customLineupPickersContainer select').count(),dh?11:10);
     await tab(page,'Scorebook',mobile);
     // B8-3：舊開賽表單已刪，改用新版開賽頁。日期、對手、先後攻在開賽頁填；自訂打線照舊版「載入自訂打線」（loadLineupIntoGameSetup('custom')，

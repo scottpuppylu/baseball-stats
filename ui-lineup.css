@@ -1,0 +1,56 @@
+/* 打線頁「推薦」清單 (ui-lineup.js), loaded with the page. No frame, white and greys only, the six sizes of docs/DESIGN.md. */
+@layer fl {
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) { display: block; max-width: 960px; color: var(--a-ink); text-shadow: none; }
+  html:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) #recLineupTitle { margin: 0 0 6px !important; font-size: 15px !important; font-weight: 400 !important; color: var(--a-sub) !important; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(p, ol, ul, dl, dd, h3) { margin: 0; padding: 0; list-style: none; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(.lu-say, .lu-note, .lu-more p) > span { display: inline-block; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-say { font-size: 22px !important; line-height: 1.35 !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--a-ink) !important; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-note { margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--a-sub); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-status:not(:empty) { margin-left: 10px; color: var(--a-ink); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-skip { margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--a-ink); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-list { transition: opacity .15s; }
+  #luRec[data-lu-state="again"] .lu-list { opacity: .45; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-head, .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-main { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) 56px; align-items: center; gap: 0 12px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-head { margin-top: 24px; padding: 0 88px 8px 0; font-size: 13px; color: var(--a-sub); text-align: right; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-head span:first-child { grid-column: 1 / 4; text-align: left; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px; border-top: 1px solid var(--a-line); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-main { width: 100%; min-height: 64px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none; color: inherit; text-align: left; cursor: pointer; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-no { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-who { display: grid; min-width: 0; line-height: 1.35; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-who b { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-who small { font-size: 13px; color: var(--a-sub); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-num { font-size: 17px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-wide { display: none; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-pin { justify-self: end; align-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 76px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: none !important; box-shadow: none; color: var(--a-sub); font-size: 13px; font-weight: 400; white-space: nowrap; cursor: pointer; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-pin[aria-pressed="true"] { background: var(--a-ink) !important; color: #0b0d12 !important; font-weight: 600; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more { grid-column: 1 / -1; padding: 0 0 18px 40px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more[hidden] { display: none; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more p { font-size: 15px; line-height: 1.6; color: var(--a-ink); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more dl { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 12px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more dt { font-size: 13px; color: var(--a-sub); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more dd { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-slot { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--a-sub); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-slot select { width: auto; min-height: 44px; padding: 0 32px 0 16px !important; border: 0 !important; border-radius: 999px !important; appearance: none; -webkit-appearance: none; background-color: var(--a-sel) !important; color: var(--a-ink) !important; font-size: 17px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-slot select option { background: #14171f; color: #fff; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-list + .lu-foot, .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-list + .lu-bench { border-top: 1px solid var(--a-line); }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-bench { padding: 4px 0 0; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-bench summary { min-height: 48px; display: flex; align-items: center; font-size: 15px; color: var(--a-sub); cursor: pointer; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-bench li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 17px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-bench li b { font-weight: 600; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-bench .lu-slot { margin: 0; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-foot { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 18px; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) :is(.lu-foot button, .lu-again) { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--a-sel) !important; box-shadow: none; color: var(--a-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) button:focus-visible, .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) select:focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }
+  /* closed, the full table and its 15 menus take no part in styling: every new order was restyling 1,400 elements nobody saw */
+  #luAll:not([open])::details-content { display: none; }
+  #luRec:not([data-lu-state="ready"]) > #luAll { display: none; }
+  #luRec[data-lu-state="again"] > #luAll { display: block; opacity: .45; }
+  @media (min-width: 768px) {
+    .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-head, .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-main { grid-template-columns: 32px 40px minmax(0, 1fr) 84px 84px 96px; gap: 0 16px; }
+    .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-head { padding-right: 112px; }
+    .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-row { grid-template-columns: minmax(0, 1fr) 112px; }
+    .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-wide { display: block; }
+    .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-more { padding-left: 48px; }
+    @media (hover: hover) { .lu-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .lu-main:hover .lu-who b { text-decoration: underline; text-underline-offset: 4px; } }
+  }
+}

@@ -130,7 +130,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         await abPage.waitForTimeout(500);
         const closed=await abState();
         assert.deepEqual([closed.rows,closed.open,closed.visible],[5,'false','hidden'],`collapsed ability card: ${JSON.stringify(closed)}`);
-        await abPage.click('#panelProfile .fl-all > summary'); // WO-38: the card sits in 「看全部數字」
+        // R72 (WO-29, PO-382): 「全部數字」 is listed on the page, nothing to open first.
         await abPage.click('#playerAbilityCard .ab-toggle');
         await abPage.waitForTimeout(400);
         const opened=await abState();
@@ -269,14 +269,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       await page.evaluate(()=>switchMainTab('tabLineup'));
       await page.click('button[onclick="selectAllAttendance()"]');
       await page.click('#btnRuleNoDh');
-      // B8-3：打線頁只有新版；建議打線區塊不在開頁時顯示，改走「更多 → 建議打線 → 計算」（同 ui-lineup／ui-v2-lineup-rec），再按套用。
-      await page.waitForFunction(()=>document.querySelector('.v2lu-more'));
-      for(const sel of ['.v2lu-more','.v2lu-layer [data-lu="calc"]']) {
-        await page.locator(sel).first().click({timeout:5000});
-        await page.waitForFunction(()=>!document.querySelector('.v2lu-layer')||!document.querySelector('.v2lu-layer').getAnimations({subtree:true}).some(a=>a.playState==='running'));
-      }
-      await page.waitForFunction(()=>document.querySelector('[data-v2-rec]')?.dataset.v2Rec==='shown'&&!document.querySelector('.v2lu-layer'),null,{timeout:20000});
-      await page.click('button[onclick="applyRecommendedToCustom()"]');
+      // R72 (WO-29): the page works the order out by itself; no 更多 → 計算 any more.
+      await page.waitForFunction(() => document.getElementById('luRec')?.dataset.luState === 'ready' && window.uiV2LineupRec?.loaded, null, {timeout: 20000});
+      await page.click('#luBoard [data-lu-go="custom"]');
       // B8-3（PO-51）：舊開賽表單已刪 → 新版開賽頁。對手欄照舊填；「載入自訂打線」照同一個函式準備名單與守位
       // （tests/ui-v2-ready 的 initNewGameSetup 前置），再放進新版開賽頁，按新版開始鍵。
       await page.evaluate(()=>switchMainTab('tabScorebook'));

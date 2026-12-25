@@ -110,7 +110,7 @@ test('test_ki_algo_a5_leaderboard_all_tied_says_no_order', () => {
   const L = leaderboard();
   // RC/3 is shown with 2 decimals: 1.234 / 1.231 / 1.2349 all show 1.23 -> nobody is ahead.
   const places = L.leaderboardPlaces([{rc_3: 1.234}, {rc_3: 1.231}, {rc_3: 1.2349}], 'rc_3', false);
-  assert.deepEqual(places.map(p => p.text), Array(3).fill('第 1～3 名（分不出先後）'));
+  assert.deepEqual(places.map(p => p.text), Array(3).fill('第 1～3 名'));
   // Lower-is-better metric: the smaller shown value is 1st, an exact tie still shares.
   const k = L.leaderboardPlaces([{k_pct: 0.2}, {k_pct: 0.1}, {k_pct: 0.1}], 'k_pct', true);
   assert.deepEqual(k.map(p => p.lo), [3, 1, 1]);

@@ -298,6 +298,9 @@
       list.forEach(n => {
         if (!n.isConnected || inside(n)) return;
         const el = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; // a comment holds no words
+        // WO-29: every new order also redraws the full lineup table; while its box is closed nobody reads it, so its words wait.
+        const shut = el?.closest('#luAll:not([open])');
+        if (shut && !el.closest('summary')) { shut.dataset.unread = '1'; return; }
         if (!el) return;
         const page = el.closest(ASLEEP);
         if (page) readLater(page); else awake(el).forEach(words);
@@ -324,6 +327,9 @@
       if (more) readLater(more);
     });
   }
+  document.getElementById('luAll')?.addEventListener('toggle', event => {
+    if (event.target.id === 'luAll' && event.target.open && event.target.dataset.unread) { delete event.target.dataset.unread; words(event.target); }
+  });
   window.flReadPage = page => { if (unread.delete(page)) words(page); };
   // Read in the switch itself, so a page never shows its unread words for a frame.
   window.siteHooks?.after('switchMainTab', 'night-words', () => { const page = document.querySelector('main > [id^="panel"]:not(.hidden)'); if (page) window.flReadPage(page); });
@@ -373,7 +379,7 @@
     requestAnimationFrame(() => {
       const scope = whole ? document.body : document.querySelector('main > [id^="panel"]:not(.hidden)') || document.body;
       if (whole) document.querySelectorAll(ASLEEP).forEach(readLater);
-      queued = whole = false; footer(); pills(true); awake(scope).forEach(words); edgeFit(); luMore(); sbFade(); railShow();
+      queued = whole = false; footer(); pills(true); awake(scope).forEach(words); edgeFit(); sbFade(); railShow();
     });
   }
   // G3 round 2 (AUDIT_1215 52): a chip row that runs past the right edge fades there, so the cut chip reads as 「more to
@@ -396,8 +402,6 @@
     }
     sbQueue();
   }
-  // G3 round 2 (AUDIT_1215 34): the lineup's 「⋯ 更多」 shared its name with the bottom bar's 更多 and opens one item only,
-  // so it reads 「建議打線」. scorebook-v2.js places it by its width: a resize asks it to measure again.
   // G3 round 2 (AUDIT_1215 90): on a short desktop window the side rail scrolls, and 參考 (指標說明／版本紀錄) sat below its
   // fold, so the open page showed no selected item. Bring the selected item into the rail's view (the rail only, not the page).
   let railPage = '';
@@ -411,13 +415,6 @@
     const n = nav.getBoundingClientRect(), r = b.getBoundingClientRect();
     if (r.bottom > n.bottom - 8) nav.scrollTop += r.bottom - n.bottom + 24;
     else if (r.top < n.top + 8) nav.scrollTop -= n.top - r.top + 24;
-  }
-  function luMore() {
-    const m = document.querySelector('.v2lu-more');
-    if (!m || m.dataset.g3Name) return;
-    m.dataset.g3Name = '1';
-    m.textContent = '建議打線';
-    dispatchEvent(new Event('resize'));
   }
   new MutationObserver(() => pass(true)).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   const ready = () => { pass(); setTimeout(pass, 600); setTimeout(pass, 2000); };

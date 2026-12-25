@@ -85,7 +85,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     Leaderboard: ['排行榜', '選擇指標與打席門檻，比較隊內表現。'],
     Analytics: ['數據分析', '象限圖、自訂圖表、全隊逐場近況與擊球落點。'],
     Compare: ['雙人比較', '兩位球員並列比較指標、逐場近況與擊球方向。'],
-    Lineup: ['打線安排', '確認出席與守位，推薦或自訂完整打線。'],
+    Lineup: ['打線安排', '看今天建議的棒次，固定想固定的人，或自己排。'],
     Scorebook: ['比賽場記', '即時記分、換人換投、賽事覆盤與落點分析。'],
     Games: ['比賽覆盤', '一場比賽發生的所有事：關鍵時刻、比分走勢、逐局經過、打者與投手表現。'],
     Pitching: ['投手分析', '查看投球事件、出局結構與隊內投手指標。'],
@@ -1042,7 +1042,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   }
   function measureSections(panel, waiting) {
     // 出賽率 is only a heading until the games arrive; a slow network measured it then and its tab never came (WO-39).
-    const late = s => s.id === 'insightAttendanceSection';
+    const late = s => s.id === 'insightAttendanceSection' || s.id === 'luRec'; // the order list too, until it is worked out
     const found = panel ? [...panel.querySelectorAll('section')].filter(s => (waiting(s) || (visible(s) && (s.offsetHeight > 120 || late(s)))) && !s.parentElement.closest('section')) : [];
     let items = found.map(section => ({section, label: sectionLabel(section)})).filter(item => item.label);
     // A page that is one long section (the glossary) jumps between its own sub-headings instead.
@@ -1267,13 +1267,12 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   new MutationObserver(arrangeNav).observe(navigation, {childList: true}); // the records page adds its button later
   arrangeNav();
 
-  // WO-03 B10: the lineup page reads in the order it is used — who came today, the recommended order, your own order.
+  // WO-03 B10: the lineup page reads in the order it is used — the recommended order, who came today, your own order (WO-29).
   // PO-101 (repeated 12/24): the DH switch is one row under the tabs (#lineupRules in index.html), not a tab of its own.
   const lineupPanel = document.getElementById('panelLineup');
   const attendanceCard = document.getElementById('attendanceGrid')?.closest('section');
   if (lineupPanel && attendanceCard) {
     attendanceCard.classList.add('fl-lineup-attend');
-    attendanceCard.nextElementSibling?.classList.add('fl-lineup-rec');
   }
 
   // The lineup page gets its own way into the defensive rankings it is built on (the header button stays too).

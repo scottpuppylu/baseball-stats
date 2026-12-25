@@ -140,10 +140,12 @@
         setupLineupList = [...customLineup];
       }
 
+      const added = [], dropped = setupLineupList.slice(targetSize);
       while (setupLineupList.length < targetSize) {
         const unused = allNames.find(n => !setupLineupList.includes(n)) || allNames[0];
-        setupLineupList.push(unused);
+        setupLineupList.push(unused); added.push(unused);
       }
+      if (added.length || dropped.length) showToast([added.length ? `人數不夠，先補上${added.join('、')}` : '', dropped.length ? `只有 ${targetSize} 棒，${dropped.join('、')}沒有帶進來` : ''].filter(Boolean).join('；')); // never silently (WO-29)
       if (setupLineupList.length > targetSize) {
         setupLineupList = setupLineupList.slice(0, targetSize);
       }

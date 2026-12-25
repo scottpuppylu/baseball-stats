@@ -12,7 +12,7 @@
 | 投手 | `app-pitching.js` |
 | 場記 | `scorebook-v2.js`、打席輸入 `scorebook-input.js`、打序輔助 `scorebook-lineup.js`、震動回饋 `scorebook-v2-haptics.js`、樣式 `ui-v2.css` |
 | 比賽覆盤 | `review-v2/` 整個資料夾、樣式 `ui-v2.css`、單場分析 `game-analysis.js`、賽後圖 `team-insights.js` |
-| 打線 | `app-lineup.js`、算法 `lineup-model.js`、推薦畫面 `lineup-recommender.js` |
+| 打線 | `app-lineup.js`、算法 `lineup-model.js`、推薦的計算與設定 `lineup-recommender.js`、棒次清單 `ui-lineup.js` 和 `ui-lineup.css` |
 | 隊史（生涯紀錄） | `team-records.js` |
 | 健康資料 | `player-health.js`、`player-health-store.js`、`player-health-ui.js` |
 | 指標說明 | `index.html` 內的說明頁，算法依據 [STATS_FORMULAS.md](STATS_FORMULAS.md) |

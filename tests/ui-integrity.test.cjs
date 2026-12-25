@@ -211,10 +211,13 @@ const BASELINE = {
     // R72 (WO-39, PO-374, 12/25): re-hashed. The three radars draw a clear white outer ring, lighter inner rings and a thicker player
     // line, and the phone compare radar is larger. Looks only: axes, scales, values and every stat formula are unchanged.
     // WO-26 (KI-FIRST-PARTIAL): loadLogsFromGitHub only uncovers the pages (html.fl-first-data) after the first draw; no number changed.
-    "script": "c7301239175ae80a830aeb9c203eb4d4a270039add5a4dfa217f99d658a77eb6",
-  "handlers": "6cff0a2254fa665541b75f20db1f32d71db26f00bdce0f79cde92ed3ced63551",
-  "idCount": 278,
-  "ids": "ee85d1041cba8f6eeb45e23095e37099a1e8ca4f71acacf5a178d7af87842eec"
+    // R72 (WO-29, PO-381~383, 12/25): re-hashed. The lineup page shows the order as soon as it opens (new ids #luRec, #luBoard,
+    // role switch), today's attendance and own order survive a reload, and every comparison names who is ahead and by how much.
+    // Words and layout only: no stat formula and no lineup model weight changed (BACKTEST.md: the search stays as it was).
+    "script": "bab3634e3b7612b14b80da87bfa42b6a4985443a044b87f6b72084fed9c99f41",
+  "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
+  "idCount": 283,
+  "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
@@ -257,6 +260,11 @@ test('lineup model is pure and the recommender never writes game data or calls t
   assert.doesNotMatch(recommender, /\b(?:allLogs|allGames|activeGame|customLineup|presentPlayersSet)\s*=(?!=)/);
   // Its only storage is its own preferences: simulation settings and slot locks.
   assert.deepEqual([...recommender.matchAll(/localStorage\.(\w+)\(([^,)]+)/g)].map(m => m[2]).filter(k => !['SETTINGS_KEY', 'LOCKS_KEY'].includes(k)), []);
+  // WO-29: the order list only draws; it stores nothing and never writes game data.
+  const list = fs.readFileSync(path.join(root, 'ui-lineup.js'), 'utf8');
+  new vm.Script(list);
+  assert.doesNotMatch(list, /\b(?:fetch|localStorage|XMLHttpRequest|GITHUB_TOKEN|commit\w*ToGitHub)\b/);
+  assert.doesNotMatch(list, /\b(?:allLogs|allGames|activeGame|customLineup|presentPlayersSet)\s*=(?!=)/);
 });
 test('player diagnostics only read data and never write, store or call the network', () => {
   const script = fs.readFileSync(path.join(root, 'player-diagnostics.js'), 'utf8');

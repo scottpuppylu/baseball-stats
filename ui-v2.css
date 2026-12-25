@@ -869,35 +869,7 @@ body.v2r-sheet-on { overflow: hidden; }
   .v2r-table tbody th em { display: block; margin: 2px 0 0; }
 }
 
-/* ===================== WO-05 B7 打線頁「更多 → 建議打線 → 計算」（.v2lu，PO-30a） =====================
-   打線頁頂端只有一顆「更多」玻璃鍵；sheet 沿用覆盤的 .v2r-layer／.v2r-sheet（同一套鏡片玻璃、240 ms 升起＝1.75×）。
-   建議打線的結果就是舊版同一個區塊（按「計算」後才顯示），外觀不另做。高對比（.hc）：純黑底、白字、2 px 白框。 */
-.v2lu-more {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; min-width: 96px; padding: 0 18px; border: 0; border-radius: var(--fl-rad-999px);
-  background: var(--fl-material, linear-gradient(180deg, rgba(28, 32, 40, .74), rgba(16, 18, 24, .74)));
-  box-shadow: var(--fl-material-edge, inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 0 0 .5px rgba(255, 255, 255, .05), 0 22px 44px -30px rgba(0, 0, 0, .95));
-  color: var(--fl-ink, var(--fl-c-e8ebf0)); font-family: var(--fl-font, system-ui, -apple-system, "Noto Sans TC", sans-serif); font-size: var(--fl-fs-13); font-weight: var(--fl-fw-700); white-space: nowrap;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.v2lu-more > span { font-size: var(--fl-fs-9); line-height: 1; color: var(--fl-ink-2, var(--fl-c-b4bcc8)); }
-.v2lu-more:focus-visible { outline: 3px solid var(--fl-accent, var(--fl-c-7cc0ff)); outline-offset: 2px; }
-[data-v2-rec] { scroll-margin-top: 88px; }
-.v2lu-layer .v2lu-hint { color: var(--v2-ink-2); font-size: var(--fl-fs-13); line-height: 1.6; }
-.v2lu-layer .v2lu-status { min-height: 1.4em; padding: 0 6px; font-size: var(--fl-fs-6); color: var(--v2-run); }
-.v2lu-layer .v2s-item > small { flex-basis: 100%; }
-.v2lu-layer.hc .v2s-primary { color: var(--fl-c-000); }
-/* WO-05 B8（總監 AC-5 A）：「⋯ 更多」不自己佔一列。在段落 chips 那排時排在最右端，高度不撐大那排以外的東西；
-   在頁首標題列時靠右、垂直置中（lineupV2 的 placeMore 決定放哪裡）。 */
-/* B8-2（總監：採 A）：真 <button>，是 chips 那排的下一個兄弟；用 sticky＋負 margin 疊到那排右端（數值由 placeMore 量好寫進 --v2lu-*）。 */
-#appWorkspace > .v2lu-more.v2lu-more-bar { display: flex; width: max-content; position: sticky; top: var(--v2lu-top, 0px); z-index: 46; margin: var(--v2lu-up, 0px) var(--v2lu-right, 0px) var(--v2lu-down, 0px) auto !important; min-width: 0; padding: 0 14px; font-size: var(--fl-fs-6); }
-.ui-page-heading > .v2lu-more { flex: 0 0 auto; margin-left: auto; align-self: center; }
-/* WO-05 B8：英文小標＋大標題列。① 桌機小標和大標題黏在一起（全站樣式把 space-x 間距歸零），本頁每一列都改成
-   小標在上、大標題在下各佔一行，間距 8 px（lineupV2 標 .v2lu-rec-head）；② 手機建議打線大標題在「（無」後面斷行：
-   主標和括號那段（由 lineupV2 包成 .v2lu-title-main／-note）各自成塊，要換行就在兩塊之間換。 */
-.v2lu-rec-head { flex-direction: column; align-items: flex-start !important; gap: 8px; }
-.v2lu-rec-head > * { margin: 0 !important; }
-.v2lu-title-main, .v2lu-title-note { display: inline-block; }
+#luRec { scroll-margin-top: 88px; }
 
 /* ===================== WO-09（PO-48）一般模式鏡片玻璃 =====================
    只套在 .v2-live:not(.hc)：高對比完全不動；旗標關（v1）不載入本檔。

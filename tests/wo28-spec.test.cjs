@@ -137,8 +137,11 @@ test('[spec] item 5: 手感火熱 / 手感下滑 gone; fixed ±.05 arrow gone', 
   assert.equal(count(t, /手感火熱|手感下滑/), 0);
   assert.equal(count(t, /diff\s*>=\s*0\.05/), 0);
 });
-test('[spec] item 5 PO-127a: the recent card says 跟平常看不出差別 when the backtest does not beat the season', G2, () => {
-  assert.ok(read('team-insights.js').includes('跟平常看不出差別'));
+// R72 (WO-29, PO-383, 12/25: a small sample still gets a result): PO-127a's 跟平常看不出差別 is replaced by the direction and the gap.
+test('[spec] item 5 PO-383: the recent card always says higher or lower and by how much', G2, () => {
+  const t = read('team-insights.js');
+  assert.ok(!t.includes('跟平常看不出差別'));
+  assert.ok(t.includes("場上壘率比之前${d > 0 ? '高' : '低'}"));
 });
 
 // ---------- item 6: compare (B19) ----------

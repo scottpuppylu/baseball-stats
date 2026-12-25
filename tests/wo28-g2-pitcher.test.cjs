@@ -17,7 +17,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 const FNS = ['defaultOutsForDefenseEvent', 'getAggregatedPitcherStats', 'pitcherControllable', 'pitcherThresholds', 'pitcherErrorGate',
-  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
+  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherPlaceOfAll', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
 
 function pitcherCtx(games) {
   const {snap} = snapshotContext();
@@ -71,7 +71,7 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   // 總監 12/24: 平均每局保送 is the same thing per inning, so it opens the 看更多 list.
   assert.deepEqual(rows, ['kRate', 'bbPer3', 'onBase', 'bipOut', 'rPer3', 'goFo']);
   // DVZ-70: one line under each bar; the range and the rank open in the tap layer.
-  assert.match(html, /data-pitcher-row="kRate" data-touch-detail="三振率：大約 [^"]*（有 95% 把握）。主力 2 人/);
+  assert.match(html, /data-pitcher-row="kRate" data-touch-detail="三振率：大約 [^"]*（有 95% 把握）。主力 2 人中第 \d 名/);
   // R72 WO-28 G3 director ruling 5: standard stats no longer carry 「越高／越低越好」 (PO-137); the hint row stays.
   assert.doesNotMatch(html, /保送率<small>越低越好|越高越好/);
   const more = html.indexOf('<details class="wo28p-more-box" data-pitcher-more>');
@@ -92,7 +92,8 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   assert.ok((html.match(/data-range="[\d.]+,[\d.]+"/g) || []).length >= 6, 'ranges drawn');
   // PO-123: always a range, n = pitchers at 20 BF; the others are counted as 樣本不足.
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): with 2 main pitchers the range covers both, so the card says 先不排名 and why.
-  assert.match(html, /主力 2 人還分不出先後（兩人面對的打者都還少）/);
+  // R72 (WO-29, PO-383, 12/25: a small sample still gets a result): the place by the number, then the range luck allows (PO-123's range).
+  assert.match(html, /主力 2 人中第 2 名（把運氣算進去，大約第 1～2 名）/);
   // WO-31 R-M03 (PO-161 b): pitcher ranks use the batters' Bonferroni rule, so a clear gap gives one place, as for
   // batters (wo23-ability 「clear gaps give a single rank」). P09 5/55 vs P12 13/54 BB: apart -> 第 1 名; the K rate
   // above still overlaps and keeps 先不排名. Before WO-31 both read 1～2.
@@ -100,22 +101,22 @@ test('item 10: pitcher card - 保送率 first and large, rows 4-7 collapsed, tea
   const p09 = byName(list, 'P09');
   const ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list, gate: {ready: false, waitText: 'x'}});
   assert.match(ov.slice(ov.indexOf('<template')), /主力投手 2 人（面對滿 20 位打者），另有 2 位面對的打者較少/); // 總監 12/24: in 細項, not on the card
-  assert.match(ov, /data-pitcher-bb-rank>保送率名次：主力 2 人中 第 1 名/);
-  assert.equal((html.match(/第 \d 名(?!～)/g) || []).length, 0, 'the card has no single-place rank left (K rate overlaps)');
+  assert.match(ov, /data-pitcher-bb-rank>保送率名次：主力 2 人中第 1 名</);
+  assert.equal((html.match(/中第 \d 名(?!（把運氣算進去)/g) || []).length, 0, 'every place on the card carries its range (the rates overlap)');
   // R72 (WO-38, PO-367, 12/25): a small sample is always shown with its count; no waiting text. The batters faced are written instead of 樣本還不多.
   assert.doesNotMatch(ov, /樣本還不多/);
   const p30 = {...p09, tbf: 30};
   assert.match(ctx.pitcherOverviewHtml(p30, ctx.pitcherControllable(p30), {list}), /面對 30 位打者/);
 });
 
-test('item 10 / PO-367: bars from the first batter faced; under 20 without rank, 20+ ranked', () => {
+test('item 10 / PO-367 / PO-383: bars from the first batter faced; under 20 placed among everyone, 20+ among the main pitchers', () => {
   const ctx = pitcherCtx();
   const list = ctx.getAggregatedPitcherStats();
   const p14 = byName(list, 'P14');
   const short = ctx.pitcherCardHtml(p14, {list});
   assert.match(short, /data-tier="bars"/);
   assert.match(short, /wo28p-bar/);
-  assert.match(short, /面對 14 位打者，滿 20 位的才排名次/);
+  assert.match(short, /全部 \d+ 位投手中第 \d+ 名（他面對 14 位打者）/);
   assert.match(ctx.pitcherCardHtml({name: 'x', games: 1, tbf: 0}, {list}), /data-pitcher-short>出賽 \d+、出局 \d+、保送 \d+、三振 \d+。/);
   const ov = ctx.pitcherOverviewHtml(p14, ctx.pitcherControllable(p14), {list, gate: {ready: false, waitText: 'x'}});
   assert.match(ov.slice(0, ov.indexOf('<template')), /wo28p-val[^>]*>\d/);
@@ -124,16 +125,17 @@ test('item 10 / PO-367: bars from the first batter faced; under 20 without rank,
   const midHtml = ctx.pitcherCardHtml(mid, {list});
   assert.match(midHtml, /data-tier="bars"/);
   assert.match(midHtml, /wo28p-bar/);
-  assert.match(midHtml, /面對 17 位打者，滿 20 位的才排名次/);
+  assert.match(midHtml, /全部 \d+ 位投手中第 \d+ 名（他面對 17 位打者）/);
   assert.doesNotMatch(midHtml, /第 \d～\d 名/);
 });
 
-test('item 10 / PO-123: rank text is always a range; spanning everyone says 分不出先後', () => {
+// R72 (WO-29, PO-383, 12/25: a small sample still gets a result): the text is the place by the number, the range opens under it.
+test('item 10 / PO-383: rank text is one place; the PO-123 range follows in the tap text', () => {
   const ctx = pitcherCtx();
-  // R72 (WO-28 G3 fix2, LAYMAN_R2 §8-2): a range covering everyone now reads 先不排名 with the reason.
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2}), '主力 2 人還分不出先後（兩人面對的打者都還少）');
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 5, n: 5}), '主力 5 人還分不出先後（大家面對的打者都還少）');
-  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 2, n: 2, place: 1}), '主力 2 人中第 1 名');
+  assert.equal(ctx.pitcherRankPlain({rankLo: 1, rankHi: 5, n: 5, place: 4}), '主力 5 人中第 4 名（把運氣算進去，大約第 1～5 名）');
+  assert.equal(ctx.pitcherRankPlain({rankLo: 2, rankHi: 3, n: 5, place: 3}), '主力 5 人中第 3 名（把運氣算進去，大約第 2～3 名）');
+  assert.equal(ctx.pitcherRankPlain(null), '');
   assert.equal(ctx.pitcherRankText(null), '');
 });
 
@@ -169,7 +171,7 @@ test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; 
   assert.match(src, /pList\.filter\(isRanked\)\.sort\(\(a, b\) => a\.fixedScale\.metrics\.bbRate\.value - b\.fixedScale\.metrics\.bbRate\.value\)/);
   // R72 (WO-38, KI-G4-PITCH-RANK-MESSY): the places are written once, in the ranking above; the full table repeats none of them.
   assert.doesNotMatch(src, /data-rank-text/);
-  assert.match(read('ui-app.js'), /const rank = k \? \(k\.rankLo === k\.rankHi/);
+  assert.match(read('ui-app.js'), /const rank = k \? `\$\{k\.place\}`/);
   // 14 cells per row, as the header (structure unchanged).
   const body = src.slice(src.indexOf('tbody.innerHTML = tableRows.map'), src.indexOf("}).join('');", src.indexOf('tbody.innerHTML = tableRows.map')));
   assert.equal((body.match(/<td /g) || []).length, 14);

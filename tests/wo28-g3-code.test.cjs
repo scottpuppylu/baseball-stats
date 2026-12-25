@@ -88,28 +88,29 @@ test('D-2: the game line opponent name keeps width (min 5em, row wraps) instead 
 });
 
 // ---------- D-3: rc / h / hr are direction-neutral on the compare page ----------
-test('D-3: rc, h, hr are in NEUTRAL_METRICS and marked neutral; compareVerdict never picks a side for them', () => {
+test('D-3: rc, h, hr are in NEUTRAL_METRICS and marked neutral; the lead badge has no colour for them', () => {
   const src = read('app-stats.js');
-  const ctx = vm.createContext({Object, AbilityCard: {selfCompare: () => ({comparable: true, changed: true, direction: 'better'})}});
+  // R72 (WO-29, PO-383): the badge names the higher one with the gap; what D-3 protects is that neutral rows are not coloured.
+  const ctx = vm.createContext({Object});
   vm.runInContext(src.match(/ {4}const NEUTRAL_METRICS = [^\n]+/)[0].replace('const ', 'var '), ctx);
-  vm.runInContext(extract('compareVerdict'), ctx);
-  const range = {raw: 1, range: [0, 1]};
+  vm.runInContext(extract('compareLead'), ctx);
   for (const key of ['rc', 'h', 'hr']) {
     assert.ok(ctx.NEUTRAL_METRICS.includes(key), key);
-    assert.equal(ctx.compareVerdict({key, range: 'woba'}, range, range), 'none', `${key}: no lead badge even with a range`);
     assert.match(src, new RegExp(`\\{ key: '${key}', label: '[^']+', fmt: [^}]+, neutral: true \\}`), `${key} row is neutral`);
   }
-  assert.equal(ctx.compareVerdict({key: 'avg', range: 'avg'}, range, range), 'a', 'a non-neutral rate still compares');
+  assert.equal(ctx.compareLead({key: 'avg', fmt: v => v.toFixed(3)}, 0.4, 0.3).lead, 'a', 'a non-neutral rate still compares');
   // Neutral rows keep the plain slate colour: the better / worse colours are set only for verdict a / b.
-  const body = src.slice(src.indexOf('const verdict = compareVerdict(m, rangesA[m.range], rangesB[m.range]);'));
-  assert.match(body, /let classA = 'font-mono text-slate-300 tabular-nums';\n\s+let classB = 'font-mono text-slate-300 tabular-nums';/);
+  const body = src.slice(src.indexOf('} = compareLead(m, valA, valB);'));
+  assert.match(body, /const plainCell = 'font-mono text-slate-300 tabular-nums'/);
+  for (const side of ['a', 'b']) assert.match(body, new RegExp(`lead === '${side}' && !m\\.neutral \\? 'font-mono text-(?:sky|amber)-400 [^']+' : plainCell;`));
+  assert.match(body, /lead === 'same' \|\| m\.neutral \? 'text-slate-400'/, 'the badge too');
   assert.match(src, /director ruling D-3/);
 });
 
 // ---------- D-4: pitcher card six points (app-pitching.js) ----------
 const isInningOurBat = (role, tb) => (role === '先攻' ? tb === 'top' : tb === 'bottom');
 const FNS = ['defaultOutsForDefenseEvent', 'getAggregatedPitcherStats', 'pitcherControllable', 'pitcherThresholds', 'pitcherErrorGate',
-  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
+  'pitcherErrorSplitHtml', 'pitcherBarHtml', 'pitcherPlaceOfAll', 'pitcherRankText', 'pitcherRankPlain', 'pitcherMetricRowHtml', 'pitcherHalfCounts', 'pitcherCardHtml', 'pitcherOverviewHtml'];
 function pitcherCtx() {
   const {snap} = snapshotContext();
   const ctx = appContext({games: snap.games, official: snap.meta.officialCodes, extra: {isInningOurBat, escHtml: esc,
@@ -135,22 +136,24 @@ test('D-4 ①: the rank is written once - on the card 保送率 bar, not again u
   assert.doesNotMatch(card, /data-pitcher-row="bbRate"/);
   // R72 (WO-28 G3 fix2, OD-33 A-34/36/48): a range covering both main pitchers reads 先不排名 (still written once, on the card).
   // WO-31 R-M03: the 保送率 ranks now use the batters' Bonferroni rule; P09 and P12 are apart, so it is one place.
-  assert.match(bbRow, /主力 2 人中 第 1 名/);
-  assert.match(card, /主力 2 人還分不出先後/, 'an overlapping metric says so');
+  // R72 (WO-29, PO-383, 12/25: a small sample still gets a result): one place by the number; the range luck allows follows in the tap layer.
+  assert.match(bbRow, /主力 2 人中第 1 名</);
+  assert.match(card, /主力 2 人中第 2 名（把運氣算進去，大約第 1～2 名）/, 'an overlapping metric says so');
   // 15-19 BF: 「先不排名」 also once (card), not on the overview.
   const mid = {...byName(list, 'P14'), tbf: 17, fixedScale: {...p.fixedScale, insufficient: false}};
   const ovMid = surface(ctx.pitcherOverviewHtml(mid, ctx.pitcherControllable(mid), {list}));
   assert.doesNotMatch(ovMid, /才排名次/);
-  assert.match(ctx.pitcherCardHtml(mid, {list}), /面對 17 位打者，滿 20 位的才排名次/);
+  assert.match(ctx.pitcherCardHtml(mid, {list}), /全部 \d+ 位投手中第 \d+ 名（他面對 17 位打者）/); // PO-383: placed among everyone
 });
 
-test('D-4 ②: a range whose two ends are the same reads 「第 a 名」, never 「第 a～a 名」', () => {
+test('D-4 ②: a place is one number; the tap layer adds the range only when its two ends differ, never 「第 a～a 名」', () => {
   const ctx = pitcherCtx();
-  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 2, n: 5}), '主力 5 人中 第 2 名');
+  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 2, n: 5, place: 2}), '主力 5 人中第 2 名');
   // R72 (WO-28 G3 fix2, LAYMAN_R2 §8-2): one main pitcher → nobody to compare with.
-  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 1, n: 1}), '主力只有 1 人，沒有人可比');
-  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5}), '主力 5 人中 第 2～3 名');
-  for (let lo = 1; lo <= 6; lo++) assert.doesNotMatch(ctx.pitcherRankText({rankLo: lo, rankHi: lo, n: 6}), /第 (\d+)～\1 名/);
+  assert.equal(ctx.pitcherRankText({rankLo: 1, rankHi: 1, n: 1, place: 1}), '主力只有 1 人，沒有人可比');
+  assert.equal(ctx.pitcherRankText({rankLo: 2, rankHi: 3, n: 5, place: 2}), '主力 5 人中第 2 名');
+  assert.equal(ctx.pitcherRankPlain({rankLo: 2, rankHi: 3, n: 5, place: 2}), '主力 5 人中第 2 名（把運氣算進去，大約第 2～3 名）');
+  for (let lo = 1; lo <= 6; lo++) assert.doesNotMatch(ctx.pitcherRankPlain({rankLo: lo, rankHi: lo, n: 6, place: lo}), /第 (\d+)～\1 名/);
 });
 
 test('D-4 ③: the card says what each threshold decides (15 = bars and 跟自己比, 20 = ranked); constants unchanged', () => {
@@ -322,7 +325,7 @@ test('D-05: diagnostics speak in plain observation sentences; no ● level; samp
   const rel = D.reliability({pa: 12, bip: 4});
   assert.equal(rel.label, '紀錄還少（12 打席、4 顆有型態的擊球）');
   assert.match(D.reliability({pa: 30, bip: 4}).label, /^紀錄還不多/);
-  assert.match(D.reliability({pa: 30, bip: 4}).note, /記了型態的擊球只有 4 顆，型態只列數字、不下結論/);
+  assert.match(D.reliability({pa: 30, bip: 4}).note, /記了型態的擊球有 4 顆/);
   assert.match(D.reliability({pa: 30, bip: 30}).label, /^紀錄夠多/);
   const mk = (name, c) => {
     const p = {name, pa: 0, ab: 0, h: 0, h2: 0, h3: 0, hr: 0, bb: 0, sf: 0, k: 0, k_swing: 0, k_foul: 0, bip: 0, ld: 0, gb: 0, fb: 0, pu: 0, pull: 0, cent: 0, oppo: 0, ops_plus: 100, ...c};
@@ -346,11 +349,11 @@ test('D-05: diagnostics speak in plain observation sentences; no ● level; samp
   assert.ok(!r.insights.some(x => /幾乎都往拉打方向/.test(x.title)), 'no direction conclusion below rateBip');
 });
 
-// R72 (WO-28 G3 fix2, PO-138): the lineup page is not changed in WO-28 fix2 (moved to WO-29); D-08 keeps 「歷史 n 打席」.
-test('D-08: the lineup attendance grid says 「歷史 n 打席」 (display string only)', () => {
+// R72 (WO-29, PO-138 A-42): the lineup page now says 「生涯 n 打席」, the same word as the player page.
+test('D-08: the lineup page says 「生涯 n 打席」 (display string only)', () => {
   const ln = read('app-lineup.js');
-  assert.doesNotMatch(ln, /歷史 ?PA/);
-  assert.match(ln, /data-hist-pa>歷史 \$\{pa\} 打席</);
+  assert.doesNotMatch(ln, /歷史 ?PA|歷史 \$\{|歷史 14/);
+  assert.match(ln, /data-hist-pa>生涯 \$\{pa\} 打席</);
   assert.match(ln, /MIN_ATTENDANCE_PA/, 'threshold code untouched');
 });
 
@@ -443,12 +446,12 @@ test('fix1 §14-2: correlation text has a plain strength phrase and none of the 
 
 // R72 WO-28 G3 audit (PO-137): innings are back to the 10.2 form (ipDisplay); 「N 局又 M 個出局」 and ipPlain are gone. Was:
 // ipPlain(32) === '10 局又 2 個出局'. The open-range sentence (§8-2) is unchanged.
-test('fix1 §8-2 (§8-1 reverted by PO-137): pitcher innings read 10.2 again and an open rank range says 還分不出先後', () => {
+test('fix1 §8-2 (§8-1 reverted by PO-137): pitcher innings read 10.2 again; PO-383: no 還分不出先後', () => {
   const src = read('app-pitching.js');
   assert.doesNotMatch(src, /ipPlain|局又/);
   assert.match(src, /<li>投 \$\{p\.ipDisplay\} 局（\$\{p\.outs \|\| 0\} 出局）<\/li>/);
   assert.match(src, /data-ip-cell>\$\{p\.tracked \? p\.ipDisplay : /);
-  assert.match(src, /還分不出先後/);
+  assert.doesNotMatch(src, /還分不出先後/);
   // R72 (WO-28 G3 fix2, PO-132/137): the 界外三振 rule line is no longer on the pitcher page; it lives in the glossary only.
   assert.doesNotMatch(src, /界外三振＝兩好球後打界外就算三振（本隊規則）/);
 });
@@ -592,7 +595,7 @@ test('audit PO-137: basic baseball words are not explained on screen (reverted w
   assert.match(read('app-pitching.js'), /另外 \$\{rest\} 個是三振、雙殺、跑壘出局等，不算在這個比例。/);
   // WO-20 G3 order red line (no English abbreviation on screen): the index line keeps its meaning without 「OPS」.
   assert.match(read('app-stats.js'), /攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100/);
-  assert.match(read('app-lineup.js'), /各棒整體攻擊平均離中間多遠；數字越大，各棒高低差越多/);
+  assert.match(read('app-lineup.js'), /OPS 最高的一棒 \$\{[^\n]+最低 \$\{[^\n]+數字越大，高低差越多/); // R72 (WO-29, PO-138 C-04): with something to compare to
   assert.match(read('ability-card.js'), /bbk: '保送比三振多多少'/);
   // A-24 (PO-137 不改): the team recent card keeps the slash-line header.
   assert.match(read('team-insights.js'), /全隊近 \$\{recentGames\.length\} 場（\$\{recent\.pa\} 打席）<\/span><span class="ui-pair-unit">AVG \/ OBP \/ SLG<\/span>/);

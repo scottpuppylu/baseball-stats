@@ -26,12 +26,13 @@
     return rows;
   }
   // Largest remainder, so the parts always add up to 10. Fewer than 10 are drawn as they are: 1 of 7 never reads 2 of 10.
-  function perTen(counts, keys) {
+  // Two bars side by side always share one base (per): 7 real trips beside a team's 10 read as equal counts (blank-user test, WO-29).
+  function perTen(counts, keys, per = 10) {
     const n = keys.reduce((t, k) => t + (counts[k] || 0), 0);
     if (!n) return null;
-    if (n < 10) return Object.fromEntries(keys.map(k => [k, counts[k] || 0]));
-    const raw = keys.map(k => (counts[k] || 0) * 10 / n), out = raw.map(Math.floor);
-    let left = 10 - out.reduce((a, b) => a + b, 0);
+    if (n <= per) return Object.fromEntries(keys.map(k => [k, counts[k] || 0]));
+    const raw = keys.map(k => (counts[k] || 0) * per / n), out = raw.map(Math.floor);
+    let left = per - out.reduce((a, b) => a + b, 0);
     raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, left).forEach(([, i]) => { out[i]++; });
     return Object.fromEntries(keys.map((k, i) => [k, out[i]]));
   }
@@ -97,8 +98,10 @@
   const table = (head, rows) => `<table class="fc-table"><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
   // ---- charts: each takes plate rows and returns a card, or '' when there is nothing recorded ----
-  const TEN = {h: ['安打', 'good'], w: ['保送', 'plain'], o: ['出局', 'quiet']};
-  const tenBar = (rows, order = ['h', 'w', 'o'], names = TEN) => { const q = perTen(tally(rows, r => r.kind), order); return {q, html: q ? shareBar(order.map(k => ({k, n: q[k], label: names[k][0], tone: names[k][1]}))) : ''}; };
+  const TEN = {h: ['安打', 'good'], w: ['保送', 'plain'], e: ['失誤', 'plain'], o: ['出局', 'quiet']};
+  // A batter who reached on an error is not out: his own part, or 「5 次出局」 stood beside 「4 次出局」 on the next tab.
+  const trip = r => r.result === 'E' ? 'e' : r.kind;
+  const tenBar = (rows, order = ['h', 'w', 'e', 'o'], names = TEN, per = 10) => { const q = perTen(tally(rows, trip), order, per); return {q, html: q ? shareBar(order.map(k => ({k, n: q[k], label: names[k][0], tone: names[k][1]}))) : ''}; };
   const charts = {
     recent(rows, name) {
       const mine = rows.filter(r => r.name === name).slice(-20); if (!mine.length) return '';
@@ -110,18 +113,19 @@
     },
     ten(rows, name) {
       const mine = rows.filter(r => r.name === name); if (!mine.length) return '';
-      const a = tenBar(mine), b = tenBar(rows), c = tally(mine, r => r.kind), t = tally(rows, r => r.kind);
-      return card('ten', `${Math.min(10, mine.length)} 次上場，${a.q.h} 次安打`, mine.length < 10 ? '全隊換算成每 10 次上場' : `${mine.length} 打席，換算成每 10 次上場`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊平均</p>${b.html}`,
-        table(['', '安打', '保送', '出局', '打席'], [[name, c.h || 0, c.w || 0, c.o || 0, mine.length], ['全隊', t.h || 0, t.w || 0, t.o || 0, rows.length]]) + '<p>出局包含失誤上壘和野手選擇。每 10 次的數字四捨五入，加起來一定是 10。</p>');
+      const per = Math.min(10, mine.length), a = tenBar(mine), b = tenBar(rows, undefined, undefined, per), c = tally(mine, trip), t = tally(rows, trip);
+      return card('ten', `${per} 次上場，${a.q.h} 次安打`, mine.length < 10 ? `全隊也換算成每 ${per} 次上場` : `${mine.length} 打席，換算成每 10 次上場`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊平均</p>${b.html}`,
+        table(['', '安打', '保送', '失誤上壘', '出局', '打席'], [[name, c.h || 0, c.w || 0, c.e || 0, c.o || 0, mine.length], ['全隊', t.h || 0, t.w || 0, t.e || 0, t.o || 0, rows.length]]) + `<p>出局包含野手選擇。每 ${per} 次的數字四捨五入，加起來一定是 ${per}。</p>`);
     },
     // two players' batted balls by kind; takes the page's own season counts, so the parts match its other numbers
     balls(a, b) {
       const names = {l: '平飛', g: '滾地', f: '高飛', p: '內野高飛'}, order = ['l', 'g', 'f', 'p'];
-      const make = p => { const t = {l: Number(p && p.typeLd) || 0, g: Number(p && p.typeGb) || 0, f: Number(p && p.typeFb) || 0, p: Number(p && p.typePu) || 0}, n = order.reduce((s, k) => s + t[k], 0), q = perTen(t, order); return {name: p && p.name, t, n, q}; };
+      const make = p => { const t = {l: Number(p && p.typeLd) || 0, g: Number(p && p.typeGb) || 0, f: Number(p && p.typeFb) || 0, p: Number(p && p.typePu) || 0}, n = order.reduce((s, k) => s + t[k], 0); return {name: p && p.name, t, n}; };
       const both = [make(a), make(b)]; if (!both.some(x => x.n)) return '';
-      const [x, y] = both, few = Math.min(x.n, y.n) < 10, [hi, lo] = !few && y.q.l > x.q.l ? [y, x] : [x, y], gap = few ? 0 : hi.q.l - lo.q.l;
-      const title = few ? both.filter(p => p.n).map(p => `${p.name} ${p.n} 球有 ${p.t.l} 球平飛`).join('，') : gap ? `每 10 球，${hi.name}多 ${gap} 球平飛` : '兩人的平飛球一樣多';
-      return card('balls', title, few ? '打進場的球' : '打進場的球，換算成每 10 球', both.map(p => `<p class="fc-lab">${esc(p.name)}（${p.n} 球）</p>${p.q ? shareBar(order.map((k, i) => ({k, n: p.q[k], label: names[k], tone: i === 0 ? 'good' : 'quiet'})), {unit: '球'}) : '<p class="fc-sub">還沒有紀錄</p>'}`).join(''),
+      const per = Math.min(10, ...both.map(p => p.n).filter(Boolean)); both.forEach(p => { p.q = perTen(p.t, order, per); });
+      const [x, y] = both, few = !x.n || !y.n || per < 4, [hi, lo] = !few && y.q.l > x.q.l ? [y, x] : [x, y], gap = few ? 0 : hi.q.l - lo.q.l;
+      const title = few ? both.filter(p => p.n).map(p => `${p.name} ${p.n} 球有 ${p.t.l} 球平飛`).join('，') : gap ? `每 ${per} 球，${hi.name}多 ${gap} 球平飛` : `平飛球：${both.map(p => `${p.name} ${Math.round(p.t.l * 100 / p.n)}%`).join('，')}`;
+      return card('balls', title, !x.n || !y.n ? '打進場的球' : `打進場的球，換算成每 ${per} 球`, both.map(p => `<p class="fc-lab">${esc(p.name)}（${p.n} 球）</p>${p.q ? shareBar(order.map((k, i) => ({k, n: p.q[k], label: names[k], tone: i === 0 ? 'good' : 'quiet'})), {unit: '球'}) : '<p class="fc-sub">還沒有紀錄</p>'}`).join(''),
         table(['', ...order.map(k => names[k])], both.map(p => [p.name, ...order.map(k => p.t[k])])));
     },
     side(rows, name) {
@@ -140,18 +144,20 @@
     },
     outs(rows, name) {
       const names = {f: '高飛', g: '滾地', k: '三振', x: '其他'}, order = ['f', 'g', 'k', 'x'];
-      const make = v => { const t = tally(v, outKind), q = perTen(t, order); return {t, q, n: Object.values(t).reduce((a, b) => a + b, 0), html: q ? shareBar(order.map((k, i) => ({k, n: q[k], label: names[k], tone: i === 0 ? 'plain' : 'quiet'}))) : ''}; };
-      const mine = make(name ? rows.filter(r => r.name === name) : rows), all = make(rows); if (!mine.n) return '';
+      let per = 10;
+      const make = v => { const t = tally(v, outKind), q = perTen(t, order, per); return {t, q, n: Object.values(t).reduce((a, b) => a + b, 0), html: q ? shareBar(order.map((k, i) => ({k, n: q[k], label: names[k], tone: i === 0 ? 'plain' : 'quiet'}))) : ''}; };
+      const mine = make(name ? rows.filter(r => r.name === name) : rows); if (!mine.n) return '';
+      per = Math.min(10, mine.n); const all = make(rows);
       const top = [...order.slice(0, 3)].sort((a, b) => (mine.t[b] || 0) - (mine.t[a] || 0))[0], tied = order.slice(0, 3).filter(k => mine.t[k] && mine.t[k] === mine.t[top]);
-      return card('outs', tied.length > 1 ? `${mine.n} 次出局，${tied.map(k => names[k]).join('、')}各 ${mine.t[top]} 次` : `${mine.n} 次出局，${mine.t[top] || 0} 次是${names[top]}`, mine.n < 10 ? (name ? '全隊換算成每 10 次出局' : '') : '換算成每 10 次出局', `${name ? `<p class="fc-lab">${esc(name)}</p>` : ''}${mine.html}${name ? `<p class="fc-lab">全隊平均</p>${all.html}` : ''}`,
+      return card('outs', tied.length > 1 ? `${mine.n} 次出局，${tied.map(k => names[k]).join('、')}各 ${mine.t[top]} 次` : `${mine.n} 次出局，${mine.t[top] || 0} 次是${names[top]}`, mine.n < 10 ? (name ? `全隊也換算成每 ${per} 次出局` : '') : '換算成每 10 次出局', `${name ? `<p class="fc-lab">${esc(name)}</p>` : ''}${mine.html}${name ? `<p class="fc-lab">全隊平均</p>${all.html}` : ''}`,
         table(['', ...order.map(k => names[k])], (name ? [[name, mine], ['全隊', all]] : [['全隊', all]]).map(([l, v]) => [l, ...order.map(k => v.t[k] || 0)])) + '<p>高飛包含高飛犧牲打，滾地包含雙殺，其他是平飛和野手選擇。</p>');
     },
     power(rows, name) {
       const hits = v => tally(v.filter(r => r.kind === 'h'), r => r.result), mine = hits(rows.filter(r => r.name === name)), all = hits(rows);
       const n = Object.values(mine).reduce((a, b) => a + b, 0); if (!n) return '';
       const long = n - (mine['1H'] || 0), lab = {'1H': '一壘', '2H': '二壘', '3H': '三壘', HR: '全壘打'}, ord = Object.keys(lab);
-      const bar = t => { const q = perTen(t, ord); return shareBar(ord.map(k => ({k, n: q[k], label: lab[k], tone: k === '1H' ? 'quiet' : 'good'})), {unit: '支'}); };
-      return card('power', long ? `${n} 支安打，${long} 支是長打` : `${n} 支安打都是一壘安打`, n < 10 ? '全隊換算成每 10 支安打' : '換算成每 10 支安打', `<p class="fc-lab">${esc(name)}</p>${bar(mine)}<p class="fc-lab">全隊平均</p>${bar(all)}`, table(['', ...Object.values(lab)], [[name, mine], ['全隊', all]].map(([l, t]) => [l, ...ord.map(k => t[k] || 0)])) + '<p>二壘安打以上算長打。</p>');
+      const per = Math.min(10, n), bar = t => { const q = perTen(t, ord, per); return shareBar(ord.map(k => ({k, n: q[k], label: lab[k], tone: k === '1H' ? 'quiet' : 'good'})), {unit: '支'}); };
+      return card('power', long ? `${n} 支安打，${long} 支是長打` : `${n} 支安打都是一壘安打`, n < 10 ? `全隊也換算成每 ${per} 支安打` : '換算成每 10 支安打', `<p class="fc-lab">${esc(name)}</p>${bar(mine)}<p class="fc-lab">全隊平均</p>${bar(all)}`, table(['', ...Object.values(lab)], [[name, mine], ['全隊', all]].map(([l, t]) => [l, ...ord.map(k => t[k] || 0)])) + '<p>二壘安打以上算長打。</p>');
     },
     share(rows) {
       const t = Object.entries(tally(rows.filter(r => r.kind === 'h'), r => r.name)).sort((a, b) => b[1] - a[1]); const n = t.reduce((s, x) => s + x[1], 0); if (!n) return '';
@@ -182,13 +188,13 @@
       const s = {}; rows.forEach(r => { if (r.slot >= 1 && r.slot <= 15) (s[r.slot] = s[r.slot] || []).push(r.kind !== 'o'); });
       const t = Object.entries(s).map(([k, v]) => ({k: +k, n: v.length, r: v.filter(Boolean).length / v.length})); if (!t.length) return '';
       const avg = rows.filter(r => r.kind !== 'o').length / rows.length, best = [...t].filter(x => x.n >= 10).sort((a, b) => b.r - a.r).slice(0, 2).map(x => x.k).sort((a, b) => a - b);
-      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', '全隊上壘率，白色高過隊平均', rankBars(t.map(x => ({label: `第 ${x.k} 棒`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `隊平均 ${rate3(avg)}`}),
+      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', `有逐打席紀錄的 ${rows.length} 個打席，白色高過平均`, rankBars(t.map(x => ({label: `第 ${x.k} 棒`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `平均 ${rate3(avg)}`}),
         table(['', '上壘', '打席'], t.map(x => [`第 ${x.k} 棒`, Math.round(x.r * x.n), x.n])));
     },
     night(rows, gameId) {
       const v = rows.filter(r => r.gameId === gameId), rest = rows.filter(r => r.gameId !== gameId); if (!v.length || !rest.length) return '';
-      const a = tenBar(v), b = tenBar(rest), on = t => t.filter(r => r.kind !== 'o').length * 10 / t.length, d = on(v) - on(rest);
-      return card('night', d >= 1 ? '這場比平常更常上壘' : d <= -1 ? '這場比平常少上壘' : '這場上壘和平常差不多', '換算成每 10 次上場', `<p class="fc-lab">這場</p>${a.html}<p class="fc-lab">其他比賽</p>${b.html}`);
+      const per = Math.min(10, v.length, rest.length), a = tenBar(v, undefined, undefined, per), b = tenBar(rest, undefined, undefined, per), on = t => rate3(t.filter(r => r.kind !== 'o').length / t.length);
+      return card('night', `這場上壘率 ${on(v)}，平常 ${on(rest)}`, `換算成每 ${per} 次上場`, `<p class="fc-lab">這場</p>${a.html}<p class="fc-lab">其他比賽</p>${b.html}`);
     },
     // What this game set: more than every earlier game, never a tie. team = [{label, unit, now, before: [earlier games]}];
     // earlier(name) = hits per game on earlier days, including games kept only as totals.
@@ -211,13 +217,18 @@
       return card('boxscore', m ? (best.length <= 2 ? `${best.map(x => x.name).join('、')} ${m} 安打，全場最多` : `${best.length} 個人各打 ${m} 安打`) : '這場沒有安打', `${dayOf(v[0].date)} vs ${v[0].opponent}`,
         `<div class="fc-box" style="--turns:${turns}"><div class="fc-boxhead"><span></span>${Array.from({length: turns}, (_, i) => `<i>第 ${i + 1} 次</i>`).join('')}</div>${who.map(x => `<div><span>${esc(x.name)}</span>${x.v.map(r => `<i class="is-${r.kind}">${RESULT_WORD[r.result] || '出局'}</i>`).join('')}</div>`).join('')}</div>`);
     },
-    // The title compares the rates themselves: one more in ten trips is worth saying, a rounding step is not.
+    // Extra-base hits are their own part: two players can be one hit apart and still be far apart in what the hits are worth
+    // (PO-381). The title says what the better one has more of (a part that only rounds apart, 4.7% against 4.9%, is not named); when no part differs by a whole trip it gives both on-base rates.
     versus(rows, a, b) {
-      const A = tenBar(rows.filter(r => r.name === a)), B = tenBar(rows.filter(r => r.name === b)); if (!A.q || !B.q) return '';
-      const per = (n, k) => { const v = rows.filter(r => r.name === n); return v.filter(r => r.kind === k).length * 10 / v.length; };
-      const more = (k, unit) => { const d = per(a, k) - per(b, k), step = Math.abs(A.q[k] - B.q[k]); return Math.abs(d) < 1 || !step ? '' : `${d > 0 ? a : b}多 ${step} ${unit}${TEN[k][0]}`; };
-      const t = [more('h', '支'), more('w', '次')].filter(Boolean), n = v => rows.filter(r => r.name === v).length;
-      return card('versus', t.length ? `每 10 次上場，${t.join('、')}` : '安打和保送都差不多', '換算成每 10 次上場', `<p class="fc-lab">${esc(a)}（${n(a)} 打席）</p>${A.html}<p class="fc-lab">${esc(b)}（${n(b)} 打席）</p>${B.html}`);
+      const kind = r => (BASES[r.result] > 1 ? 'x' : trip(r)), order = ['x', 'h', 'w', 'e', 'o'];
+      const names = {x: ['長打', 'good'], h: ['一壘安打', 'plain'], w: ['保送', 'plain'], e: ['失誤', 'plain'], o: ['出局', 'quiet']};
+      const side = name => { const v = rows.filter(r => r.name === name), t = tally(v, kind); if (!v.length) return null;
+        return {name, t, n: v.length, on: v.filter(r => r.kind !== 'o').length / v.length, bases: v.reduce((t, r) => t + (BASES[r.result] || (r.kind === 'w' ? 1 : 0)), 0) / v.length}; };
+      const A = side(a), B = side(b); if (!A || !B) return '';
+      const [hi, lo] = B.bases > A.bases ? [B, A] : [A, B], per = Math.min(10, A.n, B.n); [A, B].forEach(p => { p.q = perTen(p.t, order, per); });
+      const more = per < 4 ? [] : [['x', '支'], ['h', '支'], ['w', '次']].filter(([k]) => hi.q[k] > lo.q[k] && (hi.t[k] || 0) * per / hi.n - (lo.t[k] || 0) * per / lo.n >= 0.5).map(([k, unit]) => `${hi.q[k] - lo.q[k]} ${unit}${names[k][0]}`);
+      const bar = p => `<p class="fc-lab">${esc(p.name)}（${p.n} 打席）</p>${shareBar(order.map(k => ({k, n: p.q[k], label: names[k][0], tone: names[k][1]})))}`;
+      return card('versus', more.length ? `每 ${per} 次上場，${hi.name}多 ${more.join('、')}` : `上壘率：${A.name} ${rate3(A.on)}，${B.name} ${rate3(B.on)}`, `換算成每 ${per} 次上場`, bar(A) + bar(B));
     }
   };
 
@@ -234,8 +245,8 @@
   const pitching = {
     ten(rows, name) {
       const mine = rows.filter(r => r.name === name); if (!mine.length) return '';
-      const a = tenBar(mine, ['o', 'w', 'h'], PT), b = tenBar(rows, ['o', 'w', 'h'], PT);
-      return card('pit-ten', `10 個打者，解決 ${a.q.o} 個`, `面對 ${mine.length} 人`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊投手</p>${b.html}`);
+      const per = Math.min(10, mine.length), a = tenBar(mine, ['o', 'w', 'h'], PT, per), b = tenBar(rows, ['o', 'w', 'h'], PT, per);
+      return card('pit-ten', `${per} 個打者，解決 ${a.q.o} 個`, `面對 ${mine.length} 人，換算成每 ${per} 個打者`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊投手</p>${b.html}`);
     },
     how(rows, name) {
       const f = r => r.kind !== 'o' ? null : STRIKEOUT.has(r.type) ? 'k' : r.type === 'FO' ? 'f' : r.type === 'LO' ? 'l' : 'g', names = {f: '高飛', g: '滾地', k: '三振', l: '平飛'}, ord = ['f', 'g', 'k', 'l'];
@@ -283,7 +294,8 @@
   const season = () => (getAnalysisAgg().players || []).flatMap(p => {
     const n = v => Math.max(0, Number(v) || 0), row = (k, result, kind) => Array.from({length: k}, () => ({name: p.name, result, kind}));
     const long = n(p.h2) + n(p.h3) + n(p.hr), h = n(p.h);
-    return [...row(h - long, '1H', 'h'), ...row(n(p.h2), '2H', 'h'), ...row(n(p.h3), '3H', 'h'), ...row(n(p.hr), 'HR', 'h'), ...row(n(p.bb), 'BB', 'w'), ...row(n(p.pa) - h - n(p.bb), '', 'o')];
+    const e = rows().bat.filter(r => r.name === p.name && r.result === 'E').length; // the totals file it under outs; the play-by-play knows better
+    return [...row(h - long, '1H', 'h'), ...row(n(p.h2), '2H', 'h'), ...row(n(p.h3), '3H', 'h'), ...row(n(p.hr), 'HR', 'h'), ...row(n(p.bb), 'BB', 'w'), ...row(e, 'E', 'o'), ...row(n(p.pa) - h - n(p.bb) - e, '', 'o')];
   });
   // A host is made once; an empty one is hidden, so no empty frame is left.
   function host(id, place) {

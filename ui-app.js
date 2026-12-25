@@ -942,16 +942,15 @@
     const head = pitchRank.firstElementChild, title = head.querySelector('h3'), note = head.querySelector('p');
     if (title) title.textContent = '投手排行';
     head.after(pkeyBox, lbPitch);
-    // KI-G4-PITCH-RANK-MESSY: the ranking answers first; the full table opens under it, with its own two notes.
-    const all = document.createElement('details');
+    // KI-G4-PITCH-RANK-MESSY: the ranking answers first; the full table follows, with its own two notes.
+    const all = document.createElement('div');
     all.className = 'fl-all fl-prank-all';
-    all.innerHTML = '<summary>看全部數字</summary>';
+    all.innerHTML = '<h3>全部數字</h3>';
     if (note) all.append(note);
     const base = head.querySelector(':scope > span');
     if (base) all.append(base);
     const full = document.getElementById('pitchingTableBody');
     if (full) all.append(full.closest('.overflow-x-auto'));
-    all.addEventListener('toggle', () => { if (all.open) window.dispatchEvent(new Event('resize')); }); // the table folds its columns to the width it now has
     lbPitch.after(all);
   }
   const batOnly = () => (lbSection ? [lbMetric, lbAfter, document.getElementById('leaderboardPodium'),
@@ -970,7 +969,7 @@
     const def = PITCH_KEYS.find(k => k.key === lbPitchKey) || PITCH_KEYS[0], lower = def.low;
     if (def.of) for (const p of pitchers()) { const r = rows.find(x => x.name === p.name); if (r) r.rankBy = {...r.rankBy, [def.key]: def.of(p)}; }
     const valued = def.of ? rows.filter(r => r.eligible && r.rankBy[def.key] !== null && Number.isFinite(Number(r.rankBy[def.key]))) : [];
-    const ranks = def.of ? valued.map(r => { const v = r.rankBy[def.key], n = 1 + valued.filter(x => lower ? x.rankBy[def.key] < v : x.rankBy[def.key] > v).length; return {name: r.name, value: v, rankLo: n, rankHi: n}; })
+    const ranks = def.of ? valued.map(r => { const v = r.rankBy[def.key], n = 1 + valued.filter(x => lower ? x.rankBy[def.key] < v : x.rankBy[def.key] > v).length; return {name: r.name, value: v, place: n}; })
       : window.StatsCore && typeof StatsCore.pitcherRankIntervals === 'function' ? StatsCore.pitcherRankIntervals(rows, lbPitchKey, lower) : [];
     const byName = new Map(ranks.map(r => [r.name, r]));
     const sorted = rows.slice().sort((a, b) => {
@@ -995,11 +994,11 @@
       + `<div class="fl-prank" role="list">${team === null ? '' : `<div class="fl-prank-row fl-prank-team" aria-hidden="true"><span></span><span></span><span class="fl-prank-bar"><i style="left:${at(team)}"${team / max > .5 ? ' data-end' : ''}>隊平均 ${pct(team)}</i></span><span></span></div>`}`
       + sorted.map((r, i) => {
         const k = byName.get(r.name), v = val(r);
-        const rank = k ? (k.rankLo === k.rankHi ? `${k.rankLo}` : `${k.rankLo}～${k.rankHi}`) : '—';
+        const rank = k ? `${k.place}` : '—';
         return `<div role="listitem"><button type="button" class="fl-prank-row${k ? '' : ' is-few'}" data-pitcher="${esc(r.name)}"><span class="fl-prank-no">${rank}</span><span class="fl-prank-who"><b>${esc(r.name)}</b><small>${r.bf} 打者</small></span><span class="fl-prank-bar"><u style="width:${num(v) ? at(v) : '0'}"${i === 0 && k ? ' data-key' : ''}></u>${team === null ? '' : `<em style="left:${at(team)}"></em>`}</span><b class="fl-prank-val">${pct(v)}</b></button></div>`;
       }).join('') + '</div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
-      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : ranks.some(r => r.rankLo < r.rankHi) ? '兩人差距太小時名次並寫，像「2～3」' : `越${lower ? '短' : '長'}越好`}${rows.some(r => !r.eligible) ? '；面對打者少的接在下面，不排名次' : ''}。</p>`;
+      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : `越${lower ? '短' : '長'}越好`}${rows.some(r => !r.eligible) ? '；面對打者少的接在下面，不排名次' : ''}。</p>`;
     if (lbPitch.innerHTML !== html) lbPitch.innerHTML = html;
   };
   const renderCareerRank = () => {

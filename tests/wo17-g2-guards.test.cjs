@@ -68,7 +68,6 @@ test('G5: all site CSS is in ONE cascade layer `fl` (more layers would let layer
     for (const [, n] of read(f).matchAll(/@layer\s+([\w-]+)/g)) names.add(n);
   assert.deepEqual([...names], ['fl']);
   assert.match(read('index.html'), /<style>\s*@layer fl \{/, 'the inline <style> is in the layer');
-  // WO-18: the Lineup gap rule moved from an injected <style> (rewriting it restyled the whole page) into ui-simple.css.
-  assert.match(read('ui-simple.css'), /^[\s\S]*@layer fl \{[\s\S]*body\[data-page="Lineup"\] \.ui-section-bar[^{]*\{ margin-right: var\(--v2lu-gap/, 'the Lineup gap rule is in the layer');
-  assert.doesNotMatch(read('scorebook-v2.js'), /v2lu-gap[^\n]*\{ ?margin-right/, 'the gap rule is not injected again');
+  // R72 (WO-29): the 「建議打線」 button is gone, so nothing takes room from the Lineup chip row and no gap rule is left anywhere.
+  for (const f of ['ui-simple.css', 'ui-theme.css', 'ui-v2.css', 'scorebook-v2.js']) assert.doesNotMatch(read(f), /v2lu/, f);
 });

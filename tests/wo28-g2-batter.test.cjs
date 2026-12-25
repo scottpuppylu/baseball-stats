@@ -63,34 +63,36 @@ test('radar axis labels are the plain four (item 3)', () => {
   assert.deepEqual(S.RADAR_AXES.map(a => a.label), ['長打力', '場內安打率', '選球', '三振率']);
 });
 
-test('compareVerdict: neutral rows never get a badge; overlapping ranges read same', () => {
+// R72 (WO-29, PO-383, 12/25: a small sample still gets a result): every row names the leader and the gap; overlapping ranges no
+// longer read 差不多. A neutral row still never takes a colour (wo28-g3-code D-3).
+test('compareLead: every row says who leads and by how much; only equal shown numbers read the same', () => {
   const neutral = src.match(/const NEUTRAL_METRICS = Object\.freeze\((\[[^\]]*\])\)/);
   assert.ok(neutral);
   const NEUTRAL_METRICS = JSON.parse(neutral[1].replace(/'/g, '"'));
   for (const k of ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'babip']) assert.ok(NEUTRAL_METRICS.includes(k), k);
-  const f = fn('compareVerdict', ['NEUTRAL_METRICS', NEUTRAL_METRICS], ['AbilityCard', A]);
-  const hi = {raw: 0.5, estimate: 0.5, range: [0.45, 0.55]}, lo = {raw: 0.3, estimate: 0.3, range: [0.25, 0.35]};
-  const mid = {raw: 0.48, estimate: 0.48, range: [0.40, 0.52]};
-  assert.equal(f({key: 'gb_pct', range: 'gb'}, hi, lo), 'none');
-  assert.equal(f({key: 'avg', neutral: true, range: 'avg'}, hi, lo), 'none');
-  assert.equal(f({key: 'avg', range: 'avg'}, hi, lo), 'a');
-  assert.equal(f({key: 'avg', range: 'avg'}, lo, hi), 'b');
-  assert.equal(f({key: 'avg', range: 'avg'}, hi, mid), 'same');
-  assert.equal(f({key: 'avg', range: 'avg'}, null, lo), 'none');
+  const f = (...a) => ({...fn('compareLead')(...a)}), r3 = v => v.toFixed(3).replace(/^0/, '');
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.3), {lead: 'a', text: '高 .200'});
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.3, 0.5), {lead: 'b', text: '高 .200'});
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.48), {lead: 'a', text: '高 .020'}, 'a small gap is still a gap (was 差不多)');
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5001, 0.5002), {lead: 'same', text: '一樣'}, 'the shown numbers decide');
+  assert.deepEqual(f({key: 'k_pct', fmt: r3, lowerBetter: true}, 0.1, 0.3), {lead: 'a', text: '低 .200'}, 'fewer strikeouts lead');
+  assert.deepEqual(f({key: 'gb_pct', fmt: r3, neutral: true, lowerBetter: true}, 0.1, 0.3), {lead: 'b', text: '高 .200'}, 'neutral: the higher one');
 });
 
-test('correlationText: n < 10 says too few; otherwise Fisher-z 95% range, crossing 0 says cannot tell', () => {
+// R72 (WO-29, PO-383, 12/25: a small sample still gets a result): from 4 people on r is given (10 before); under 4 it cannot be computed.
+test('correlationText: r from 4 people on with its Fisher-z 95% range and a strength word', () => {
   const f = fn('correlationText');
-  assert.equal(f(0.9, 8), '人數太少（8 人），看不出關係');
-  assert.equal(f(null, 12), '人數太少（12 人），看不出關係');
+  assert.equal(f(0.9, 3), '只有 3 人，算不出關係');
+  assert.equal(f(null, 12), '只有 12 人，算不出關係');
+  assert.match(f(0.9, 8), /^r＝0\.90，關係很明顯（只有 8 人/);
   // r .80, n 12: z = 1.0986, se = 1/3 -> tanh(0.4453) .42, tanh(1.7519) .94
   // R72 (WO-28 G3 fix1, LAYMAN_R1 §14-2): a strength word after r and one sentence on what r means (same numbers).
   // R72 (WO-28 G3 fix2, LAYMAN_R2 §14-2): the range is named (真正的 r) and its weaker end gets a strength word.
   assert.equal(f(0.8, 12), 'r＝0.80，關係很明顯（只有 12 人，真正的 r 大約在 0.42～0.94 之間，較弱的一端算「有一些關係」）。r 越接近 1，兩項越常一起高、一起低');
   assert.match(f(0.97, 12), /之間，整段都算關係很明顯）/);
   const weak = f(0.2, 12);
-  assert.match(weak, /大約在 −0\.\d\d～0\.\d\d 之間）；人數還不夠，看不出有沒有關係$/);
-  assert.doesNotMatch(f(-0.9, 20), /人數還不夠/);
+  assert.match(weak, /^r＝0\.20，關係很弱（只有 12 人，真正的 r 大約在 −0\.\d\d～0\.\d\d 之間/);
+  assert.doesNotMatch(weak + f(-0.9, 20), /人數還不夠|看不出/);
 });
 
 test('prSummary: unranked / small pool / ranked with D2 range ends and D4 team-average PR', () => {

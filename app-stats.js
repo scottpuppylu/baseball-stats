@@ -448,7 +448,7 @@
       try { const rows = getFilteredLogs().filter(x => x.name === name); r = A && rows.length ? (kind === 'ops' ? A.opsRange(rows, StatsCore) : A.babipRange(rows, StatsCore)) : null; } catch (e) { r = null; }
       if (statMissing(value) || !r || !r.range) return '';
       const f = v => statFix(v, 3);
-      return `${label} ${f(value)}，95% 範圍 ${f(r.range[0])}～${f(r.range[1])}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。分不出運氣與實力' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
+      return `${label} ${f(value)}，95% 範圍 ${f(r.range[0])}～${f(r.range[1])}（用 ${r.games} 場逐場重抽樣）${statMissing(avg) ? '' : `，隊平均 ${f(avg)}`}${kind === 'babip' ? '。運氣的成分也很大' : ''}${r.fewHr ? `。全壘打只有 ${r.hr} 支，範圍會隨這幾場跳動` : ''}`;
     }
     window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar; window.flVsTeamBar = flVsTeamBar;
     // PO 12/24 (simple charts), was a dumbbell with two dots, a link and a dashed tick: two bars per number, back to back as on
@@ -473,22 +473,21 @@
       </div>`;
     }
     window.flDumbbell = flDumbbell;
-    // WO-28 item 8 (B23, D10): r with its sample size and a 95% range (Fisher z); fewer than 10 people → no r at all.
+    // WO-28 item 8 (B23, D10): r with its sample size and a 95% range (Fisher z); fewer than 4 people → no r at all (PO-383: 10 before).
     function correlationText(r, n) {
-      if (!(n >= 10) || !Number.isFinite(r)) return `人數太少（${Number(n) || 0} 人），看不出關係`;
+      if (!(n >= 4) || !Number.isFinite(r)) return `只有 ${Number(n) || 0} 人，算不出關係`;
       const f = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
       const z = Math.atanh(Math.max(-0.999999, Math.min(0.999999, r))), se = 1 / Math.sqrt(n - 3);
       const lo = Math.tanh(z - 1.959963984540054 * se), hi = Math.tanh(z + 1.959963984540054 * se);
       // WO-28 G3 fix1 (LAYMAN_R1 §14-2): r gets a plain strength phrase and one sentence on what r means (display only;
       // spec item 8 bans the old strength labels, so the phrase says how clear the relation is).
       // WO-28 G3 fix2 (LAYMAN_R2 §14-2): the range says what it is and how strong its weaker end still is.
-      const word = x => (x >= 0.7 ? '關係很明顯' : x >= 0.4 ? '有一些關係' : x >= 0.2 ? '關係很弱' : '幾乎看不出關係');
+      const word = x => (x >= 0.7 ? '關係很明顯' : x >= 0.4 ? '有一些關係' : x >= 0.2 ? '關係很弱' : '幾乎沒關係');
       const strength = word(Math.abs(r));
       const crosses = lo < 0 && hi > 0;
       const weak = word(Math.min(Math.abs(lo), Math.abs(hi)));
       const tail = crosses ? '' : weak === strength ? `，整段都算${strength}` : `，較弱的一端算「${weak}」`;
       const base = `r＝${f(r)}，${strength}（只有 ${n} 人，真正的 r 大約在 ${f(lo)}～${f(hi)} 之間${tail}）`;
-      if (crosses) return `${base}；人數還不夠，看不出有沒有關係`;
       return `${base}。r 越接近 ${r < 0 ? '−1，一項越高另一項越低' : '1，兩項越常一起高、一起低'}`;
     }
     // WO-28 PO-129: the label on every radar point; an axis with no PR reads 「—」.
@@ -496,29 +495,12 @@
     // rc / h / hr are season totals (more games → bigger): direction-neutral by director ruling D-3 (WO-28 G3, 2026-12-08),
     // so the compare page gives them no 「較高」 badge and no better / worse colour.
     const NEUTRAL_METRICS = Object.freeze(['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'babip', 'pa', 'ab', 'rc', 'h', 'hr']);
-    // 95% ranges of one player's rates from the existing AbilityCard functions (raw value ranges, no shrinkage).
-    function compareRanges(name) {
-      const A = typeof AbilityCard !== 'undefined' ? AbilityCard : null;
-      if (!A || typeof getFilteredLogs !== 'function') return {};
-      const P = (typeof ABILITY_PARAMS !== 'undefined' && ABILITY_PARAMS && ABILITY_PARAMS.items) || {};
-      // WO-31 R-S04: the same rows as the numbers beside them (renderComparison reads getFullAgg = getFilteredLogs).
-      const c = getFilteredLogs().filter(r => r.name === name).reduce((acc, r) => A.addRow(acc, r, StatsCore), A.emptyCounts());
-      const out = {};
-      for (const key of ['avg', 'obp', 'slg', 'iso', 'woba', 'k_pct', 'bb_pct']) {
-        const unitVar = P[key] && P[key].unitVar;
-        out[key] = A.item(key, c, {params: unitVar ? {unitVar} : null});
-      }
-      const r = A.wilson(c.ab - c.k, c.ab);
-      out.contact = r ? {raw: (c.ab - c.k) / c.ab, range: r, lowerIsBetter: false} : null;
-      return out;
-    }
-    // 'same' = the two ranges overlap (看不出差別); 'a' / 'b' = that player is clearly better; 'none' = list numbers only.
-    function compareVerdict(m, a, b) {
-      if (m.neutral || NEUTRAL_METRICS.includes(m.key) || !m.range || !a || !b) return 'none';
-      const cmp = AbilityCard.selfCompare(a, b);
-      if (!cmp.comparable) return 'none';
-      if (!cmp.changed) return 'same';
-      return cmp.direction === 'better' ? 'a' : 'b';
+    // PO-383: every row says who leads and by how much, however few the plate appearances. 'same' = the shown numbers are equal.
+    // lead = the better one ('a' / 'b'); a neutral row (no good or bad) names the higher one, without a colour.
+    function compareLead(m, a, b) {
+      if (m.fmt(a) === m.fmt(b)) return {lead: 'same', text: '一樣'};
+      const low = !!m.lowerBetter && !m.neutral;
+      return {lead: (a > b) !== low ? 'a' : 'b', text: `${low ? '低' : '高'} ${m.fmt(Math.abs(a - b))}`};
     }
     function statMissing(v) { return v === null || v === undefined || v === '' || !Number.isFinite(Number(v)); }
     // 總監 12/24 (REVIEW 20): three decimals are the rates (打擊率, 上壘率, 長打率, ISO, BABIP, OPS): below 1 the leading zero is
@@ -573,7 +555,7 @@
       return lo.map(a => {
         const hi = a + lo.filter(b => b === a).length - 1;
         const short = a === hi ? `第 ${a} 名` : `第 ${a}～${hi} 名`;
-        return {lo: a, hi, short, text: n > 1 && a === 1 && hi === n ? `${short}（分不出先後）` : short};
+        return {lo: a, hi, short, text: short};
       });
     }
     // WO-28 G3 (D-02, PANEL_SPEC 09): the threshold line in plain words.
@@ -931,7 +913,7 @@
 
       // Same metric groups and order as the leaderboard and the custom chart (綜合產值 → 打擊三圍 → 紀律 → 擊球品質 → 基礎累積).
       // WO-28 item 6 (B19): neutral rows (NEUTRAL_METRICS) and rows without a range only list both numbers, no badge.
-      // Rows with a range: the two 95% ranges overlap → 「看不出差別」, else 「A 較高」 (AbilityCard.selfCompare rule).
+      // Every row names the leader and the gap from the shown numbers (compareLead).
       const metricsMeta = [
         { group: '綜合產值' },
         { key: 'ops_plus', label: '攻擊指數（隊平均＝100）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
@@ -964,7 +946,6 @@
         { key: 'h', label: '安打數 (H)', fmt: v => v, neutral: true },
         { key: 'hr', label: '全壘打 (HR)', fmt: v => v, neutral: true }
       ];
-      const rangesA = compareRanges(pA.name), rangesB = compareRanges(pB.name);
 
 
       const tbody = document.getElementById('compareTableBody');
@@ -998,7 +979,7 @@
           { label: '整體攻擊', a: pA.ops, b: pB.ops, team: agg.teamOps, fmt: f3 },
           { label: '攻擊指數', a: pA.ops_plus, b: pB.ops_plus, team: 100, fmt: v => String(Math.round(v)) }
         ], pA.name, pB.name);
-        note.innerHTML = `中間欄的意思：「某人較高」＝差得夠多，不像只是運氣；「還分不出」＝兩人打席都還少，這個差距可能只是運氣；「只列數字」＝這列不判斷誰好。`;
+        note.textContent = '中間欄寫誰領先、差多少。';
       }
       const TYPE_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct'];
       // PO-367: every value is shown with the balls it comes from
@@ -1044,22 +1025,11 @@
           return;
         }
 
-        const verdict = compareVerdict(m, rangesA[m.range], rangesB[m.range]);
-        let leadHtml = '';
-        let classA = 'font-mono text-slate-300 tabular-nums';
-        let classB = 'font-mono text-slate-300 tabular-nums';
-        if (verdict === 'same') {
-          leadHtml = '<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400" data-compare-verdict="same">還分不出</span>';
-        } else if (verdict === 'a') {
-          leadHtml = `<span class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60 font-bold" data-compare-verdict="a">${escHtml(pA.name)} ${m.lowerBetter ? '較好' : '較高'}</span>`;
-          classA = 'font-mono text-sky-400 font-bold tabular-nums';
-        } else if (verdict === 'b') {
-          leadHtml = `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800/60 font-bold" data-compare-verdict="b">${escHtml(pB.name)} ${m.lowerBetter ? '較好' : '較高'}</span>`;
-          classB = 'font-mono text-amber-400 font-bold tabular-nums';
-        } else if (!m.neutral) {
-          // WO-28 G3 fix2 (LAYMAN_R2 §4-2): rows without a range (攻擊指數, OPS …) said nothing; they now say so.
-          leadHtml = '<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800/40 text-slate-500" data-compare-verdict="none">只列數字</span>';
-        }
+        const {lead, text: leadText} = compareLead(m, valA, valB);
+        const plainCell = 'font-mono text-slate-300 tabular-nums', who = lead === 'a' ? pA : pB;
+        const classA = lead === 'a' && !m.neutral ? 'font-mono text-sky-400 font-bold tabular-nums' : plainCell;
+        const classB = lead === 'b' && !m.neutral ? 'font-mono text-amber-400 font-bold tabular-nums' : plainCell;
+        const leadHtml = `<span class="text-[10px] ${lead === 'same' || m.neutral ? 'text-slate-400' : `${lead === 'a' ? 'text-sky-400' : 'text-amber-400'} font-bold`}" data-compare-verdict="${lead}">${lead === 'same' ? '' : `${escHtml(who.name)} `}${leadText}</span>`;
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/50 transition';
@@ -1087,7 +1057,7 @@
         const shortA = rA.some(v => v === null);
         const shortB = rB.some(v => v === null);
         const emptyBoth = rA.every(v => v === null) && rB.every(v => v === null);
-        radarLead('compareRadarChart', [rA, rB], [pA.name, pB.name]);
+        radarLead('compareRadarChart', [rA, rB], [pA.name, pB.name], [radarModel.texts(pA), radarModel.texts(pB)]);
         radarSampleNote(radarCanvas, emptyBoth ? '兩人都還沒有打席紀錄'
           : shortA || shortB ? `${[shortA ? pA.name : '', shortB ? pB.name : ''].filter(Boolean).join('、')}有的項目還沒有紀錄，那一軸留空。` : '',
           [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);
@@ -1451,7 +1421,7 @@
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
     const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#cbd5e1', font: {size: 13, weight: '500'}, padding: {top: 0, bottom: 8}});
     // PO-369/371: the title above a radar says the answer. sets = one or two lists of radii (50 = the team average, more is better).
-    function radarLead(canvasId, sets, names = []) {
+    function radarLead(canvasId, sets, names = [], texts = null) {
       const el = document.querySelector(`[data-radar-lead="${canvasId}"]`); if (!el) return;
       const NUM = ['零', '一', '兩', '三', '四'], ok = sets[0].map((v, i) => sets.every(s => s[i] !== null && s[i] !== undefined) ? i : -1).filter(i => i >= 0), n = ok.length;
       if (!n) { el.textContent = '四項能力'; return; }
@@ -1460,8 +1430,9 @@
         const nm = i => StatsCore.RADAR_AXES[i].label, good = ok.filter(i => sets[0][i] > 50), rest = ok.filter(i => !(sets[0][i] > 50));
         el.textContent = !rest.length ? `${NUM[n]}項都比隊平均好` : !good.length ? `${NUM[n]}項都沒有超過隊平均` : good.length <= 2 ? `${good.map(nm).join('、')}比隊平均好` : `只有${rest.map(nm).join('、')}沒超過隊平均`;
       } else {
-        const a = ok.filter(i => sets[0][i] > sets[1][i]).length, b = ok.filter(i => sets[1][i] > sets[0][i]).length;
-        el.textContent = a === b ? `${NUM[n]}項裡兩人各贏${NUM[a]}項` : `${NUM[n]}項裡${names[a > b ? 0 : 1]}贏${NUM[Math.max(a, b)]}項`;
+        // Judged on the numbers shown (as compareLead does): 5% against 5% is nobody's win.
+        const won = (x, y) => ok.filter(i => sets[x][i] > sets[y][i] && !(texts && texts[x][i] === texts[y][i])).length, a = won(0, 1), b = won(1, 0);
+        el.textContent = !a && !b ? `${NUM[n]}項兩人都一樣` : a === b ? `${NUM[n]}項裡兩人各贏${NUM[a]}項` : Math.max(a, b) === n ? `${NUM[n]}項都是${names[a > b ? 0 : 1]}比較好` : `${NUM[n]}項裡${names[a > b ? 0 : 1]}贏${NUM[Math.max(a, b)]}項`;
       }
     }
     // 批 2: the scale of every axis sits one tap away under the radar (its own <details>, after the sample note).
@@ -1614,7 +1585,7 @@
       const pullPct = (pullCount / (directionStats.known || 1) * 100).toFixed(1);
       const centPct = (centerCount / (directionStats.known || 1) * 100).toFixed(1);
       const oppoPct = (oppoCount / (directionStats.known || 1) * 100).toFixed(1);
-      const goAo = fbCount > 0 ? (gbCount / fbCount).toFixed(2) : NO_DATA; // WO-25 item 10 (C09): no fly outs → no ratio (the counts stay below)
+      const goAo = `${gbCount} 比 ${fbCount}`; // PO-383: the two counts, so no fly ball at all still reads as a result
       // PO-367: the shares of this panel (it follows the spray filter) are always shown, with their own counts.
       const typedCount = gbCount + fbCount + ldCount + puCount;
       const dirCell = (n, pct) => !directionStats.known ? NO_DATA : `${pct}% ${ballCount(n)}`;
@@ -1645,7 +1616,7 @@
             <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1">
               <span class="text-slate-400 text-[10px] block">滾地球比飛球</span>
               <span class="text-purple-400 font-mono font-black text-lg block">${typedCount ? goAo : NO_DATA}</span>
-              <span class="text-[9px] text-slate-500">只算有落點的球：滾地 ${gbCount}、飛球 ${fbCount}</span>
+              <span class="text-[9px] text-slate-500">只算有落點的球${puCount ? `；內野高飛 ${puCount} 球另外算` : ''}</span>
             </div>
           </div>
           ${directionStats.known ? `<div class="p-3 bg-slate-900/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
@@ -1718,7 +1689,9 @@
         const b = A.item(key, whole, {params: P.items[key], gameRows: mineCareer, teamMean: teamValue(key), isNew, qualified: whole.pa >= rankPa});
         const cmp = A.selfCompare(a, b);
         // WO-28 G3 fix2 (LAYMAN_R2 §3-20): display flag only - which rows show a pulled-toward-average estimate.
-        return {key, label: a.label, comparable: cmp.comparable, changed: cmp.changed, direction: cmp.direction, shrunk: a.estimate != null,
+        // way (PO-383): the shown numbers decide it, so every item says 變好 or 變差; changed stays the range test.
+        const va = a.estimate ?? a.raw, vb = b.estimate ?? b.raw, way = a.noData || b.noData || A.fmt(a, va) === A.fmt(b, vb) ? null : (va > vb) !== !!a.lowerIsBetter ? 'better' : 'worse';
+        return {key, way, label: a.label, comparable: cmp.comparable, changed: cmp.changed, direction: cmp.direction, shrunk: a.estimate != null,
           span: a.noData ? '無資料' : `${A.fmt(a, a.estimate ?? a.raw)}（${A.rangeText(a) || '無區間'}）`,
           career: b.noData ? '無資料' : `${A.fmt(b, b.estimate ?? b.raw)}（${A.rangeText(b) || '無區間'}）`};
       });
@@ -1777,7 +1750,7 @@
       const pool = (P.pitchers && P.pitchers.atRankTbf) || 0;
       const ranked = pool >= A.MIN_PITCHER_POOL;
       return {name: pitcher.name, tbf: c.tbf, items, rankText: undefined, smallSample: StatsCore.sampleFlag(c.tbf, 'BF').smallSample,
-        note: ranked ? '' : `投手達 ${STATS_THRESHOLDS.pitcher.rankTbf} 打席的只有 ${pool} 人，先不評分、不排名`};
+        note: ''};
     }
 
     // The raw layer shows K% itself, so its label is 三振率 (the PR row reads 少被三振 because a low K% ranks high).
@@ -1838,16 +1811,15 @@
       if (!rows.length) return '<div>無資料</div>';
       const cell = t => { const m = /^(.*?)（(.*)）$/.exec(String(t)); return m ? `<b>${escHtml(m[1])}</b><i>${escHtml(m[2])}</i>` : `<b>${escHtml(String(t))}</b>`; };
       const label = s => escHtml(abilityRawLabel(s.key, s.label));
-      const same = rows.every(s => s.span === s.career), moved = rows.filter(s => s.changed);
+      const same = rows.every(s => s.span === s.career), up = rows.filter(s => s.way === 'better').map(label), down = rows.filter(s => s.way === 'worse').map(label);
       const verdict = same ? '現在看的就是全部比賽，選一段日期才比得出變化。'
-        : moved.length ? `${moved.map(s => `${label(s)}${s.direction === 'better' ? '變好' : '變差'}`).join('、')}${moved.length < rows.length ? '，其他還看不出變化' : ''}。`
-          : '每一項都還看不出變化。';
+        : [up.length ? `變好：${up.join('、')}。` : '', down.length ? `變差：${down.join('、')}。` : ''].join('') || '每一項都和生涯一樣。';
       const asIs = rows.filter(s => !s.shrunk).map(label);
       return `<div class="font-bold text-slate-300">這段期間和生涯比</div>
             <p data-ability-self-verdict>${verdict}</p>
             <div class="ab-self-grid${same ? ' is-same' : ''}">
               <div class="ab-self-row is-head"><span>項目</span>${same ? '<span>全部比賽</span>' : '<span>這段期間</span><span>生涯</span>'}</div>
-              ${rows.map(s => `<div class="ab-self-row" data-shrunk="${s.shrunk ? 1 : 0}"><span>${label(s)}${s.changed ? `<em>${s.direction === 'better' ? '變好' : '變差'}</em>` : ''}</span><span class="font-mono tabular-nums">${cell(s.span)}</span>${same ? '' : `<span class="font-mono tabular-nums">${cell(s.career)}</span>`}</div>`).join('')}
+              ${rows.map(s => `<div class="ab-self-row" data-shrunk="${s.shrunk ? 1 : 0}"><span>${label(s)}${!same && s.way ? `<em>${s.way === 'better' ? '變好' : '變差'}</em>` : ''}</span><span class="font-mono tabular-nums">${cell(s.span)}</span>${same ? '' : `<span class="font-mono tabular-nums">${cell(s.career)}</span>`}</div>`).join('')}
             </div>
             <p class="text-slate-500" data-ability-shrink-note>小字是可能的範圍${same ? '' : '，兩邊的範圍完全錯開才算有變化'}。打席還少時，一兩場就會讓數字大起大落，所以這裡先往隊平均調整一點，和上面的數字會不同${asIs.length ? `；${asIs.join('、')}沒有調整` : ''}。</p>`;
     }
@@ -2670,8 +2642,8 @@ function renderCustomChart(agg) {
 
       // G3 round 2 (AUDIT_1215 74): the chart draws every batter but r counts only those at the ranking threshold, so the
       // short case names that threshold (「7 人」 beside 15 bubbles read as a contradiction).
-      let rText = n < 10 ? `滿 ${STATS_THRESHOLDS.batter.rankPa} 打席的只有 ${n} 人，還看不出關係` : '算不出關係（數值都一樣）';
-      if (n >= 10) {
+      let rText = n < 4 ? `滿 ${STATS_THRESHOLDS.batter.rankPa} 打席的只有 ${n} 人，算不出關係` : '算不出關係（數值都一樣）';
+      if (n >= 4) {
         const meanX = xVals.reduce((a, b) => a + b, 0) / n;
         const meanY = yVals.reduce((a, b) => a + b, 0) / n;
         let num = 0, denX = 0, denY = 0;
@@ -2691,7 +2663,7 @@ function renderCustomChart(agg) {
       // 總監 12/24 (REVIEW 18): one line says how clear the relation is and from how many people; r and its range open with a tap.
       const corrEl = document.getElementById('correlationIndicator');
       const said = String(rText).match(/^r＝[^，]*，([^（]*)（只有 (\d+) 人/);
-      const corrShort = said ? `${/看不出有沒有關係$/.test(rText) ? `看不出${labelOf(xKey)}和${labelOf(yKey)}有關係` : said[1]}（${said[2]} 人）` : rText;
+      const corrShort = said ? `${said[1]}（${said[2]} 人）` : rText;
       corrEl.textContent = corrShort;
       if (said) { corrEl.dataset.touchDetail = rText; corrEl.dataset.touchDetailLabel = '關閉相關說明'; corrEl.setAttribute('role', 'button'); corrEl.tabIndex = 0; }
       else { delete corrEl.dataset.touchDetail; corrEl.removeAttribute('role'); corrEl.removeAttribute('tabindex'); }

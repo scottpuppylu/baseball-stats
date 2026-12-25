@@ -346,20 +346,21 @@
     const p = (Number(x) || 0) / n;
     return Math.sqrt(Math.max(p * (1 - p), 0.25 / n) / n);
   }
-  // items: [{value, se}]; returns [{rankLo, rankHi, n}] in the same order. Bonferroni over n − 1 comparisons.
+  // items: [{value, se}]; returns [{rankLo, rankHi, n, place}] in the same order; place = the order by value alone (PO-383: the page shows it, the range opens under it). Bonferroni over n − 1 comparisons.
   function bonferroniRanks(items, lowerIsBetter) {
     const n = items.length;
     const zc = n > 1 ? normInv(1 - 0.05 / (2 * (n - 1))) : 1.959964;
     return items.map(e => {
-      let better = 0, worse = 0;
+      let better = 0, worse = 0, place = 1;
       for (const o of items) {
         if (o === e) continue;
         const diff = (o.value - e.value) * (lowerIsBetter ? -1 : 1);
+        if (diff > 0) place++;
         const se = Math.sqrt(e.se * e.se + o.se * o.se);
         if (diff > zc * se) better++;
         else if (-diff > zc * se) worse++;
       }
-      return {rankLo: 1 + better, rankHi: n - worse, n};
+      return {rankLo: 1 + better, rankHi: n - worse, n, place};
     });
   }
   function pitcherRankIntervals(rows, key = 'bbRate', lowerIsBetter = true) {

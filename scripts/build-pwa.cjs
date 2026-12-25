@@ -12,7 +12,7 @@ const SKY = ['03', '04', '07', '10', '13', '15', '25', '30', '42', '47', '57', '
 const publicOnly = [...SCENES.flatMap(name => [`assets/bg-${name}.webp`, `assets/bg-${name}-portrait.webp`]), ...SKY.flatMap(n => { const f = n === '07' ? 'sky' : 'day'; return [`assets/${f}-${n}-d.webp`, `assets/${f}-${n}-m.webp`]; }), 'assets/sky-58-d.webp', ...require('../milestones.js').STAGES.filter(s => s.shot).map(s => `assets/milestones/${s.id}.webp`)]; // 開發里程碑: one small picture each, loaded when looked at
 // WO-05: the scorebook/review UI. index.html's closing script creates these tags (so the tag scan above never sees
 // them); listed here so they are published and precached, and the scorebook works offline.
-const lazy = ['milestones.js', 'ui-milestones.js', 'ui-milestones.css', 'ui-v2.css', 'scorebook-v2-haptics.js', 'scorebook-input.js', 'scorebook-v2.js', 'review-v2/review-v2.js', 'review-v2/review-cache.js', 'review-v2/review-core.js', 'review-v2/review-detail.js', 'review-v2/review-edit.js', 'review-v2/review-fix.js', 'lineup-recommender.js'];
+const lazy = ['milestones.js', 'ui-milestones.js', 'ui-milestones.css', 'ui-v2.css', 'scorebook-v2-haptics.js', 'scorebook-input.js', 'scorebook-v2.js', 'review-v2/review-v2.js', 'review-v2/review-cache.js', 'review-v2/review-core.js', 'review-v2/review-detail.js', 'review-v2/review-edit.js', 'review-v2/review-fix.js', 'lineup-recommender.js', 'ui-lineup.js', 'ui-lineup.css'];
 function build(read) {
   let html = read('index.html').toString().replace(/\r\n/g, '\n');
   html = html.replace(/\s*<meta name="baseball-release" content="[^"]+">/g, '');

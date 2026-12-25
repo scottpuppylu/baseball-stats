@@ -228,7 +228,6 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#flSearch, .fl-search-panel, #flTools, #flRange, .fl-range, .ui-touch-detail) { background: var(--a-solid) !important; border: 0 !important; box-shadow: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#flRange, .fl-range, #flTools) button { box-shadow: none !important; }
   html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-stars { visibility: hidden !important; } /* no stars in a blue sky */
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2lu-more { min-height: 44px; }
   @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #diagFilterMode { font-size: 17px !important; } }
   @media (max-width: 359.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick { flex-wrap: wrap; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #playerPick > .fl-step { margin-left: 0 !important; } }
 
@@ -258,11 +257,8 @@
   }
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-gitem { min-height: 44px; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace > .v2lu-more.v2lu-more-bar { top: 0 !important; z-index: 47; }
+  @media (max-width: 1279.98px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #lineupRules button { min-height: 44px !important; } } /* WO-29: pressed at the field */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-fold-toggle { min-height: 36px !important; } /* WO-18: the smallest tap height on the site */
-  #appWorkspace > .v2lu-more.v2lu-off:not(#v2-x):not(#v2-y):not(#v2-z):not(#v2-w) { display: none !important; }
-  /* the lineup's 「建議打線」 sits at the end of the chip row: the row gives up the button's width (--v2lu-gap, scorebook-v2.js) */
-  html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z):not(#v2-w):not(#v2-v):not(#v2-u):not(#v2-t):not(#v2-s) { margin-right: var(--v2lu-gap, 0px) !important; max-width: calc(100% - var(--v2lu-gap, 0px)) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightGameLogSection td.text-amber-300 { color: rgb(232, 235, 240) !important; }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Records"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .46) 150px, rgba(0, 0, 0, .5) 60%); } /* Saturn's rings are bright behind the tabs */
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .3) 150px, rgba(0, 0, 0, .52) 40%); }
@@ -501,7 +497,7 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-small-sample { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; color: var(--a-sub) !important; font-weight: 400 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-small-sample::before { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-small-sample[role="button"], html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) summary > .fl-small-sample { text-decoration: underline dotted; text-underline-offset: 4px; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.s3-launch, .ui-shelf-btn, .ui-lineup-defense, .v2lu-more) { background: var(--a-sel) !important; border: 0 !important; box-shadow: none !important; border-radius: 99px !important; color: var(--a-ink) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(.s3-launch, .ui-shelf-btn, .ui-lineup-defense) { background: var(--a-sel) !important; border: 0 !important; box-shadow: none !important; border-radius: 99px !important; color: var(--a-ink) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace p[class*="bg-amber-950"] { background: none !important; border: 0 !important; padding: 0 !important; color: var(--a-sub) !important; font-size: 15px !important; line-height: 1.6 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main input:is([type="text"], [type="number"], [type="date"], [type="search"], [type="tel"], :not([type])), html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) main textarea { background: var(--a-key) !important; border: 0 !important; box-shadow: none !important; color: var(--a-ink) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelRecords li:is(.fl-rec-row, .flex.flex-wrap) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--a-line) !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
@@ -569,6 +565,7 @@
   .fl-all[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .fl-all > summary:focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }
   .fl-all[open] { padding-bottom: 32px; } .fl-all > * + * + * { margin-top: 32px; }
+  .fl-all > h3 { display: flex; align-items: center; min-height: 60px; margin: 0; font-size: 22px !important; font-weight: 600 !important; color: var(--a-ink) !important; }
   /* PO-373: the attendance mark reads by its sign, not by red and green; no blue ring around a photo; the health buttons sit on the page */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLineup .lu-mark { background: #f5f5f7 !important; color: #0b0d12 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelLineup .lu-mark.is-out { background: #3a3d45 !important; color: #f5f5f7 !important; }

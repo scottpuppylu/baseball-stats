@@ -64,17 +64,12 @@
       return `<div class="wo28p-bar" role="img" aria-label="${escHtml(aria)}" data-range="${r.range ? r.range.map(v => +v.toFixed(4)).join(',') : ''}">${AbilityCard.vsAvgBarHtml(own, 50, side, String(+r.teamAvg.toFixed(4)))}</div>`;
     }
 
-    // PO-123: a rank is always a range 「第 a～b 名」; when it spans everyone the pitchers cannot be told apart yet.
-    // WO-28 G3 (D-4 ②): when both ends are the same the range is one place, written 「第 a 名」 (not 「第 a～a 名」).
+    // PO-383 (12/25): the place by the number itself, however few the batters; the range chance alone could move it to (PO-123) is
+    // in the tap layer (pitcherRankPlain).
     function pitcherRankText(rank) {
       if (!rank) return '';
-      const all = rank.rankLo <= 1 && rank.rankHi >= rank.n;
-      const place = rank.rankLo === rank.rankHi ? `第 ${rank.rankLo} 名` : `第 ${rank.rankLo}～${rank.rankHi} 名`;
-      // WO-28 G3 fix2 (LAYMAN_R2 §8-2/§9-2/門檻-2): 「9.1% 和 24.1% 都是第 1～2 名」 was not understood; a range that covers
-      // every pitcher now says they cannot be told apart and why (the ranks themselves are unchanged).
-      if (all && rank.n <= 1) return '主力只有 1 人，沒有人可比';
-      if (all) return `主力 ${rank.n} 人還分不出先後（${rank.n === 2 ? '兩人' : '大家'}面對的打者都還少）`;
-      return `主力 ${rank.n} 人中 ${place}`;
+      if (rank.n <= 1) return '主力只有 1 人，沒有人可比';
+      return `主力 ${rank.n} 人中第 ${rank.place} 名`;
     }
 
     function pitcherMetricRowHtml(r) {
@@ -104,7 +99,13 @@
       return {early: sum(a), late: sum(b), games: lines.length, nEarly: a.length, nLate: b.length, bbRate: [of(a, 'bb'), of(b, 'bb')], kRate: [of(a, 'k'), of(b, 'k')]};
     }
 
-    function pitcherRankPlain(rank) { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi && !/分不出先後|沒有人可比/.test(t) ? `${t}，和同範圍的人還分不出先後` : t; }
+    // PO-383: fewer batters than the main pitchers still gets a place, among everyone who has pitched.
+    function pitcherPlaceOfAll(key, p, list) {
+      const of = x => (x.tbf > 0 && x.fixedScale ? x.fixedScale.metrics[key] : null), mine = of(p), all = (list || []).map(of).filter(m => m && Number.isFinite(m.value));
+      if (!mine || !Number.isFinite(mine.value) || all.length < 2) return '';
+      return `全部 ${all.length} 位投手中第 ${1 + all.filter(m => (mine.lowerIsBetter ? m.value < mine.value : m.value > mine.value)).length} 名（他面對 ${p.tbf} 位打者）`;
+    }
+    function pitcherRankPlain(rank) { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi ? `${t}（把運氣算進去，大約第 ${rank.rankLo}～${rank.rankHi} 名）` : t; }
 
     // ctx: {list (all pitcher rows), gate (pitcherErrorGate), team (StatsCore.defenseEfficiency)}.
     function pitcherCardHtml(p, ctx) {
@@ -126,7 +127,7 @@
       }
       const M = fs.metrics;
       const ranked = p.tbf >= T.rankTbf;
-      const rankLine = key => (ranked ? pitcherRankPlain(M[key].rank) : `面對 ${p.tbf} 位打者，滿 ${T.rankTbf} 位的才排名次`);
+      const rankLine = key => (ranked ? pitcherRankPlain(M[key].rank) : pitcherPlaceOfAll(key, p, list));
       const per3Short = (key, label, count) => (Number.isFinite(M[key].value) ? '' : `還沒有出局數可算：${label} ${count} 次`);
       const sumOf = (rows, f) => rows.reduce((a, x) => a + (Number(f(x)) || 0), 0);
       const bipIn = x => (x.go || 0) + (x.fo || 0) + (x.dp || 0);
@@ -161,8 +162,9 @@
       const half = pitcherHalfCounts(p);
       const trendLine = (key, label, fmt) => {
         const t = M[key].trend;
-        if (!t || t.insufficient) return half.early > 0 && half.late > 0 ? `<li>${label}：前期 ${fmt(half[key][0] / half.early)}（${half.nEarly} 場、${half.early} 位打者）→ 後期 ${fmt(half[key][1] / half.late)}（${half.nLate} 場、${half.late} 位打者）</li>` : `<li>${label}：只出賽 ${half.games} 場，還沒有前後期可比</li>`;
-        return `<li>${label}：前期 ${fmt(t.early.value)}（${t.early.games} 場）→ 後期 ${fmt(t.late.value)}（${t.late.games} 場）${t.separated ? '；前後期範圍沒有重疊' : '；範圍重疊，還看不出變化'}</li>`;
+        const move = (a, b) => fmt(a) === fmt(b) ? '，前後一樣' : `，${b > a ? '多' : '少'}了 ${fmt(Math.abs(b - a))}`; // PO-383: always says which way it went
+        if (!t || t.insufficient) return half.early > 0 && half.late > 0 ? `<li>${label}：前期 ${fmt(half[key][0] / half.early)}（${half.nEarly} 場、${half.early} 位打者）→ 後期 ${fmt(half[key][1] / half.late)}（${half.nLate} 場、${half.late} 位打者）${move(half[key][0] / half.early, half[key][1] / half.late)}</li>` : `<li>${label}：只出賽 ${half.games} 場，還沒有前後期可比</li>`;
+        return `<li>${label}：前期 ${fmt(t.early.value)}（${t.early.games} 場）→ 後期 ${fmt(t.late.value)}（${t.late.games} 場）${move(t.early.value, t.late.value)}</li>`;
       };
       return `<div class="wo28p-card" data-pitcher-card data-tier="${ranked ? 'ranked' : 'bars'}">${head}
           <dl class="wo28p-nums" data-pitcher-basic>${[['局數', p.ipDisplay], ['失分', p.runs || 0], ['保送', p.bb || 0], ['三振', p.k_total || 0],
@@ -209,7 +211,7 @@
         teamAvg: bb && bb.teamAll !== null ? bb.teamAll : null, noTap: true};
       // WO-20 G3 (DVZ-71): the card no longer repeats 保送率, so its rank (D-4 ①: written once) and the small-sample
       // note (PO-123a: 20-39 BF) sit in this tile's detail layer, never on the surface.
-      const rankLi = fs && bb && p.tbf > 0 ? `<li data-pitcher-bb-rank>保送率名次：${(p.tbf || 0) >= T.rankTbf ? pitcherRankPlain(bb.rank) : `滿 ${T.rankTbf} 位打者的才排，他面對 ${p.tbf} 位`}</li>` : '';
+      const rankLi = fs && bb && p.tbf > 0 ? `<li data-pitcher-bb-rank>保送率名次：${(p.tbf || 0) >= T.rankTbf ? pitcherRankPlain(bb.rank) : pitcherPlaceOfAll('bbRate', p, ctx && ctx.list)}</li>` : '';
       // The conversion, detail layer only: 借用 (MLB weights version) and 相對出局 (a walk compared with an out), not runs.
       const walkConv = ctl.walkRunsPerBf !== null && ctl.walkRunsPerBf !== undefined && ctl.bbRun !== null
         ? `<li data-walk-conv>保送換算值（借用、相對出局）：每位打者 ${ctl.walkRunsPerBf.toFixed(3)}（保送率 × ${ctl.bbRun.toFixed(3)}；借用大聯盟權重，是跟出局比的相對值，不是實際失分）</li>` : '';
@@ -892,11 +894,10 @@
         if (currentP.untrackedHalves) notes.push({title: '部分場次未記錄守備事件', desc: `另有 ${currentP.untrackedHalves} 局防守沒有逐筆紀錄（出局、保送、三振），沒算進來。`});
         const bb3 = currentP.fixedScale && currentP.fixedScale.metrics.bbPer3;
         if (bb3 && bb3.value !== null) {
-          // FIXED_COMMENTS B: 「保送比全隊多」 only when the whole range lies above the team average.
-          const above = !bb3.insufficient && !!bb3.range && bb3.teamAvg !== null && bb3.range[0] > bb3.teamAvg;
+          const gap = bb3.teamAvg === null ? 0 : bb3.value - bb3.teamAvg; // PO-383: more or fewer, said from the numbers
           notes.push({
-            title: `觀察：${currentP.name} 每 3 出局保送 ${bb3.value.toFixed(2)} 次，全隊投手平均 ${bb3.teamAvg === null ? '無資料' : bb3.teamAvg.toFixed(2) + ' 次'}${above ? '；保送比全隊多' : ''}`,
-            desc: bb3.insufficient ? `保送 ${currentP.bb} 次、${currentP.outs} 個出局。` : `保送 ${currentP.bb} 次、${currentP.outs} 個出局${bb3.range ? `；大約 ${bb3.range[0].toFixed(2)}～${bb3.range[1].toFixed(2)} 次` : ''}。${above ? '' : '範圍和全隊平均重疊，還看不出比全隊多或少。'}`
+            title: `觀察：${currentP.name} 每 3 出局保送 ${bb3.value.toFixed(2)} 次，全隊投手平均 ${bb3.teamAvg === null ? '無資料' : bb3.teamAvg.toFixed(2) + ' 次'}${Math.abs(gap) >= 0.005 ? `；保送比全隊${gap > 0 ? '多' : '少'}` : ''}`,
+            desc: bb3.insufficient ? `保送 ${currentP.bb} 次、${currentP.outs} 個出局。` : `保送 ${currentP.bb} 次、${currentP.outs} 個出局${bb3.range ? `；大約 ${bb3.range[0].toFixed(2)}～${bb3.range[1].toFixed(2)} 次` : ''}。`
           });
         } else {
           notes.push({title: `觀察：${currentP.name} 還沒有出局數可算`, desc: `保送 ${currentP.bb} 次、三振 ${currentP.k_total} 次。`});

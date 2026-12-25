@@ -2364,6 +2364,7 @@ html.ui-flight span.flex.items-center.gap-1 { white-space: nowrap; } /* chart le
 html.ui-flight #lineupRules { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin-top: 0; }
 html.ui-flight #lineupRules .g3-rule-name { font-size: var(--fl-fs-3); font-weight: var(--fl-fw-600); color: var(--fl-ink-2); white-space: nowrap; }
 html.ui-flight #lineupRules button { white-space: nowrap; }
+@media (max-width: 639.98px) { html.ui-flight #lineupRules { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; } }
 html.ui-flight body #panelLineup > #lineupRules + section, html.ui-flight body #panelLineup > #lineupRules ~ section { margin-top: 20px !important; }
 /* A gloss inside a bold term in running text reads beside the term (「K%（三振率）：…」), not on its own line, so the colon
    after it never starts a line. */
@@ -2710,7 +2711,6 @@ html.ui-flight #panelProfile [class*="rounded-2xl"] > div:first-child > span[cla
   color: var(--fl-ink-2); background: rgba(255, 255, 255, .06); border-color: var(--fl-line-2);
 }
 /* Lineup 「⋯ 更多」 without a chips row (desktop): sits in the top bar left of the tools button, not on a row of its own (總監 batch 4). */
-html.ui-flight #flTopbar > .v2lu-more.v2lu-more-top { min-height: 44px; height: 44px; min-width: 0; padding: 0 16px; font-size: var(--fl-fs-6); }
 
 /* C4: Tailwind weights land on the three steps (bold / extrabold drew the 900 files already). */
 html.ui-flight .font-medium { font-weight: var(--fl-w-regular); }

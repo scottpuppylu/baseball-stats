@@ -84,13 +84,18 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
     assert.equal(empty.customModel,false);assert.deepEqual(empty.spray,[0,0,0]);
     // B8-3（總監裁決）：:64 的 applyRecommendedToCustom() 只開始按需載入推薦打線程式；先等它載完再讀模型摘要（只等載入，斷言不變）。
     await page.evaluate(()=>window.uiV2LineupRec.load());
-    const restored=await page.evaluate(()=>{
+    const restored={};
+    await page.evaluate(()=>{
       document.getElementById('filterStartDate').value='';document.getElementById('filterEndDate').value='';renderAll();
       ['tabProfile','tabCompare','tabLineup'].forEach(tab=>switchMainTab(tab));
+    });
+    // R72 (WO-29): the search runs in a worker, so the model summary follows a moment after the page.
+    await page.waitForFunction(()=>document.getElementById('luRec').dataset.luState==='ready');
+    Object.assign(restored,await page.evaluate(()=>{
       return {rows:['recommendedLineupBody','customLineupTableBody','compareTableBody'].map(id=>document.getElementById(id).querySelectorAll('tr').length),
         charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
         enabled:!document.getElementById('comparePlayerA').disabled&&!document.getElementById('comparePlayerB').disabled,model:!!document.getElementById('lineupModelSummary')?.textContent,compareLog:!!document.getElementById('insightCompareGameLogSection')?.textContent};
-    });
+    }));
     assert.ok(restored.rows.every(n=>n>0));assert.ok(restored.charts.every(Boolean));assert.ok(restored.enabled&&restored.model&&restored.compareLog);
     report.emptyRange={cleared:true,recovered:true};
     // 6: the same player's discipline percentile is identical on both radar charts (R72 WO-24 G2: the axis is BB% now, SDI is gone).

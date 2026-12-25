@@ -29,6 +29,8 @@
     return `${d > 0 ? '多' : '少'}約 ${Math.abs(d).toFixed(2)} 分`;
   }
   window.lineupRelativeRunsText = relativeRunsText;
+  // What the page's list (ui-lineup.js) draws: the last answer, and whether a new one is on its way.
+  window.lineupRecNow = () => ({result: lastResult, pending, locks: loadLocks(), settings: loadSettings()});
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const r3 = v => (Number.isFinite(v) ? v : 0).toFixed(3).replace(/^0\./, '.');
 
@@ -38,7 +40,7 @@
     // PO-131b：已存的 timeLimit（例如舊的 90）一律忽略，不報錯。
     const timeLimit = GAME_MINUTES;
     const maxInnings = Math.min(9, Math.max(1, Math.round(Number(saved.maxInnings) || HISTORY_FORMAT.maxInnings)));
-    return {timeLimit, maxInnings, rule: saved.rule === 'hardStop' ? 'hardStop' : 'noNewInning'};
+    return {timeLimit, maxInnings, rule: saved.rule === 'hardStop' ? 'hardStop' : 'noNewInning', role: saved.role === '後攻' ? '後攻' : '先攻'}; // role: the switch beside 指定打擊 (setLineupRole, app-lineup.js)
   }
   function saveSettings(settings) {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (error) { /* preference only */ }
@@ -156,14 +158,16 @@
     const settings = loadSettings();
     const history = historicalInnings();
     const lockInfo = resolveLocks(locks, chosen, present, targetSize);
+    const free = lockInfo.map.size ? selectPlayers(players, models, targetSize, {}).chosen : chosen;
+    const freeChosen = free.some(p => !chosen.includes(p)) ? free : null; // who would start with nobody locked, when a lock changed that
     const key = JSON.stringify([targetSize, settings, history, present.map(p => p.name).sort(), chosen.map(p => p.name), [...lockInfo.map], lockInfo.ignored,
       players.map(p => [p.name, p.pa, p.bb, p.k, p.h1, p.h2, p.h3, p.hr, p.gb, p.fb, p.ld, p.pu])]);
-    return {key, targetSize, team, byName, models, chosen, historicalPaMap, present, settings, history, lockInfo};
+    return {key, targetSize, team, byName, models, chosen, historicalPaMap, present, settings, history, lockInfo, freeChosen};
   }
 
   // The plain-data input of the search (it can be copied to a worker as is).
   function searchInput(prep) {
-    const {chosen, models, byName, team, settings, history, targetSize, lockInfo} = prep;
+    const {chosen, models, byName, team, settings, history, targetSize, lockInfo, freeChosen} = prep;
     const nameIndex = new Map(chosen.map((p, i) => [p.name, i]));
     // The original heuristic ordering the same hitters: a start for the search and a like-for-like baseline.
     let legacy = null;
@@ -172,7 +176,7 @@
     return {
       models: chosen.map(p => models.get(p.name)), team, settings, lineupSize: targetSize, history, historyFormat: HISTORY_FORMAT,
       legacyStarts: legacyNames.length === chosen.length && legacyNames.every(n => nameIndex.has(n)) ? [legacyNames.map(n => nameIndex.get(n))] : [],
-      lockEntries: [...lockInfo.map],
+      lockEntries: [...lockInfo.map], freeModels: freeChosen && freeChosen.map(p => models.get(p.name)),
       legacyModels: legacyNames.length === targetSize ? legacyNames.map(n => modelFor(n, byName, team)) : null
     };
   }
@@ -181,7 +185,8 @@
     const {chosen, lockInfo, present, history, settings, team} = prep;
     return {
       names: out.order.map(i => chosen[i].name), runs: out.runs, detail: out.detail,
-      freeRuns: out.freeRuns, freeNames: out.freeOrder.map(i => chosen[i].name), lockedSlots: [...lockInfo.map.keys()],
+      freeRuns: out.freeRuns, freeNames: out.freeOrder.map(i => (prep.freeChosen || chosen)[i].name), // may hold someone a lock sent to the bench
+      lockedSlots: [...lockInfo.map.keys()],
       ignoredLocks: lockInfo.ignored, present: present.map(p => p.name),
       sensitivity: out.sensitivity, bookRuns: out.bookRuns, randomRuns: out.randomRuns, worstRuns: out.worstRuns,
       legacyRuns: out.legacyRuns, minutesPerPa: out.minutesPerPa, cfg: out.cfg, history, settings, prior: team.prior, team,
@@ -198,7 +203,7 @@
     const prep = prepare(players);
     let sim = cache.get(prep.key);
     if (!sim) {
-      if (background.key === prep.key) stopBackground(); // already needed: computed here instead
+      if (search.key === prep.key) stopSearch(); // already needed: computed here instead
       sim = toSim(prep, M.simulateRecommendation(searchInput(prep)));
       remember(prep.key, sim);
     }
@@ -206,59 +211,70 @@
     return {sim, chosenByName: byName, models, team, historicalPaMap, targetSize};
   }
 
-  // While the 打線 page is hidden, the search for the latest data runs in a background worker (the same
-  // lineup-model.js, loaded into it), so opening the page finds it in the cache. Until it is done, or where workers
-  // are not available, opening the page computes it there as before.
-  const background = {worker: null, key: null, timer: 0, id: 0};
+  // WO-29: the search takes seconds on a slow phone, so the page never runs it itself. A render that needs a new search
+  // says so (pending), the same lineup-model.js runs in a worker, and the page renders again with the answer. Data that
+  // changes while the page is hidden is searched the same way, so opening the page finds it ready. Direct calls
+  // (帶入推薦打線 from the scorebook setup) and browsers without workers compute at once, as before.
   const modelScript = document.querySelector('script[src*="lineup-model"]');
-  let workerUrl = null;
-  function stopBackground() {
-    clearTimeout(background.timer);
-    if (background.worker) background.worker.terminate();
-    background.worker = null;
-    background.key = null;
-  }
-  function startWorker() {
-    if (!modelScript || typeof Worker !== 'function' || typeof Blob !== 'function' || !window.URL || !URL.createObjectURL) return null;
-    workerUrl = workerUrl || URL.createObjectURL(new Blob([
-      `importScripts(${JSON.stringify(modelScript.src)});\n` +
-      'onmessage = e => { let out = null; try { out = self.LineupModel.simulateRecommendation(e.data.input); } catch (error) { out = null; } postMessage({id: e.data.id, out}); };'
-    ], {type: 'text/javascript'}));
-    return new Worker(workerUrl);
-  }
-  function precompute(players) {
-    stopBackground();
-    background.timer = setTimeout(() => {
-      try {
-        const prep = prepare(players);
-        if (cache.has(prep.key)) return;
-        const worker = startWorker();
-        if (!worker) return;
-        const id = ++background.id;
-        Object.assign(background, {worker, key: prep.key});
-        worker.onmessage = e => {
-          if (e.data.id !== id || background.worker !== worker) return;
-          stopBackground();
-          if (e.data.out) remember(prep.key, toSim(prep, e.data.out));
-        };
-        worker.onerror = () => { if (background.worker === worker) stopBackground(); };
-        worker.postMessage({id, input: searchInput(prep)});
-      } catch (error) { stopBackground(); }
-    }, 300);
-  }
-
-  // Only the shown 打線 page needs the model's order. Every data load re-renders that page while it is hidden (its
-  // attendance and custom lineup are used elsewhere), and the model search took most of the start-up time on phones.
-  // So a hidden re-render takes the original quick ordering and the model runs when the page is opened (before it is
-  // painted). Direct calls (帶入推薦打線 from the scorebook setup) always get the model's order.
   const lineupPanel = document.getElementById('panelLineup');
   const lineupHidden = () => !lineupPanel || lineupPanel.classList.contains('hidden');
-  let rendering = 0, deferred = false;
+  let workerUrl = null, workers = true;
+  function runInWorker(kind, input, done) {
+    let worker = null;
+    const end = out => { if (!worker) return; worker.terminate(); worker = null; done(out); };
+    try {
+      if (!modelScript || typeof Worker !== 'function') throw new Error('no workers');
+      workerUrl = workerUrl || URL.createObjectURL(new Blob([
+        `importScripts(${JSON.stringify(modelScript.src)});\n` +
+        'onmessage = e => { let out = null; try { out = self.LineupModel[e.data.kind](e.data.input); } catch (error) { out = null; } postMessage({out}); };'
+      ], {type: 'text/javascript'}));
+      worker = new Worker(workerUrl);
+    } catch (error) { return null; }
+    worker.onmessage = e => end(e.data.out);
+    worker.onerror = () => end(null);
+    worker.postMessage({kind, input});
+    return () => { if (worker) worker.terminate(); worker = null; };
+  }
+  const search = {key: null, timer: 0, cancel: null};
+  function stopSearch() {
+    clearTimeout(search.timer);
+    if (search.cancel) search.cancel();
+    Object.assign(search, {key: null, timer: 0, cancel: null});
+  }
+  const rerender = () => { if (!lineupHidden()) renderLineupAnalysis(getFullAgg()); };
+  const withoutWorkers = () => { workers = false; stopSearch(); rerender(); };
+  function startSearch(prep) {
+    if (search.key === prep.key) return;
+    stopSearch();
+    search.key = prep.key;
+    search.timer = setTimeout(() => {
+      const cancel = runInWorker('simulateRecommendation', searchInput(prep), out => {
+        stopSearch();
+        if (!out) return withoutWorkers();
+        remember(prep.key, toSim(prep, out));
+        rerender();
+      });
+      if (cancel) search.cancel = cancel; else withoutWorkers();
+    }, lineupHidden() ? 300 : 0);
+  }
 
+  let rendering = 0, deferred = false, pending = false;
+
+  const MIN_ORDER = 9; // nine can play: they get an order too, with a line saying who is missing
   function recommend(players) {
     const targetSize = isDhEnabled ? 11 : 10;
     if (!players || !players.length) return {items: [], hasDh: isDhEnabled, targetSize};
-    if (rendering && lineupHidden()) { deferred = true; lastResult = null; precompute(players); return legacyRecommend(players); }
+    pending = false;
+    if (rendering && workers) {
+      const prep = prepare(players);
+      if (prep.chosen.length < MIN_ORDER) { stopSearch(); lastResult = null; return {items: prep.chosen.map(player => ({player})), hasDh: isDhEnabled, targetSize}; }
+      if (!cache.has(prep.key)) {
+        deferred = lineupHidden();
+        pending = true;
+        startSearch(prep);
+        return {...legacyRecommend(players), pending: true};
+      }
+    }
     const {sim, chosenByName, models, historicalPaMap} = optimise(players);
     const rawBatters = sim.names.map(n => chosenByName.get(n));
     const assigned = rawBatters.length ? matchPositionsForLineup(rawBatters, isDhEnabled) : {};
@@ -267,7 +283,6 @@
       const pa = sim.detail.paBySlot[idx];
       const onBase = sim.detail.onBaseShare[idx];
       const sens = sim.sensitivity[idx];
-      const third = sim.detail.paAtLeast[idx][2];
       const posInfo = assigned[p.name] || {posKey: 'DH', label: 'DH/指定打擊', rankText: '純打擊', isDh: false};
       const own = Math.round((1 - m.shrink) * 100);
       let reason = sens.locked ? `教練鎖定第 ${idx + 1} 棒。` : '';
@@ -282,9 +297,9 @@
       else if (posInfo.posKey === 'P') reason += '投手兼任打擊。';
       return {
         slot: idx + 1, player: p, posInfo,
-        role: `${sens.locked ? '🔒 鎖定・' : ''}每場 ${pa.toFixed(1)} 打席・打到第 3 次 ${Math.round(third * 100)}%・壘上有人 ${Math.round(onBase * 100)}%`,
+        role: `${sens.locked ? '🔒 鎖定・' : ''}每場 ${pa.toFixed(1)} 打席・壘上有人 ${Math.round(onBase * 100)}%`,
         reason, histPa: historicalPaMap[p.name] || p.pa,
-        model: {pa, third, onBase, loss: sens.loss, partnerSlot: sens.partnerSlot, locked: !!sens.locked, obp: m.obp, slg: m.slg, own}
+        model: {pa, onBase, loss: sens.loss, partnerSlot: sens.partnerSlot, same: sens.same || [], locked: !!sens.locked, obp: m.obp, slg: m.slg, own}
       };
     });
     lastResult = {items, sim, targetSize};
@@ -296,62 +311,78 @@
     rendering++;
     try { return renderLineupPage.apply(this, args); } finally { rendering--; }
   });
-  // WO-03 B7: opening the page, the custom lineup's evaluation (its model run, swap advice and flow chart, below the
-  // recommended order) waits until the page has painted; until then it keeps its last result under a 「計算中」 note.
+  // The custom lineup's evaluation waits until its section is on screen, and its model run is done in the worker too.
   const evaluateCustomNow = window.evaluateCustomLineup;
-  let customLater = 0, customAgg = null;
+  const customSection = document.getElementById('lineupEvalMetrics')?.closest('section');
+  const customShown = () => !lineupHidden() && !customSection?.classList.contains('ui-tab-hidden');
+  const analyses = new Map();
+  let customDue = null, cancelAnalysis = null;
   const customNote = () => document.getElementById('customLineupComputing');
-  if (typeof evaluateCustomNow === 'function') window.siteHooks.replace('evaluateCustomLineup', 'lineup-recommender', function (agg) {
-    if (!customLater) { customAgg = null; customNote()?.remove(); return evaluateCustomNow.call(this, agg); }
-    const first = !customAgg;
-    customAgg = agg;
-    if (!customNote()) document.getElementById('lineupEvalMetrics')?.insertAdjacentHTML('beforebegin', '<p id="customLineupComputing" class="text-xs text-slate-400" role="status">計算中…</p>');
-    if (first) requestAnimationFrame(() => setTimeout(() => {
-      const latest = customAgg;
-      customAgg = null;
-      customNote()?.remove();
-      if (latest) evaluateCustomNow(latest);
-    }, 0));
-  });
-  // Synchronously as the page opens, so it is ready before it is painted (and for any code reading it right after).
-  window.siteHooks.after('switchMainTab', 'lineup-recommender', () => {
-    if (!deferred || lineupHidden()) return;
-    deferred = false;
-    customLater++;
-    try { renderLineupAnalysis(getFullAgg()); } finally { customLater--; }
-  });
-  window.calculateLegacyRecommendedLineup = legacyRecommend;
-
-  // Same model for any order (the custom lineup analyzer): expected runs, PA and third-PA chance per slot,
-  // and for each slot the best single swap. Null until a recommendation has fixed the game settings.
-  window.analyzeLineupOrder = function (names, players) {
-    if (!lastResult || !names || !names.length) return null;
+  function orderAnalysis(names, players, wait) {
     const {sim} = lastResult;
     const team = M.teamRates(players);
     const byName = new Map(players.map(p => [p.name, p]));
     const models = names.map(n => modelFor(n, byName, team));
-    const order = models.map((m, i) => i);
-    const detail = M.evaluateOrder(models, order, sim.cfg);
-    const swaps = M.slotSensitivity(models, order, sim.cfg).map(s => ({gain: -s.loss, partnerSlot: s.partnerSlot}));
-    return {runs: detail.runs, innings: detail.innings, paBySlot: detail.paBySlot, third: detail.paAtLeast.map(x => x[2]), swaps, recommendedRuns: sim.runs,
+    const key = JSON.stringify([names, sim.settings, sim.minutesPerPa, models.map(m => m.probs || m)]);
+    if (!analyses.has(key)) {
+      if (wait) return {key, input: {models, cfg: sim.cfg}};
+      if (analyses.size > 30) analyses.clear();
+      analyses.set(key, M.analyzeOrder({models, cfg: sim.cfg}));
+    }
+    return analyses.get(key);
+  }
+  if (typeof evaluateCustomNow === 'function') window.siteHooks.replace('evaluateCustomLineup', 'lineup-recommender', function (agg) {
+    if (cancelAnalysis) { cancelAnalysis(); cancelAnalysis = null; }
+    if (!customShown()) { customDue = agg; return; }
+    customDue = null;
+    const names = (customLineup || []).slice(0, isDhEnabled ? 11 : 10);
+    const need = lastResult && workers ? orderAnalysis(names, agg.players, true) : null;
+    if (need && need.input) {
+      if (!customNote()) document.getElementById('lineupEvalMetrics').insertAdjacentHTML('beforebegin', '<p id="customLineupComputing" class="text-xs text-slate-400" role="status">計算中…</p>');
+      cancelAnalysis = runInWorker('analyzeOrder', need.input, out => {
+        cancelAnalysis = null;
+        if (out) analyses.set(need.key, out);
+        customNote()?.remove();
+        evaluateCustomNow(agg);
+      });
+      if (cancelAnalysis) return;
+    }
+    customNote()?.remove();
+    return evaluateCustomNow.call(this, agg);
+  });
+  document.addEventListener('ui-section', () => { if (customDue && customShown()) evaluateCustomLineup(customDue); });
+  // As the page opens: what changed while it was hidden is ready, or is being searched.
+  window.siteHooks.after('switchMainTab', 'lineup-recommender', () => {
+    if (lineupHidden()) return;
+    if (deferred || customDue) { deferred = false; renderLineupAnalysis(getFullAgg()); }
+  });
+  window.calculateLegacyRecommendedLineup = legacyRecommend;
+
+  // Same model for any order (the custom lineup analyzer): expected runs and PA per slot (the chance of a third PA is not shown: it read 5.84 slots where 3.89 got one, WO-29),
+  // and for each slot the best single swap. Null until a recommendation has fixed the game settings.
+  window.analyzeLineupOrder = function (names, players) {
+    if (!lastResult || !names || !names.length) return null;
+    const {sim} = lastResult;
+    const {detail, sensitivity} = orderAnalysis(names, players);
+    const swaps = sensitivity.map(s => ({gain: -s.loss, partnerSlot: s.partnerSlot}));
+    return {runs: detail.runs, innings: detail.innings, paBySlot: detail.paBySlot, swaps, recommendedRuns: sim.runs,
       baseRuns: sim.bookRuns};
   };
 
   // ---------- Summary under the recommended table ----------
   function slotBars(detail) {
     const max = Math.max(...detail.paBySlot, 1);
-    return `<div class="flex items-end gap-1" role="img" aria-label="每棒每場預期打席與打到第 3 次的機率">${detail.paBySlot.map((pa, i) => `
+    return `<div class="flex items-end gap-1" role="img" aria-label="每棒每場預期打席">${detail.paBySlot.map((pa, i) => `
       <div class="flex-1 flex flex-col items-center justify-end gap-1 min-w-0">
         <span class="text-[10px] font-mono text-slate-300">${pa.toFixed(1)}</span>
         <div class="w-full lu-slotbar" style="height:${Math.max(4, (pa / max) * 48)}px"></div>
         <span class="text-[10px] font-mono text-slate-500">${i + 1}</span>
-        <span class="text-[10px] font-mono text-amber-300">${Math.round(detail.paAtLeast[i][2] * 100)}%</span>
       </div>`).join('')}</div>`;
   }
 
   function renderSummary() {
     const anchor = document.getElementById('recDedicatedFielderInfo');
-    if (!anchor) return;
+    if (!anchor || pending) return; // a new search is running: the last answer stays
     let box = document.getElementById('lineupModelSummary');
     if (!box) {
       box = document.createElement('div');
@@ -362,7 +393,7 @@
     const subtitle = document.getElementById('recLineupSubtitle');
     const settings = loadSettings();
     if (subtitle) subtitle.textContent = `棒次照 ${settings.timeLimit} 分鐘的比賽模擬，守位和投手照教練排的順位。`;
-    if (!lastResult || lastResult.items.length < lastResult.targetSize) { box.innerHTML = ''; return; }
+    if (!lastResult || lastResult.items.length < MIN_ORDER) { box.innerHTML = ''; return; }
     const {sim} = lastResult;
     const locked = sim.lockedSlots.length > 0;
     const base = sim.bookRuns;
@@ -390,7 +421,7 @@
           ${perInning && spread != null ? `<p id="lineupOrderImpact" class="text-slate-300 leading-relaxed pt-1 border-t border-slate-800">全隊上壘率 ${teamObp.toFixed(3).replace(/^0/, '')}，每局平均有 ${perInning.pa.toFixed(1)} 個人上場打，所以棒次的影響不大。最好和最差的排法，每場${spread < SAME_SHOWN ? '一樣' : `只差約 ${spread.toFixed(2)} 分`}。</p>` : ''}
         </div>
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="text-slate-400">每一棒一場大約打幾次<br>最下面是打到第 3 次的機率</div>
+          <div class="text-slate-400">每一棒一場大約打幾次</div>
           ${slotBars(sim.detail)}
         </div>
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
@@ -414,20 +445,21 @@
         <ul class="list-disc pl-5 mt-2 space-y-1">
           <li>逐打席精確計算每個半局（出局數 × 壘上狀態的馬可夫鏈），包含保送推進、安打帶跑、雙殺、高飛犧牲打；再依比賽時鐘串起整場：時間到 ${settings.rule === 'hardStop' ? '立即結束' : '後不開新局'}，最多 ${settings.maxInnings} 局。</li>
           <li>比賽節奏：${sim.history.games >= 2 ? `依過去 ${sim.history.games} 場平均我方 ${sim.history.average.toFixed(1)} 個進攻局（${HISTORY_FORMAT.timeLimit} 分鐘賽制）校準，` : '歷史場次不足，採預設值，'}每打席平均約 ${sim.minutesPerPa.toFixed(1)} 分鐘，每半局換場 1 分鐘；對手半局假設與全隊平均打線同節奏。</li>
-          <li>時間的隨機性：每個打席耗時上下約 ${Math.round(sim.cfg.paTimeCv * 100)}%，對手每半局的打席數也有長有短，所以「還能不能開新局」是機率而非一刀切，避免模型為了剛好擠進一局而排出不合理的棒次。「打到第 3 次」由全隊總打席的分布直接算出。</li>
+          <li>時間的隨機性：每個打席耗時上下約 ${Math.round(sim.cfg.paTimeCv * 100)}%，對手每半局的打席數也有長有短，所以「還能不能開新局」是機率而非一刀切，避免模型為了剛好擠進一局而排出不合理的棒次。</li>
           <li>樣本校正（經驗貝氏）：每位打者的保送、三振、各類安打率依打席數向全隊平均回歸；權重由全隊實際天分分布估計${prior.estimated ? `（安打 ${Math.round(prior.s1)}、保送 ${Math.round(prior.bb)}、三振 ${Math.round(prior.k)} 打席）` : '（人數不足，採保守預設）'}，打席越多，越接近本人的紀錄。</li>
           <li>搜尋：從 The Book 排法、能力排序與舊版規則出發，反覆嘗試任兩棒互換直到無法再提高預期得分（本次比較 ${sim.evaluations} 種排列）。有鎖定時，鎖定的棒次固定不動，只在其餘棒次間搜尋，並與完全最佳化比較。</li>
           <li>限制：棒次對得分的影響通常只有幾個百分點；寫「一樣」的棒次可依教練判斷互換。跑壘推進率為慢壘一般假設，未計盜壘與提前結束規則。</li>
         </ul>
       </details>`;
-    const rerender = () => {
+    const changed = () => {
       saveSettings({
+        ...loadSettings(),
         maxInnings: Number(document.getElementById('lineupSimInnings').value),
         rule: document.getElementById('lineupSimRule').value
       });
       renderLineupAnalysis(getFullAgg());
     };
-    for (const id of ['lineupSimInnings', 'lineupSimRule']) document.getElementById(id).addEventListener('change', rerender);
+    for (const id of ['lineupSimInnings', 'lineupSimRule']) document.getElementById(id).addEventListener('change', changed);
     for (const select of box.querySelectorAll('[data-lock-name]')) {
       select.addEventListener('change', () => window.setLineupLock(select.dataset.lockName, select.value));
     }
@@ -467,7 +499,7 @@
   // ---------- Expected runs for the custom lineup ----------
   function renderCustomCard(agg) {
     const anchor = document.getElementById('lineupEvalMetrics');
-    if (!anchor || !lastResult || lastResult.items.length < lastResult.targetSize) {
+    if (!anchor || !lastResult || lastResult.items.length < MIN_ORDER) {
       document.getElementById('customLineupModelCard')?.remove();
       return;
     }
@@ -480,10 +512,8 @@
     }
     const {sim} = lastResult;
     const players = agg.players;
-    const team = M.teamRates(players);
-    const byName = new Map(players.map(p => [p.name, p]));
     const names = (customLineup || []).slice(0, lastResult.targetSize);
-    const result = M.evaluateOrder(names.map(n => modelFor(n, byName, team)), names.map((n, i) => i), sim.cfg);
+    const result = orderAnalysis(names, players).detail;
     const diff = result.runs - sim.runs; // 和模型找到的打序比
     const diffBase = sim.bookRuns == null ? null : result.runs - sim.bookRuns; // 和基準打序比
     const duplicate = new Set(names).size !== names.length;
@@ -503,6 +533,12 @@
   });
   after('evaluateCustomLineup', renderCustomCard);
 
-  // The first render ran with the original algorithm before this file loaded.
-  try { renderLineupAnalysis(getFullAgg()); } catch (error) { console.error('[lineup-recommender] init', error); }
+  // The page drew itself before this file loaded. Start the search; the page is drawn again once, with the answer.
+  try {
+    const agg = getFullAgg();
+    let first = null;
+    rendering++;
+    try { first = recommend(agg.players); } finally { rendering--; }
+    if (!first.pending) renderLineupAnalysis(agg);
+  } catch (error) { console.error('[lineup-recommender] init', error); }
 })();
