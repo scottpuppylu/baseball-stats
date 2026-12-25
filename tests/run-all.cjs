@@ -121,6 +121,12 @@ function run(args, env) {
   });
 }
 
+// KI-CI-WK-CRASH: the CI machine's WebKit process sometimes dies in the middle of a test (no check failed; the page is just
+// gone). Only that, only in a test that uses WebKit, only once: the test runs again from the start on a fresh server and the
+// result line says so. A failed check, or a second crash, still fails.
+const engineDied = (name, text) => usesWebkit(name) && !/AssertionError|ERR_ASSERTION/.test(text) && /Page crashed|Target crashed|Target page, context or browser has been closed/.test(text);
+if (process.argv[2] === '--engine-died') { console.log(engineDied(process.argv[3], fs.readFileSync(0, 'utf8')) ? 'yes' : 'no'); process.exit(0); }
+
 (async () => {
   fs.mkdirSync(output, {recursive: true});
   const results = [];
@@ -140,7 +146,9 @@ function run(args, env) {
   if (unit.status !== 0) console.log(unit.stdout.split('\n').filter(l => /✖|Error|expected|actual/.test(l)).slice(0, 30).join('\n'));
   }
 
-  for (const name of browserTests) {
+  const queue = [...browserTests], again = new Set();
+  while (queue.length) {
+    const name = queue.shift();
     t0 = Date.now();
     const port = await freePort(), cdpPort = await freePort();
     const preview = startPreview(port);
@@ -155,7 +163,8 @@ function run(args, env) {
         UI_PREVIEW_URL: `http://127.0.0.1:${port}`, UI_CDP_URL: `http://127.0.0.1:${cdpPort}`, UI_QA_OUTPUT: output
       });
       const last = text.trim().split('\n').slice(-1)[0] || '';
-      results.push({name, ok: code === 0, detail: code === 0 ? last.slice(0, 140) : failureDetail(text)});
+      if (code !== 0 && !again.has(name) && engineDied(name, text)) { again.add(name); queue.unshift(name); console.log(`${name}：蘋果引擎當掉，重跑一次`); }
+      else results.push({name, ok: code === 0, detail: code === 0 ? `${again.has(name) ? '（蘋果引擎當掉一次，重跑後通過）' : ''}${last.slice(0, 140)}` : failureDetail(text)});
     } catch (error) {
       results.push({name, ok: false, detail: redact(error.message + (preview.diagnostics() ? `\n${preview.diagnostics()}` : ''))});
     } finally {

@@ -76,3 +76,12 @@ test('WO-36: the CI groups cover every browser test exactly once, stay even, and
   assert.ok(Math.max(...loads) <= Math.min(...loads) * 1.3, loads.join(' '));
   assert.ok(Math.max(...loads) <= 780, `a group runs ${Math.max(...loads)} s; CI must stay under 15 minutes: add a group`);
 });
+
+test('KI-CI-WK-CRASH: only a dead WebKit process earns one more run; a failed check never does', () => {
+  const ask = (name, text) => require('node:child_process').execFileSync(process.execPath, [require('node:path').join(__dirname, 'run-all.cjs'), '--engine-died', name], {input: text, encoding: 'utf8'}).trim();
+  const gone = 'page.waitForFunction: Target page, context or browser has been closed';
+  assert.equal(ask('ui-scorebook-lineup', gone), 'yes');
+  assert.equal(ask('ui-tablet', gone), 'no', 'a Chrome-only test');
+  assert.equal(ask('ui-scorebook-lineup', `AssertionError [ERR_ASSERTION]: 1 == 2\n${gone}`), 'no', 'a failed check');
+  assert.equal(ask('ui-scorebook-lineup', 'page.click: Timeout 15000ms exceeded.'), 'no', 'a timeout');
+});
