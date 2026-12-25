@@ -24,11 +24,11 @@ const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // secure API first (same content and sha), uploads go through cloud-sync.js → cloud-api/ (signed per-person session,
 // server-held credential), and the main→data legacy merge (which needed a credential and is complete) is disabled.
 // v6.1: an offline read says so (err.offline) instead of falling through to a raw network error.
-// Merge, conflict retry, statistics and every renderer are unchanged. Diff and reasons: docs/MOBILE_QA.md.
+// Merge, conflict retry, statistics and every renderer are unchanged. Diff and reasons: docs/archive/MOBILE_QA.md.
 // Baseline v5 (2026/10/11): authorized data-safety fixes: uploads merge with other devices' changes instead of
 // overwriting them, no preset batting result and no recording after three outs, no invented pitching numbers or
 // hard-coded pitcher, and the review editor resets outs when an event type changes (one new onchange handler).
-// The v1-v4 baselines and authorized-diff chain remain in git history; see docs/UI_QA.md.
+// The v1-v4 baselines and authorized-diff chain remain in git history; see docs/archive/UI_QA.md.
 // 2026/11/01 (requested): the scorebook drops the 內野飛球 type and the located 界外K result buttons (two handlers, two ids).
 // 2026/11/01 (requested): changing the pitcher mid-half-inning asks first (on 10/31 the pitcher menu had been switched to
 // the fielder for single outs, which rewrote the pitcher and the field positions); the review editor offers to put a wrong

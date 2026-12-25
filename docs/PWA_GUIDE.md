@@ -55,4 +55,4 @@ Safari 分頁、不同瀏覽器、主畫面 PWA／Dock App 的本機儲存可能
 
 既有網站的可寫入 Token 是公開且可還原的，字元陣列不是秘密保護；Product Owner 已接受這項風險，列為 **RISK_ACCEPTED，並非 SECURITY_PASS**。Token 值、權限不變，也沒有新後端或登入。離線快取移除 Token 只是避免新增副本，不能修復原本的公開風險。
 
-發布與回滾見 [PWA_ROLLBACK.md](PWA_ROLLBACK.md)；自動化及實機驗證邊界見 [PWA_RELEASE_REPORT.md](PWA_RELEASE_REPORT.md)。Android 原生工程、APK、Release 簽章、Google OAuth、Vercel／Cloud API 教學均已作廢。
+發布與回滾見 [PWA_ROLLBACK.md](PWA_ROLLBACK.md)；自動化及實機驗證邊界見 [PWA_RELEASE_REPORT.md](archive/PWA_RELEASE_REPORT.md)。Android 原生工程、APK、Release 簽章、Google OAuth、Vercel／Cloud API 教學均已作廢。

@@ -7,11 +7,15 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '整理交接文件，讓學弟妹能接手維護。'},
+    {status: '進行中', text: '新增「開發里程碑」頁，看得到網站一路怎麼變。'},
     {status: '接下來', text: '重新做打線推薦，讓排出來的棒次更好懂。'},
-    {status: '接下來', text: '新增「開發里程碑」頁，看得到網站一路怎麼變。'},
+    {status: '接下來', text: '打線可以選先攻或後攻，也能固定某幾棒。'},
   ];
   const CHANGELOG = [
+    {v: 'v261225.1117', items: [
+  '重寫交接說明，學弟妹照著做就能接手。',
+  '畫面和功能都沒有變。',
+    ]},
     {v: 'v261225.1105', items: [
   '換頁變快：多數頁面卡住的時間，少了大約一半。',
   '從球員切到球隊，差別最明顯。',
