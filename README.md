@@ -55,23 +55,23 @@ npm test
 
 依序是：單元測試（幾秒）、只跑指定的畫面測試、完整測試（已包含單元測試，單線約 30～40 分鐘）。
 
-- 測試名稱就是 `tests/` 裡 `ui-` 開頭的檔名，不含 `.cjs`。單元測試只跑一個檔：`node --test tests/changelog.test.cjs`。
+- 所有測試名稱用 `node tests/run-all.cjs --list` 列出來，和 `tests/` 裡的檔名相同（不含 `.cjs`）。單元測試只跑一個檔：`node --test tests/changelog.test.cjs`。
 - 完整測試有幾項用蘋果瀏覽器引擎，第一次要先執行 `npx playwright install webkit`。
-- 想快一點可以開四個終端機，各跑四分之一，約 10 分鐘。PowerShell：`$env:UI_SHARD='1/4'; npm test`，另外三個改成 `2/4`、`3/4`、`4/4`。Mac：`UI_SHARD=1/4 npm test`。
+- 想快一點可以開四個終端機，各跑四分之一，約 10 分鐘。PowerShell：`$env:UI_SHARD='1/4'; npm test`，另外三個改成 `2/4`、`3/4`、`4/4`。Mac：`UI_SHARD=1/4 npm test`。PowerShell 的設定會留在那個視窗，跑完請關掉視窗，否則下次 `npm test` 只會測四分之一。
 - 每個畫面測試都有自己的預覽和瀏覽器，不會互相影響，也不會寫到正式資料。
 - `tests/ui-integrity.test.cjs` 會鎖住統計程式的內容。故意改算法時，要在那個檔寫下原因並更新鎖值；沒打算改算法卻沒過，代表不小心動到了。
 - 蘋果瀏覽器的測試是模擬引擎，不等於真的 iPhone。還沒用實機驗過的項目在 [蘋果裝置驗收](docs/APPLE_PWA_ACCEPTANCE.md)。
 
 ## 5. 發版
 
-`main` 一有更新就會自動跑線上測試（約 15 分鐘），全過才會部署。
+`main` 一有更新就會自動跑線上測試（約 15 分鐘），全過才會部署。合併請求（PR）也會自動跑同一套測試，但只測試、不部署。
 
 1. 在 `changelog.js` 的 `CHANGELOG` 最上面**新增**這一版，寫給隊友看的中文說明，每句短一點。不要改到上一版的內容。
 2. 同一個檔的 `ROADMAP`（畫面上的「接下來要做的事」）一起更新：3～6 項，只能標「進行中」或「接下來」。
 3. 蓋版本號，格式 `vYYMMDD.HHMM`（台北時間）：剛新增的那一版一處，加上 `index.html` 兩處（搜尋上一版的版本號就找得到）。三處要一樣。
 4. 完整測試全過。改完版本號才測，測完就不要再改網站檔案。
-5. 併入 `main`。負責人直接推送 `git push origin HEAD:main`；其他人推自己的分支再開合併請求（PR），線上測試過了由負責人合併。
-6. 看線上測試：`gh run list -w tests -L 1` 找到編號，`gh run watch 編號` 等結果。全部打勾就代表已經部署。
+5. 併入 `main`。負責人直接推送 `git push origin HEAD:main`；其他人推自己的分支再開 PR，測試過了由負責人合併。
+6. 看 `main` 的線上測試：`gh run list -w tests -b main -L 1` 找到編號，`gh run watch 編號` 等結果。`deploy` 那一項打勾就代表已經部署。
 7. 沒過時用 `gh run view 編號 --log-failed` 看原因。如果沒改到相關的東西、本機單獨跑又會過，多半是偶發，用 `gh run rerun 編號 --failed` 只重跑沒過的；同一項再失敗就當成真的問題查。
 8. 打開正式站，確認版本號已更新，實際看過改到的頁面。
 
