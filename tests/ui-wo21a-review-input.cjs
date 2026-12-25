@@ -8,6 +8,8 @@
 // - RG-02 出局防呆：會讓半局超過 3 出局的結果鍵停用並寫原因；就算硬按，存檔前也會擋下、資料不動、不上傳。
 // - RG-01：舊紀錄 outsAdded 和結果不一致時，打開直接儲存就對齊（G3 修資料用的就是這一條）。
 // - RG-22：比分兩格都清空＝未記錄（scoreTracked=false，scoreCheck → flagged-untracked）；只清一格不存；0:0 是真比分。
+// - WO-21b：換投／換人從某一筆起一起改、防守插在中間、補半局與刪空半局、先攻後攻對調、終場要不要一起改（只問）、
+//   改打線與守位、修改紀錄看得到改了什麼也改得回去、刪掉的比賽找得回來。每一項：沒選到的紀錄不變、按復原和原本完全相同。
 // - 記分中的比賽不能插入；4 尺寸 sheet 不溢出、按鈕 ≥44 px、儲存鈕不用捲。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,6 +35,19 @@ const GAME = {id: ID, date: '2026-12-01', opponent: 'WO21a 測試隊', tag: '友
       {id: 'd2', pitcher: '劉憬翰', type: 'GO', runs: 1, outsAdded: 1, outsAtEnd: 2, desc: '內野滾地刺殺'}]},
     {inningNum: 2, topBottom: 'top', runs: 0, hits: 1, plateAppearances: [
       pa('p5', 5, 'BB', 0), pa('p6', 6, '1H', 0, {trajectory: 'line', location: null, x: null, y: null, desc: '洪銘駿 擊出一壘安打'}), pa('p7', 7, 'GO', 0, {desc: '孫煜哲 GO'})]}
+  ]};
+
+// WO-21b：打線走完一輪、對手半局換過投手的比賽。
+const def = (id, pitcher, type, runs, outsAdded, outsAtEnd) => ({id, pitcher, type, runs, outsAdded, outsAtEnd, desc: ''});
+const FIX = {id: 'game_wo21b_fix', date: '2026-12-02', opponent: 'WO21b 測試隊', tag: '友誼賽', ourRole: '先攻', status: 'finished', scoreTracked: true, hasDh: false, dhSlot: null,
+  lineup: [...LINEUP], startingLineup: [...LINEUP], lineupPositions: ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RF'], startingPositions: ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'SF', 'RF'],
+  positionChanges: [], substitutions: [], pitcherName: LINEUP[0], finalScore: {us: 0, opp: 1},
+  innings: [
+    {inningNum: 1, topBottom: 'top', runs: 0, hits: 0, plateAppearances: [pa('f1', 1, 'GO', 1, {outsAtEnd: 1}), pa('f2', 2, 'K', 1, {outsAtEnd: 2}), pa('f3', 3, 'K', 1, {outsAtEnd: 3})], defensiveEvents: []},
+    {inningNum: 1, topBottom: 'bottom', runs: 0, hits: 0, plateAppearances: [], defensiveEvents: [def('e1', LINEUP[0], 'K', 0, 1, 1), def('e2', LINEUP[0], 'GO', 0, 1, 2)]},
+    {inningNum: 2, topBottom: 'top', runs: 0, hits: 0, plateAppearances: [pa('f4', 4, 'BB', 0), pa('f5', 5, 'BB', 0), pa('f6', 6, 'BB', 0), pa('f7', 7, 'K', 1, {outsAtEnd: 1}), pa('f8', 8, 'K', 1, {outsAtEnd: 2}), pa('f9', 9, 'K', 1, {outsAtEnd: 3})], defensiveEvents: []},
+    {inningNum: 2, topBottom: 'bottom', runs: 1, hits: 1, plateAppearances: [], defensiveEvents: [def('e3', LINEUP[0], 'HIT', 1, 0, 0), def('e4', LINEUP[0], 'K', 0, 1, 1), def('e5', LINEUP[3], 'K', 0, 1, 2)]},
+    {inningNum: 3, topBottom: 'top', runs: 0, hits: 0, plateAppearances: [pa('f10', 1, 'K', 1, {outsAtEnd: 1}), pa('f11', 2, 'K', 1, {outsAtEnd: 2})], defensiveEvents: []}
   ]};
 
 function startPreview(port) {
@@ -312,6 +327,122 @@ const gameOf = page => page.evaluate(id => JSON.parse(JSON.stringify(allGames.fi
       }
       assert.deepEqual(await settle(page), [], `${w}x${h}: looking writes nothing`);
       passed.push(`${w}x${h} 修改／插入／點落點：溢出 0、觸控 ≥44 px、儲存鈕不用捲`);
+      await context.close();
+    }
+
+    // ---------- WO-21b：一次改一串、補半局、對調、打線、修改紀錄、找回比賽 ----------
+    {
+      const {context, page} = await open();
+      const get = () => page.evaluate(id => { const g = allGames.find(x => x.id === id); return g ? JSON.parse(JSON.stringify(g)) : null; }, FIX.id);
+      await page.evaluate(game => { allGames.push(JSON.parse(JSON.stringify(game))); renderAll(); window.reviewV2.ui.id = game.id; window.reviewV2.redraw(); }, FIX);
+      const records = g => Object.fromEntries(g.innings.flatMap(inn => [...(inn.plateAppearances || []), ...(inn.defensiveEvents || [])]).map(x => [x.playId || x.id, x]));
+      const changed = (a, b) => { const x = records(a), y = records(b); return Object.keys({...x, ...y}).filter(k => JSON.stringify(x[k]) !== JSON.stringify(y[k])); };
+      const pick = async (field, value) => { await page.locator(`.v2r-sheet ${field}`).first().selectOption(value); };
+      const undo = async what => { await tap(page, '.v2r-snackbox [data-r="undo"]'); await done(page); assert.deepEqual(await get(), what.before, `${what.name}: undo restores the whole game`); };
+      const openRow = async (kind, inn, i, act = 'edit') => { await tap(page, `.v2r [data-r="${kind}"][data-inn="${inn}"][data-i="${i}"]`); await tap(page, `.v2r-sheet [data-r="${act}"]`); await sheetOpen(page); };
+      const menu = async act => { await page.evaluate(() => document.querySelector('.v2r [data-r="menu"]').click()); await tap(page, `.v2r-sheet [data-r="${act}"]`); };
+      const fits = async name => { await still(page); const l = await page.evaluate(() => { const s = document.querySelector('.v2r-sheet'), vw = document.documentElement.clientWidth; return [[...s.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.v2r-table') && (r.right > vw + 0.5 || r.left < -0.5); }).length, [...s.querySelectorAll('button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).length]; }); assert.deepEqual(l, [0, 0], `${name}: no overflow, buttons at least 44 px`); await shot(page, `wo21b-${name}.png`); };
+      let before = await get();
+
+      // RG-09 換投：從 1 下第 2 筆起，到下一次換投（e5）為止
+      await openRow('def', 1, 1);
+      assert.equal(await page.locator('.v2r-scope').count(), 0, 'nothing is asked until the pitcher changes');
+      await pick('[data-f="pitcher"]', LINEUP[5]);
+      assert.match(await page.locator('.v2r-scope').innerText(), /後面 2 筆一起改/);
+      await tap(page, '.v2r-scope [data-v="many"]');
+      await fits('pitcher');
+      await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      let after = await get();
+      assert.deepEqual(changed(before, after), ['e2', 'e3', 'e4'], 'pitcher: only the run up to the next change');
+      assert.ok(['e2', 'e3', 'e4'].every(k => records(after)[k].pitcher === LINEUP[5]));
+      await undo({name: 'pitcher', before});
+      await openRow('def', 1, 1); await pick('[data-f="pitcher"]', LINEUP[5]); await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      assert.deepEqual(changed(before, await get()), ['e2'], 'pitcher: one record only is the default');
+      await undo({name: 'pitcher-one', before});
+
+      // RG-13 防守插在中間：預設投手＝前一筆的投手，出局數重算
+      await openRow('def', 3, 1, 'ins-def');
+      await tap(page, '.v2r-sheet [data-k="type"][data-v="FO"]'); await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      after = await get();
+      const half = after.innings[3].defensiveEvents;
+      assert.deepEqual([half.map(e => e.type).join(), half.map(e => e.outsAtEnd).join(), half[1].pitcher], ['HIT,FO,K,K', '0,1,2,3', LINEUP[0]], 'insert: position, outs and pitcher');
+      await undo({name: 'insert-def', before});
+
+      // RG-03 得分改了和終場不同：只問；按了才改終場
+      await openRow('def', 3, 0); await tap(page, '.v2r-sheet [data-r="inc"][data-k="runs"][data-d="1"]'); await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      assert.equal((await get()).finalScore.opp, 1, 'the final score is never changed without asking');
+      await shot(page, 'wo21b-final.png');
+      await tap(page, '.v2r-snackbox [data-r="snack-more"]'); await done(page);
+      after = await get();
+      assert.deepEqual([after.finalScore, after.innings[3].runs], [{us: 0, opp: 2}, 2]);
+      await page.evaluate(([id, text]) => { allGames[allGames.findIndex(g => g.id === id)] = JSON.parse(text); window.reviewV2.redraw(); }, [FIX.id, JSON.stringify(before)]);
+
+      // RG-08 換人：第 2 棒從 3 上起換成名單外的人；只動那一棒之後的打席
+      await openRow('pa', 0, 1);
+      const sub = await page.evaluate(line => [...document.querySelectorAll('.v2r-sheet [data-f="batterName"] option')].map(o => o.value).find(n => !line.includes(n)), LINEUP);
+      await pick('[data-f="batterName"]', LINEUP[4]);
+      assert.equal(await page.locator('.v2r-scope').count(), 0, 'a batter of another slot is a wrong name, not a substitution');
+      await pick('[data-f="batterName"]', sub);
+      assert.match(await page.locator('.v2r-scope').innerText(), /後面 1 個打席一起改/);
+      await tap(page, '.v2r-scope [data-v="many"]');
+      await fits('sub');
+      await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      after = await get();
+      assert.deepEqual(changed(before, after), ['f2', 'f11']);
+      assert.deepEqual([after.lineup[1], after.startingLineup[1], after.substitutions.length, after.substitutions[0].outPlayer, after.substitutions[0].inPlayer, after.substitutions[0].inning, after.substitutions[0].half], [sub, LINEUP[1], 1, LINEUP[1], sub, 1, 'top']);
+      await undo({name: 'sub', before});
+
+      // 改打線：第 1、3 棒對調，打席的名字跟著棒次改；守位對調
+      await menu('lineup'); await sheetOpen(page);
+      await pick('[data-f="n"][data-i="0"]', LINEUP[2]);
+      await pick('[data-f="p"][data-i="1"]', 'SS');
+      await fits('lineup');
+      await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      after = await get();
+      assert.deepEqual([after.lineup[0], after.lineup[2], after.startingLineup[0], after.lineupPositions[1], after.lineupPositions[5]], [LINEUP[2], LINEUP[0], LINEUP[2], 'SS', 'C']);
+      assert.deepEqual(changed(before, after), ['f1', 'f3', 'f10']);
+      await undo({name: 'lineup', before});
+
+      // RG-10 補半局、刪空半局
+      assert.equal(await page.locator('.v2r-addhalf').innerText(), '＋補 3 局下');
+      await tap(page, '.v2r-addhalf'); await done(page);
+      after = await get();
+      assert.deepEqual(after.innings.map(x => `${x.inningNum}${x.topBottom[0]}`).join(), '1t,1b,2t,2b,3t,3b');
+      await shot(page, 'wo21b-half.png');
+      await tap(page, '.v2r-delhalf'); await done(page);
+      assert.deepEqual(await get(), before, 'an empty half can be removed again');
+
+      // RG-12 先攻後攻對調：每個半局上下對調，紀錄和比分不變；再對調一次就回到原本
+      const swap = async role => { await menu('info'); await sheetOpen(page); await tap(page, `.v2r-sheet [data-k="role"][data-v="${role}"]`); if (role === '後攻') await fits('swap'); await tap(page, '.v2r-sheet [data-r="save"]'); await done(page); };
+      await swap('後攻');
+      after = await get();
+      assert.deepEqual([after.ourRole, changed(before, after), after.finalScore, after.innings.map(x => `${x.inningNum}${x.topBottom[0]}${(x.plateAppearances || []).length}`).join()], ['後攻', [], before.finalScore, '1t0,1b3,2t0,2b6,3b2']);
+      await swap('先攻');
+      assert.deepEqual(await get(), before, 'swapping twice is the original game');
+
+      // RG-16 修改紀錄：看得到這次改了什麼，改得回去
+      await openRow('pa', 4, 0); await tap(page, '.v2r-sheet [data-k="result"][data-v="BB"]'); await tap(page, '.v2r-sheet [data-r="save"]'); await done(page);
+      assert.equal(records(await get()).f10.result, 'BB');
+      await menu('history');
+      await page.waitForFunction(() => /三振 → .*保送/.test(document.querySelector('.v2r-hist button small')?.textContent || '')); await fits('history');
+      await tap(page, '.v2r-hist button');
+      await page.waitForSelector('.v2r-diff li'); await fits('version');
+      assert.match(await page.locator('.v2r-diff').innerText(), /三振 → .*保送/);
+      await tap(page, '.v2r-sheet [data-r="restore"]'); await done(page);
+      // 雲端存的是重新排過鍵的同一份內容，所以比對內容
+      assert.deepEqual(await get(), before, 'restore: the version before that edit');
+
+      // RG-17 刪除：馬上可以復原；之後在「選擇比賽」最下面找回
+      const remove = async () => { await menu('delete'); await page.waitForFunction(id => !allGames.some(g => g.id === id), FIX.id); await page.waitForSelector('.v2r-snackbox [data-r="undo"]'); await shot(page, 'wo21b-removed.png'); };
+      await remove(); await tap(page, '.v2r-snackbox [data-r="undo"]'); await done(page);
+      assert.deepEqual(await get(), before, 'delete: undo');
+      await remove(); await settle(page);
+      await page.evaluate(() => document.querySelector('.v2r [data-r="picker"]').click());
+      await tap(page, '.v2r-sheet [data-r="deleted"]');
+      await page.waitForSelector('.v2r-hist button'); await fits('deleted');
+      await tap(page, '.v2r-hist button'); await done(page);
+      assert.deepEqual(await get(), before, 'a deleted game comes back whole');
+      passed.push('WO-21b 換投、插入防守、終場詢問、換人、打線、補半局、對調、修改紀錄、找回比賽：沒選到的不變、都能復原');
       await context.close();
     }
 

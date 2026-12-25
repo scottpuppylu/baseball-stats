@@ -14,6 +14,13 @@ const port = Number(process.env.UI_PREVIEW_PORT || 54321);
 const shaOf = data => crypto.createHash('sha1').update(data).digest('hex');
 const branches = {data: new Map(), main: new Map()};
 const blobs = new Map();
+// WO-21b: the uploads of the data branch, newest first, as GitHub's commits API lists them; a commit id also works as a ref.
+const commits = [];
+const recordCommit = message => {
+  const parent = commits[0];
+  const sha = crypto.createHash('sha1').update(`${commits.length}:${message}`).digest('hex');
+  commits.unshift({sha, parent: parent && parent.sha, message, date: new Date(Date.UTC(2026, 11, 1, 0, commits.length)).toISOString(), files: new Map(branches.data)});
+};
 const put = (branch, file, data) => { branches[branch].set(file, data); blobs.set(shaOf(data), data); };
 for (const name of ['logs', 'games', 'avatars', 'tags', 'defense', 'guests', 'health']) {
   const filename = path.join(fixtures, `${name}.json`);
@@ -23,6 +30,8 @@ for (const name of ['logs', 'games', 'avatars', 'tags', 'defense', 'guests', 'he
 }
 // The marker the site keeps on the data branch: the main-branch versions already merged in (here: the starting copies).
 put('data', 'data/legacy-main.json', Buffer.from(JSON.stringify(Object.fromEntries([...branches.main].map(([file, data]) => [file, shaOf(data)])), null, 2)));
+
+recordCommit('preview: starting data');
 
 const injection = `<script>
 // Clawd (the easter-egg creature, ui-delight.js) wanders over the page; it stays off unless a test opens ?clawd.
@@ -50,6 +59,8 @@ window.fetch = (input, options = {}) => {
       ref = parts[3]; file = parts.slice(4).join('/'); accept = 'application/vnd.github.raw';
     } else if (parsed.pathname.includes('/git/blobs/')) {
       file = '__blob/' + parsed.pathname.split('/git/blobs/')[1];
+    } else if (parsed.pathname.endsWith('/commits')) {
+      return previewFetch('/__mock-api/__commits/' + parsed.searchParams.get('path') + '?page=' + (parsed.searchParams.get('page') || 1));
     } else {
       file = parsed.pathname.split('/contents/')[1];
     }
@@ -122,6 +133,11 @@ const previewServer = http.createServer(async (req, res) => {
         const data = blobs.get(file.slice('__blob/'.length));
         return data ? json(res, 200, {encoding: 'base64', content: data.toString('base64')}) : json(res, 404, {});
       }
+      if (file.startsWith('__commits/')) {
+        const name = file.slice('__commits/'.length), page = Number(parsed.searchParams.get('page')) || 1;
+        const list = commits.filter((c, i) => { const older = commits[i + 1]; return !older || older.files.get(name) !== c.files.get(name); });
+        return json(res, 200, list.slice((page - 1) * 100, page * 100).map(c => ({sha: c.sha, parents: c.parent ? [{sha: c.parent}] : [], commit: {message: c.message, committer: {date: c.date}}})));
+      }
       let body = null;
       if (req.method === 'PUT') {
         let text = '';
@@ -129,7 +145,7 @@ const previewServer = http.createServer(async (req, res) => {
         body = JSON.parse(text);
       }
       const ref = (body && body.branch) || parsed.searchParams.get('ref') || 'data';
-      const store = branches[ref];
+      const store = branches[ref] || (commits.find(c => c.sha === ref) || {}).files;
       if (!store) return json(res, 404, {message: 'No commit found for the ref'});
       // A folder: the listing GitHub gives (name, path, sha per file).
       if (req.method !== 'PUT' && !file.endsWith('.json')) {
@@ -142,6 +158,7 @@ const previewServer = http.createServer(async (req, res) => {
         if (store.has(file) && !body.sha) return json(res, 422, {message: 'sha was not supplied'});
         if (store.has(file) && body.sha !== shaOf(store.get(file))) return json(res, 409, {message: 'is at a newer version'});
         put(ref, file, Buffer.from(body.content, 'base64'));
+        if (ref === 'data') recordCommit(body.message || '');
       }
       const data = store.get(file);
       // Like GitHub: the raw media type returns the file itself; JSON carries base64 content only up to 1 MB.

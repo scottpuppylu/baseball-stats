@@ -280,7 +280,7 @@
   function defRow(g, innIdx, i, d, halfPitcher = '') {
     const tag = d.type === 'RUN' && d.runs ? `失 ${d.runs} 分` : (DEF_NAME[d.type] || d.type || '—');
     const outs = Number(d.outsAdded) || 0, desc = String(d.desc || '').trim();
-    const extra = [outs && outs !== DEF_OUTS[d.type] ? `${outs} 出局` : '', d.type !== 'RUN' && Number(d.runs) ? `失 ${d.runs} 分` : '', desc && !DEF_STOCK.test(desc) ? desc : ''].filter(Boolean);
+    const extra = [outs && outs !== DEF_OUTS[d.type] ? `${outs} 出局` : '', d.type !== 'RUN' && Number(d.runs) ? `失 ${d.runs} 分` : '', desc && desc !== tag && !DEF_STOCK.test(desc) ? desc : ''].filter(Boolean);
     const pitcher = d.pitcher || g.pitcherName || '';
     const named = pitcher && pitcher !== halfPitcher, sub = (named ? ['投手', ...extra] : extra).join('・');
     return `<button type="button" class="v2r-row${named || sub ? '' : ' is-short'}" data-r="def" data-inn="${innIdx}" data-i="${i}">`
@@ -289,8 +289,11 @@
   }
   function inningsPanel(g, s) {
     const order = inningOrder(g);
-    if (!order.length) return '<p class="v2r-empty">沒有逐局紀錄。</p>';
     const editable = !isLive(g.id);
+    // WO-21b（RG-10）：漏記的半局補在最下面；中間缺的先補，沒有缺就接下一個半局。
+    const next = () => { for (let n = 1; ; n++) for (const half of ['top', 'bottom']) if (!(g.innings || []).some(x => x.inningNum === n && x.topBottom === half)) return halfName(n, half); };
+    const addHalf = editable ? `<button type="button" class="v2s-secondary v2r-ins v2r-addhalf" data-r="add-half">＋補 ${next()}</button>` : '';
+    if (!order.length) return `<p class="v2r-empty">沒有逐局紀錄。</p>${addHalf}`;
     const odd = oddOf(g);
     return gapNote(s) + oddNote(odd) + order.map(idx => {
       const inn = g.innings[idx], ours = ourBat(g, inn);
@@ -299,9 +302,9 @@
       const head = `<div class="v2r-half-h"><span class="v2r-half-n">${halfName(inn.inningNum, inn.topBottom)}</span>`
         + `<span class="v2r-half-k">${ours ? '本隊進攻' : `防守${halfPitcher ? `・投手 ${esc(halfPitcher)}` : ''}`}${s.scored ? `・${ours ? '得' : '失'} ${Number(inn.runs) || 0} 分` : ''}・${Number(inn.hits) || 0} 安打</span>`
         + (editable ? `<button type="button" class="v2r-add" data-r="${ours ? 'add-pa' : 'add-def'}" data-inn="${idx}" aria-label="${halfName(inn.inningNum, inn.topBottom)}補${ours ? '打席' : '防守事件'}">${ours ? '＋補打席' : '＋補防守'}</button>` : '') + '</div>';
-      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x, oddText(odd, inn, i)) : defRow(g, idx, i, x, halfPitcher))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。</p>`;
+      const rows = list.length ? list.map((x, i) => (ours ? paRow(g, idx, i, x, oddText(odd, inn, i)) : defRow(g, idx, i, x, halfPitcher))).join('') : `<p class="v2r-empty">這半局沒有${ours ? '打席' : '防守事件'}紀錄。${editable && !(inn.plateAppearances || []).length && !(inn.defensiveEvents || []).length && !(Number(inn.runs) || 0) ? `<button type="button" class="v2r-delhalf" data-r="del-half" data-inn="${idx}" aria-label="刪掉${halfName(inn.inningNum, inn.topBottom)}">刪掉這半局</button>` : ''}</p>`;
       return `<section class="v2r-half v2r-card${ours ? ' v2r-half-us' : ''}" data-half="${inn.inningNum}-${inn.topBottom}">${head}<div class="v2r-rows">${rows}</div></section>`;
-    }).join('') + (editable ? '' : '<p class="v2r-note">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>');
+    }).join('') + addHalf + (editable ? '' : '<p class="v2r-note">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>');
   }
   // 總監 12/24 (REVIEW 10): the cell is the count alone; which kind opens with a tap (the at-bat tags under the row say it too).
   function kCell(k, foul, swing) {
@@ -423,6 +426,13 @@
     return {detail: window.reviewV2Detail, edit: window.reviewV2Edit};
   }
 
+  // WO-21b：打線、修改紀錄、找回比賽，按到才載入。
+  async function needFix() {
+    await needEdit();
+    if (!window.reviewV2Fix) await need.files(['review-v2/review-fix.js']);
+    return window.reviewV2Fix;
+  }
+
   // ---------- Sheet 與復原提示（掛在 body 下，蓋整個畫面） ----------
   function ensureLayer() {
     if (ui.layer) return;
@@ -440,6 +450,7 @@
     ui.layer = layer; ui.sheet = layer.querySelector('.v2r-sheet'); ui.snack = snack;
     layer.addEventListener('click', onClick);
     layer.addEventListener('input', onFind);
+    layer.addEventListener('change', event => { if (event.target.matches('[data-f]') && sheetHandlers.change) sheetHandlers.change(event.target, event); });
     snack.addEventListener('click', onClick);
   }
   const sheetHead = (title, tone) => `<div class="v2s-head${tone ? ` tone-${tone}` : ''}"><h3 class="v2s-title">${title}</h3><button type="button" class="v2s-x v2r-x" data-r="close" aria-label="關閉">×</button></div>`;
@@ -477,18 +488,19 @@
     ui.sheetFocus = null;
     if (back && document.body.contains(back)) back.focus({preventScroll: true});
   }
-  // 復原提示：6 秒，可按「復原」。
-  function snack(text, onUndo, tone) {
+  // 復原提示：6 秒，可按「復原」。more＝{label, run}：多問一件事（例如終場要不要一起改），留 12 秒。
+  function snack(text, onUndo, tone, more) {
     ensureLayer();
     clearTimeout(ui.snackTimer);
     ui.snackUndo = onUndo || null;
+    ui.snackMore = more ? more.run : null;
     ui.snack.classList.toggle('hc', hc());
-    ui.snack.className = `v2r-snackbox${hc() ? ' hc' : ''} tone-${tone || 'neutral'}`;
-    ui.snack.innerHTML = `<span class="v2r-snack-t">${esc(text)}</span>${onUndo ? '<button type="button" class="v2r-undo" data-r="undo">復原</button>' : ''}<i class="v2r-drain" aria-hidden="true"></i>`;
+    ui.snack.className = `v2r-snackbox${hc() ? ' hc' : ''} tone-${tone || 'neutral'}${more ? ' has-more' : ''}`;
+    ui.snack.innerHTML = `<span class="v2r-snack-t">${esc(text)}</span>${more ? `<button type="button" class="v2r-undo v2r-more" data-r="snack-more">${esc(more.label)}</button>` : ''}${onUndo ? '<button type="button" class="v2r-undo" data-r="undo">復原</button>' : ''}<i class="v2r-drain" aria-hidden="true"></i>`;
     ui.snack.hidden = false;
-    ui.snackTimer = setTimeout(hideSnack, 6000);
+    ui.snackTimer = setTimeout(hideSnack, more ? 12000 : 6000);
   }
-  function hideSnack() { clearTimeout(ui.snackTimer); ui.snackUndo = null; if (ui.snack) { ui.snack.hidden = true; ui.snack.innerHTML = ''; } }
+  function hideSnack() { clearTimeout(ui.snackTimer); ui.snackUndo = null; ui.snackMore = null; if (ui.snack) { ui.snack.hidden = true; ui.snack.innerHTML = ''; } }
   function toast(text, type) { if (typeof showToast === 'function') showToast(text, type || 'info'); }
 
   // ---------- 動作 ----------
@@ -502,7 +514,8 @@
     ui.root?.querySelector('.v2r-pick')?.scrollIntoView?.({block: 'nearest'});
   }
   function pickerSheet() {
-    openSheet('picker', sheetHead('選擇比賽') + findBox() + `<div class="v2r-glist v2r-glist-sheet">${listBody(newest())}</div>`);
+    openSheet('picker', sheetHead('選擇比賽') + findBox() + `<div class="v2r-glist v2r-glist-sheet">${listBody(newest())}</div>`
+      + '<button type="button" class="v2s-secondary v2r-ins" data-r="deleted">找回刪掉的比賽</button>');
     ui.sheet.querySelector('.v2r-gitem.on')?.scrollIntoView({block: 'nearest'});
   }
   function menuSheet() {
@@ -517,10 +530,12 @@
       // its 賽後圖 button); deleting the game sits apart at the bottom, in its own group.
       + '<div class="v2r-menu">'
       + item('fix', '補紀錄・改紀錄', '到「逐局」：補打席、改一筆、插入')
-      + item('info', '編輯比賽資訊', '對手、日期、標籤、先發投手、比分')
+      + item('info', '編輯比賽資訊', '對手、日期、先攻後攻、先發投手、比分')
+      + item('lineup', '改打線、守位', '先發打錯、棒次、守位、指定打擊')
+      + item('history', '修改紀錄', '看這場改過什麼，也能改回去')
       + (logged ? item('unlog', '從全隊紀錄移除', '扣除本場成績') : item('log', '登入全隊日誌', '把本場成績算進全隊與個人數據'))
       + '</div><div class="v2r-menu v2r-menu-apart">' // KI-AUD1215-66: the red 「刪除」 heading is gone; a rule sets it apart
-      + item('delete', '刪除這場比賽', '連同日誌一起刪除，無法復原；按了會再確認', true)
+      + item('delete', '刪除這場比賽', '成績一起扣掉，之後還能找回；按了會再確認', true)
       + '</div>');
   }
   // 日誌登入／撤銷、刪除：沿用舊版的函式（確認對話框、上傳與失敗處理都相同）；先把舊版選中的場次指到這一場。
@@ -566,6 +581,7 @@
     switch (act) {
       case 'close': closeSheet(); break;
       case 'undo': { const fn = ui.snackUndo; hideSnack(); if (fn) fn(); break; }
+      case 'snack-more': { const fn = ui.snackMore; hideSnack(); if (fn) fn(); break; }
       case 'game': choose(t.dataset.id); break;
       case 'picker': pickerSheet(); break;
       case 'qclear': {
@@ -590,7 +606,19 @@
       case 'replay': case 'image': case 'video': case 'download': media(act); break;
       case 'log': legacy('syncReviewGameToTeamLogs', id); break;
       case 'unlog': legacy('undoGameFromTeamLogs', id); break;
-      case 'delete': legacy('deleteReviewGame', id); break;
+      case 'delete': {
+        // WO-21b（RG-17）：刪掉後先給「復原」；過了再找，走「選擇比賽」最下面的「找回刪掉的比賽」。
+        const copy = JSON.stringify(findGame(id)), index = allGames.findIndex(g => String(g.id) === String(id));
+        const fix = await needFix();
+        await legacy('deleteReviewGame', id);
+        if (!findGame(id)) snack('已刪除這場比賽', () => fix.putBack(JSON.parse(copy), index), 'neutral');
+        break;
+      }
+      case 'lineup': { const m = await needFix(); m.openLineup(id); break; }
+      case 'history': { const m = await needFix(); m.openHistory(id); break; }
+      case 'deleted': { const m = await needFix(); m.openDeleted(); break; }
+      case 'add-half': { const m = await needEdit(); m.edit.addHalf(id); break; }
+      case 'del-half': { const m = await needEdit(); m.edit.delHalf(id, Number(t.dataset.inn)); break; }
       case 'to-odd': { const row = ui.root?.querySelector('.v2r-odd')?.closest('.v2r-row'); row?.scrollIntoView({block: 'center'}); row?.focus({preventScroll: true}); break; }
       case 'info': { const m = await needEdit(); m.edit.openInfo(id); break; }
       case 'pa': { const m = await needEdit(); m.detail.openPa(id, Number(t.dataset.inn), Number(t.dataset.i)); break; }

@@ -33,11 +33,11 @@
   let chain = Promise.resolve();
   const queue = job => (chain = chain.then(job, job));
   const stats = {writes: 0, undos: 0};
-  async function sync(id) {
+  async function sync(id, what = '修改賽事紀錄(含投手數據)') {
     const g = R.findGame(id) || {};
     const label = `${g.date} vs ${g.opponent}`;
     localCache.set('rebas_all_games', JSON.stringify(allGames));
-    const gamesSynced = await commitGamesToGitHub(allGames, `修改賽事紀錄(含投手數據): ${label}`);
+    const gamesSynced = await commitGamesToGitHub(allGames, `${what}: ${label}`);
     syncAllGamesToTeamLogs();
     const logsSynced = gamesSynced ? await commitLogsToGitHub(allLogs, `連動更新賽事日誌: ${label}`) : (stagePendingChanges(DATA_FILE_PATH, allLogs), false);
     stats.writes++;
@@ -59,8 +59,9 @@
       if (mutate(g) === false || JSON.stringify(g) === before) { R.sheet.close(); return false; }
       R.sheet.close();
       R.snack(`${text}，正在同步…`, null, 'neutral');
+      const ask = finalAsk(JSON.parse(before), g);
       const ok = await sync(id);
-      R.snack(ok ? `${text}` : `${text}（尚未完整同步）`, () => undo(id, before), ok ? 'hit' : 'run');
+      R.snack((ok ? `${text}` : `${text}（尚未完整同步）`) + (ask ? `。${ask.text}` : ''), () => undo(id, before), ok ? 'hit' : 'run', ask && {label: ask.label, run: () => commit(id, ask.apply, `終場改成 ${ask.score}`)});
       return ok;
     });
   }
@@ -76,6 +77,102 @@
       return ok;
     });
   }
+  // WO-21b（RG-03）：這次修改讓逐局加起來和終場不同時，問一句要不要一起改終場；終場為準，不自動改（PO-103）。
+  // 改之前就對不上的比賽（例如漏記半局）不問。
+  function finalAsk(before, after) {
+    const a = before.finalScore, b = after.finalScore;
+    if (!a || !b || (typeof isGameScoreRecorded === 'function' && !isGameScoreRecorded(after))) return null;
+    if (Number(a.us) !== Number(b.us) || Number(a.opp) !== Number(b.opp)) return null; // the score itself was edited
+    const sum = (g, ours) => (g.innings || []).reduce((t, inn) => t + (R.ourBat(g, inn) === ours ? Number(inn.runs) || 0 : 0), 0);
+    for (const [key, ours] of [['us', true], ['opp', false]]) {
+      const was = sum(before, ours), now = sum(after, ours);
+      if (was === now || was !== Number(a[key])) continue;
+      const next = {us: Number(b.us) || 0, opp: Number(b.opp) || 0, [key]: now};
+      return {text: `${ours ? '我們' : '對手'}逐局加起來是 ${now} 分，終場寫 ${was} 分`, label: `終場改成 ${next.us}:${next.opp}`, score: `${next.us}:${next.opp}`, apply: g => { g.finalScore[key] = now; return true; }};
+    }
+    return null;
+  }
+
+  // ---------- 從某一筆起一起改（WO-21b：RG-09 換投、RG-08 換人） ----------
+  // 換投：這一筆之後、到下一次換投之前，原本記在同一位投手名下的防守紀錄。
+  const pitcherOf = (g, e) => e.pitcher || g.pitcherName || '';
+  function after(g, innIdx, i, ours) {
+    const order = R.inningOrder(g).filter(k => R.ourBat(g, g.innings[k]) === ours);
+    const out = [];
+    order.slice(order.indexOf(innIdx)).forEach(k => ((ours ? g.innings[k].plateAppearances : g.innings[k].defensiveEvents) || []).forEach((x, j) => { if (k !== innIdx || j > i) out.push(x); }));
+    return out;
+  }
+  function pitcherRun(g, innIdx, i) {
+    const name = pitcherOf(g, g.innings[innIdx].defensiveEvents[i]);
+    const list = after(g, innIdx, i, false);
+    const end = list.findIndex(e => pitcherOf(g, e) !== name);
+    return end < 0 ? list : list.slice(0, end);
+  }
+  // 這一筆之前最後一位投手（插入、新增時的預設；整場還沒有紀錄就是先發投手）。
+  function pitcherBefore(g, innIdx, i) {
+    let name = g.pitcherName || '';
+    for (const k of R.inningOrder(g)) {
+      if (R.ourBat(g, g.innings[k])) continue;
+      const list = g.innings[k].defensiveEvents || [];
+      (k === innIdx ? list.slice(0, i) : list).forEach(e => { name = pitcherOf(g, e); });
+      if (k === innIdx) break;
+    }
+    return name;
+  }
+  // 換人：同一棒從這個打席起、名字還是原本那個人的打席（到下一次換人為止）。
+  const slotOf = p => Number(p.slot || p.batterOrder) || 0;
+  function batterRun(g, innIdx, i) {
+    const pa = g.innings[innIdx].plateAppearances[i];
+    const list = after(g, innIdx, i, true).filter(p => slotOf(p) === slotOf(pa));
+    const end = list.findIndex(p => p.batterName !== pa.batterName);
+    return end < 0 ? list : list.slice(0, end);
+  }
+  // 說明句是自動寫的就重寫；自己打的字只把名字換掉。
+  const rename = (p, name) => { const own = !p.desc || p.desc === S.descOf(p), was = p.batterName; p.batterName = name; p.desc = own ? S.descOf(p) : p.desc.split(was).join(name); };
+  // 記成換人：這一棒從這個打席起換成 name，換人紀錄、目前打線一起改；先發打線保留。
+  function substitute(g, innIdx, i, name) {
+    const inn = g.innings[innIdx], pa = inn.plateAppearances[i], slot = slotOf(pa), out = pa.batterName;
+    if (!g.startingLineup || !g.startingLineup.length) g.startingLineup = [...(g.lineup || [])];
+    batterRun(g, innIdx, i).forEach(p => rename(p, name));
+    rename(pa, name);
+    const subs = g.substitutions = g.substitutions || [];
+    const same = subs.find(s => Number(s.slot) === slot && s.outPlayer === out && s.inPlayer === name);
+    const back = subs.findIndex(s => Number(s.slot) === slot && s.outPlayer === name && s.inPlayer === out);
+    const gone = !(g.innings || []).some(x => (x.plateAppearances || []).some(p => slotOf(p) === slot && p.batterName === out));
+    if (same) { same.inning = inn.inningNum; same.half = inn.topBottom; } // 換人記晚了：把時間點往前移
+    else if (back >= 0 && gone) subs.splice(back, 1); // 換人記錯了、改回原本的人：拿掉那次換人
+    else subs.push({inning: inn.inningNum, half: inn.topBottom, slot, outPlayer: out, inPlayer: name, timestamp: Date.now()});
+    if (g.lineup && g.lineup[slot - 1] === out) g.lineup[slot - 1] = name;
+  }
+  const scopeSeg = (value, one, many, label) => `<div class="v2s-group"><span class="v2s-label">${label}</span><div class="v2s-seg v2r-scope" role="radiogroup" aria-label="${label}">${[['one', one], ['many', many]].map(([v, text]) => `<button type="button" role="radio" aria-checked="${value === v}" data-r="set" data-k="scope" data-v="${v}">${text}</button>`).join('')}</div></div>`;
+
+  // ---------- 半局（WO-21b RG-10） ----------
+  function nextHalf(g) {
+    for (let n = 1; ; n++) for (const half of ['top', 'bottom']) if (!(g.innings || []).some(x => x.inningNum === n && x.topBottom === half)) return {inningNum: n, topBottom: half};
+  }
+  const sortHalves = g => g.innings.sort((a, b) => (a.inningNum - b.inningNum) || ((a.topBottom === 'top' ? 0 : 1) - (b.topBottom === 'top' ? 0 : 1)));
+  function addHalf(id) {
+    const g = R.findGame(id);
+    if (!g) return;
+    const h = nextHalf(g);
+    commit(id, game => { game.innings = game.innings || []; game.innings.push({...h, runs: 0, hits: 0, plateAppearances: [], defensiveEvents: []}); sortHalves(game); return true; }, `已補上 ${R.halfName(h.inningNum, h.topBottom)}`);
+  }
+  const emptyHalf = inn => !(inn.plateAppearances || []).length && !(inn.defensiveEvents || []).length && !(Number(inn.runs) || 0);
+  function delHalf(id, innIdx) {
+    const g = R.findGame(id), inn = g && g.innings[innIdx];
+    if (!inn || !emptyHalf(inn)) return;
+    commit(id, game => { game.innings.splice(innIdx, 1); return true; }, `已刪掉 ${R.halfName(inn.inningNum, inn.topBottom)}`);
+  }
+  // 先攻後攻選錯（RG-12）：每個半局的上下對調，換人、守位紀錄的半局跟著改；誰得幾分不變。
+  const flip = h => (h === 'top' ? 'bottom' : h === 'bottom' ? 'top' : h);
+  function swapSides(g) {
+    g.ourRole = g.ourRole === '先攻' ? '後攻' : '先攻';
+    (g.innings || []).forEach(inn => { inn.topBottom = flip(inn.topBottom); });
+    if (g.innings) sortHalves(g);
+    [...(g.substitutions || []), ...(g.positionChanges || [])].forEach(s => { if (s.half) s.half = flip(s.half); });
+    if (g.currentHalf) g.currentHalf = flip(g.currentHalf);
+  }
+
   // 只重算被改的半局；值不同才寫（舊資料原樣保留）。
   function recount(g, inn) {
     const ours = R.ourBat(g, inn);
@@ -131,7 +228,7 @@
     const hasSpot = p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.location && p.location !== 'C' && p.location !== 'Bases';
     const state = adding
       ? {code: '', batterName: (guess && guess.name) || (g.lineup && g.lineup[0]) || fallback, slot: (guess && guess.slot) || 1, traj: '', trajPicked: false, spot: null, runsScored: 0, why: ''}
-      : {code: origCode, batterName: pa.batterName, slot: pa.slot, traj: pa.trajectory, trajPicked: !!pa.trajectory && pa.trajectory !== 'none', spot: hasSpot(pa) ? {pos: pa.location, x: pa.x, y: pa.y} : null, spotTouched: false, runsScored: Number(pa.runsScored) || 0, why: ''};
+      : {scope: 'one', code: origCode, batterName: pa.batterName, slot: pa.slot, traj: pa.trajectory, trajPicked: !!pa.trajectory && pa.trajectory !== 'none', spot: hasSpot(pa) ? {pos: pa.location, x: pa.x, y: pa.y} : null, spotTouched: false, runsScored: Number(pa.runsScored) || 0, why: ''};
     const needsSpot = code => !!code && !S.QUICK.has(code);
     const blocked = () => {
       const out = {};
@@ -150,6 +247,9 @@
         state.trajPicked = false;
       }
     };
+    // WO-21b（RG-08）：名字換成別棒以外的人，才可能是換人；別棒的人只是這一筆記錯。
+    const canSub = () => !adding && origCode !== 'RO' && slotOf(pa) > 0 && slotOf(pa) < 90 && state.batterName !== pa.batterName && !(g.lineup || []).some((n, k) => n === state.batterName && k + 1 !== slotOf(pa));
+    const subRest = adding ? 0 : batterRun(g, innIdx, at).length;
     const title = mode === 'edit' ? `編輯 ${esc(pa.batterName || '打席')}` : mode === 'insert' ? `在第 ${at + 1} 筆之前插入` : '新增打席';
     const render = () => {
       const off = blocked();
@@ -161,6 +261,7 @@
         + '<div class="v2r-form v2r-pa-form">'
         + `<label class="v2s-group v2r-field-row"><span class="v2s-label">打者</span><select class="v2r-select" data-f="batterName">${options(names(g, state.batterName), state.batterName)}</select></label>`
         + (adding ? '<p class="v2r-sub">預設是前一筆的下一棒</p>' : '')
+        + (canSub() ? scopeSeg(state.scope, '只改這一筆', subRest ? `從這裡換人<small>後面 ${subRest} 個打席一起改</small>` : '從這裡換人', '怎麼改') : '')
         + `<div class="v2s-group"><span class="v2s-label">${state.code ? '結果' : '結果（未選）'}</span>`
         + `<div class="v2l-pad v2l-pad5 v2r-pad" role="group" aria-label="打擊結果">${S.offKeys({blocked: off, attr: code => `data-r="set" data-k="result" data-v="${esc(padV(code))}"`, pressed: state.code, fb: false})}</div>`
         + (reasons.length ? `<p class="v2s-why v2r-why">${reasons.map(esc).join('；')}</p>` : '') + '</div>'
@@ -186,7 +287,7 @@
         : JSON.parse(JSON.stringify(pa));
       // 換打者時棒次跟著改（新增／插入和修改既有紀錄一致；換成名單外的人就保留原棒次）。
       const batterChanged = adding ? !!guess && state.batterName !== guess.name : state.batterName !== pa.batterName;
-      if (batterChanged && lineup.includes(state.batterName)) rec.slot = lineup.indexOf(state.batterName) + 1;
+      if (batterChanged && !(state.scope === 'many' && canSub()) && lineup.includes(state.batterName)) rec.slot = lineup.indexOf(state.batterName) + 1;
       rec.batterName = state.batterName;
       rec.runsScored = Number(state.runsScored) || 0;
       const changed = adding || state.code !== origCode;
@@ -211,7 +312,8 @@
       set: t => {
         h.read();
         const k = t.dataset.k, v = t.dataset.v;
-        if (k === 'result') { state.code = padCode(v); state.why = ''; fixTraj(); }
+        if (k === 'scope') state.scope = v;
+        else if (k === 'result') { state.code = padCode(v); state.why = ''; fixTraj(); }
         else if (k === 'traj') { state.traj = v; state.trajPicked = true; }
         R.sheet.set(render());
       },
@@ -228,7 +330,7 @@
       save: () => {
         h.read();
         if (!state.code) return;
-        const rec = build();
+        const rec = build(), sub = state.scope === 'many' && canSub();
         // RG-02：先在副本上試算，只擋這次新造成的出局問題。
         const draft = JSON.parse(JSON.stringify(g));
         place(draft.innings[innIdx], rec);
@@ -238,39 +340,52 @@
         commit(id, game => {
           const half = game.innings[innIdx];
           if (!half) return false;
+          if (sub) substitute(game, innIdx, at, state.batterName);
           place(half, JSON.parse(JSON.stringify(rec)));
           recount(game, half);
           return true;
-        }, mode === 'edit' ? '已儲存' : mode === 'insert' ? '已插入打席' : '已新增打席');
+        }, sub ? `已記成換人：${state.batterName} 上場` : mode === 'edit' ? '已儲存' : mode === 'insert' ? '已插入打席' : '已新增打席');
       },
       del: () => commit(id, game => { const half = game.innings[innIdx]; half.plateAppearances.splice(at, 1); recount(game, half); return true; }, '已刪除打席')
     });
+    h.change = el => { if (el.dataset.f === 'batterName') { h.read(); R.sheet.set(render()); R.ui.sheet.querySelector('[data-f="batterName"]')?.focus({preventScroll: true}); } };
     R.sheet.open('edit-pa', render(), h);
   }
 
   // ---------- 防守事件 ----------
-  function openDef(id, innIdx, i) {
+  function openDef(id, innIdx, i, mode) {
     if (R.isLive(id)) { R.toast(LIVE_MSG, 'warning'); return; }
     const g = R.findGame(id), inn = g && g.innings && g.innings[innIdx];
     if (!inn) return;
-    const adding = i === null || i === undefined;
-    const d = adding ? null : (inn.defensiveEvents || [])[i];
+    // WO-21b（RG-13）：mode 'insert'＝在第 i 筆之前插入；出局數由 recount 重算。
+    const list0 = inn.defensiveEvents || [];
+    const adding = i === null || i === undefined || mode === 'insert';
+    const at = i === null || i === undefined ? list0.length : Number(i);
+    const d = adding ? null : list0[at];
     if (!adding && !d) return;
+    const rest = adding ? [] : pitcherRun(g, innIdx, at);
     const state = adding
-      ? {type: 'GO', outsAdded: 1, runs: 0, pitcher: g.pitcherName || '', desc: '內野滾地刺殺 (+1 出局)'}
-      : {type: d.type, outsAdded: Number(d.outsAdded) || 0, runs: Number(d.runs) || 0, pitcher: d.pitcher || '', desc: d.desc || ''};
+      ? {type: 'GO', outsAdded: 1, runs: 0, pitcher: pitcherBefore(g, innIdx, at), desc: S.DEF_DESC.GO}
+      : {scope: 'one', type: d.type, outsAdded: Number(d.outsAdded) || 0, runs: Number(d.runs) || 0, pitcher: d.pitcher || '', desc: d.desc || ''};
     state.outsAddedMax = 3; // B155: a triple play can be recorded
-    const render = () => R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${adding ? '新增防守事件' : `編輯防守第 ${i + 1} 筆`}`)
+    const canRun = () => !adding && rest.length > 0 && !!state.pitcher && state.pitcher !== pitcherOf(g, d);
+    const render = () => R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・${mode === 'insert' ? `在第 ${at + 1} 筆之前插入` : adding ? '新增防守事件' : `編輯防守第 ${at + 1} 筆`}`)
       + '<div class="v2r-form">'
       + chips('type', DEF_TYPES.map(v => [v, DEF_NAME[v] || v]), state.type, '類型', v => TONE[v] || 'neutral')
       + stepper('outsAdded', state.outsAdded, 3, '出局')
       + stepper('runs', state.runs, 4, '失分')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">投手</span><select class="v2r-select" data-f="pitcher"><option value=""${state.pitcher ? '' : ' selected'}>—</option>${options(names(g, state.pitcher), state.pitcher)}</select></label>`
+      + (canRun() ? scopeSeg(state.scope, '只改這一筆', `從這裡換投<small>後面 ${rest.length} 筆一起改</small>`, '怎麼改') : '')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">說明</span><input class="v2r-input" data-f="desc" maxlength="60" value="${esc(state.desc)}"></label>`
       + (state.why ? `<p class="v2s-why v2r-why" role="alert">${esc(state.why)}</p>` : '')
       + '</div>' + foot(adding, !adding);
     const h = form(state, render, {
-      onSet: k => { state.why = ''; if (k === 'type') state.outsAdded = defaultOuts(state.type); }, // 換類型時出局數回到預設（同舊版）
+      onSet: k => {
+        state.why = '';
+        if (k !== 'type') return;
+        state.outsAdded = defaultOuts(state.type); // 換類型時出局數回到預設（同舊版）
+        if (adding && (!state.desc || Object.values(S.DEF_DESC).includes(state.desc))) state.desc = S.DEF_DESC[state.type] || ''; // 新的一筆：說明跟著類型，不會留著「滾地刺殺」
+      },
       save: () => {
         h.read();
         const desc = String(state.desc || '').trim();
@@ -280,12 +395,14 @@
           if (!half) return false;
           if (adding) {
             // 與舊版「＋新增防守事件」相同的預設物件（G-32），再套上這次的值。
+            // WO-21b：投手預設改成前一筆的投手（換投之後補記才不會算到先發頭上）。
             const def = {id: 'def_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4), pitcher: game.pitcherName || '', type: 'GO', runs: 0, outsAdded: 1, outsAtEnd: 1, desc: '內野滾地刺殺 (+1 出局)'};
             def.pitcher = state.pitcher; def.type = state.type; def.runs = Number(state.runs) || 0; def.outsAdded = Number(state.outsAdded) || 0; def.desc = desc;
             if (!half.defensiveEvents) half.defensiveEvents = [];
-            half.defensiveEvents.push(def);
+            half.defensiveEvents.splice(Math.min(at, half.defensiveEvents.length), 0, def);
           } else {
-            const e = half.defensiveEvents[i];
+            const e = half.defensiveEvents[at];
+            if (state.scope === 'many' && canRun()) pitcherRun(game, innIdx, at).forEach(x => { x.pitcher = state.pitcher; });
             setIf(e, 'pitcher', state.pitcher);
             setIf(e, 'type', state.type);
             if ((Number(e.outsAdded) || 0) !== (Number(state.outsAdded) || 0)) e.outsAdded = Number(state.outsAdded) || 0;
@@ -300,10 +417,11 @@
         apply(draft);
         const added = newProblems(g, draft);
         if (added.length) { state.why = `不能存：${[...new Set(added.map(p => p.text))].join('；')}`; R.sheet.set(render()); return; }
-        commit(id, apply, adding ? '已新增防守事件' : '已儲存');
+        commit(id, apply, mode === 'insert' ? '已插入防守事件' : adding ? '已新增防守事件' : state.scope === 'many' && canRun() ? `已記成換投：${state.pitcher}，共改 ${rest.length + 1} 筆` : '已儲存');
       },
-      del: () => commit(id, game => { const half = game.innings[innIdx]; half.defensiveEvents.splice(i, 1); recount(game, half); return true; }, '已刪除防守事件')
+      del: () => commit(id, game => { const half = game.innings[innIdx]; half.defensiveEvents.splice(at, 1); recount(game, half); return true; }, '已刪除防守事件')
     });
+    h.change = el => { if (el.dataset.f === 'pitcher') { h.read(); R.sheet.set(render()); R.ui.sheet.querySelector('[data-f="pitcher"]')?.focus({preventScroll: true}); } };
     R.sheet.open('edit-def', render(), h);
   }
 
@@ -315,12 +433,29 @@
     const fs = g.finalScore || null;
     // R63: an unrecorded score opens as empty boxes (placeholder 「未記錄」), never as 0:0.
     const recorded = typeof isGameScoreRecorded === 'function' ? isGameScoreRecorded(g) : !!fs;
-    const state = {opponent: g.opponent || '', date: g.date || '', tag: g.tag || '', pitcherName: g.pitcherName || '', us: fs && recorded ? String(fs.us ?? '') : '', opp: fs && recorded ? String(fs.opp ?? '') : ''};
+    const state = {role: g.ourRole || '', scope: 'one', opponent: g.opponent || '', date: g.date || '', tag: g.tag || '', pitcherName: g.pitcherName || '', us: fs && recorded ? String(fs.us ?? '') : '', opp: fs && recorded ? String(fs.opp ?? '') : ''};
     const input = (f, label, type, extra) => `<label class="v2s-group v2r-field-row"><span class="v2s-label">${label}</span><input class="v2r-input" data-f="${f}" type="${type}" value="${esc(state[f])}"${extra || ''}></label>`;
+    // WO-21b（RG-12）：對調之後每一局的樣子，存之前先看。
+    const preview = () => {
+      const draft = JSON.parse(JSON.stringify(g));
+      swapSides(draft);
+      const nums = [...new Set((draft.innings || []).map(x => x.inningNum))].sort((a, b) => a - b);
+      const row = half => {
+        const ours = R.ourBat(draft, {topBottom: half});
+        return `<tr><th scope="row">${ours ? R.US : esc(g.opponent || '對手')}</th>${nums.map(n => { const x = draft.innings.find(y => y.inningNum === n && y.topBottom === half); return `<td>${x ? Number(x.runs) || 0 : '—'}</td>`; }).join('')}</tr>`;
+      };
+      return `<p class="v2r-sub">存檔後改成我們${esc(state.role)}，每局的上下半對調，得分和紀錄都不變：</p><div class="v2r-table v2r-swap" tabindex="0" role="region" aria-label="對調後的逐局得分"><table><thead><tr><th scope="col">局</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${row('top')}${row('bottom')}</tbody></table></div>`;
+    };
+    // 先發投手改了：之前記在原先發名下的防守紀錄（到換投為止）要不要一起改。
+    const firstDef = () => { for (const k of R.inningOrder(g)) if (!R.ourBat(g, g.innings[k]) && (g.innings[k].defensiveEvents || []).length) return k; return -1; };
+    const starterRun = () => { const k = firstDef(); if (k < 0 || !g.pitcherName || pitcherOf(g, g.innings[k].defensiveEvents[0]) !== g.pitcherName) return 0; return pitcherRun(g, k, 0).length + 1; };
+    const canRun = () => !!state.pitcherName && state.pitcherName !== (g.pitcherName || '') && starterRun() > 0;
     const render = () => R.sheet.head('比賽資訊')
       + '<div class="v2r-form">'
       + input('opponent', '對手', 'text', ' maxlength="30"') + input('date', '日期', 'date', '') + input('tag', '標籤', 'text', ' maxlength="40"')
       + `<label class="v2s-group v2r-field-row"><span class="v2s-label">先發投手</span><select class="v2r-select" data-f="pitcherName"><option value=""${state.pitcherName ? '' : ' selected'}>—</option>${options(names(g, state.pitcherName), state.pitcherName)}</select></label>`
+      + (canRun() ? scopeSeg(state.scope, '只改名字', `防守紀錄也改<small>到換投前 ${starterRun()} 筆</small>`, '怎麼改') : '')
+      + (g.ourRole ? `<div class="v2s-group"><span class="v2s-label">我們是</span><div class="v2s-seg v2r-scope" role="radiogroup" aria-label="先攻或後攻">${['先攻', '後攻'].map(v => `<button type="button" role="radio" aria-checked="${state.role === v}" data-r="set" data-k="role" data-v="${v}">${v}</button>`).join('')}</div></div>${state.role !== g.ourRole ? preview() : ''}` : '')
       + `<div class="v2s-group v2r-score-row"><span class="v2s-label">比分</span><input class="v2r-input" data-f="us" type="number" inputmode="numeric" min="0" max="99" aria-label="${R.US}得分" placeholder="未記錄" value="${esc(state.us)}"><span>:</span><input class="v2r-input" data-f="opp" type="number" inputmode="numeric" min="0" max="99" aria-label="對手得分" placeholder="未記錄" value="${esc(state.opp)}"></div>`
       + (state.why ? `<p class="v2s-why v2r-why" role="alert">${esc(state.why)}</p>` : '')
       + '</div>' + foot(false, false);
@@ -337,6 +472,9 @@
           setIf(game, 'opponent', opponent);
           if (state.date) setIf(game, 'date', state.date);
           setIf(game, 'tag', tag);
+          if (state.scope === 'many' && canRun()) { const k = firstDef(), list = [game.innings[k].defensiveEvents[0], ...pitcherRun(game, k, 0)]; list.forEach(e => { e.pitcher = state.pitcherName; }); }
+          else if ((game.pitcherName || '') !== state.pitcherName && game.pitcherName) (game.innings || []).forEach(inn => (inn.defensiveEvents || []).forEach(e => { if (!e.pitcher) e.pitcher = game.pitcherName; })); // 沒寫投手的舊紀錄原本就算在先發名下
+          if (state.role && game.ourRole && state.role !== game.ourRole) swapSides(game);
           if ((game.pitcherName || '') !== state.pitcherName) game.pitcherName = state.pitcherName;
           // R63: both scores typed in for a game whose score was not recorded -> a real score (0:0 included).
           if (!recorded && bothSet) { game.finalScore = {us, opp}; game.scoreTracked = true; return true; }
@@ -354,8 +492,9 @@
         }, '已儲存比賽資訊');
       }
     });
+    h.change = el => { if (el.dataset.f === 'pitcherName') { h.read(); R.sheet.set(render()); R.ui.sheet.querySelector('[data-f="pitcherName"]')?.focus({preventScroll: true}); } };
     R.sheet.open('edit-info', render(), h);
   }
 
-  window.reviewV2Edit = {openPa, openDef, openInfo, commit, undo, sync, recount, stats, idle: () => chain};
+  window.reviewV2Edit = {openPa, openDef, openInfo, addHalf, delHalf, nextHalf, emptyHalf, names, options, slotOf, rename, queue, commit, undo, sync, recount, stats, idle: () => chain};
 })();

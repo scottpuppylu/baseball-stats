@@ -107,7 +107,7 @@ test('accepted legacy declaration is unchanged; no credential copies in other sh
   assert.ok(original?.length === 1 && current?.length === 1 && original[0] === current[0], 'only the existing declaration may be retained (RISK_ACCEPTED)');
   // WO-17 G2 (PK23b): every program the release ships (from build(), not a hand list that fell 21 files behind).
   const shipped = [...require('../scripts/build-pwa.cjs').build(file => fs.readFileSync(path.join(root, file))).files.keys()].filter(file => /\.(?:js|css|webmanifest)$/.test(file));
-  assert.ok(shipped.length >= 46 && shipped.includes('app-stats.js') && shipped.includes('review-v2/review-edit.js') && shipped.includes('sw.js'), String(shipped.length));
+  assert.ok(shipped.length >= 46 && shipped.includes('app-stats.js') && shipped.includes('review-v2/review-edit.js') && shipped.includes('review-v2/review-fix.js') && shipped.includes('sw.js'), String(shipped.length));
   for (const file of shipped) {
     const text = read(file);
     assert.doesNotMatch(text, /gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/, file);

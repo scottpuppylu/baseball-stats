@@ -56,7 +56,9 @@
     R.sheet.open('def', R.sheet.head(`${R.halfName(inn.inningNum, inn.topBottom)}・防守第 ${i + 1} 筆`, TONE[d.type] || 'neutral')
       + `<div class="v2r-detail"><div class="v2r-facts">${facts}</div>${d.desc ? `<p class="v2r-desc">${esc(d.desc)}</p>` : ''}</div>`
       + (live ? '<p class="v2s-hint">這場比賽還在記錄中：請在場記修改；結束比賽後才能在覆盤編輯。</p>' : '')
+      + `<button type="button" class="v2s-secondary v2r-ins" data-r="ins-def"${live ? ' disabled' : ''}>在這筆之前插入</button>`
       + `<div class="v2r-sheet-foot"><button type="button" class="v2s-primary" data-r="edit"${live ? ' disabled' : ''} data-autofocus>編輯</button></div>`, {
+      'ins-def': () => window.reviewV2Edit.openDef(id, innIdx, i, 'insert'),
       edit: () => window.reviewV2Edit.openDef(id, innIdx, i)
     });
   }

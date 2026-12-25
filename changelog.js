@@ -7,12 +7,23 @@
   // (tests/changelog.test.cjs checks the shape and these words). Keep each clause between punctuation under ~14 characters:
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
-    {status: '進行中', text: '補紀錄更完整：漏記的換投和換人，賽後也補得回來。'},
-    {status: '接下來', text: '在真的手機上測流暢度，確認好讀又順。'},
+    {status: '進行中', text: '手機流暢度：在真的手機上測，確認好讀又順。'},
     {status: '接下來', text: '整理交接文件，讓學弟妹能接手維護。'},
     {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
   ];
   const CHANGELOG = [
+    {v: 'v261225.0847', items: [
+  '漏記換投：改一筆就能連後面一起改，到下一次換投為止。',
+  '漏記換人：點那個打席，後面同一棒可以一起換。',
+  '先發打錯、棒次或守位不對，在「改打線、守位」改。',
+  '漏記整個半局可以補，補錯的空半局也能刪。',
+  '防守紀錄可以插在中間，出局數自動重算。',
+  '先攻後攻選反了可以對調，存檔前先看對調後的比分。',
+  '改了得分，和終場不同時會問要不要一起改。',
+  '「修改紀錄」看得到每次改了什麼，也能改回去。',
+  '不小心刪掉的比賽，可以從「選擇比賽」下面找回。',
+  '覆盤的防守列表排整齊，每一列都先寫結果。',
+    ]},
     {v: 'v261225.0824', items: [
   '場記可以先練習一場：和真的一樣，不會存檔、不算成績。',
   '開賽設定多了「第一次記場記？」，記分時也能點「怎麼記」。',

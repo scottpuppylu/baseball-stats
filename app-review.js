@@ -283,8 +283,8 @@
     window.deleteReviewGame = async function() {
       const game = allGames.find(g => g.id === selectedReviewGameId);
       if (!game) return;
-      if (!confirm(`確定要徹底刪除此場賽事紀錄（${game.date} vs ${game.opponent}）？
-這將同時自賽事庫與全隊日誌中永久清除該場比賽所有成績！`)) return;
+      if (!confirm(`確定要刪除這場比賽（${game.date} vs ${game.opponent}）嗎？
+這場的成績會從全隊和個人數據扣掉。之後要找回來：「選擇比賽」最下面的「找回刪掉的比賽」。`)) return;
 
       const deletedId = game.id;
       // 1. 自 allGames 中移除
@@ -304,7 +304,8 @@
       selectedReviewGameId = allGames.length > 0 ? allGames[0].id : null;
       renderAll();
       renderGameReview();
-      showSyncResult(gamesSynced && logsSynced, '已徹底刪除該場賽事與對應日誌，全隊與個人成績已同步重算！', gamesSynced ? undefined : '刪除尚未同步：賽事上傳失敗，日誌也先不送出；已保留本機刪除，請點「重新同步」重試。');
+      // 覆盤自己有「已刪除・復原」提示（review-core.js），成功時不再多跳一句
+      if (!(gamesSynced && logsSynced && window.reviewV2)) showSyncResult(gamesSynced && logsSynced, '已刪除這場比賽，全隊和個人成績已重算。', gamesSynced ? undefined : '刪除尚未同步：賽事上傳失敗，日誌也先不送出；已保留本機刪除，請點「重新同步」重試。');
     };
 
     window.renderSelectedGameReview = function(gameId) {
