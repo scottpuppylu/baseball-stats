@@ -49,3 +49,11 @@ test('V-39b: an error is drawn in the postgame page yellow (#fbbf24), not the ou
   // Other results keep their colours.
   assert.deepEqual({...s3.COLOR, E: undefined}, {HR: '#f59e0b', '3H': '#a855f7', '2H': '#38bdf8', '1H': '#22c55e', BB: '#cbd5e1', out: '#f43f5e', E: undefined});
 });
+
+test('PO-407: the ball comes to rest on the recorded point, whatever the result and the trajectory', () => {
+  const s3 = load();
+  for (const result of ['1H', '2H', '3H', 'HR', 'E', 'FC', 'FO', 'GO', 'LO', 'SF', 'DP']) for (const trajectory of ['grounder', 'line', 'fly', 'popup']) for (const [x, y] of [[0.42, 0.55], [0.12, 0.3], [0.5, 0.08], [0.86, 0.25]]) {
+    const {ball} = s3.planPlay({result, trajectory, x, y}), point = s3.toWorld(x * 400, y * 400), end = s3.geo.ballAt(ball, ball.total + 5), down = s3.geo.ballAt(ball, ball.landAt);
+    for (const p of [end, down]) assert.ok(Math.hypot(p.x - point.x, p.y, p.z - point.z) < 1e-6, `${result} ${trajectory} (${x}, ${y})`);
+  }
+});

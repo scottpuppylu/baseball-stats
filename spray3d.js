@@ -99,21 +99,19 @@
   const STRIKEOUTS = ['K', '界外K', 'K_FOUL'];
   const PACE = 1.75; // the viewer plays at 1.75× (its 1× button means this pace)
   // Path of the ball: positions over time, plus when it lands and what happens there.
+  // It comes to rest on the recorded point itself (PO-407): no roll past it, no push beyond the wall, no throw to first,
+  // no glove height. The web replay, the postgame video and the player video share this path.
   function planBall(pa) {
     if (!hasFlight(pa)) return null;
     const L = toWorld(pa.x * 400, pa.y * 400);
-    let d = Math.hypot(L.x, L.z) || 1;
+    const d = Math.hypot(L.x, L.z) || 1;
     const dx = L.x / d, dz = L.z / d;
     const out = !(pa.result in REACH) || pa.result === 'FC';
     const start = {x: 0, y: 5, z: 2};
     const segs = [];
     const add = (from, to, T, apex) => segs.push({from, to, T, apex});
-    let end = {x: L.x, y: 0, z: L.z};
+    const end = {x: L.x, y: 0, z: L.z};
     const fence = fenceDistance(dx, dz), over = pa.result === 'HR' && d >= fence * 0.95;
-    if (over) {
-      d = Math.max(d, fence * 1.1);
-      end = {x: dx * d, y: 0, z: dz * d};
-    }
     const traj = pa.trajectory;
     if (traj === 'grounder') {
       // Hops that shrink as the ball skips through the infield.
@@ -121,34 +119,18 @@
       const T = 0.75 + d / 420;
       for (let i = 0; i < 5; i++) {
         const f0 = marks[i], f1 = marks[i + 1];
-        const p0 = i ? {x: end.x * f0, y: 0, z: end.z * f0} : start, p1 = {x: end.x * f1, y: out && i === 4 ? 3 : 0, z: end.z * f1};
+        const p0 = i ? {x: end.x * f0, y: 0, z: end.z * f0} : start, p1 = {x: end.x * f1, y: 0, z: end.z * f1};
         add(p0, p1, T * (f1 - f0) * (1 + i * 0.12), apexes[i]);
       }
     } else {
       const shape = traj === 'line' ? {T: 0.8 + d / 520, apex: 8 + d * 0.09} : traj === 'popup' ? {T: 2.3, apex: 95 + d * 0.5}
         : {T: 1.5 + d / 380, apex: 26 + d * 0.33};
       if (over) shape.apex += 30;
-      const to = out ? {...end, y: 6} : end; // a caught ball ends in the glove
-      add(start, to, shape.T, shape.apex);
-      if (!out && !over) {
-        // A hit keeps rolling a little after it lands.
-        const roll = pa.result === 'HR' ? Math.max(0, fence * 0.98 - d) : Math.min(32, d * 0.12);
-        const r1 = {x: end.x + dx * roll * 0.6, y: 0, z: end.z + dz * roll * 0.6}, r2 = {x: end.x + dx * roll, y: 0, z: end.z + dz * roll};
-        add(end, r1, 0.32, Math.min(7, shape.apex * 0.12));
-        add(r1, r2, 0.3, 1.5);
-      }
+      add(start, end, shape.T, shape.apex);
     }
     const landAt = segs[0].T + (traj === 'grounder' ? segs.slice(1).reduce((a, s) => a + s.T, 0) : 0);
-    // A ground-ball out is thrown to first.
-    let throwAt = null;
-    if (out && traj === 'grounder') {
-      const b1 = {x: BASES[1].x, y: 6, z: BASES[1].z};
-      const T = 0.3 + Math.hypot(end.x - b1.x, end.z - b1.z) / 900;
-      segs.push({from: {x: end.x, y: 3, z: end.z}, to: b1, T, apex: 4, delay: 0.18});
-      throwAt = segs.reduce((a, s) => a + s.T + (s.delay || 0), 0);
-    }
     const total = segs.reduce((a, s) => a + s.T + (s.delay || 0), 0);
-    return {segs, land: {x: L.x, z: L.z}, landAt, total, out, throwAt, end};
+    return {segs, land: {x: L.x, z: L.z}, landAt, total, out, end};
   }
   function ballAt(plan, t) {
     let acc = 0;
@@ -164,7 +146,7 @@
     const last = plan.segs[plan.segs.length - 1].to;
     return {...last};
   }
-  // When the play is decided (catch, throw at first, or the ball stops) and how long it lasts.
+  // When the play is decided (the ball comes down, or stops) and how long it lasts.
   function planPlay(pa) {
     const ball = planBall(pa);
     const bases = REACH[pa.result] || 0;
@@ -172,7 +154,7 @@
     const legT = pa.result === 'HR' ? RUN_LEG * 1.25 : pa.result === 'BB' ? RUN_LEG * 1.6 : RUN_LEG;
     // Outs: the batter runs until the ball is caught or reaches first, then the play is over.
     // A strikeout is decided at the plate; any other out still runs all the way to first, where he turns red and fades.
-    const decided = !ball ? runStart + (bases ? bases * legT : 0.45) : ball.out ? (ball.throwAt ?? ball.landAt) : Math.max(ball.total, runStart + bases * legT);
+    const decided = !ball ? runStart + (bases ? bases * legT : 0.45) : ball.out ? ball.landAt : Math.max(ball.total, runStart + bases * legT);
     const runEnd = bases ? runStart + bases * legT : ball ? runStart + legT : decided;
     const done = Math.max(decided, runEnd);
     // A strikeout stays a little longer so its big K can land and leave before the next batter.
@@ -758,5 +740,5 @@
     if (typeof selectedReviewGameId !== 'undefined' && selectedReviewGameId) addReplayButton(selectedReviewGameId);
   } catch (error) { console.error('[spray3d] init', error); }
 
-  window.spray3d = {collectPlays, planPlay, plan, locate, shot, glide, sequenceLength, allLength, engine, open, close, state: () => viewer && viewer.state, viewer: () => viewer, situation, LABEL, TRAJ, COLOR, fenceDistance, toWorld};
+  window.spray3d = {geo: {FAN, STRIPES, DIRT, BASES, MOUND, FENCE, WALL_H, FOUL_L, FOUL_R, fenceAt, ballAt, runnerAt}, collectPlays, planPlay, plan, locate, shot, glide, sequenceLength, allLength, engine, open, close, state: () => viewer && viewer.state, viewer: () => viewer, situation, LABEL, TRAJ, COLOR, fenceDistance, toWorld};
 })();

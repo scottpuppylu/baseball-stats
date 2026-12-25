@@ -202,15 +202,17 @@ async function sit(page,...selectors){
     await click(page,'.v2l-setup [data-act="su-start"]');
     await page.waitForFunction(()=>document.body.classList.contains('v2-live-on'));
     // 壘包圖（記分板上的小菱形）：一個一個放跑者，記下剛亮起的那一格是哪個壘，再比位置。
-    const boxes={};
+    const spot={};
     let lit=[];
     for (const base of ['first','second','third']) {
       await sit(page,`[data-act="base"][data-base="${base}"]`);
       const on=await page.evaluate(()=>[...document.querySelectorAll('.v2-live .v2l-mini rect')].map(r=>r.classList.contains('on')));
       const i=on.findIndex((v,j)=>v&&!lit[j]);
       lit=on;
-      boxes[base]=await page.locator('.v2-live .v2l-mini rect').nth(i).boundingBox();
+      spot[base]=i;
     }
+    // All three measured in one moment: the scorer's screen may still be sliding in.
+    const boxes=await page.evaluate(at=>{ const r=[...document.querySelectorAll('.v2-live .v2l-mini rect')]; return Object.fromEntries(Object.entries(at).map(([k,i])=>{ const b=r[i].getBoundingClientRect(); return [k,{x:b.x,y:b.y}]; })); },spot);
     const [d1,d2,d3]=[boxes.first,boxes.second,boxes.third];
     assert.ok(d2.y<d1.y&&d2.y<d3.y,'second base sits above first and third');
     assert.ok(d3.x<d2.x&&d2.x<d1.x,'third left, second centre, first right');

@@ -95,8 +95,22 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
       allGames.pop();
       return {full: full.duration, less: less.duration, intro: full.segments[0].type, outro: full.segments.at(-1).type};
     }, gameId);
-    assert.ok(length.full >= length.less && length.full <= 59.01, `more plate appearances, a longer video under 60 s (${length.full} ≥ ${length.less})`);
-    assert.deepEqual([length.intro, length.outro], ['intro', 'outro']);
+    assert.ok(Math.abs(length.full - 59) < 0.01 && Math.abs(length.less - 59) < 0.01, `a game video always runs 59 s (${length.full}, ${length.less})`);
+    assert.deepEqual([length.intro, length.outro], ['title', 'outro']);
+    // PO-408/409/411/412: every finished game: 59 s, the card still for 4-8 s (longer only with few plays), each plate appearance its own shot,
+    // extra bases step by step up to 4 s, and an inning's runs shown only after its plays.
+    const reels = await page.evaluate(assets => allGames.filter(g => g.status === 'finished' && (g.innings || []).some(i => (i.plateAppearances || []).length)).map(g => {
+      const v = gameVideo.buildGameVideo(g, assets), plays = v.segments.filter(s => s.type === 'play'), bad = [];
+      if (Math.abs(v.duration - 59) > 0.01) bad.push(`length ${v.duration}`);
+      if (v.hold < 3.99 || (v.hold > 8.01 && plays.length >= 16)) bad.push(`card ${v.hold}`);
+      if (plays.length !== spray3d.collectPlays({gameId: g.id}).length) bad.push(`${plays.length} shots`);
+      const top = r => Math.max(0, ...plays.filter(s => s.result === r).map(s => s.len)), steps = ['1H', '2H', '3H', 'HR'].map(top).filter(Boolean);
+      if (steps.some((x, i) => i && x <= steps[i - 1]) || top('HR') > 4.001) bad.push(`steps ${steps}`);
+      const runs = n => g.innings.filter(i => i.inningNum < n).reduce((a, i) => { a[isInningOurBat(g.ourRole, i.topBottom) ? 'us' : 'opp'] += i.runs || 0; return a; }, {us: 0, opp: 0});
+      for (const s of plays) { const r = runs(s.inn); if (s.bar.us !== r.us || s.bar.opp !== r.opp) { bad.push(`score in inning ${s.inn}`); break; } }
+      return {id: g.id, bad};
+    }).filter(x => x.bad.length), {logo: null, mvpPhoto: null, photos: {}});
+    assert.deepEqual(reels, []);
     // PO-399: under 60 s. Up to 65 s the final card's hold is cut; beyond that the hold is 4 s and the plays speed up.
     const fit = await page.evaluate(() => [[20, 35], [20, 61.25], [20, 70], [20, 122.5]].map(([fixed, plays]) => {
       const f = gameVideo.fitLength(fixed, plays);
@@ -108,7 +122,7 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     assert.ok(Math.abs(fit[3].total - 59) < 1e-9 && fit[3].speed === 3.5, `long game fits (${JSON.stringify(fit[3])})`);
     // Every video there is: each finished game and each player's own.
     const longest = await page.evaluate(assets => { const all = [...allGames.filter(g => g.status === 'finished' && (g.innings || []).some(i => (i.plateAppearances || []).length)).map(g => gameVideo.buildGameVideo(g, assets).duration),
-      ...[...new Set(allLogs.map(l => l.batterName || l.player || l.name).filter(Boolean))].filter(n => spray3d.collectPlays({player: n, all: true}).length).map(n => gameVideo.buildPlayerVideo(n, assets).duration)]; return [all.length, Math.max(...all)]; }, {logo: null, mvpPhoto: null});
+      ...[...new Set(allLogs.map(l => l.batterName || l.player || l.name).filter(Boolean))].filter(n => spray3d.collectPlays({player: n, all: true}).length).map(n => gameVideo.buildPlayerVideo(n, assets).duration)]; return [all.length, Math.max(...all)]; }, {logo: null, mvpPhoto: null, photos: {}});
     assert.ok(longest[0] > 1 && longest[1] <= 59.01, `all ${longest[0]} videos are under 60 s (longest ${longest[1]})`);
 
     // The mound sits at the centre of the square.

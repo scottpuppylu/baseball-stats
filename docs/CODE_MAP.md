@@ -76,7 +76,7 @@
 
 | 檔案 | 負責什麼 |
 |---|---|
-| `spray3d.js`、`game-video.js` | 立體擊球動畫、賽後和個人影片 |
+| `spray3d.js`、`video-stage.js`、`game-video.js` | 立體擊球動畫、賽後影片的球場與鏡頭、賽後和個人影片 |
 | `local-cache.js` | 把大的雲端檔案存在手機裡 |
 | `app-config.js` | 公開設定（離線功能開關） |
 | `pwa.js`、`sw.js` | 安裝、離線、更新提示 |

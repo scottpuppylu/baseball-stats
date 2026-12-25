@@ -1,7 +1,8 @@
 /* Postgame and player-history videos for Instagram stories (1080×1920, 30 fps), drawn in code and encoded in the
-   browser. A game video opens with a title, plays every plate appearance inning by inning on the 3D field (spray3d.js)
-   with the inning, outs, batter and how the ball was hit across the bottom, and ends with the postgame card animating
-   in (team-insights.js). Its length follows the number of plate appearances. Encoding uses WebCodecs (H.264) and a small
+   browser. A game video opens with a title and plays every plate appearance inning by inning on the 3D field
+   (video-stage.js) with its own camera, the batter's picture and the result; the score changes only when an inning is
+   over, and the postgame card (team-insights.js) ends it. It always runs 59 seconds: the plays share one speed. A
+   player's video uses the replay's field (spray3d.js). Encoding uses WebCodecs (H.264) and a small
    MP4 writer; where that is missing it records the canvas in real time instead. Nothing is uploaded or saved anywhere. */
 (function() {
   'use strict';
@@ -238,7 +239,7 @@
     return {innings, scored, total: all.length};
   }
   // The opening with the badge plays at 1.2× (2.4 s → 2 s); plays at PLAY_SPEED. HOLD_T: the finished postgame card stays still.
-  const TITLE_T = 0.8, END_T = 0.75, INTRO_T = 2.0, GAME_T = 1.0, HOLD_T = 10;
+  const INTRO_T = 2.0, GAME_T = 1.0, HOLD_T = 10;
   const PLAY_SPEED = 1.75; // plays run at 1.75× (the same pace as the 3D viewer) unless the postgame video has to fit 60 s
   // PO-399: every video stays under 60 s (one IG story clip). The final card's hold is shortened first (10 s → 4 s);
   // beyond that the hold is 4 s and the plays speed up until it fits. fixed: everything but the plays and the hold.
@@ -260,110 +261,255 @@
       const data = m && typeof playerAvatars !== 'undefined' ? playerAvatars[m.name] : null;
       if (data) { mvpPhoto = new Image(); mvpPhoto.src = data; await Promise.race([mvpPhoto.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))]); }
     }
-    return {logo: logo.img, mvpPhoto};
+    const photos = {};
+    if (game && typeof playerAvatars !== 'undefined') await Promise.race([Promise.all([...new Set((game.innings || []).flatMap(i => (i.plateAppearances || []).map(p => p.batterName)))].filter(n => playerAvatars[n]).map(n => { photos[n] = new Image(); photos[n].src = playerAvatars[n]; return photos[n].decode().catch(() => {}); })), new Promise(resolve => setTimeout(resolve, 2500))]);
+    return {logo: logo.img, mvpPhoto, photos};
   }
 
+  // ---------- Game video (WO-44): a recap with weight ----------
+  // A title, then every plate appearance in order with its own shot: extra bases get more time and large words, a strikeout
+  // fills the frame with a K (PO-410). Runs swell the score when their inning is over. The best ball is seen once more,
+  // slowly, from beyond the outfield. The postgame card closes it.
+  const VS = () => window.videoStage;
+  const VALUE = {HR: 4, '3H': 3, '2H': 2, '1H': 1};
+  // Every plate appearance gets its own shot (PO-409). Outs last about as long as a single; only extra bases last longer, step by step,
+  // and a home run never longer than 4 seconds.
+  const SECONDS = {HR: 4, '3H': 3.3, '2H': 2.7, '1H': 2, BB: 1.5, K: 1.9, '界外K': 1.9, K_FOUL: 1.9}, OTHER_T = 1.9;
+  const SLOWEST = {HR: 4, '3H': 3.6, '2H': 3.2};
+  const NAME_T = 1.6, CALL_AT = 0.42, REPLAY_T = 2.8, BEAT_T = 0.85, SCORE_T = 2, SWAP_T = 1.2, STILL_T = [4, 8], CARD_SPEED = 1.35;
+  function reelPlan(game) {
+    const base = gamePlan(game), TI = window.teamInsights;
+    // The running score is shown only when the innings add up to the final one.
+    const final = TI.scoreOf(game), sum = (game.innings || []).reduce((a, i) => { a[(typeof isInningOurBat === 'function' ? isInningOurBat(game.ourRole, i.topBottom) : (i.plateAppearances || []).length > 0) ? 'us' : 'opp'] += i.runs || 0; return a; }, {us: 0, opp: 0});
+    const scored = base.scored && sum.us === final.us && sum.opp === final.opp;
+    const all = base.innings.flatMap(inn => inn.plays.map(play => ({play, inn})));
+    const far = p => (p.ball ? Math.hypot(p.ball.land.x, p.ball.land.z) : 0);
+    const hero = all.filter(x => x.play.pa.result in VALUE).sort((a, b) => VALUE[b.play.pa.result] - VALUE[a.play.pa.result] || !!b.play.ball - !!a.play.ball || b.inn.runs - a.inn.runs || far(b.play) - far(a.play))[0] || null;
+    const items = inn => inn.plays.flatMap((play, i) => [{kind: 'play', play, first: i, len: SECONDS[play.pa.result] || OTHER_T}, ...(hero && play === hero.play && play.ball ? [{kind: 'replay', play, first: i, len: REPLAY_T, fixed: true}] : [])]);
+    // An inning's runs, both sides', are told only once its plays are over (PO-408): the score on screen while it is played is the one before it.
+    const total = upTo => (game.innings || []).filter(i => i.inningNum <= upTo).reduce((a, i) => { a[(typeof isInningOurBat === 'function' ? isInningOurBat(game.ourRole, i.topBottom) : (i.plateAppearances || []).length > 0) ? 'us' : 'opp'] += i.runs || 0; return a; }, {us: 0, opp: 0});
+    for (const inn of base.innings) inn.before = total(inn.num - 1);
+    return {...base, scored, final, hero, innings: base.innings.map(inn => ({...inn, items: items(inn)}))};
+  }
+  // Screen seconds to play seconds: a short breath, the flight (quick off the bat, slower as it comes down), the running.
+  function playClock(play, t, len, slow) {
+    // A strikeout is called on the third light; a walk starts for first on the fourth.
+    if (!play.ball && !play.bases) return t / (len * CALL_AT) * play.decided;
+    if (play.pa.result === 'BB') { const a = t / (len * 0.52); return a < 1 ? a * play.runStart : lerp(play.runStart, play.done + 0.05, clamp((a - 1) / 0.8)); }
+    const pre = slow ? 0.25 : 0.16, land = play.ball ? play.ball.landAt : play.runStart, end = Math.max(play.done, play.decided, land + 0.5) + 0.05;
+    const hold = Math.min(0.75, len * 0.28), run = len - pre - hold, share = play.ball ? clamp(0.62 + (play.bases > 1 ? -0.06 : 0.12), 0, 0.8) : 0.05;
+    if (t <= pre) return 0;
+    const a = (t - pre) / (run * share); if (a < 1) return land * (1 - Math.pow(1 - a, 1.3));
+    const b = (t - pre - run * share) / (run * (1 - share)); return b < 1 ? lerp(land, end, b) : end + (t - pre - run);
+  }
+  const lerp = (a, b, f) => a + (b - a) * f;
+
   function buildGameVideo(game, assets) {
-    const plan = gamePlan(game), look = window.teamInsights.artLook();
+    const TI = window.teamInsights, plan = reelPlan(game), look = TI.artLook();
     const card = document.createElement('canvas');
-    window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: 0, look, photo: window.teamInsights.videoArt(look)});
-    const playTotal = plan.innings.reduce((a, inn) => a + inn.plays.reduce((b, p) => b + p.length, 0), 0);
-    const {speed, hold} = fitLength(INTRO_T + plan.innings.length * (TITLE_T + END_T) + (card.revealEnd || 5), playTotal);
-    const segments = [{type: 'intro', len: INTRO_T}];
-    for (const inn of plan.innings) segments.push({type: 'inning', inn, len: TITLE_T + inn.plays.reduce((a, p) => a + p.length, 0) / speed + END_T});
-    const outroLen = (card.revealEnd || 5) + hold;
-    segments.push({type: 'outro', len: outroLen});
-    let at = 0;
-    for (const s of segments) { s.start = at; at += s.len; }
-    const turns = segments.filter(s => s.type === 'inning');
-    if (turns.length) { turns[0].first = true; turns[turns.length - 1].last = true; }
+    const drawCard = u => TI.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: u, look, photo: TI.videoArt(look)});
+    drawCard(0);
+    const reveal = (card.revealEnd || 5) / CARD_SPEED, photos = assets.photos || {};
+    const numberOf = name => (typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[name] !== undefined ? String(NAME_TO_JERSEY[name]) : '');
+    const marks = TI.gameRecords(game, TI.gameSummary(game).rows).marks || [];
+    const allPlays = plan.innings.flatMap(i => i.plays);
+    // A milestone belongs to a ball only when he hit just one of that kind in this game.
+    const markOf = play => { const n = play.pa.batterName, hr = play.pa.result === 'HR', mine = allPlays.filter(p => p.pa.batterName === n && (hr ? p.pa.result === 'HR' : p.pa.result in VALUE)); if (mine.length !== 1) return ''; const m = marks.find(x => x.startsWith(n + ' ') && x.endsWith(hr ? '全壘打' : '安打')); return m ? m.slice(n.length + 1) : ''; };
+
+    // ----- the running order -----
+    const segs = [], at0 = {us: 0, opp: 0};
+    segs.push({type: 'title', len: NAME_T});
+    let last = at0, hit = 0;
+    plan.innings.forEach((inn, i) => {
+      const prev = plan.innings[i - 1], from = last;
+      const change = plan.scored && (inn.before.us !== from.us || inn.before.opp !== from.opp);
+      segs.push({type: 'beat', prev, inn, from, to: inn.before, change, len: change ? SCORE_T : BEAT_T}); last = inn.before;
+      for (const it of inn.items) { const s = {type: it.kind, ...it, inn, elastic: !it.fixed}; if (it.kind === 'play' && it.play.pa.result in VALUE) s.turn = hit++; segs.push(s); }
+    });
+    const endScore = plan.innings.length ? {us: plan.final.us, opp: plan.final.opp} : last;
+    if (plan.scored && (endScore.us !== last.us || endScore.opp !== last.opp)) segs.push({type: 'beat', prev: plan.innings[plan.innings.length - 1], inn: null, from: last, to: endScore, change: true, len: SCORE_T});
+    // Every video runs 59 seconds (PO-411): all plays share one speed, faster in a long game and slower in a short one.
+    // The finished card then stays still for 4 to 8 seconds; only a game with too few plays leaves it longer (PO-412).
+    let still = STILL_T[0];
+    const sum = f => segs.filter(f).reduce((a, s) => a + s.len, 0), scale = (f, k) => segs.forEach(s => { if (f(s)) s.len *= k; });
+    const play = s => s.elastic, beat = s => s.type === 'beat', spare = () => MAX_T - reveal - still - sum(() => true), pace = () => 1 + spare() / Math.max(0.1, sum(play));
+    segs.forEach(s => { s.base = s.len; });
+    // Crowded: the replay goes first, then the inning titles tighten.
+    if (allPlays.length && pace() < 0.7) { const k = segs.findIndex(s => s.type === 'replay'); if (k >= 0) segs.splice(k, 1); }
+    if (allPlays.length && pace() < 0.7) scale(beat, 0.8);
+    // The card gives up its seconds, 8 down to 4, before the plays run faster than 0.9 of their time.
+    still = clamp(still + spare() + 0.1 * sum(play), STILL_T[0], STILL_T[1]);
+    let speed = 1;
+    if (spare() < 0) { speed = pace(); scale(play, speed); }
+    else if (allPlays.length) {
+      // Slower, up to 1.3 of their time; a home run never passes 4 s and the order of the extra bases holds.
+      const slow = k => s => Math.min(s.base * k, SLOWEST[s.play.pa.result] || s.base * k), at = k => segs.filter(play).reduce((a, s) => a + slow(k)(s) - s.base, 0), room = spare();
+      let lo = 1, hi = 1.3; if (at(hi) <= room) lo = hi; else for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (at(m) <= room) lo = m; else hi = m; }
+      speed = lo; segs.forEach(s => { if (s.elastic) s.len = slow(lo)(s); });
+      // Still too short (a handful of plays): more hits in slow motion, longer titles.
+      const more = segs.filter(s => s.type === 'play' && s.play !== (plan.hero && plan.hero.play) && s.play.ball && s.play.pa.result in VALUE).sort((a, b) => VALUE[b.play.pa.result] - VALUE[a.play.pa.result]);
+      for (const m of more) { if (spare() < REPLAY_T) break; segs.splice(segs.indexOf(m) + 1, 0, {...m, type: 'replay', elastic: false, len: REPLAY_T, base: REPLAY_T}); }
+      scale(beat, Math.min(1.5, 1 + spare() / Math.max(0.1, sum(beat))));
+    }
+    const hold = allPlays.length ? spare() + still : STILL_T[1];
+    segs.push({type: 'outro', len: reveal + hold});
+    let at = 0; for (const s of segs) { s.start = at; at += s.len; }
     const duration = at;
-    const bg = makeBackground(look), stage = makeStage();
-    const ourName = TEAM.replace('系壘', ''), oppName = game.opponent || '對手';
 
+    // ----- pictures and words -----
+    const bg = makeBackground(look), stage = VS().make(W, H, look), pan = {x: 0, y: 0, z: 1.1};
+    const ourName = TEAM.replace('系壘', ''), oppName = game.opponent || '對手', C = r => window.spray3d.COLOR[r] || window.spray3d.COLOR.out;
     const shorten = (str, max) => (str.length > max ? `${str.slice(0, max)}…` : str);
-    // The card's masthead, then the two names around the score as it stood when this inning began.
-    function header(c, P, s) {
-      const tx = ok(assets.logo) ? P0 + 78 : P0;
-      if (ok(assets.logo)) c.drawImage(assets.logo, P0, SAFE.top, 60, 60);
-      P.title(TEAM, tx, SAFE.top + 41, 32);
-      P.text([game.date, tagLabel(game.tag)].filter(Boolean).join('　'), RIGHT, SAFE.top + 40, 28, P.INK, 'right', 500);
-      P.title(shorten(ourName, 6), P0, 336, 44);
-      P.title(shorten(oppName, 6), RIGHT, 336, 44, P.INK, 'right');
-      if (plan.scored && s) {
-        P.text(s.us, W / 2 - 34, 350, 96, P.INK, 'right', 700);
-        P.text('：', W / 2, 340, 64, P.SUB, 'center');
-        P.text(s.opp, W / 2 + 34, 350, 96, P.INK, 'left', 700);
-      } else P.text('vs', W / 2, 336, 40, P.SUB, 'center');
+    const io = u => { const x = clamp(u); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+    // One entrance for every word: it rises from behind a line (0.45 s, no bounce).
+    function rise(c, y, size, u, draw) {
+      if (u <= 0) return; const e = 1 - Math.pow(1 - clamp(u / 0.45), 4);
+      c.save(); c.beginPath(); c.rect(0, y - size * 1.05, W, size * 1.36); c.clip(); c.translate(0, (1 - e) * size * 1.3); draw(); c.restore();
     }
-    // Who is up and how it ended are the two large things; the inning, outs and the count of batters are small around them.
-    function bottomBar(c, P, inn, shown, idx) {
-      P.progress((idx - (shown && shown.play ? 1 - clamp(shown.t / shown.play.length) : 1)) / Math.max(1, plan.total), 1700);
-      if (!shown || !shown.play) return;
-      P.title(`第 ${inn.num} 局`, P0, 1436, 44);
-      const play = shown.play, sit = window.spray3d.situation(play, shown.t), pa = play.pa;
-      if (sit.outs != null) { // C16: outs that were not recorded are left out, never shown as 0
-        P.text(`${sit.outs} 出局`, RIGHT, 1434, 30, P.INK, 'right', 500);
-        const w = P.width(`${sit.outs} 出局`, 30, 500);
-        for (let i = 0; i < 3; i++) {
-          c.beginPath(); c.arc(RIGHT - w - 100 + i * 34, 1424, 10, 0, Math.PI * 2);
-          if (i < sit.outs) { c.fillStyle = P.INK; c.fill(); } else { c.lineWidth = 2; c.strokeStyle = P.SUB; c.stroke(); }
-        }
-      }
-      const slot = pa.slot && pa.slot < 90 ? `第 ${pa.slot} 棒` : '替補';
-      P.fit(pa.batterName, P0, 1566, 92, 470);
-      P.text(`${slot}　${sit.hit}`, P0, 1636, 32, P.INK, 'left', 500);
-      if (sit.decided) {
-        c.save(); c.globalAlpha = ease((shown.t - play.decided) / 0.3);
-        P.result(sit.result, 1562, 68, window.spray3d.COLOR[pa.result] || window.spray3d.COLOR.out, 420); c.restore();
-      }
-      P.text(`第 ${idx}／${plan.total} 打席`, RIGHT, 1636, 28, P.SUB, 'right');
+    function ground(c, dt, still) {
+      const f = stage.cam.f, k = 1 - Math.exp(-2.4 * dt), tx = still ? 0 : -f.x * 46, ty = still ? 0 : clamp(f.y + 0.3, -0.6, 0.6) * 60;
+      pan.x += (tx - pan.x) * k; pan.y += (ty - pan.y) * k; pan.z += ((still ? 1 : 1.1) - pan.z) * (1 - Math.exp(-(still ? 7 : 2) * dt));
+      const w = W * pan.z, h = H * pan.z, mx = (w - W) / 2, my = (h - H) / 2; c.drawImage(bg, -mx + clamp(pan.x, -mx, mx), -my + clamp(pan.y, -my, my), w, h);
+    }
+    // q: 0 in its place under the masthead, 1 in the middle of the frame. Only a figure that changed moves, once.
+    function score(c, P, s, q, roll) {
+      const y = lerp(350, 940, q), size = lerp(96, 300, q), gap = lerp(34, 96, q), ny = lerp(336, 640, q), ns = lerp(44, 64, q);
+      c.save(); c.globalAlpha *= clamp(Math.abs(q - 0.5) * 4 - 0.8); P.title(shorten(ourName, 6), P0, ny, ns); P.title(shorten(oppName, 6), RIGHT, ny, ns, P.INK, 'right'); c.restore(); // out of the figures' way while they grow
+      if (!plan.scored) { P.text('vs', W / 2, lerp(336, 640, q), lerp(40, 52, q), P.SUB, 'center'); return; }
+      P.text('：', W / 2, y - size * 0.1, size * 0.66, P.SUB, 'center');
+      const figure = (side, x, align) => {
+        const r = roll && roll[side]; if (!r || r.u <= 0) { P.text(r ? r.from : s[side], x, y, size, P.INK, align, 700); return; }
+        const e = 1 - Math.pow(1 - clamp(r.u / 0.5), 4);
+        c.save(); c.beginPath(); c.rect(0, y - size * 0.92, W, size * 1.08); c.clip();
+        if (e < 1) { c.save(); c.translate(0, -e * size * 1.1); P.text(r.from, x, y, size, P.INK, align, 700); c.restore(); } c.translate(0, (1 - e) * size * 1.1); P.text(r.to, x, y, size, P.INK, align, 700); c.restore();
+        c.save(); c.globalAlpha *= clamp((r.u - 0.25) / 0.2) * q; P.text(`＋${r.to - r.from}`, side === 'us' ? W / 2 - gap : W / 2 + gap, y + 110, 64, P.INK, align, 700); c.restore();
+      };
+      figure('us', W / 2 - gap, 'right'); figure('opp', W / 2 + gap, 'left');
+    }
+    function masthead(c, P) {
+      const tx = ok(assets.logo) ? P0 + 78 : P0; if (ok(assets.logo)) c.drawImage(assets.logo, P0, SAFE.top, 60, 60);
+      P.title(TEAM, tx, SAFE.top + 41, 32); P.text([game.date, tagLabel(game.tag)].filter(Boolean).join('　'), RIGHT, SAFE.top + 40, 28, P.INK, 'right', 500);
+    }
+    function outsRow(P, c, inn, n) {
+      P.text(`第 ${inn.num} 局`, W / 2 - (n == null ? 0 : 20), 420, 32, P.INK, n == null ? 'center' : 'right', 700); if (n == null) return;
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(W / 2 + 14 + i * 32, 409, 9, 0, 7); if (i < n) { c.fillStyle = P.INK; c.fill(); } else { c.lineWidth = 2; c.strokeStyle = P.SUB; c.stroke(); } }
+    }
+    // The inning so far, one cell for each batter - the same cells as on the closing card.
+    function strip(c, P, inn, done, now, u) {
+      // Ten at most: a longer inning slides along with the batters.
+      const all = inn.plays.length, n = Math.min(10, all), from = clamp(done - n + 1, 0, all - n), gap = 8, w = Math.min(150, (RIGHT - P0 - gap * (n - 1)) / n), y = 1664, h = 52;
+      inn.plays.slice(from, from + n).forEach((p, i) => {
+        const x = P0 + i * (w + gap), on = i + from < done; c.beginPath(); c.roundRect(x, y, w, h, 12);
+        const isHit = TI.isHitCode(p.pa.result); c.fillStyle = !on ? 'rgba(255,255,255,0.07)' : isHit ? '#ffffff' : p.pa.result === 'BB' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'; c.fill();
+        if (!on) return; const word = TI.PA_WORD[p.pa.result] || '出局'; let fs = 28; while (fs > 18 && P.width(word, fs, 700) > w - 8) fs--;
+        P.text(word, x + w / 2, y + h / 2 + fs * 0.36, fs, isHit ? '#0b1322' : P.INK, 'center', isHit ? 700 : 500);
+      });
+    }
+    function face(c, P, name, x, y, size, a = 1) {
+      const img = photos[name], r = size * 0.18; c.save(); c.globalAlpha *= a; c.beginPath(); c.roundRect(x, y, size, size, r); c.clip();
+      if (ok(img)) { const s = Math.min(img.naturalWidth, img.naturalHeight); c.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, x, y, size, size); }
+      else { c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x, y, size, size); P.text(numberOf(name) || name.slice(0, 1), x + size / 2, y + size * 0.66, size * 0.46, P.INK, 'center', 700); }
+      c.restore();
+    }
+    // One batter: face, name, how he hit it; the result when it is decided. Extra bases get the big word.
+    function batter(c, P, play, u, t, {big = play.bases > 1 && play.pa.result in VALUE, told = t > play.decided, since = 0, note = ''} = {}) {
+      const p = play.pa, sit = window.spray3d.situation(play, t), S = 156, y = 1470, tx = P0 + S + 30;
+      if (big && told) { const g = c.createLinearGradient(0, 1040, 0, 1240), a = clamp(since / 0.25); g.addColorStop(0, `rgba(${world},0)`); g.addColorStop(1, `rgba(${world},${0.6 * a})`); c.save(); c.globalCompositeOperation = 'source-over'; c.fillStyle = g; c.fillRect(0, 1040, W, H - 1040); c.restore(); }
+      face(c, P, p.batterName, P0, y, S, clamp(u / 0.25));
+      const label = window.spray3d.LABEL[p.result] || p.result, slot = p.slot && p.slot < 90 ? `第 ${p.slot} 棒` : '替補';
+      rise(c, y + 84, 84, u, () => P.fit(p.batterName, tx, y + 84, 84, big ? 700 : 380));
+      rise(c, y + 140, 34, u - 0.06, () => P.text([slot, note || (play.ball ? sit.hit : '')].filter(Boolean).join('　'), tx, y + 140, 34, P.INK, 'left', 500));
+      if (!told) return;
+      if (big) rise(c, 1400, p.result === 'HR' ? 210 : 176, since, () => P.title(label, P.look === 'sky' ? P0 : W / 2, 1400, p.result === 'HR' ? 210 : 176, P.INK, P.look === 'sky' ? 'left' : 'center'));
+      else rise(c, y + 82, 64, since, () => P.result(label, y + 82, 64, C(p.result), 400));
     }
 
-    let prevT = 0;
-    function draw(c, t) {
-      const dt = Math.max(1 / FPS, Math.min(0.2, t - prevT)); prevT = t;
-      const P = painter(c, look);
-      const seg = segments.find(s => t < s.start + s.len) || segments[segments.length - 1];
-      const u = t - seg.start;
-      c.drawImage(bg, 0, 0);
-      if (seg.type === 'outro') {
-        // The card's own photograph is this one, so its parts simply arrive on it.
-        window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: u, look, photo: window.teamInsights.videoArt(look)});
-        c.drawImage(card, 0, 0);
-        return;
-      }
-      if (seg.type === 'intro') {
-        opening(c, P, assets, u, '賽後重播', `${ourName} vs ${oppName}`, [game.date, tagLabel(game.tag), `${plan.total} 個打席`].filter(Boolean).join('　'));
-        return;
-      }
-      // An inning: its title, each plate appearance, then how the inning went.
-      const inn = seg.inn;
-      const playLen = seg.len - TITLE_T - END_T;
-      const local = clamp(u - TITLE_T, 0, playLen) * (inn.plays.reduce((a, p) => a + p.length, 0) / Math.max(0.001, playLen));
-      const state = {plays: inn.plays, mode: 'seq', time: local};
-      const shown = renderScene(stage, state, dt, look);
-      const titleA = u < TITLE_T ? Math.min(1, u / 0.2) * (1 - clamp((u - TITLE_T + 0.25) / 0.25)) : 0;
-      const endU = u - (seg.len - END_T);
-      const endA = endU > 0 ? Math.min(1, endU / 0.2) * (seg.last ? 1 - clamp((endU - END_T + 0.2) / 0.2) : 1) : 0;
-      // The field fades in once, after the opening, and steps back under every title.
-      drawStage(c, stage, (seg.first ? clamp((u - TITLE_T + 0.3) / 0.3) : 1) * (1 - DIM * Math.max(u < TITLE_T ? 1 - clamp((u - TITLE_T + 0.25) / 0.25) : 0, endA)));
-      const leaving = seg.last && endU > 0 ? 1 - clamp((endU - END_T + 0.2) / 0.2) : 1;
-      c.save(); c.globalAlpha = (seg.first ? clamp(u / 0.3) : 1) * leaving;
-      header(c, P, plan.scored ? inn.before : null);
-      const index = segments.filter(s => s.type === 'inning' && s.start < seg.start).reduce((a, s) => a + s.inn.plays.length, 0) + (shown.index >= 0 ? shown.index + 1 : 1);
-      bottomBar(c, P, inn, u >= TITLE_T ? shown : null, index);
-      c.restore();
-      over(c, titleA, P.look === 'sky', cy => {
-        P.title(`第 ${inn.num} 局`, P.x, cy + 20, 168, P.INK, P.align);
-        P.text('本隊進攻', P.x, cy + 104, 40, P.INK, P.align, 500);
-      });
-      over(c, endA, P.look === 'sky', cy => {
-        P.title(`第 ${inn.num} 局結束`, P.x, cy - 20, 104, P.INK, P.align);
-        P.text(`${inn.hits} 安打${plan.scored ? `　得 ${inn.runs} 分` : ''}`, P.x, cy + 66, 44, P.INK, P.align, 500);
-      });
+    const shade = (c, a) => { if (a > 0) { c.fillStyle = `rgba(${world},${a})`; c.fillRect(0, 0, W, H); } };
+    let prevT = 0, prevSeg = null;
+    const world = {star: '0,0,0', sky: '8,26,60'}[look];
+    function put(c, alpha, low = 1) { // the stage over the photograph, then the words' ground
+      stage.melt([300, 640], [1080, 1500, 0.86 * low]); c.save(); c.globalAlpha = alpha; c.drawImage(stage.canvas, 0, 0); c.restore();
+      const g = c.createLinearGradient(0, 1080, 0, 1480); g.addColorStop(0, `rgba(${world},0)`); g.addColorStop(1, `rgba(${world},${0.5 * low})`); c.fillStyle = g; c.fillRect(0, 1080, W, H - 1080);
+      const k = c.createLinearGradient(0, 300, 0, 560); k.addColorStop(0, `rgba(${world},0.3)`); k.addColorStop(1, `rgba(${world},0)`); c.fillStyle = k; c.fillRect(0, 0, W, 560);
     }
-    return {duration, draw, speed, hold, segments: segments.map(s => ({type: s.type, len: s.len}))};
+    const CAMERA = s => { const r = s.play.pa.result; if (!s.play.ball) return r === 'BB' ? 'walk' : r in VALUE || r === 'E' ? 'run' : 'plate'; if (s.play.bases > 1) return 'chase'; if (r in VALUE) return ['high', 'side', 'chase'][s.turn % 3]; return ['high', 'side'][s.first % 2]; };
+    function playScene(c, dt, s, u, kind, sim, cut, opts = {}) {
+      const play = s.play, flying = play.ball && sim < play.ball.landAt + 0.12, k = !flying && play.bases > 1 && !opts.stay ? 'run' : kind;
+      const sh = VS().shot(k, play, sim, play.ball ? clamp(sim / play.ball.landAt) : u); if (cut) s.ran = false; const turn = k === 'run' && kind !== 'run' && !s.ran; if (turn) s.ran = true; sh.cut = cut || turn; // the broadcast's cut: from the ball to the batter
+      stage.follow(sh, dt);
+      const told = sim > play.decided, tint = clamp((sim - Math.min(play.decided, play.ball ? play.ball.landAt : 9)) / 0.35), leave = clamp((s.len - u) / 0.16), color = C(play.pa.result);
+      const head = play.ball && k !== 'run' ? window.spray3d.geo.ballAt(play.ball, Math.min(sim, play.ball.total)) : window.spray3d.geo.runnerAt(play, sim);
+      stage.field({x: head.x, y: 0, z: head.z});
+      stage.way(play, sim, play.bases ? '#ffffff' : 'rgba(255,255,255,0.45)', leave);
+      stage.ball(play.ball, sim, color, {alpha: leave, tint, body: sim < (play.ball ? play.ball.total + 0.4 : 0)});
+      if (play.ball) stage.mark(play.ball, color, sim - play.ball.landAt, leave);
+      if (!opts.noman) stage.man(play, sim, photos[play.pa.batterName], numberOf(play.pa.batterName), {alpha: leave * (told && !play.bases ? clamp(1 - (sim - play.decided) / 0.5) : 1)});
+      return {told, tint};
+    }
+    // The scorebook's K, filling the frame the moment the third strike lights up; it stays until the next batter.
+    function bigK(c, P, v, left) {
+      if (v <= 0) return; const e = 1 - Math.pow(1 - clamp(v / 0.28), 4), size = 900, a = clamp(v / 0.1) * clamp(left / 0.12);
+      c.save(); c.globalAlpha = a; const g = c.createLinearGradient(0, 430, 0, 1420); [[0, 0], [0.18, 0.5], [0.75, 0.5], [1, 0]].forEach(([p, o]) => g.addColorStop(p, `rgba(${world},${o})`)); c.fillStyle = g; c.fillRect(0, 430, W, 990);
+      c.translate(W / 2, 850); c.scale(1.35 - 0.35 * e, 1.35 - 0.35 * e); P.title('K', 0, size * 0.36, size, P.INK, 'center'); c.restore();
+    }
+    // A strikeout is three strikes and a walk four balls: one light for each, then the result.
+    function lights(c, P, r, u, len) {
+      const k = r in {K: 1, '界外K': 1, K_FOUL: 1}, n = k ? 3 : r === 'BB' ? 4 : 0, end = k ? CALL_AT : 0.52; if (!n) return;
+      const y = 1360, R = 24, gap = 84, x = P0 + 170, a = clamp((u - 0.05) / 0.2) * clamp((len - u) / 0.12);
+      c.save(); c.globalAlpha = a; P.title(k ? '好球' : '壞球', P0, y + 18, 54);
+      for (let i = 0; i < n; i++) {
+        const v = clamp((u - len * (0.12 + (end - 0.12) * i / (n - 1))) / 0.12), cx = x + i * gap;
+        c.beginPath(); c.arc(cx, y, R, 0, 7); c.lineWidth = 4; c.strokeStyle = P.INK; c.stroke();
+        if (v > 0) { c.beginPath(); c.arc(cx, y, R * (1 - Math.pow(1 - v, 3)), 0, 7); c.fillStyle = k && i === n - 1 ? C(r) : P.INK; c.fill(); }
+      }
+      c.restore();
+    }
+    function draw(c, t) {
+      const dt = clamp(t - prevT, 1 / FPS, 0.2); prevT = t;
+      const s = segs.find(x => t < x.start + x.len) || segs[segs.length - 1], u = t - s.start, cut = s !== prevSeg; prevSeg = s;
+      const P = painter(c, look); ground(c, dt, s.type === 'outro');
+      if (s.type === 'outro') { drawCard(Math.max(0, u - 0.1) * CARD_SPEED); c.save(); c.globalAlpha = clamp(u / 0.45); c.drawImage(card, 0, 0); c.restore(); return; }
+      if (s.type === 'title') { const v = u + 0.65; // the first frame already shows the title
+        stage.follow({...VS().shot('wide', null, 0, u), cut}, dt); stage.field({x: 0, y: 0, z: 90}); put(c, 0.16 * clamp(v / 0.3), 0.4); shade(c, 0.4 * clamp(v / 0.3));
+        const x = P.look === 'sky' ? P0 : W / 2, y = P.look === 'sky' ? 1330 : 900, a = 1 - clamp((u - s.len + 0.12) / 0.12);
+        c.save(); c.globalAlpha = a; const e = ease(v / 0.5);
+        if (ok(assets.logo)) { const z = 200; c.save(); c.globalAlpha = a * clamp(v / 0.3); c.drawImage(assets.logo, P.look === 'sky' ? P0 : W / 2 - z / 2, y - 310 + (1 - e) * 24, z, z); c.restore(); }
+        rise(c, y + 40, 136, v - 0.05, () => P.fit('賽後重播', x, y + 40, 136, RIGHT - P0, P.align));
+        rise(c, y + 150, 52, v - 0.13, () => P.fit(`${ourName} vs ${oppName}`, x, y + 150, 52, RIGHT - P0, P.align));
+        rise(c, y + 216, 32, v - 0.2, () => P.text([game.date, tagLabel(game.tag), `${plan.total} 個打席`].filter(Boolean).join('　'), x, y + 216, 32, P.INK, P.align)); c.restore(); return;
+      }
+      if (s.type === 'replay') {
+        const sim = 0.12 + u * (s.play.ball.landAt + 0.25) / (s.len - 0.9);
+        playScene(c, dt, s, u, 'out', Math.min(sim, s.play.ball.total + 1), cut, {stay: true, noman: true}); put(c, 1);
+        masthead(c, P); rise(c, 350, 56, u, () => P.title('慢動作重播', P.look === 'sky' ? P0 : W / 2, 350, 56, P.INK, P.align));
+        batter(c, P, s.play, u, sim, {big: false, told: true, since: u + 0.45, note: markOf(s.play)}); return;
+      }
+      if (s.type === 'beat') {
+        const L = s.base, u = (t - s.start) * L / s.len;
+        stage.follow({...VS().shot('wide', null, 0, u), cut: segs.indexOf(s) < 3 && cut}, dt); stage.field({x: 0, y: 0, z: 90});
+        const inA = clamp(u / 0.25), outA = clamp((u - L + 0.3) / 0.3), first = !s.prev;
+        put(c, lerp(first ? 0.16 : 1, 0.16, inA) + (s.inn ? 0.84 * outA : -0.16 * outA), 0.4); shade(c, 0.4 * (first ? 1 : inA) * (s.inn ? 1 - outA : 1)); masthead(c, P);
+        const q = s.change ? io(u / 0.42) * (s.inn ? 1 - io((u - L + 0.42) / 0.42) : 1) : 0, a = clamp(u / 0.2);
+        c.save(); c.globalAlpha = first ? a : 1; const our = s.to.us !== s.from.us, t1 = u - 0.42, t2 = u - (our ? 0.72 : 0.42);
+        score(c, P, s.to, q, s.change ? {us: {from: s.from.us, to: s.to.us, u: s.to.us !== s.from.us ? t1 : 0}, opp: {from: s.from.opp, to: s.to.opp, u: s.to.opp !== s.from.opp ? t2 : 0}} : null); c.restore();
+        const big = s.change ? 1270 : P.look === 'sky' ? 1240 : 930, x = P.look === 'sky' ? P0 : W / 2, two = s.change && s.prev && s.inn, gone = 1 - clamp((u - L + 0.22) / 0.2);
+        const word = (str, v) => rise(c, big, 150, v, () => P.title(str, x, big, 150, P.INK, P.align)), line = (str, v) => rise(c, big + 78, 40, v, () => P.text(str, x, big + 78, 40, P.INK, P.align, 500));
+        const hits = s.prev && (s.prev.hits ? `我們打了 ${s.prev.hits} 支安打` : '我們沒有安打');
+        // First the inning that is over and its runs, then the name of the next one.
+        c.save(); c.globalAlpha = two ? 1 - clamp((u - SWAP_T + 0.16) / 0.16) : gone;
+        if (two || !s.inn) { if (!two || u < SWAP_T) { word(s.inn ? `第 ${s.prev.num} 局結束` : '比賽結束', u - 0.04); line(s.inn ? hits : `第 ${s.prev.num} 局${hits}`, u - 0.12); } }
+        else { word(`第 ${s.inn.num} 局`, u - 0.04); if (s.prev) line(plan.scored ? `第 ${s.prev.num} 局雙方都沒有得分` : `第 ${s.prev.num} 局${hits}`, u - 0.12); } c.restore();
+        if (two && u > SWAP_T) { c.save(); c.globalAlpha = gone; word(`第 ${s.inn.num} 局`, u - SWAP_T); c.restore(); } return;
+      }
+      // An inning's plays.
+      const inn = s.inn;
+      const sim = playClock(s.play, u, s.len), r = playScene(c, dt, s, u, CAMERA(s), sim, cut); put(c, 1);
+      masthead(c, P); score(c, P, inn.before, 0); const told = s.play.bases > 1 && s.play.ball ? sim > s.play.ball.landAt : s.play.pa.result === 'BB' ? sim > s.play.runStart : r.told; if (cut) s.toldAt = null; if (told && s.toldAt == null) s.toldAt = u;
+      outsRow(P, c, inn, window.spray3d.situation(s.play, sim).outs);
+      if (s.play.strikeout && told) bigK(c, P, u - s.toldAt + 0.02, s.len - u);
+      c.save(); c.globalAlpha = clamp((s.len - u) / 0.12); batter(c, P, s.play, u, sim, {told, since: told ? u - s.toldAt : 0, note: r.told && markOf(s.play)}); c.restore(); if (!s.play.ball) lights(c, P, s.play.pa.result, u, s.len); strip(c, P, inn, s.first + (told ? 1 : 0));
+    }
+    return {duration, draw, speed, hold, segments: segs.map(s => ({type: s.type, len: s.len, start: s.start, inn: s.inn && s.inn.num, prev: s.prev && s.prev.num, from: s.from, to: s.to, bar: s.inn && s.inn.before, result: s.play && s.play.pa.result, plays: (s.plays || (s.play ? [s.play] : [])).map(p => p.pa)}))};
   }
 
   // ---------- Player history video ----------
