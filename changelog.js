@@ -8,13 +8,14 @@
   // lines break only at punctuation, and tests/ui-changelog.cjs fails if a line ends with one or two characters alone on a phone.
   const ROADMAP = [
     {status: '進行中', text: '整理交接文件，讓學弟妹能接手維護。'},
-    {status: '接下來', text: '之後進入維護期：重建打線推薦，並新增「開發里程碑」頁。'},
+    {status: '接下來', text: '重新做打線推薦，讓排出來的棒次更好懂。'},
+    {status: '接下來', text: '新增「開發里程碑」頁，看得到網站一路怎麼變。'},
   ];
   const CHANGELOG = [
-    {v: 'v261225.1053', items: [
-  '換頁變快：手機省電時，卡住的時間少一半以上。',
+    {v: 'v261225.1105', items: [
+  '換頁變快：多數頁面卡住的時間，少了大約一半。',
   '從球員切到球隊，差別最明顯。',
-  '「更多」裡的搜尋和其他設定，點了馬上打開。',
+  '覆盤切換分頁、看下一場，反應更快。',
   '比較重的按鈕，會先亮起來再換畫面。',
   '覆盤改一筆存檔後，畫面不會再自己重畫一次。',
   '連點隊徽叫出小生物，改成準確算三下。',

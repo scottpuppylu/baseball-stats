@@ -321,6 +321,8 @@
     });
   }
   window.flReadPage = page => { if (unread.delete(page)) words(page); };
+  // Read in the switch itself, so a page never shows its unread words for a frame.
+  window.siteHooks?.after('switchMainTab', 'night-words', () => { const page = document.querySelector('main > [id^="panel"]:not(.hidden)'); if (page) window.flReadPage(page); });
   let cardsLater = 0; // cards built later by a page's script join the canvas list (debounced)
   new MutationObserver(list => {
     let added = false;
