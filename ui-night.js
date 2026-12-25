@@ -37,24 +37,18 @@
     if (main) main.after(foot); else document.body.append(foot);
   }
 
-  // ───────── Glass weight (GLASS_RESEARCH S5): tall list cards are frosted, never refracted ─────────
-  // A card taller than 1.4 screens is a list; refracting it costs a full-screen lens per frame on phones.
-  function frost() {
-    const limit = innerHeight * 1.4;
-    document.querySelectorAll('main section:not(.grid), main section.grid > div').forEach(card => {
-      if (!card.offsetParent) return;
-      const tall = card.offsetHeight > limit;
-      if (card.classList.contains('g3-frost') !== tall) card.classList.toggle('g3-frost', tall);
-    });
-  }
-
   // ───────── Capsules (PO-285): every pressable control in a page is a full capsule ─────────
   // A control counts when it draws a shape of its own (a fill, a frame or a shadow) and is control-sized (24–56 tall, under
   // 420 wide); plain text links and table rows stay as they are. The 場記 scorer is never touched. Reads first, then writes.
-  function pills() {
+  function pills(first) {
     if (document.body.dataset.page === 'Scorebook') return;
+    // On a page switch the sections more than a screen down wait one more frame: Chromium has not laid them out yet
+    // (content-visibility), and reading a button there laid the whole page out a second time (WO-18).
+    const below = new Set();
+    if (first === true) document.querySelectorAll('main > [id^="panel"]:not(.hidden) > section').forEach(s => { if (s.getBoundingClientRect().top > innerHeight * 1.2) below.add(s); });
+    if (below.size) requestAnimationFrame(() => setTimeout(pills, 0));
     const seen = [...document.querySelectorAll('main :is(button, select, [role="button"], [role="tab"]):not([data-g3p])')]
-      .filter(el => !el.closest('[data-sb-v2], svg, table, .fl-bare-x, .v2r-qx, .fl-point-close'));
+      .filter(el => !el.closest('[data-sb-v2], svg, table, .fl-bare-x, .v2r-qx, .fl-point-close') && !el.closest('details:not([open])') && !(below.size && below.has(el.closest('main > [id^="panel"] > section'))));
     const marks = seen.map(el => {
       if (!el.offsetParent) return null;
       const r = el.getBoundingClientRect(), c = getComputedStyle(el);
@@ -64,6 +58,10 @@
     });
     seen.forEach((el, i) => { if (marks[i] === null) return; el.dataset.g3p = marks[i]; if (marks[i]) el.classList.add('g3-pill'); });
   }
+
+  // What waits inside a closed box is looked at when the box opens (WO-18: measuring it laid the closed box out).
+  new MutationObserver(records => { if (records.some(r => r.target.open && r.target.closest('main'))) pills(); })
+    .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['open']});
 
   // ───────── Words on screen (審查 05, PO-264): every label reads in Chinese ─────────
   // The pages were built with English short forms (整體攻擊 (OPS)、AVG、GAME LOG …). The screen shows the Chinese name
@@ -251,7 +249,7 @@
       if (/^(英文|縮寫)：$/.test(k.textContent.trim())) k.parentElement.hidden = true;
     });
     const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-      acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) && !n.parentElement.closest('abbr.g3-code') && (/[A-Za-z]/.test(n.nodeValue) || CODE_NAME_RE.test(n.nodeValue))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+      acceptNode: n => ((/[A-Za-z]/.test(n.nodeValue) || CODE_NAME_RE.test(n.nodeValue)) && n.parentElement && !n.parentElement.closest(SKIP) && !n.parentElement.closest('abbr.g3-code')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
     });
     const change = [];
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -291,7 +289,9 @@
     requestAnimationFrame(() => {
       wordsQueued = false;
       const list = [...pendingWords]; pendingWords.clear();
-      list.forEach(n => words(n.nodeType === 3 ? n.parentElement : n));
+      // WO-18: a node inside another queued node is read with it, not a second time.
+      const set = new Set(list), inside = n => { for (let up = n.parentNode; up; up = up.parentNode) if (set.has(up)) return true; return false; };
+      list.forEach(n => { if (n.isConnected && !inside(n)) words(n.nodeType === 3 ? n.parentElement : n); });
     });
   }
   let cardsLater = 0; // cards built later by a page's script join the canvas list (debounced)
@@ -301,7 +301,7 @@
       if (m.type === 'characterData') queueWords(m.target);
       else m.addedNodes.forEach(n => { queueWords(n); if (n.nodeType === 1 && n.tagName !== 'CANVAS') added = true; });
     });
-    if (added) { clearTimeout(cardsLater); cardsLater = setTimeout(() => { barBands(); frost(); }, 120); }
+    if (added) { clearTimeout(cardsLater); cardsLater = setTimeout(barBands, 120); }
   }).observe(document.body, {childList: true, subtree: true, characterData: true});
   // PO-288: the bars' edge band (glass-css.css .g-band) needs its own layer — the bars' ::before / ::after already carry
   // labels and the sliding thumb — so each bar gets one empty, hidden span (CSS: .g3-band). Only the band's sheen is in it:
@@ -330,11 +330,17 @@
   let edgeTimer = 0;
   addEventListener('resize', () => { clearTimeout(edgeTimer); edgeTimer = setTimeout(edgeFit, 150); });
 
-  let queued = false;
-  function pass() {
+  let queued = false, whole = true;
+  // The start-up passes read the whole document. A page change reads the page being shown: text added or changed anywhere
+  // later is already queued by the observer above (WO-18: 14 pages of text were read again on every switch).
+  function pass(page) {
+    if (page !== true) whole = true;
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; footer(); frost(); pills(); words(document.body); edgeFit(); luMore(); sbFade(); railShow(); });
+    requestAnimationFrame(() => {
+      const scope = whole ? document.body : document.querySelector('main > [id^="panel"]:not(.hidden)') || document.body;
+      queued = whole = false; footer(); pills(true); words(scope); edgeFit(); luMore(); sbFade(); railShow();
+    });
   }
   // G3 round 2 (AUDIT_1215 52): a chip row that runs past the right edge fades there, so the cut chip reads as 「more to
   // scroll」; the class is set only while there is more to the right (no :has(), one cheap read per scroll frame).
@@ -379,7 +385,7 @@
     m.textContent = '建議打線';
     dispatchEvent(new Event('resize'));
   }
-  new MutationObserver(pass).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
+  new MutationObserver(() => pass(true)).observe(document.body, {attributes: true, attributeFilter: ['data-page']});
   const ready = () => { pass(); setTimeout(pass, 600); setTimeout(pass, 2000); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   addEventListener('load', pass);

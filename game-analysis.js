@@ -497,17 +497,21 @@
       section('投手與防守', '', pitching(a), part),
       videoSection(a.game)
     ].join(''));
-    // The card is drawn in the background once the page has settled (not during the switch): the video's poster and
-    // the image in 其他下載.
+    // The card (the video's poster and the image in 其他下載) is drawn when 影片與分享 is about to be seen, not on every
+    // visit to the page: drawing and encoding it held the page for a third of a second (WO-18).
     const game = a.game;
     const whenIdle = fn => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(fn, {timeout: 2000}) : fn()), 600);
-    if (!media.get(mediaKey(game))?.image) whenIdle(() => currentId === game.id && ensureImage(game).then(img => {
+    const place = panel.querySelector('.ga-video-wait') || panel.querySelector('.ga-extras');
+    if (media.get(mediaKey(game))?.image || !place) return;
+    const drawCard = () => whenIdle(() => currentId === game.id && ensureImage(game).then(img => {
       if (!img || currentId !== game.id) return;
       panel.querySelectorAll('[data-ga-card]').forEach(el => { el.src = img.url; });
       panel.querySelectorAll('.ga-media-wait').forEach(el => el.remove());
       const wait = panel.querySelector('.ga-video-wait');
       if (wait && !wait.querySelector('img')) wait.insertAdjacentHTML('afterbegin', `<img class="ga-card-img ga-dim" src="${img.url}" alt="">`);
     }).catch(error => console.error('[game-analysis] image', error)));
+    if (!('IntersectionObserver' in window)) { drawCard(); return; }
+    new IntersectionObserver((entries, io) => { if (entries.some(e => e.isIntersecting)) { io.disconnect(); drawCard(); } }, {rootMargin: '300px'}).observe(place);
   }
   function choose(id) {
     if (!id) return;

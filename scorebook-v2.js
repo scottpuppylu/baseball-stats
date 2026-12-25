@@ -1733,20 +1733,18 @@
     more.addEventListener('click', () => openSheet('rec')); // 總監 12/24 (REVIEW 25): one tap to 「計算」, no menu with a single item
     const sectionBar = document.querySelector('.ui-section-bar');
     const heading = document.querySelector('.ui-page-heading');
-    // 那排讓出的空間：只寫在自己的 <style>，不動 bar 的 class／style（ui-comfort.js 會看那排的 class）。
-    const gapStyle = document.createElement('style');
-    gapStyle.id = 'v2lu-more-gap';
-    document.head.append(gapStyle);
+    // 那排讓出的空間：只寫一個變數在那排上，規則在 ui-simple.css。（WO-18：以前每次改寫一張 <style>，整頁樣式都要重算。）
     const setGap = px => {
-      const text = px ? `@layer fl { html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z) { margin-right: ${px}px !important; max-width: calc(100% - ${px}px) !important; } }` : '';  // G5: same layer as the site CSS
-      if (gapStyle.textContent !== text) gapStyle.textContent = text;
+      if (!sectionBar || sectionBar.style.getPropertyValue('--v2lu-gap') === (px ? `${px}px` : '')) return;
+      if (px) sectionBar.style.setProperty('--v2lu-gap', `${px}px`); else sectionBar.style.removeProperty('--v2lu-gap');
     };
     // 與 ui-comfort.js 的 tabQuery 同一條：這個寬度以下段落 chips 那排會出現。
     const tabWidths = window.matchMedia('(max-width: 1279.98px)');
     let fallbackTimer = 0, fallbackDue = false;
+    const gapSeen = new WeakMap(); // the block after the bar -> the window width and the distance measured there
     function toHeading() {
       setGap(0);
-      more.classList.remove('v2lu-more-bar');
+      more.classList.remove('v2lu-more-bar', 'v2lu-off');
       // WO-19 G2 batch 4（總監）：沒有 chips 那排時放進頂列（工具鍵左邊），不再自己佔一列；頂列不存在才退回頁首標題列。
       const topbar = document.getElementById('flTopbar'), tools = document.getElementById('flToolsButton');
       if (topbar && tools && tools.parentElement === topbar) {
@@ -1766,8 +1764,11 @@
       // 手機、平板剛切到打線頁時 chips 那排還沒建好：先不放（免得先出現在標題列再跳過去），建好時 observer 會再叫；
       // 1 秒後那排還是沒有出現，才退到標題列。
       if (!barShown && sectionBar && tabWidths.matches && !fallbackDue) {
+        // WO-18: already in its place but not shown (.v2lu-off), so placing it later does not restyle the page once more.
         setGap(0);
-        more.remove();
+        more.classList.remove('v2lu-more-head', 'v2lu-more-top');
+        more.classList.add('v2lu-more-bar', 'v2lu-off');
+        if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
         clearTimeout(fallbackTimer);
         fallbackTimer = setTimeout(() => { fallbackDue = true; placeMore(); fallbackDue = false; }, 1000);
         return;
@@ -1778,11 +1779,19 @@
       more.classList.add('v2lu-more-bar');
       // 先量 r5 原本的樣子（按鍵還沒插進來、那排沒讓位）：那排下緣到下一塊上緣的距離。
       // （下一塊的上間距有的是跟著「那排的下一個兄弟」的規則給的，插進按鍵後可能變，所以用量的、不用算的。）
-      setGap(0);
-      if (more.parentElement) more.remove();
-      const next = sectionBar.nextElementSibling;
-      const gap0 = next ? next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom : 0;
-      sectionBar.after(more);
+      // WO-18: that distance needs the button taken out and the page laid out again, so it is measured once per block and
+      // window width (the gap on the bar's right side does not change it).
+      const next = sectionBar.nextElementSibling === more ? more.nextElementSibling : sectionBar.nextElementSibling;
+      const seen = next && gapSeen.get(next);
+      let gap0 = seen && seen.w === window.innerWidth ? seen.gap : 0;
+      if (next && !(seen && seen.w === window.innerWidth)) {
+        more.classList.add('v2lu-off');
+        if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
+        gap0 = next.getBoundingClientRect().top - sectionBar.getBoundingClientRect().bottom;
+        gapSeen.set(next, {w: window.innerWidth, gap: gap0});
+      }
+      if (sectionBar.nextElementSibling !== more) sectionBar.after(more);
+      more.classList.remove('v2lu-off');
       // 按鍵右緣放在 r5 同一個位置：那排原本的右緣往內一個右內距。
       // 總監 12/24: a glass bar is as wide as its items and has no right margin of its own; reading one back can return the gap set last time,
       // which pushed the button onto the tabs. So the glass bar counts as 0.

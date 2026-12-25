@@ -61,8 +61,10 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         });
         // No sideways scrolling anywhere (the jump-chip row is navigation, not content), and every folded
         // column comes back when its row is tapped — folding hides nothing for good.
-        const fold=await page.evaluate(()=>{
+        const fold=await page.evaluate(async()=>{
           const panel=document.querySelector('[id^=panel]:not(.hidden)');
+          // WO-18: a table in a closed box is fitted when the box opens, so every box is opened first and read before its next frame.
+          const boxes=[...panel.querySelectorAll('details:not([open])')];boxes.forEach(d=>{d.open=true;});await Promise.resolve();await Promise.resolve();
           // 2026/11/11 (WO-03 B1, 總監 DD-18): chip row moved inside #panelProfile per approved proposal; it is navigation, not content.
           // Only the chip row element itself is excused, and it may hold nothing but chip buttons (chipsOnly below).
           const sideways=[...panel.querySelectorAll('*')].filter(el=>{if(!el.getClientRects().length||el.matches('.ui-section-bar'))return false;const o=getComputedStyle(el).overflowX;return (o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+4;}).map(el=>el.id||el.className.toString().slice(0,30));
@@ -79,6 +81,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           // PO-309: the chosen-item lens and the glass layer are decoration too.
           // R72 (WO-20 G3 PO-288): the bar's decorative edge band (span.g3-band, aria-hidden) is not content.
           const chipsOnly=[...panel.querySelectorAll('.ui-section-bar')].flatMap(bar=>[...bar.children].filter(c=>c.tagName!=='BUTTON'&&!c.classList.contains('g3-band')&&!c.classList.contains('g3-sel-lens')&&!(c.tagName==='SPAN'&&c.getAttribute('aria-hidden')==='true')).map(c=>c.tagName+'.'+c.className.toString().slice(0,20)));
+          boxes.forEach(d=>{d.open=false;});
           return {sideways,missing,chipsOnly};
         });
         assert.deepEqual(fold.sideways,[],`${width} ${name}: no sideways-scrolling content`);
@@ -190,7 +193,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
         await page.waitForTimeout(200);
         await page.evaluate(()=>renderAll()); // also re-renders the lineup tables
         await page.waitForTimeout(300);
-        const after=await page.evaluate(()=>{const panel=document.querySelector('[id^=panel]:not(.hidden)');
+        const after=await page.evaluate(async()=>{const panel=document.querySelector('[id^=panel]:not(.hidden)');panel.querySelectorAll('details:not([open])').forEach(d=>{d.open=true;});await Promise.resolve();await Promise.resolve(); // boxes are fitted as they open (WO-18)
           return {sideways:[...panel.querySelectorAll('*')].filter(el=>{if(!el.getClientRects().length)return false;const o=getComputedStyle(el).overflowX;return (o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+4;}).length,
             folded:[...panel.querySelectorAll('table.ui-fold-table')].filter(x=>x.getClientRects().length).every(x=>[...x.tBodies[0].rows].filter(r=>!r.classList.contains('ui-row-detail')).every(r=>r.querySelector('.ui-col-folded')))};});
         assert.deepEqual(after,{sideways:0,folded:true},`${width} ${t}: phone layout survives a re-render`);

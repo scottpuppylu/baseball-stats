@@ -134,7 +134,7 @@ self.addEventListener('fetch', event => {
           return matches?.length === 1 ? matches[0] : null; // unrecognized live page: offline shell
         } catch (_) { return null; } // offline, or no answer within 3 s
       })();
-      const [off, live, cached] = await Promise.all([killSwitch, liveDeclaration, caches.open(CACHE).then(cache => cache.match(absolute('index.html')))]);
+      const [off, live, cached] = await Promise.all([killSwitch, liveDeclaration, caches.match(absolute('index.html'), {cacheName: CACHE})]);
       if (off) return fetch(request, {cache: 'no-store'});
       if (!cached) return new Response('離線版本不完整，請連線後重新開啟。', {status: 503});
       // HTML/JS/CSS always come from this worker's complete verified snapshot, even during a new deployment.
@@ -148,9 +148,9 @@ self.addEventListener('fetch', event => {
   if (!entry) return;
   event.respondWith((async () => {
     // A deployed kill switch must also bypass old resource hashes, including after worker process eviction.
-    if (disabled || await (await caches.open(CACHE)).match(absolute('__pwa_disabled'))) return fetch(request, {cache: 'no-store'});
+    if (disabled || await caches.match(absolute('__pwa_disabled'), {cacheName: CACHE})) return fetch(request, {cache: 'no-store'});
     // Fail closed rather than silently substituting new JS for a still-open old document.
     if (url.searchParams.has('v') && url.searchParams.get('v') !== new URL(entry.url, scope()).searchParams.get('v')) return new Response('此分頁版本已更新，請儲存後重新開啟。', {status: 409});
-    return await (await caches.open(CACHE)).match(absolute(entry.url)) || new Response('程式快取不完整，請連線後重開。', {status: 503});
+    return await caches.match(absolute(entry.url), {cacheName: CACHE}) || new Response('程式快取不完整，請連線後重開。', {status: 503});
   })());
 });

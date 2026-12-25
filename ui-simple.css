@@ -263,6 +263,9 @@
 
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2r-gitem { min-height: 44px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #appWorkspace > .v2lu-more.v2lu-more-bar { top: 0 !important; z-index: 47; }
+  #appWorkspace > .v2lu-more.v2lu-off:not(#v2-x):not(#v2-y):not(#v2-z):not(#v2-w) { display: none !important; }
+  /* the lineup's 「建議打線」 sits at the end of the chip row: the row gives up the button's width (--v2lu-gap, scorebook-v2.js) */
+  html body[data-page="Lineup"] .ui-section-bar:not(#v2-x):not(#v2-y):not(#v2-z):not(#v2-w):not(#v2-v):not(#v2-u):not(#v2-t):not(#v2-s) { margin-right: var(--v2lu-gap, 0px) !important; max-width: calc(100% - var(--v2lu-gap, 0px)) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #insightGameLogSection td.text-amber-300 { color: rgb(232, 235, 240) !important; }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Records"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .46) 150px, rgba(0, 0, 0, .5) 60%); } /* Saturn's rings are bright behind the tabs */
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .3) 150px, rgba(0, 0, 0, .52) 40%); }

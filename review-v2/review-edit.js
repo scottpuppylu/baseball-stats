@@ -45,8 +45,10 @@
     if (!gamesSynced || !logsSynced) {
       showSyncResult(false, '', gamesSynced ? '修改資料尚未完整同步；已保留本機變更，請再次點擊儲存重試。' : '修改資料尚未完整同步：賽事上傳失敗，日誌也先不送出；已保留本機變更，請再次點擊儲存重試。');
     }
-    if (typeof renderAll === 'function') renderAll();
-    R.redraw();
+    // WO-18: a finished upload has already rendered the site once (commitLogsToGitHub); only a failed one still needs it.
+    // The review was drawn when the change was made (show), so it is drawn again only if the cloud's copy differs.
+    if (!logsSynced && typeof renderAll === 'function') renderAll();
+    R.draw();
     return gamesSynced && logsSynced;
   }
   // 改一場：mutate(game) 回傳 false 表示沒有變更。成功後跳出可復原的提示。
@@ -58,6 +60,7 @@
       const before = JSON.stringify(g);
       if (mutate(g) === false || JSON.stringify(g) === before) { R.sheet.close(); return false; }
       R.sheet.close();
+      R.redraw(); // the new content at once; the upload goes on behind it
       R.snack(`${text}，正在同步…`, null, 'neutral');
       const ask = finalAsk(JSON.parse(before), g);
       const ok = await sync(id);
@@ -71,6 +74,7 @@
       if (i < 0) return false;
       allGames[i] = JSON.parse(before);
       stats.undos++;
+      R.redraw();
       R.snack('正在復原…', null, 'neutral');
       const ok = await sync(id);
       R.snack(ok ? '已復原' : '已復原（尚未完整同步）', null, ok ? 'neutral' : 'run');

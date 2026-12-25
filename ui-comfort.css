@@ -519,6 +519,8 @@ html.ui-conn-bar #appWorkspace { margin-top: var(--ui-conn-bar-h, 0px); }
    Printing always lays out everything; html.fl-full-layout does the same for measurements (layout audits in tests). */
 @supports (content-visibility: auto) {
   @media screen {
+    /* WO-18: while a page's tabs are being built (ui-comfort.js), the sections about to be put behind a tab are not laid out first. */
+    html.fl-refract:not(.fl-full-layout) main > [id^="panel"] > section.ui-gauge { content-visibility: hidden; contain-intrinsic-size: auto 900px; }
     html.fl-refract:not(.fl-full-layout) main > [id^="panel"]:not(#panelScorebook):not(#panelLineup):not(#panelHealth) > section:nth-of-type(n+2) {
       content-visibility: auto;
       contain-intrinsic-size: auto 900px;

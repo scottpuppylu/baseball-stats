@@ -157,7 +157,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const afterPaint = fn => requestAnimationFrame(() => setTimeout(fn, 0));
   const soon = fn => (lastPointer === 'touch' || lastPointer === 'pen' ? afterPaint(fn) : fn());
   // Only these class changes matter to the layout passes; press feedback and lens bookkeeping do not.
-  const TRANSIENT = new Set(['ui-pressed', 'ui-release', 'fl-lens-on', 'ui-open', 'is-visible', 'is-docked']); // ui-tab-hidden is not: a shown section needs its tables measured
+  const TRANSIENT = new Set(['ui-pressed', 'ui-release', 'fl-lens-on', 'ui-open', 'is-visible', 'is-docked', 'ui-gauge', 'v2lu-off']); // ui-tab-hidden is not: a shown section needs its tables measured
   const meaningful = records => records.some(r => {
     if (r.type !== 'attributes' || r.attributeName !== 'class') return true;
     const before = new Set((r.oldValue || '').split(/\s+/).filter(Boolean)), after = new Set(String(r.target.className?.baseVal ?? r.target.className ?? '').split(/\s+/).filter(Boolean));
@@ -456,6 +456,19 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     navigation.querySelectorAll('[id^="btnTab"]').forEach(x => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     afterPaint(() => b.click());
   }, true);
+  // WO-18: the same for the other taps that open a page, a player or a game, or redraw most of the page: the press is painted
+  // first, then the tap goes on to its own handler. Mouse, keyboard and scripts are not delayed.
+  const HEAVY_TAP = '#panelHome :is([data-go], [data-game], [data-player]), [data-record-player], .fl-top-logo, .fl-step [data-step], ' +
+    '.v2r :is([data-r="step"], [data-r="tab"], [data-r="game"]), #btnRuleNoDh, #btnRuleWithDh, #attendanceGrid [role="checkbox"]';
+  document.addEventListener('click', event => {
+    if (!event.isTrusted || (lastPointer !== 'touch' && lastPointer !== 'pen')) return;
+    const from = event.target;
+    if (!from.closest?.(HEAVY_TAP)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const {clientX, clientY} = event;
+    afterPaint(() => { if (from.isConnected) from.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window, clientX, clientY})); });
+  }, true);
 
   const scrollAreas = new Set();
   const summary = document.getElementById('viewSummary');
@@ -491,7 +504,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const panel = currentPanel(), marks = [];
     scrollAreas.forEach(area => {
       if (!area.isConnected) { scrollAreas.delete(area); return; }
-      if (!panel.contains(area)) return; // hidden pages are measured when shown
+      if (!panel.contains(area) || shutIn(area) || farBelow(area)) return; // hidden pages are measured when shown
       const over = area.clientWidth > 0 && area.scrollWidth > area.clientWidth + 2;
       marks.push([area, over, over ? tableCut(area) : 0]);
     });
@@ -905,6 +918,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const chip = chips[activeTab];
     if (chip) sectionBar.scrollTo({left: chip.offsetLeft - (sectionBar.clientWidth - chip.offsetWidth) / 2, behavior: how ? 'smooth' : 'auto'});
     if (!how) return;
+    fitTables(); // the section just shown was not measured while it waited; before its first frame, so nothing jumps
     document.dispatchEvent(new CustomEvent('ui-section', {detail: sectionTargets[activeTab]}));
     // Back to where the section starts (just under the docked bars), and the new section slides in from its side.
     const target = sectionTargets[activeTab];
@@ -1000,6 +1014,23 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     const panel = workspace.querySelector('[id^="panel"]:not(.hidden)');
     // A section waiting behind a tab (phones, tablets) still counts: hidden by us, not gone.
     const waiting = s => s.classList.contains('ui-tab-hidden') && sectionTargets.includes(s);
+    // WO-18: only the section about to be shown is styled and laid out; the ones going behind a tab are held at a nominal
+    // size until showTab puts them away (Chromium; see .ui-gauge in ui-comfort.css).
+    const held = [];
+    if (panel && appConfig.sectionTabs !== false && pageKey() !== 'Scorebook') {
+      const own = [...panel.children].filter(s => s.tagName === 'SECTION' && !s.hidden && !s.classList.contains('hidden'));
+      const first = (wantedSection && own.includes(wantedSection) && wantedSection) || own.find(s => sectionLabel(s) === tabMemory[pageKey()]) || own.find(sectionLabel);
+      // Showing the chip row or marking the body restyles the whole page (Tailwind's `> :not([hidden]) ~ :not([hidden])` spacing
+      // ends in a universal selector), so both are done before the one measurement, not after it.
+      if (own.filter(sectionLabel).length >= 2) { sectionBar.hidden = false; document.body.classList.add('ui-tabbed'); }
+      own.forEach(s => { if (s !== first && !s.classList.contains('ui-tab-hidden') && sectionLabel(s)) { s.classList.add('ui-gauge'); held.push(s); } });
+    }
+    try { measureSections(panel, waiting); } finally {
+      held.forEach(s => s.classList.remove('ui-gauge'));
+      if (!tabMode) document.body.classList.remove('ui-tabbed');
+    }
+  }
+  function measureSections(panel, waiting) {
     const found = panel ? [...panel.querySelectorAll('section')].filter(s => (waiting(s) || (visible(s) && s.offsetHeight > 120)) && !s.parentElement.closest('section')) : [];
     let items = found.map(section => ({section, label: sectionLabel(section)})).filter(item => item.label);
     // A page that is one long section (the glossary) jumps between its own sub-headings instead.
@@ -1103,11 +1134,14 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   function readStickyColumns() {
     const writes = [];
     currentPanel().querySelectorAll('.ui-table-scroll table').forEach(table => {
+      if (shutIn(table) || farBelow(table)) return;
       const area = table.closest('.ui-table-scroll');
       const multiRowHead = table.tHead && table.tHead.rows.length > 1;
       const firstRow = table.rows[0];
       let one = false, two = false, left = 0;
-      if (phone() && !multiRowHead && firstRow && firstRow.cells.length > 1 && area.scrollWidth > area.clientWidth + 2) {
+      const width = area.clientWidth;
+      if (!width) return; // behind a tab
+      if (phone() && !multiRowHead && firstRow && firstRow.cells.length > 1 && area.scrollWidth > width + 2) {
         left = firstRow.cells[0].getBoundingClientRect().width;
         two = left > 0 && left < 64 && firstRow.cells.length > 3;
         // Pinning is only worth it while the pinned part leaves room for the data (at most about half).
@@ -1271,10 +1305,12 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   function foldTables() {
     const jobs = [];
     currentPanel().querySelectorAll('.ui-table-scroll table').forEach(table => {
+      if (shutIn(table) || farBelow(table)) return;
       const area = table.closest('.ui-table-scroll');
       const rows = bodyRows(table);
       const labels = headerLabels(table);
       const areaWidth = area.clientWidth; // the container's width does not depend on the classes set below
+      if (!areaWidth) return; // behind a tab: measured when its section is shown (showTab)
       const signature = `${phone()}|${areaWidth}|${rows.length}|${rows[0]?.textContent.length || 0}|${labels.join('|')}`;
       // Same table and still laid out: a re-render that rebuilt the rows (same size, new cells) must be redone.
       const intact = (!table.classList.contains('ui-fold-table') || rows.every(row => row.querySelector('.ui-col-folded'))) &&
@@ -1442,10 +1478,36 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
 
   let comfortQueued = false;
   function comfortPass() {
-    enhanceTables(false); densify(); foldRetired(); foldTables();
+    enhanceTables(false); densify(); foldRetired();
+    // WO-18: the sections waiting behind a tab are put away first, so only the table on screen is styled and measured
+    // (before: every section of a page was measured on the switch and hidden afterwards, about half of the switch).
+    buildSections();
+    fitTables(true);
+  }
+  // WO-18: a table inside a closed 「看全部數字」 is not on screen; reading its size makes the browser lay it out just for that.
+  // It is measured the moment its box opens (a mutation runs before the next frame, so it opens already fitted).
+  function shutIn(el) { return !!el.closest('details:not([open])'); }
+  new MutationObserver(records => {
+    if (records.some(r => r.target.open && r.target.querySelector('.ui-table-scroll table') && currentPanel().contains(r.target))) fitTables();
+  }).observe(workspace, {subtree: true, attributes: true, attributeFilter: ['open']});
+  // On a page switch, a section that starts more than a screen down is fitted right after the page has painted, not before:
+  // nobody sees it yet, and Chromium has not laid it out (content-visibility), so reading it cost a second layout.
+  let below = null;
+  function farBelow(el) {
+    if (!below) return false;
+    const section = el.closest('main > [id^="panel"] > section');
+    if (!section) return false;
+    if (!below.has(section)) below.set(section, section.getBoundingClientRect().top > innerHeight * 1.2);
+    return below.get(section);
+  }
+  function fitTables(first) {
+    below = first === true ? new Map() : null;
+    foldTables();
     const sticky = readStickyColumns(), hints = readTableHints(); // one layout for both
     sticky(); hints();
-    buildSections();
+    const waiting = below && [...below.values()].includes(true);
+    below = null;
+    if (waiting) requestAnimationFrame(() => setTimeout(() => fitTables(), 0));
   }
   let passDone = false; // a page switch already ran the pass and nothing has changed since
   const queueComfort = () => {
