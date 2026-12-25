@@ -109,6 +109,41 @@
 ];
   const esc = window.escHtml || (s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])));
   const root = document.documentElement, now = () => root.classList.contains('art-sky') ? 'sky' : 'star';
+  // PO-376: every page has its own photograph, and it used to start downloading only when the page was opened. Once the
+  // first page is up, the other pages' photographs of this look are fetched one after another in idle time. The addresses
+  // are read from the styles themselves: a hidden <body> per page answers what that page would show at this window size.
+  const kept = new Map(); // url -> Image, kept so the browser does not drop them
+  const PAGES = ['Profile', 'Games', 'Scorebook', 'Overview', 'Leaderboard', 'Compare', 'Health', 'Lineup', 'Analytics', 'Pitching', 'Records', 'Home', 'Glossary', 'Changelog'];
+  const photosOf = () => {
+    const box = document.createElement('div'); box.hidden = true;
+    const probes = [...PAGES, 'Scorebook'].map((page, i) => { const b = document.createElement('body'); b.dataset.page = page; if (i === PAGES.length) b.className = 'v2-setup-on'; box.append(b); return b; });
+    root.append(box);
+    const urls = probes.map(b => {
+      const style = getComputedStyle(b), of = name => (/url\(["']?([^"')]+)/.exec(style.getPropertyValue(name)) || [])[1];
+      return now() === 'sky' || b.dataset.page === 'Home' ? of('--a-photo') : of('--scene-url');
+    });
+    box.remove();
+    return [...new Set(urls.filter(Boolean))];
+  };
+  const link = navigator.connection;
+  let round = 0;
+  const fetchPhotos = () => {
+    if (link && (link.saveData || /(^|-)2g$/.test(link.effectiveType || ''))) return; // the reader asked to save data
+    const mine = ++round, queue = photosOf().filter(url => !kept.has(url));
+    const next = () => {
+      const url = mine === round && queue.shift(); if (!url) return;
+      const img = new Image();
+      img.fetchPriority = 'low'; img.decoding = 'async';
+      img.onload = next; img.onerror = () => { kept.delete(url); next(); };
+      kept.set(url, img); img.src = url;
+    };
+    next(); next(); next(); // three at a time
+  };
+  const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, {timeout: 1000}) : setTimeout(fn, 200));
+  const whenUp = () => (root.classList.contains('fl-booting') ? setTimeout(whenUp, 100) : idle(fetchPhotos));
+  if (document.readyState === 'complete') whenUp(); else window.addEventListener('load', whenUp, {once: true});
+  let turned = 0; // a rotated phone or a resized window can use other photographs
+  window.addEventListener('resize', () => { clearTimeout(turned); turned = setTimeout(() => idle(fetchPhotos), 600); }, {passive: true});
   const mount = () => {
     const tools = document.querySelector('#flTools'); if (!tools || tools.querySelector('[data-k="look"]')) return !!tools;
     const group = document.createElement('div');
@@ -122,6 +157,7 @@
       root.classList.remove('art-star', 'art-sky'); root.classList.add('art-' + look);
       try { sessionStorage.setItem('fl_look', look); } catch (error) { /* private mode */ }
       mark();
+      idle(fetchPhotos);
     });
     mark();
     const status = tools.querySelector('[data-k="status"]');

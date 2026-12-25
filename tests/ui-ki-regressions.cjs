@@ -529,6 +529,29 @@ async function go(page, tab) {
       passed.push(T);
     }
 
+    // KI-PHOTO-LATE (PO-376) + KI-TAB-ATTENDANCE: once the site is up, every page's photograph is already here before its first tap,
+    // and 出賽率 keeps its tab.
+    {
+      const T = 'test_ki_photo_late';
+      await Promise.all(['sky', 'star'].map(async look => {
+        const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
+        const page = await context.newPage(), here = new Set();
+        page.on('requestfinished', r => { if (/assets\/(bg|sky|day)-/.test(r.url())) here.add(r.url()); });
+        await page.goto(`${url}/?tabs&look=${look}`);
+        for (let i = 0, n = -1; i < 40 && (here.size < 10 || here.size !== n); i += 1) { n = here.size; await page.waitForTimeout(400); }
+        const early = new Set(here), late = [];
+        for (const name of ['Profile', 'Games', 'Scorebook', 'Overview', 'Leaderboard', 'Compare', 'Health', 'Lineup', 'Analytics', 'Pitching', 'Records', 'Glossary', 'Changelog', 'Home']) {
+          await page.evaluate(n => { uiNavigation.openPage(n); }, name); await page.waitForTimeout(150);
+          const shown = await page.evaluate(() => [...getComputedStyle(document.querySelector('#appWorkspace'), '::before').backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]).pop());
+          if (!shown || !early.has(shown)) late.push(`${name} ${shown}`);
+          if (name === 'Overview') { await page.waitForTimeout(500); assert.ok(await page.evaluate(() => [...document.querySelectorAll('.ui-section-bar button')].some(b => b.textContent.includes('出賽率'))), `test_ki_tab_attendance: 出賽率 has its tab (${look})`); }
+        }
+        assert.deepEqual(late, [], `${T}: every page's photograph is here before its first tap (${look})`);
+        await context.close();
+      }));
+      passed.push(T);
+    }
+
     console.log(passed.join('\n'));
     console.log(`ui-ki-regressions: ${passed.length} checks OK`);
   } finally { await browser.close(); }

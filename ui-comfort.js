@@ -1040,7 +1040,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     }
   }
   function measureSections(panel, waiting) {
-    const found = panel ? [...panel.querySelectorAll('section')].filter(s => (waiting(s) || (visible(s) && s.offsetHeight > 120)) && !s.parentElement.closest('section')) : [];
+    // 出賽率 is only a heading until the games arrive; a slow network measured it then and its tab never came (WO-39).
+    const late = s => s.id === 'insightAttendanceSection';
+    const found = panel ? [...panel.querySelectorAll('section')].filter(s => (waiting(s) || (visible(s) && (s.offsetHeight > 120 || late(s)))) && !s.parentElement.closest('section')) : [];
     let items = found.map(section => ({section, label: sectionLabel(section)})).filter(item => item.label);
     // A page that is one long section (the glossary) jumps between its own sub-headings instead.
     if (items.length < 2 && found.length === 1) items = [...found[0].querySelectorAll('h3')].filter(visible).map(h => ({section: h, label: sectionLabel(h)})).filter(item => item.label);

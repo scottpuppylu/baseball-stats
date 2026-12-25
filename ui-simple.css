@@ -268,6 +268,7 @@
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .3) 150px, rgba(0, 0, 0, .52) 40%); }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --a-veil: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .3)); --scene-url: url("assets/bg-scorebook-live.webp") !important; }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup.webp") !important; }
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: var(--a-photo) !important; } /* the sky look fetches no space picture behind its own */
   @media (orientation: portrait) {
     html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --scene-url: url("assets/bg-scorebook-live-portrait.webp") !important; }
     html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup-portrait.webp") !important; }
