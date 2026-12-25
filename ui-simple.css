@@ -763,4 +763,9 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #customLineupTableBody .lu-pos { display: block; font-size: 13px; color: var(--a-sub) !important; }
   }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .lu-slotbar { background: var(--fl-d-hi, #f5f5f7) !important; border-radius: 4px; width: 8px; }
+  /* KI-FIRST-PARTIAL: first visit on a device, cloud data not here yet. The pages hold numbers from the built-in summary, so
+     they stay covered until the real ones are drawn; the shell, the photograph and home's title and buttons show at once. */
+  html.fl-first-data:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#panelOverview, #panelProfile, #panelLeaderboard, #panelAnalytics, #panelCompare, #panelLineup, #panelPitching, #panelRecords, #panelGames) > * { visibility: hidden !important; }
+  html.fl-first-data:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#panelOverview, #panelProfile, #panelLeaderboard, #panelAnalytics, #panelCompare, #panelLineup, #panelPitching, #panelRecords, #panelGames)::before { content: '資料載入中…'; display: block; padding: 32px 0; font-size: 17px; color: #fff; }
+  html.fl-first-data:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #panelHome :is(.fl-hero-sub, .fl-telemetry, .fl-band, .fl-home-trend) { visibility: hidden !important; }
 }

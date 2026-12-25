@@ -181,6 +181,7 @@ window.toggleDiagnosticsCollapse = function() {
       }
       window.flFirstLoad = false;
       renderAll();
+      document.documentElement.classList.remove('fl-first-data');
       // 只有雲端讀取正常時才檢查舊版頁面寫到 main 的資料；併入後重新載入，讓畫面與雲端一致。
       if (!fallback.length && await mergeLegacyMainWrites()) {
         showToast('已將舊版頁面寫入的資料合併進雲端資料庫');

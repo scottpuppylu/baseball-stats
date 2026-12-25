@@ -552,6 +552,28 @@ async function go(page, tab) {
       passed.push(T);
     }
 
+    // KI-FIRST-PARTIAL: on a device with nothing stored, no page may show a number before the cloud data is in.
+    {
+      const T = 'test_ki_first_partial';
+      await Promise.all(['Home', 'Profile', 'Overview', 'Leaderboard'].map(async name => {
+        const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
+        const page = await context.newPage();
+        await page.route('**/__mock-api/**', async route => { await new Promise(r => setTimeout(r, 1500)); await route.continue().catch(() => {}); });
+        await page.goto(`${url}/?tabs&look=star`);
+        await page.waitForFunction(() => window.teamRecords && !document.documentElement.classList.contains('fl-booting'));
+        const seen = await page.evaluate(async name => {
+          uiNavigation.openPage(name); const panel = document.getElementById(`panel${name}`), out = {covered: 0, early: ''};
+          while (window.flFirstLoad) { const text = panel.innerText.replace(/v\d{6}\.\d{4}/, ''); if (/\d/.test(text)) out.early = text.replace(/\s+/g, ' ').slice(0, 80); out.covered += 1; await new Promise(r => setTimeout(r, 60)); }
+          await new Promise(r => setTimeout(r, 400)); out.after = /\d/.test(panel.innerText); return out;
+        }, name);
+        assert.ok(seen.covered > 3, `${T}: ${name} was watched while the data was on its way`);
+        assert.equal(seen.early, '', `${T}: ${name} shows no number from incomplete data`);
+        assert.ok(seen.after, `${T}: ${name} shows the numbers once they are in`);
+        await context.close();
+      }));
+      passed.push(T);
+    }
+
     console.log(passed.join('\n'));
     console.log(`ui-ki-regressions: ${passed.length} checks OK`);
   } finally { await browser.close(); }

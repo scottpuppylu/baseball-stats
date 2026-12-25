@@ -1227,8 +1227,12 @@
       }
     } catch(e) {}
 
+    // KI-FIRST-PARTIAL: nothing stored on this device yet, so the pages are drawn from the built-in 2025 summary until the
+    // cloud answers. Those numbers are not the team's numbers: html.fl-first-data keeps them covered (ui-simple.css).
+    const firstData = on => document.documentElement.classList.toggle('fl-first-data', on);
     if (!allLogs || allLogs.length === 0) {
       allLogs = window.allLogs = JSON.parse(JSON.stringify(baseline2025Logs));
+      firstData(!allGames || !allGames.length);
     }
     syncAllGamesToTeamLogs();
     syncJerseyMaps();
@@ -1250,6 +1254,7 @@
       syncAllGamesToTeamLogs();
       syncJerseyMaps();
       renderAll();
+      if (allGames.length) firstData(false);
     });
 
     // 背景迅速並行同步 GitHub (最多 3.5 秒超時保護)
