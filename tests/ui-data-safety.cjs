@@ -30,7 +30,7 @@ const cloud = (page, file) => page.evaluate(async file => {
   let externalGitHub = 0;
   const device = async (width = 1440) => {
     const context = await browser.newContext({viewport: {width, height: 900}});
-    await context.addInitScript(() => { window.confirm = () => true; window.alert = () => {}; });
+    await context.addInitScript(require('./auto-confirm.cjs'));
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));

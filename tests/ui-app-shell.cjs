@@ -105,7 +105,11 @@ async function tapPoint(page, chartVar, index, pointerType, hasTouch) {
       const chip = page.locator('.fl-point-chip');
       assert.match(await chip.textContent(), new RegExp(touched));
       assert.equal(await page.evaluate(() => quadrantChartInst.id), before, 'same chart instance');
-      await page.waitForFunction(() => quadrantChartInst.tooltip.getActiveElements().length === 1 && quadrantChartInst.tooltip.opacity > 0.3, null, {timeout: 3000}); // the tooltip shows the tapped point
+      // WO-40: one box, not two on top of each other — the card has the numbers, the chart's own tooltip stays shut and no name is covered.
+      const shown = await page.evaluate(() => ({lit: quadrantChartInst.getActiveElements().length, tip: quadrantChartInst.tooltip.getActiveElements().length,
+        chip: document.querySelector('.fl-point-chip').getBoundingClientRect().top, foot: quadrantChartInst.canvas.getBoundingClientRect().bottom, note: document.querySelector('.fl-point-chip small').textContent}));
+      assert.equal(shown.lit, 1); assert.equal(shown.tip, 0); assert.match(shown.note, /\d+ 打席/);
+      assert.ok(shown.chip >= shown.foot, `the card is under the chart: ${JSON.stringify(shown)}`);
       await chip.locator('.fl-point-open').click();
       assert.equal(await page$(page), 'Profile');
       assert.equal(await page.evaluate(() => selectedPlayerName), touched, 'the card opens that player');

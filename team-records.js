@@ -10,7 +10,7 @@
   // the season ranking threshold (batter.rankPa) is 20 PA since PO-123.
   const MIN_RATE_PA = (typeof STATS_THRESHOLDS !== 'undefined' && STATS_THRESHOLDS.batter && STATS_THRESHOLDS.batter.careerRankPa) || 40;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-  const rate = value => (Number.isFinite(value) ? value : 0).toFixed(3).replace(/^0\./, '.');
+  const rate = value => (Number.isFinite(value) ? value.toFixed(3).replace(/^0\./, '.') : '無資料');
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const tb = s => s.h + s.h2 + 2 * s.h3 + 3 * s.hr;
   const allLogsNow = () => (typeof allLogs !== 'undefined' ? allLogs : []);
@@ -143,13 +143,9 @@
     const rows = ranked(list, value);
     const body = rows.length ? `<ol class="space-y-1.5">${rows.map((x, i) => {
       const pct = Math.max(6, Math.round(x.v / rows[0].v * 100));
-      if (i === 0 || x.rank === 1) return `<li class="flex items-center gap-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5" data-record-row data-value="${x.v}">
-          <span class="w-5 text-center font-mono font-black text-amber-300" aria-label="第 1 名">1</span>
-          <button type="button" data-record-player="${esc(x.p.name)}" class="flex items-center gap-2 min-w-0 flex-1 text-left">${renderAvatarElement(x.p.name, 'w-9 h-9 text-xs ring-2 ring-amber-400/70')}<span class="font-bold text-white truncate">${esc(x.p.name)}</span></button>
-          <b class="font-mono text-lg text-amber-200">${format(x.v)}</b></li>`;
       // G3 round 2 (AUDIT_1215 59): the bar is a track under the name (it used to start under the rank number and run
       // behind half the name); the value keeps a fixed column on the right.
-      return `<li class="fl-rank-row relative flex items-center gap-2 px-2 py-1 text-xs" data-record-row data-value="${x.v}">
+      return `<li class="fl-rank-row${x.rank === 1 ? ' is-first' : ''} relative flex items-center gap-2 py-1 text-xs" data-record-row data-value="${x.v}">
           <span class="relative w-5 text-center font-mono text-slate-500">${x.rank}</span>
           <span class="fl-rank-main flex flex-col min-w-0 flex-1"><button type="button" data-record-player="${esc(x.p.name)}" class="relative flex items-center gap-2 min-w-0 text-left hover:text-sky-200">${renderAvatarElement(x.p.name, 'w-6 h-6 text-[9px] ring-1 ring-slate-700')}<span class="truncate">${esc(x.p.name)}</span></button>
           <span class="fl-rank-track" aria-hidden="true"><span style="width:${pct}%"></span></span></span>
@@ -164,8 +160,8 @@
     const rows = grouped(list, value);
     return `<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2.5 ui-record-group" data-record-card="${esc(title)}">
         <div class="flex items-baseline justify-between gap-2"><h4 class="text-sm font-black text-slate-100">${title}</h4>${note ? `<span class="text-[10px] text-slate-500">${note}</span>` : ''}</div>
-        ${rows.length ? `<ol class="space-y-2">${rows.map(r => `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 ${r.rank === 1 ? 'rounded-lg bg-amber-500/10 border border-amber-500/30 px-2 py-1.5' : 'px-2'}" data-record-row data-value="${r.v}">
-            <b class="font-mono ${r.rank === 1 ? 'text-xl text-amber-200' : 'text-base text-slate-200'} w-16 shrink-0">${r.v}<span class="text-[11px] font-sans font-semibold text-slate-400"> ${unit}</span></b>
+        ${rows.length ? `<ol class="space-y-2">${rows.map(r => `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 ${r.rank === 1 ? 'is-first' : ''}" data-record-row data-value="${r.v}">
+            <b class="font-mono ${r.rank === 1 ? 'text-xl text-white' : 'text-base text-slate-200'} w-16 shrink-0">${r.v}<span class="text-[11px] font-sans font-semibold text-slate-400"> ${unit}</span></b>
             ${avatars(r.players)}<span class="text-xs text-slate-300 leading-relaxed basis-full pl-1">${people(r.players)}</span></li>`).join('')}</ol>` : empty(window.flFirstLoad ? '載入中…' : '尚無紀錄')}</div>`;
   }
 
@@ -359,12 +355,12 @@
     const ranks = [['安打', p => p.career.h], ['全壘打', p => p.career.hr], ['壘打數', p => tb(p.career)], ['打席', p => p.career.pa]]
       .map(([k, f]) => ({k, r: rankOf(list, name, f)})).filter(x => x.r);
     const line = `<div class="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center" data-career-line>${[
-      ['出賽', me.gamesPlayed + (me.hasSummary ? '+' : '')], ['打席', c.pa], ['安打', c.h], ['二安', c.h2], ['三安', c.h3], ['全壘打', c.hr], ['保送', c.bb], ['三振', `${c.k}<span class="block text-[9px] text-slate-500 font-sans font-normal" data-k-split>${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(c.k, c.k_foul, c.k_swing, false) : ''}</span>`],
+      ['出賽', me.gamesPlayed + (me.hasSummary ? '+' : '')], ['打席', c.pa], ['安打', c.h], ['二安', c.h2], ['三安', c.h3], ['全壘打', c.hr], ['保送', c.bb], ['三振', c.k],
       ['打擊率', rate(c.avg)], ['上壘率', rate(c.obp)], ['長打率', rate(c.slg)], ['OPS', rate(c.ops)], ['壘打數', tb(c)], ['猛打賞', me.fun.threeHit], ['多轟場', me.fun.multiHr]
     ].map(([k, v]) => `<div class="bg-slate-950/70 border border-slate-800 rounded-lg py-1.5"><div class="text-[10px] text-slate-400">${k}</div><div class="font-mono font-black text-white">${v}</div></div>`).join('')}</div>`
       // WO-28 G3 fix1 (LAYMAN_R1 盤點表以外: 猛打賞／未分類／出賽 9+): one line of plain definitions under the career line (display only).
       // R72 WO-28 G3 audit (PO-137): the 猛打賞／多轟場 definitions are gone (readers know them); the 「+」 and 「未分類」 notes stay.
-      + `<p class="text-[10px] text-slate-500 mt-1" data-career-note>${me.hasSummary ? '出賽的「+」＝另有年度彙總，場數不明；' : ''}三振下面的「未分類」＝舊紀錄沒分界外三振或揮空三振。</p>`;
+      + `<p class="text-[10px] text-slate-500 mt-1" data-career-note>${me.hasSummary ? '出賽的「+」＝另有年度彙總，場數不明；' : ''}三振 ${c.k} 次：${typeof StatsCore !== 'undefined' ? StatsCore.kSplitText(c.k, c.k_foul, c.k_swing, false) : ''}；「未分類」＝舊紀錄沒分界外三振或揮空三振。</p>`;
     const highs = card('生涯單場最佳', `<ul class="space-y-1">${me.highs.map(h => `<li class="flex items-center justify-between gap-2 text-xs"><span class="text-slate-300">${h.key}</span><span class="flex items-center gap-2">${h.value ? when(h) : ''}<b class="font-mono text-white">${h.value || '—'}</b></span></li>`).join('')}</ul>`);
     const streaks = card('連續紀錄（生涯）', `<ul class="space-y-1 text-xs">${[
       ['最長連續安打', `${me.streaks.bestHit} 場`, `進行中 ${me.streaks.hit} 場`], ['最長連續有上壘的場數', `${me.streaks.bestOnBase} 場`, `進行中 ${me.streaks.onBase} 場`],
@@ -375,7 +371,7 @@
       me.fun.multiHr && `單場多轟 ×${me.fun.multiHr}`, me.fun.multiHit && `多安打場 ×${me.fun.multiHit}`,
       ...ranks.filter(x => x.r.rank <= 3).map(x => `隊史${x.k}第 ${x.r.rank} 名`)
     ].filter(Boolean);
-    const fun = card('趣味紀錄與隊內排名', `${badges.length ? `<div class="flex flex-wrap gap-1.5">${badges.map(b => `<span class="text-[11px] px-2 py-0.5 rounded-full border border-amber-600/50 bg-amber-950/30 text-amber-200" data-career-badge>🏆 ${esc(b)}</span>`).join('')}</div>` : empty('還沒有趣味紀錄，繼續加油！')}
+    const fun = card('趣味紀錄與隊內排名', `${badges.length ? `<div class="flex flex-wrap gap-1.5">${badges.map(b => `<span class="text-[11px] px-2 py-0.5 rounded-full border border-amber-600/50 bg-amber-950/30 text-amber-200" data-career-badge>${esc(b)}</span>`).join('')}</div>` : empty('還沒有趣味紀錄，繼續加油！')}
       ${ranks.length ? `<div class="text-[11px] text-slate-400">隊內生涯排名：${ranks.map(x => `${x.k}第 ${x.r.rank}／${x.r.of}`).join('・')}</div>` : ''}`);
     const marks = me.milestones.slice().reverse();
     const milestoneCard = card('生涯里程碑', marks.length ? `<ul class="space-y-1">${marks.map(m => `<li class="flex items-center justify-between gap-2 text-xs"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">${esc(m.text)}</span>${when(m)}</li>`).join('')}</ul>` : empty(window.teamInsights && teamInsights.milestoneEmptyText ? teamInsights.milestoneEmptyText(teamInsights.playerGames(name, typeof allLogs !== 'undefined' ? allLogs : [])) : '還沒有里程碑。')); // WO-28 G3 fix2 (LAYMAN_R2 §6-8): same line as the player page (the player's career games, as there)

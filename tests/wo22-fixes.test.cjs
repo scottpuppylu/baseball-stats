@@ -251,7 +251,7 @@ test('WO-21: recordChecks marks only plays that cannot fit what came before them
 });
 
 test('PO-103: both review line scores carry the small 「逐局得分可能不準，終場為準。」 note when the score is recorded', () => {
-  assert.match(read('review-v2/review-core.js'), /\$\{s\.scored \? INNING_NOTE : ''\}/);
+  assert.match(read('review-v2/review-core.js'), /\$\{s\.scored && [^}]*\? INNING_NOTE : ''\}/);
   assert.match(read('review-v2/review-core.js'), /逐局得分可能不準，終場為準。/);
   assert.match(read('app-review.js'), /\$\{scoreRecorded \? '<p class="text-\[11px\] text-slate-400">逐局得分可能不準，終場為準。<\/p>' : ''\}/);
 });

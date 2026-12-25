@@ -26,7 +26,7 @@ function context(extra = {}) {
     localStorage: { setItem() {}, removeItem: key => removed.push(key) },
     showToast: (message, type) => messages.push({ message, type }),
     setStatusBadge: (message, type) => statuses.push({ message, type }),
-    confirm: () => true, renderAll() {}, renderLiveScorer() {}, renderGameReview() {},
+    confirm: () => true, askConfirm: async () => true, renderAll() {}, renderLiveScorer() {}, renderGameReview() {},
     renderSelectedGameReview() {}, switchScorebookSubTab() {}, syncAllGamesToTeamLogs() {},
     commitGamesToGitHub: async () => true, rememberCloudBase() {}, DATA_BRANCH: 'data',
     // Unsent-change drafts and the finish lock are covered by pending-sync.test.cjs; neutral stand-ins here.

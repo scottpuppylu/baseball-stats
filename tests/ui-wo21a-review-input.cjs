@@ -82,7 +82,7 @@ const gameOf = page => page.evaluate(id => JSON.parse(JSON.stringify(allGames.fi
     const context = await browser.newContext({viewport: {width, height}, isMobile: width < 768, hasTouch: width < 1024});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => route.abort());
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${width}: ${error.message}`));
     if (process.env.WO21A_DEBUG) page.on('console', m => console.log('page:', m.text()));
     await page.goto(url + '/');

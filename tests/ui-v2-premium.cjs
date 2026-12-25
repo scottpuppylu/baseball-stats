@@ -172,7 +172,7 @@ const splitSel = x => { const o = []; let d = 0, c = ''; for (const ch of x) { i
       const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w < 768, hasTouch: w < 1200, deviceScaleFactor: 2, reducedMotion: 'no-preference'});
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
       const page = await context.newPage();
-      page.on('dialog', dialog => dialog.accept());
+      page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
       page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
       await page.goto(url + '/');
       await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

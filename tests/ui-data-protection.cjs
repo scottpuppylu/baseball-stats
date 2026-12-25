@@ -21,7 +21,7 @@ const origin = new URL(url).origin;
 
 async function device(browser, width = 1280, retried = false) {
   const context = await browser.newContext({viewport: {width, height: 900}, serviceWorkers: 'block'});
-  await context.addInitScript(() => { window.confirm = () => true; window.alert = () => {}; });
+  await context.addInitScript(require('./auto-confirm.cjs'));
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];

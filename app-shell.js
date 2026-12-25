@@ -56,6 +56,7 @@
           : 'bg-slate-900/95 border-amber-500/70 text-amber-200'
       }`;
       // 純文字：訊息含姓名或符號時也不會被當成網頁標記。
+      toast.setAttribute('role', isErr ? 'alert' : 'status');
       const text = document.createElement('span');
       text.textContent = msg;
       text.style.whiteSpace = 'pre-line';
@@ -65,11 +66,14 @@
         toast.classList.remove('translate-y-2', 'opacity-0');
         toast.classList.add('translate-y-0', 'opacity-100');
       });
-      setTimeout(() => {
+      const leave = () => {
         toast.classList.remove('translate-y-0', 'opacity-100');
         toast.classList.add('translate-y-2', 'opacity-0');
         setTimeout(() => toast.remove(), 300);
-      }, isErr ? 6000 : 3000); // 錯誤訊息取代原本會擋住畫面的 alert，停留久一點
+      };
+      let timer = setTimeout(leave, isErr ? 6000 : 4000);
+      toast.addEventListener?.('mouseenter', () => clearTimeout(timer));
+      toast.addEventListener?.('mouseleave', () => { timer = setTimeout(leave, 1500); }); // 錯誤訊息取代原本會擋住畫面的 alert，停留久一點
     }
 
     function showSyncResult(success, successMessage, failureMessage = '雲端同步失敗；本機變更尚未完整同步，請稍後重試。') {
@@ -126,8 +130,13 @@
         dialog.addEventListener('click', event => { if (event.target === dialog) finish(null); });
         document.addEventListener('keydown', onKey, true);
         document.body.appendChild(dialog);
-        dialog.querySelector('[data-dialog-field="0"]')?.focus();
+        (dialog.querySelector('[data-dialog-field="0"]') || dialog.querySelector('[data-dialog-cancel]')).focus();
       });
+    }
+
+    // 刪除、移除之前的確認：說明後果，按鈕寫清楚會做什麼（取代瀏覽器的「確定／取消」）。
+    async function askConfirm(title, note, submitLabel) {
+      return Boolean(await askFormDialog({title, note, fields: [], submitLabel}));
     }
 
     // 快速登記支援選手（換人、開賽打線、換投共用）：姓名與背號一次填完，成功時回傳 { name, jersey }。
@@ -212,7 +221,7 @@
     // tip opens that card. Fixed "good player" cut-offs are gone: compare with the team-average line instead.
     const leaderboardGlossary = {
       ops: { card: "ops", title: "整體攻擊 (OPS)", formula: "整體攻擊 (OPS) = 上壘率 + 長打率", desc: "上壘率加長打率，一個數字看整體攻擊力。和「攻擊指數」不同：攻擊指數是拿這個數字和隊平均比，100＝隊平均。和本隊平均比較，看長條上的隊平均線。" },
-      ops_plus: { card: "ops-plus", title: "攻擊指數（隊平均＝100）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100", desc: "拿自己的整體攻擊 (OPS) 和全隊平均比：100＝全隊平均，100 以下＝低於隊平均。全隊平均有算進他自己。" },
+      ops_plus: { card: "ops-plus", title: "攻擊指數（100＝隊平均）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100", desc: "拿自己的整體攻擊 (OPS) 和全隊平均比：100＝全隊平均，100 以下＝低於隊平均。全隊平均有算進他自己。" },
       woba_idx: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       woba: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100", desc: "拿加權上壘率跟隊平均比：100 是隊平均，越高代表每次上場幫球隊創造的得分價值越多。" },
       rc: { card: "rc", title: "創造分 (RC)", formula: "RC = (H + BB) × TB / (AB + BB)", desc: "估計這名打者總共幫球隊製造了幾分。打越多越高，屬累積數。" },

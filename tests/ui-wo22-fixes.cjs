@@ -20,7 +20,7 @@ const diskBefore = hashes();
   const checks = [];
   try {
     const context = await browser.newContext({viewport: {width: 1440, height: 900}});
-    await context.addInitScript(() => { window.confirm = () => true; });
+    await context.addInitScript(require('./auto-confirm.cjs'));
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
@@ -170,10 +170,10 @@ const diskBefore = hashes();
     await page.waitForFunction(() => document.querySelector('.v2r-inning-note'), null, {timeout: 8000});
     assert.equal((await page.locator('.v2r-inning-note').first().innerText()).trim(), '逐局得分可能不準，終場為準。');
     checks.push('PO-103: a recorded score shows 「逐局得分可能不準，終場為準。」 under the line score');
-    // K-11 (G2 ruling 2): the score-trend chart carries the same note, on the same condition (score recorded).
+    // K-11, changed by WO-40: the note stands once on the page, under the line score, and is not repeated under 比分走勢.
     const noteCards = await page.evaluate(() => [...document.querySelectorAll('.v2r-inning-note')].map(e => e.closest('section')?.querySelector('.v2r-h')?.textContent || ''));
-    assert.ok(noteCards.includes('比分走勢'), `K-11 review v2: notes under ${JSON.stringify(noteCards)}`);
-    checks.push('K-11: review v2 比分走勢 shows 「逐局得分可能不準，終場為準。」');
+    assert.ok(noteCards.length === 1 && !noteCards.includes('比分走勢'), `K-11 review v2: notes under ${JSON.stringify(noteCards)}`);
+    checks.push('K-11: review v2 shows 「逐局得分可能不準，終場為準。」 once');
     const gaNotes = await page.evaluate(() => {
       const g = allGames.find(x => x.id === 'wo22_r63'), panel = document.getElementById('panelGames');
       gameAnalysis.open('wo22_r63');

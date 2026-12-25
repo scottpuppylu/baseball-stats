@@ -214,7 +214,7 @@ const BASELINE = {
     // R72 (WO-29, PO-381~383, 12/25): re-hashed. The lineup page shows the order as soon as it opens (new ids #luRec, #luBoard,
     // role switch), today's attendance and own order survive a reload, and every comparison names who is ahead and by how much.
     // Words and layout only: no stat formula and no lineup model weight changed (BACKTEST.md: the search stays as it was).
-    "script": "bab3634e3b7612b14b80da87bfa42b6a4985443a044b87f6b72084fed9c99f41",
+    "script": "ad68690bbb57d27f95c4f6bb587ad0fb862a88da28acb40b0c456b5d142e7a70",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
   "idCount": 283,
   "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"

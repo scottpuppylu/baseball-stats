@@ -26,7 +26,7 @@ async function openPage(browser, width, height, extra = {}) {
   await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => d.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
   await page.goto(url + '/');
   await page.waitForFunction(() => window.teamRecords && typeof allLogs !== 'undefined' && allLogs.length && !document.documentElement.classList.contains('fl-booting'), null, {timeout: 60000});
   return {context, page, errors};

@@ -14,9 +14,12 @@
 
   // ---- numbers ----
   // Games oldest first; runner-only rows are not a trip to the plate.
+  // Two games on one day follow their start time, as everywhere else (StatsCore.compareGames).
+  const core = typeof StatsCore !== 'undefined' ? StatsCore : typeof require === 'function' ? require('./stats-core.js') : null;
+  const byPlay = (a, b) => (core ? core.compareGames(a, b) : String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
   function plateRows(games, {ourBat = () => true, skip = () => false} = {}) {
     const rows = [];
-    [...games].sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id))).forEach((g, gi) => {
+    [...games].sort(byPlay).forEach((g, gi) => {
       (g.innings || []).filter(inn => ourBat(g, inn)).forEach(inn => (inn.plateAppearances || []).forEach(pa => {
         if (!pa || pa.isRunnerOut || pa.result === 'OUT' || !pa.batterName || skip(pa.batterName)) return;
         rows.push({game: gi, gameId: g.id, date: g.date, opponent: g.opponent, inning: inn.inningNum, name: pa.batterName, slot: Number(pa.slot),
@@ -39,7 +42,7 @@
   const tally = (rows, f) => rows.reduce((t, r) => { const k = f(r); if (k !== null) t[k] = (t[k] || 0) + 1; return t; }, {});
   const outKind = r => r.kind !== 'o' || r.result === 'E' ? null : STRIKEOUT.has(r.result) ? 'k' : r.result === 'FO' || r.result === 'SF' ? 'f' : r.result === 'GO' || r.result === 'DP' ? 'g' : 'x';
   // The old scorebook filled these two spots in by itself; they are not where the ball went.
-  const defaultSpot = r => (r.location === 'P' && r.x === 0.5 && r.y === 0.7) || (r.location === '2B' && r.x === 0.6 && r.y === 0.55);
+  const defaultSpot = r => Boolean(core && core.untappedSpot(r)); // the spray pages use the same test, so both count the same balls
   const ZONE = {LF: 'ol', SF: 'ol', LC: 'ol', CF: 'ol', RC: 'or', RF: 'or', '3B': 'il', SS: 'il', '2B': 'ir', '1B': 'ir'};
   const ZONE_NAME = {ol: '左外野', or: '右外野', il: '內野左邊', ir: '內野右邊'};
   const inPlay = r => r.result !== 'BB' && !STRIKEOUT.has(r.result) && ZONE[r.location] && !defaultSpot(r);
@@ -125,7 +128,7 @@
       const per = Math.min(10, ...both.map(p => p.n).filter(Boolean)); both.forEach(p => { p.q = perTen(p.t, order, per); });
       const [x, y] = both, few = !x.n || !y.n || per < 4, [hi, lo] = !few && y.q.l > x.q.l ? [y, x] : [x, y], gap = few ? 0 : hi.q.l - lo.q.l;
       const title = few ? both.filter(p => p.n).map(p => `${p.name} ${p.n} 球有 ${p.t.l} 球平飛`).join('，') : gap ? `每 ${per} 球，${hi.name}多 ${gap} 球平飛` : `平飛球：${both.map(p => `${p.name} ${Math.round(p.t.l * 100 / p.n)}%`).join('，')}`;
-      return card('balls', title, !x.n || !y.n ? '打進場的球' : `打進場的球，換算成每 ${per} 球`, both.map(p => `<p class="fc-lab">${esc(p.name)}（${p.n} 球）</p>${p.q ? shareBar(order.map((k, i) => ({k, n: p.q[k], label: names[k], tone: i === 0 ? 'good' : 'quiet'})), {unit: '球'}) : '<p class="fc-sub">還沒有紀錄</p>'}`).join(''),
+      return card('balls', title, !x.n || !y.n ? '只算有記型態的球' : `只算有記型態的球，換算成每 ${per} 球`, both.map(p => `<p class="fc-lab">${esc(p.name)}（${p.n} 球）</p>${p.q ? shareBar(order.map((k, i) => ({k, n: p.q[k], label: names[k], tone: i === 0 ? 'good' : 'quiet'})), {unit: '球'}) : '<p class="fc-sub">還沒有紀錄</p>'}`).join(''),
         table(['', ...order.map(k => names[k])], both.map(p => [p.name, ...order.map(k => p.t[k])])));
     },
     side(rows, name) {
@@ -233,10 +236,10 @@
   };
 
   // ---- pitching: defence events ----
-  const FACED = new Set(['HIT', 'BB', 'K', '界外K', 'FO', 'GO', 'DP', 'LO']);
+  const FACED = new Set(['HIT', 'BB', 'K', '界外K', 'FO', 'GO', 'DP', 'LO', 'E']);
   function pitchRows(games, {ourBat = () => false} = {}) {
     const rows = [];
-    [...games].sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id))).forEach(g => (g.innings || []).filter(inn => !ourBat(g, inn)).forEach(inn => (inn.defensiveEvents || []).forEach(e => {
+    [...games].sort(byPlay).forEach(g => (g.innings || []).filter(inn => !ourBat(g, inn)).forEach(inn => (inn.defensiveEvents || []).forEach(e => {
       if (e && e.pitcher && FACED.has(e.type)) rows.push({gameId: g.id, date: g.date, opponent: g.opponent, name: e.pitcher, type: e.type, kind: e.type === 'HIT' ? 'h' : e.type === 'BB' ? 'w' : 'o'});
     })));
     return rows;
@@ -354,7 +357,7 @@
   window.FLCharts.live = {rows, season}; // the numbers check compares these with the page
   window.flReviewCharts = (game, tab) => {
     const all = (window.allGames || allGames).filter(g => g && !isSimulatedGame(g)).map(usable), bat = K.plateRows(all, {ourBat});
-    const order = [...all].sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const order = [...all].sort(StatsCore.compareGames);
     const i = order.findIndex(g => g.id === game.id), done = order.slice(0, Math.max(0, i)).filter(g => (g.innings || []).some(n => (n.plateAppearances || []).length));
     const hits = g => bat.filter(r => r.gameId === g.id && r.kind === 'h').length, hr = g => bat.filter(r => r.gameId === g.id && r.result === 'HR').length;
     const scored = g => isGameScoreRecorded(g), us = g => Number(g.finalScore.us);

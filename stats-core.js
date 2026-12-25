@@ -442,6 +442,12 @@
     return String(a.key || '').localeCompare(String(b.key || ''));
   }
 
+  // The old editor filled in one of these two spots when nobody tapped the field: no spot was recorded, so none is drawn.
+  const untappedSpot = p => (p.location === 'P' && p.x === 0.5 && p.y === 0.7) || (p.location === '2B' && p.x === 0.6 && p.y === 0.55);
+
+  // The same rule for two game records: oldest first (negate the result for newest first).
+  const compareGames = (a, b) => compareGameOrder({date: String(a.date || ''), start: gameStartMs(a), key: a.id}, {date: String(b.date || ''), start: gameStartMs(b), key: b.id});
+
   // Item 4 (B24): an on-base streak continues on a hit or a walk only (FC and E are not on-base by the batter).
   const ON_BASE_RESULTS = Object.freeze(['1H', '2H', '3H', 'HR', 'BB']);
 
@@ -1036,7 +1042,7 @@
 
   const api = {spearman, RADAR_AXES, radarValue, MIN_POOL, MIN_RATE_OUTS, unrankedText, pitcherOnBase, isRunnerOutRecord, rate, percentileRank, sharedRanks, batterOuts, rcPer3, smallSample,
     goShare, pitcherRate, hitParts, singles, scoreCheck, kParts, kSplitText, halfInningCheck, recordChecks, isScoreOverride,
-    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
+    wilson, sampleFlag, pitcherRankInputs, pitcherRankIntervals, bonferroniRanks, shareSe, kSplit, rateEligible, gameStartMs, compareGameOrder, compareGames, untappedSpot, ON_BASE_RESULTS, halfTotalsTrusted, halfPlayTrust, playRunsTrusted,
     inningTrust, errorRunBounds, sumBounds, errorRunBoundsByPitcher, onBaseSplit, defenseEfficiency, scaledRunsCreated, baseRuns, baseRunsMultiplier, BASERUNS_MULT, METRIC_VERSION, METRIC_DEFINITIONS, metricVersionText, dpRisk, walkFreeShare, pitcherFixedScale, rPer3Spread, rPer3Shrunk, FIXED_SCALE, kappa,
     sprayAngle, ssi, runsResidual, icc, growthTrend, logSource, dedupeLogs, typeCoverage,
     defensePaSequence, walkChi2, pullAwareChance, pitcherSequenceStats};

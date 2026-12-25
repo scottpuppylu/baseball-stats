@@ -69,7 +69,7 @@ function countModelCalls(names) {
     const page = await context.newPage();
     const requests = [];
     page.on('request', request => { if (RECOMMENDER.test(new URL(request.url()).pathname)) requests.push(request.url()); });
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${query || '/'} ${w}x${h}: ${error.message}`));
     await page.goto(url + '/' + query);
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

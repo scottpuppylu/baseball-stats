@@ -675,7 +675,7 @@
             <td class="p-3 text-center font-mono text-emerald-400 font-bold tabular-nums">${statFix(item.player.obp, 3)}</td>
             <td class="p-3 text-center font-mono text-sky-400 font-bold tabular-nums">${statFix(item.player.slg, 3)}</td>
             <td class="p-3 text-center font-mono font-bold tabular-nums">${statFix(item.player.ops, 3)}</td>
-            <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${statFix(item.player.ops_plus, 1)}</td>
+            <td class="p-3 text-center font-mono text-amber-400 font-bold tabular-nums">${statFix(item.player.ops_plus, 0)}</td>
             <td class="p-3 text-slate-400 text-[11px] leading-relaxed max-w-xs lu-reason" title="${item.reason}">${item.reason}</td>
           </tr>
         `;
@@ -996,8 +996,8 @@
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">全打線平均攻擊指數 (${targetSize}棒)</span>
-          <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${totalWrc.toFixed(1)}</span>
-          <span class="text-[10px] text-slate-500 block">100 = 全隊平均</span>
+          <span class="font-mono text-purple-300 font-black text-lg block tabular-nums">${Math.round(totalWrc)}</span>
+          <span class="text-[10px] text-slate-500 block">100＝隊平均</span>
         </div>
         <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
           <span class="text-[10px] text-slate-400 block font-medium">各棒差距</span>
@@ -1059,7 +1059,7 @@
             <td class="p-2.5 text-center text-emerald-400 font-bold tabular-nums">${nd(p, statFix(p.obp, 3))}</td>
             <td class="p-2.5 text-center text-sky-400 font-bold tabular-nums">${nd(p, statFix(p.slg, 3))}</td>
             <td class="p-2.5 text-center text-white font-bold tabular-nums">${nd(p, statFix(p.ops, 3))}</td>
-            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.ops_plus, 1))}</td>
+            <td class="p-2.5 text-center text-amber-400 font-bold tabular-nums">${nd(p, statFix(p.ops_plus, 0))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statFix(p.iso, 3))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.bb_pct, 1))}</td>
             <td class="p-2.5 text-center text-slate-300 tabular-nums">${nd(p, statPct(p.contact_pct, 1))}</td>

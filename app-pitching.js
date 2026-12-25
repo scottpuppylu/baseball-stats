@@ -170,6 +170,7 @@
           <dl class="wo28p-nums" data-pitcher-basic>${[['局數', p.ipDisplay], ['失分', p.runs || 0], ['保送', p.bb || 0], ['三振', p.k_total || 0],
             ['每三出局失分', Number.isFinite(p.rPer3) ? p.rPer3.toFixed(2) : '無資料'], ['被上壘率', Number.isFinite(p.onBase) ? (p.onBase * 100).toFixed(1) + '%' : '無資料']]
             .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          ${Number(p.rateRuns) !== Number(p.runs || 0) || Number(p.rateOuts) !== Number(p.outs || 0) ? `<p class="wo28p-note" data-per3-basis>每三出局失分只算記錄對得上的半局：失 ${p.rateRuns} 分、${p.rateOuts} 個出局。</p>` : ''}
           ${AbilityCard.VS_AVG_KEY}
           ${rows.map(pitcherMetricRowHtml).join('')}
           <details class="wo28p-more-box" data-pitcher-more><summary>看更多</summary>
@@ -669,7 +670,7 @@
       const model = pitcherRadarModel(pList, stab);
       const mine = axis => (axis.own || axis.value)(p);
       const data = model.axes.map(({axis, sc}) => R.radius(mine(axis), sc, axis.lowerIsBetter));
-      radarLead('pitcherRadarChart', [data]);
+      radarLead('pitcherRadarChart', [data], [], null, model.axes.map(({axis}) => axis.label));
       const st = p.walkRun;
       // 穩定性 vertex: 「再保送 X%」 (his usual rate is in the tap layer); under 5 counted walks the counts are written instead
       const text = axis => axis.points ? (mine(axis) === null ? '' : st.walks < WALK_RUN_MIN ? `${st.walks} 次裡 ${st.consec} 次` : `再保送 ${Math.round(st.runRate * 100)}%`) : pctText(mine(axis));
@@ -800,7 +801,7 @@
         const styleText = currentP.goPct === null ? '還沒有紀錄' : currentP.goPct >= 0.60 ? '本期滾地出局較多' : currentP.goPct > 0.47 ? '滾地飛球差不多' : '本期飛球出局較多';
         goAoEl.innerHTML = `
           <span>出局型態：<b class="text-slate-100">${styleText}</b></span>
-          <span>滾地出局占比：<b class="text-slate-100">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b>（只描述風格，不分好壞）</span>
+          <span>滾地加高飛出局 ${(currentP.go || 0) + (currentP.fo || 0)} 個，滾地占 <b class="text-slate-100">${fmt(currentP.goPct, v => (v * 100).toFixed(0) + '%')}</b></span>
         `;
       }
 
@@ -1031,8 +1032,8 @@
       const v = Number(p[key]);
       if (!Number.isFinite(v)) return '';
       if (RATE_KEYS.includes(key)) return v.toFixed(3);
-      if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
-      if (key === 'rc3_idx') return String(Math.round(v)); // WO-31 R-M13: index only
+      if (key === 'rc') return v.toFixed(1);
+      if (key === 'rc3_idx' || key === 'ops_plus') return String(Math.round(v)); // WO-31 R-M13: index only
       return String(v);
     }
     document.getElementById('exportCsvBtn').addEventListener('click', () => {

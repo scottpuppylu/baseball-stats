@@ -44,7 +44,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait-820', 820, 1180], ['ta
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w < 768, hasTouch: w < 1200});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
     await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

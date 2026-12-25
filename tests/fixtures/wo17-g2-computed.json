@@ -1,20 +1,20 @@
 {
  "phone390": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -135,7 +135,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -340,25 +340,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "tabletP": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -479,7 +480,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -684,25 +685,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "tabletL": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -823,7 +825,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1028,25 +1030,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "desktop": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -1167,7 +1170,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1372,25 +1375,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "phone390-motion": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -1511,7 +1515,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -1716,25 +1720,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "desktop-motion": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -1855,7 +1860,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2060,25 +2065,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "phone390-reduce": {
   "Home title 0": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "\"TK Gothic\"",
-   "weight": "600"
+   "family": "\"TK Mincho\"",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "\"TK Gothic\"",
@@ -2199,7 +2205,7 @@
   "scene Games": {
    "animation-name": "none",
    "animation-duration": "0s",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2404,25 +2410,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "webkit-desktop-motion": {
   "Home title 0": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "TK Gothic",
@@ -2543,7 +2550,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -2748,25 +2755,26 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  },
  "webkit-phone390-motion": {
   "Home title 0": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 1": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 2": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Home title 3": {
-   "family": "TK Gothic",
-   "weight": "600"
+   "family": "TK Mincho",
+   "weight": "700"
   },
   "Overview title 0": {
    "family": "TK Gothic",
@@ -2887,7 +2895,7 @@
   "scene Games": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-analytics-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.44)), bg-scorebook-live-portrait.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",
@@ -3092,7 +3100,8 @@
    "html.ui-flight .ui-release:active:not(#fl-x) => none",
    "html.ui-flight button:active:not(:disabled), html.ui-flight button[class*=\"bg-\"] => scale(0.955)",
    "html.ui-flight select:active, html.ui-flight input[type=\"date\"]:active => scale(0.985)",
-   "html.ui-flight.g3n .fl-cta:active => scale(0.97)"
+   "html.ui-flight.g3n .fl-cta:active => scale(0.97)",
+   "html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not => none"
   ]
  }
 }

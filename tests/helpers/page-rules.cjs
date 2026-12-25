@@ -86,7 +86,7 @@ const readPage = () => {
   })();
   const codes = (() => {
     const CODE = /(^|[^A-Za-z0-9])(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?![A-Za-z0-9+])/;
-    const ZH = /綜合打擊指數|得分創造指數|攻擊指數|整體攻擊(?!力)|長打力|每局被上壘|獨立防禦率/;
+    const ZH = /攻擊指數|整體攻擊(?!力)|長打力|每局被上壘|獨立防禦率/;
     const out = {bare: [], zh: [], pair: [], codes: 0};
     const tw = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     for (let n; (n = tw.nextNode());) {
@@ -139,7 +139,7 @@ function checkPage(found, name, width) {
   }
   if (CODE_PAGES.includes(name)) {
     assert.deepEqual(found.codes.bare, [], `${name}@${width}: every code shown opens a detail or sits in a chart`);
-    assert.deepEqual(found.codes.zh, [], `${name}@${width}: the Chinese names of the eight codes stay in the glossary and the detail`);
+    assert.deepEqual(found.codes.zh, [], `${name}@${width}: the Chinese names of the codes stay in the glossary and the detail`);
     assert.deepEqual(found.codes.pair, [], `${name}@${width}: one name per place`);
   }
 }

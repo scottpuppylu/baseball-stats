@@ -60,7 +60,7 @@
   }
 
   const pct = x => `${(x * 100).toFixed(0)}%`;
-  const r3 = x => (Number.isFinite(x) ? x : 0).toFixed(3).replace(/^0\./, '.').replace(/^-0\./, '-.');
+  const r3 = x => (Number.isFinite(x) ? x.toFixed(3).replace(/^0\./, '.').replace(/^-0\./, '-.') : '無資料');
 
   // WO-28 G3 (D-05, NUMBER_INVENTORY 120): the badge says 「紀錄夠多／還不多／還少（n 打席、n 顆有型態的擊球）」;
   // the levels and their thresholds are unchanged.
@@ -395,7 +395,7 @@
       <li><b class="text-slate-200">ISO（純長打率）</b>：長打率減打擊率，只看長打；搭配打擊率可分出「碰得到但打不遠」與「打得遠但不穩」。</li>
       <li><b class="text-slate-200">擊球型態</b>：平飛、滾地、高飛、內飛的比例，只做描述。型態是看到結果後才標記的，不拿來估算「應該有幾支安打」。</li>
       <li><b class="text-slate-200">方向</b>：拉打／中間／反方向比例；過度集中會讓守備可以偏站。</li>
-      <li><b class="text-slate-200">攻擊指數</b>：自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100，100 = 全隊平均（隊平均有算進他自己）。綜合產值長條用 wOBA 的隊內排名。</li>
+      <li><b class="text-slate-200">攻擊指數</b>：自己的整體攻擊 (OPS) ÷ 全隊 OPS × 100，100＝隊平均（有算進他自己）。綜合產值長條用 wOBA 的隊內排名。</li>
       <li><b class="text-slate-200">限制</b>：場記沒有球路、球數、揮棒速度，因此不判斷「追打壞球」或動作細節；改善方針是依結果推定的訓練方向，請搭配教練實際觀察。</li>
     </ul>
   </details>`;

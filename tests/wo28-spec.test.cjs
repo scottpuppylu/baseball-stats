@@ -107,7 +107,7 @@ test('[spec] PO-130: no raw wOBA (.xxx) on the page surface: profile card, batte
   assert.equal(count(src, /key: 'woba', label: '加權上壘率 \(wOBA\)', fmt: v => v\.toFixed\(3\)/), 0, 'compare metric list');
   assert.ok(src.includes('100＝隊平均'), 'plain subtitle');
 });
-test('[spec] PO-130: glossary wOBA+ card: old name wRC+ only in the collapsed area; measured .976 / .994 with data date; no .999', PO130_OPEN, () => {
+test('[spec] PO-130: glossary wOBA+ card: no old name wRC+ (PO-390); measured .976 / .994 with data date; no .999', PO130_OPEN, () => {
   // R72 (WO-28 G3, 總監 D-1 2026-12-08): was `html.includes('wOBA+') && /wRC\+/ && html.includes('.999')` -> D6 wording.
   const html = read('index.html').replace(/\r\n/g, '\n').split('\n').filter(l => !/token/i.test(l)).join('\n');
   const start = html.indexOf('id="gloss-woba-plus"');
@@ -115,9 +115,7 @@ test('[spec] PO-130: glossary wOBA+ card: old name wRC+ only in the collapsed ar
   const next = html.indexOf('data-gloss-key=', html.indexOf('data-gloss-key=', start) + 1);
   const card = html.slice(start, next > start ? next : undefined);
   assert.ok(card.includes('wOBA+'), 'card names wOBA+');
-  assert.ok(/wRC\+/.test(card), 'card keeps the old name wRC+');
-  const open = card.replace(/<details[\s\S]*?<\/details>/g, '');
-  assert.equal(count(open, /wRC\+/), 0, 'wRC+ only inside the collapsed <details> area');
+  assert.equal(count(card, /wRC\+/), 0, 'the old name wRC+ is gone with the before/after block (PO-390)');
   assert.ok(card.includes('.976') && card.includes('.994'), 'measured rank correlations');
   assert.match(card, /資料截至 \d{4}-\d{2}-\d{2}/, 'data date');
   assert.equal(count(card, /\.999/), 0, 'no .999 (D6)');
@@ -196,10 +194,6 @@ test('[spec] item 14: lineup summary says 一樣 under the tie threshold, no abs
 });
 
 // ---------- items 15-16: glossary (PO-111c, PO-108) ----------
-test('[spec] item 15: PO-108 before/after blocks do not shrink (27 at base 161907e)', () => {
-  const n = count(read('index.html').split('\n').filter(l => !/token/i.test(l)).join('\n'), /算法改前/);
-  assert.ok(n >= 1, `PO-108 blocks found: ${n}`);
-});
 test('[spec] item 16: no title that is only an abbreviation (OPS+, wOBA, BABIP, ISO, RC/3, BB/K, ZCR, FKR, GO/AO)', G2, () => {
   assert.equal(count(indexVisible(), />\s*(OPS\+|wOBA|BABIP|ISO|RC\/3|BB\/K|ZCR|FKR|GO\/AO)\s*</), 0);
 });

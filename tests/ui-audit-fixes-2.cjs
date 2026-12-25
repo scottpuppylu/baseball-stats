@@ -42,8 +42,8 @@ let externalGitHub = 0;
       const data = state.files.get(file);
       return route.fulfill({status: 200, contentType: 'application/json', body: raw ? data.toString() : JSON.stringify({sha: 'memory-only', encoding: 'base64', content: data.toString('base64')})});
     });
+    await page.addInitScript(require('./auto-confirm.cjs'));
     await page.addInitScript(() => {
-      window.confirm = () => true;
       // Messages that used to be alert() are toasts since 2026/10/11; __lastToast() reads the newest one.
       window.__lastToast = () => [...document.querySelectorAll('#globalToastContainer span')].at(-1)?.textContent || '';
     });

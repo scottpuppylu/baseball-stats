@@ -156,7 +156,7 @@
   // a tap target whose detail starts with the Chinese name (ui-comfort.js [data-touch-detail]). Common names with an everyday
   // Chinese word (打擊率, 上壘率, 長打率, 保送率, 三振率, 自責分率, counts) stay Chinese. The glossary and the detail layer itself
   // keep the Chinese names (the detail's first line is the name). One name per place: 「OPS（整體攻擊）」 never appears.
-  const CODES = [['綜合打擊指數', 'wOBA+'], ['得分創造指數', 'wRC+'], ['攻擊指數', 'OPS+'], ['整體攻擊(?![力])', 'OPS'], ['長打力', 'ISO'],
+  const CODES = [['攻擊指數', 'OPS+'], ['整體攻擊(?![力])', 'OPS'], ['長打力', 'ISO'],
     ['每局被上壘', 'WHIP'], ['獨立防禦率', 'FIP']];
   // PO-314 (12/24): 場內安打率 shows its Chinese name everywhere (it was the code BABIP).
   const CODE_DETAIL = {
@@ -166,7 +166,7 @@
     'WHIP': '每局被上壘：每局被打安打加保送的人數', 'FIP': '獨立防禦率：只看全壘打、保送、三振'
   };
   const CODE_NAME_RE = new RegExp(CODES.map(c => c[0]).join('|'));
-  const CODE_RE = /(^|[^A-Za-z0-9])(wOBA\+|wRC\+|OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?![A-Za-z0-9+])/g;
+  const CODE_RE = /(^|[^A-Za-z0-9])(OPS\+|OPS|ISO|BABIP|WHIP|FIP)(?![A-Za-z0-9+])/g;
   const CODE_KEEP_ZH = '#panelGlossary, .ui-touch-detail, [data-g3-zh]';
   const CODE_NO_TAP = 'option, select, svg, button, summary, a, label, [data-touch-detail], [data-record-player], abbr.g3-code, title';
   function codes(text) {

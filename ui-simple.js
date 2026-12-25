@@ -57,9 +57,9 @@
       box = document.createElement('aside'); box.id = 'uaTeam'; // inside the cards' grid: it belongs to 成績, not a tab of its own
       box.addEventListener('click', e => { const b = e.target.closest('[data-ua-player]'); if (b) { selectedPlayerName = b.dataset.uaPlayer; switchMainTab('tabProfile'); } }); // eslint-disable-line no-undef
     }
-    const list = agg && agg.players ? agg.players.filter(p => p.pa >= 20 && Number.isFinite(p.avg)).sort((a, b) => b.avg - a.avg) : [];
+    const list = agg && agg.players ? agg.players.filter(p => p.pa > 0 && Number.isFinite(p.avg)).sort((a, b) => b.avg - a.avg) : [];
     const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-    const html = list.length > 1 ? `<p class="ua-title" role="heading" aria-level="3">每個人的打擊率</p>${window.flTeamRows(list.map(p => [`<button type="button" data-ua-player="${safe(p.name)}">${safe(p.name)}</button>`, p.avg]), Number(agg.teamAvg), 3)}<p class="ua-note">滿 20 打席才列入</p>` : '';
+    const html = list.length > 1 ? `<p class="ua-title" role="heading" aria-level="3">每個人的打擊率</p>${window.flTeamRows(list.map(p => [`<button type="button" data-ua-player="${safe(p.name)}">${safe(p.name)}</button><small>${p.pa} 打席</small>`, p.avg]), Number(agg.teamAvg), 3)}` : '';
     if (box.innerHTML !== html) box.innerHTML = html;
     if (box.parentElement !== cards) cards.append(box);
   };

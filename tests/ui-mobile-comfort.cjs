@@ -21,7 +21,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
     for(const [width,height] of [[390,844],[360,740]]) {
       const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
       await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
-      await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
+      await context.addInitScript(require('./auto-confirm.cjs'));
       const page=await context.newPage();
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -114,7 +114,8 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
           // the page may hold a little more (labels set as deliberate two-line labels instead of breaking anywhere), but it
           // never grows past where it was before the density pass.
           // WO-37: large titles, one row per line and every batter's average on 總覽 make the full page taller; sections still open one at a time.
-          assert.ok(measured<=before*1.75,`${name}: ${measured}px vs ${before}px before (new lineup accounted separately)`);
+          // WO-40 (PO-367, PO-383): 總覽 lists every batter with the plate appearances under the name, no longer only those with 20 or more: up to 5 more rows of 67 px.
+          assert.ok(measured<=before*1.75+(name==='Overview'?5*67:0),`${name}: ${measured}px vs ${before}px before (new lineup accounted separately)`);
         }
         // R72 (WO-23): the ability card is new content, bounded separately. It opens collapsed (only the five scored items);
         // the director's G3 bound for the collapsed card at 390 px is 400 px (302 px measured).
@@ -156,7 +157,7 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
             for(const chip of chips){chip.click();await new Promise(r=>setTimeout(r,250));max=Math.max(max,document.documentElement.scrollHeight);}
             return max;
           },name);
-          assert.ok(longest<=before*(name==='Overview'?1.1:0.9),`${name}: longest section ${longest}px vs ${before}px page before (tabbed phone layout)`);
+          assert.ok(longest<=before*(name==='Overview'?1.1:0.9)+(name==='Overview'?5*67:0),`${name}: longest section ${longest}px vs ${before}px page before (tabbed phone layout)`);
         }
         await tabbed.close();
         // B8-3（§8）：舊直排打序列（列高 88–140、打序＋球場 ≤2000）已刪 → 新版開賽頁：10／11 列、每列手指點得到（≥48，ui-v2-po52 門檻），

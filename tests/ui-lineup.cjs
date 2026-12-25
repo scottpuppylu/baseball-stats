@@ -18,7 +18,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       await page.addInitScript(()=>{delete window.Worker;});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      page.on('dialog',d=>d.accept());
+      page.on('dialog',d=>d.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
       await page.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
       await page.goto(url);
       await page.waitForFunction(()=>window.LineupModel && allLogs.some(l=>String(l.id).startsWith('log_game_')));

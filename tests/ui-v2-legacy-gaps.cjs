@@ -47,7 +47,7 @@ const DONE = {id: 'game_gaps_done', date: '2026-11-03', opponent: '缺口測試�
     const page = await c.newPage();
     // UI_CPU_THROTTLE=4 replays a slow machine (CPU slowed 4x), UI_NO_GPU=1 the CI runner's software raster; both unset in npm test.
     if (+process.env.UI_CPU_THROTTLE > 1) await (await c.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.UI_CPU_THROTTLE});
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
     await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

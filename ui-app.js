@@ -82,8 +82,8 @@
     const minPa = typeof rateQualifyingPa === 'function' ? rateQualifyingPa(players) : 0;
     const qualified = players.filter(p => p.pa >= minPa);
     const top = (list, key) => [...list].sort((a, b) => (b[key] || 0) - (a[key] || 0))[0];
-    // Same-day games: newest id first, the same order as 覆盤's game list (WO-20 G2, UX L-26).
-    const games = [...(window.allGames || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+    // Same-day games by start time, the same order as 覆盤's game list.
+    const games = [...(window.allGames || [])].sort((a, b) => -StatsCore.compareGames(a, b));
     const live = window.activeGame && window.activeGame.status !== 'finished';
     const latest = games[0];
     const version = (window.CHANGELOG && window.CHANGELOG[0]) || null;
@@ -109,7 +109,7 @@
         <div class="fl-hero-inner">
           <p class="fl-eyebrow">淡江大學航太系・壘球隊</p>
           <h1 class="fl-hero-title">淡江航太系壘</h1>
-          <p class="fl-hero-sub">${games.length ? `已記錄 ${games.length} 場比賽${latest ? `，最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} vs ${esc(latest.opponent || '對手')}</button>。` : '。'}` : '從第一場比賽開始記錄。'}</p>
+          <p class="fl-hero-sub">${games.length ? `${latest ? `最近一場 <button type="button" class="fl-hero-latest" data-game="${esc(latest.id)}">${shortDate(latest.date)} vs ${esc(latest.opponent || '對手')}</button>` : ''}` : '從第一場比賽開始記錄。'}</p>
           <div class="fl-hero-cta">
             <button type="button" class="fl-cta" data-go="Scorebook">${live ? '繼續進行中的比賽' : '開始比賽場記'}</button>
             <button type="button" class="fl-more-link" data-go="player">查個人成績 ›</button>
@@ -373,21 +373,22 @@
     if (chip) { chip.remove(); chip = null; }
     if (chipChart) { try { chipChart.setActiveElements([]); chipChart.tooltip?.setActiveElements([], {x: 0, y: 0}); chipChart.update('none'); } catch (error) { /* chart was replaced */ } chipChart = null; }
   }
-  function showChip(x, y, title, open) {
+  function showChip(x, y, title, open, note = '', foot = null) { // foot: the chart's lower edge — the card goes under the chart, never over its names
     hideChip();
     chipY = window.scrollY;
     chip = document.createElement('div');
     chip.className = 'fl-point-chip';
     chip.setAttribute('role', 'dialog');
     chip.setAttribute('aria-label', title);
-    chip.innerHTML = `<span>${esc(title)}</span><button type="button" class="fl-point-open">查看檔案 ›</button><button type="button" class="fl-point-close" aria-label="關閉">×</button>`;
+    chip.innerHTML = `<span>${esc(title)}${note ? `<small>${esc(note)}</small>` : ''}</span><button type="button" class="fl-point-open">查看檔案 ›</button><button type="button" class="fl-point-close" aria-label="關閉">×</button>`;
     document.body.append(chip);
     if (window.flRefract) window.flRefract(chip);
     chip.querySelector('.fl-point-open').addEventListener('click', () => { hideChip(); open(); });
     chip.querySelector('.fl-point-close').addEventListener('click', hideChip);
     const w = chip.offsetWidth, h = chip.offsetHeight;
     const left = Math.max(10, Math.min(window.innerWidth - w - 10, x - w / 2));
-    const top = y - h - 18 > 70 ? y - h - 18 : y + 18;
+    const barTop = document.querySelector('.ui-mobile-nav')?.getBoundingClientRect().top || 0, low = (barTop > window.innerHeight / 2 ? Math.min(window.innerHeight, barTop) : window.innerHeight) - h - 10; // on a wide screen the bar is not at the bottom
+    const top = foot !== null && foot + 6 <= low ? foot + 6 : y - h - 18 > 70 ? y - h - 18 : y + 18;
     chip.style.left = `${left}px`;
     chip.style.top = `${Math.min(window.innerHeight - h - 10, top)}px`;
   }
@@ -408,14 +409,14 @@
         if (!elements.length) { hideChip(); return; }
         const datum = chart.data.datasets[elements[0].datasetIndex]?.data?.[elements[0].index];
         if (!datum || !datum.name) return; // not a player point: the chart's own handler decides
-        // Order matters: update first (it recomputes the tooltip), then pin the tooltip to the point and redraw.
+        // One box only: the card says the numbers, the point is lit, and the chart's own tooltip stays shut.
         chart.setActiveElements(elements);
-        chart.update('none');
-        chart.tooltip?.setActiveElements(elements, {x: elements[0].element.x, y: elements[0].element.y});
+        chart.tooltip?.setActiveElements([], {x: 0, y: 0});
         chart.draw();
+        const say = chart.options.plugins?.tooltip?.callbacks?.label, note = typeof say === 'function' ? String(say({raw: datum, dataset: chart.data.datasets[elements[0].datasetIndex], dataIndex: elements[0].index, chart}) || '').replace(`${datum.name}：`, '') : '';
         const rect = chart.canvas.getBoundingClientRect();
         const jersey = typeof NAME_TO_JERSEY !== 'undefined' && NAME_TO_JERSEY[datum.name] != null ? `#${NAME_TO_JERSEY[datum.name]} ` : '';
-        showChip(rect.left + elements[0].element.x, rect.top + elements[0].element.y, jersey + datum.name, () => chart.options.onClick(event, elements, chart));
+        showChip(rect.left + elements[0].element.x, rect.top + elements[0].element.y, jersey + datum.name, () => chart.options.onClick(event, elements, chart), note, rect.bottom);
         chipChart = chart;
         return false; // keep the tap from opening the profile directly
       }
@@ -435,10 +436,11 @@
       const title = canvas.dataset.flTitle;
       const sets = (chart.data.datasets || []).filter(d => !d.hidden).slice(0, 4).map(d => {
         const data = (d.data || []).slice(0, 8);
-        const pairs = labels.length && data.every(x => typeof x !== 'object') ? data.map((x, i) => `${labels[i] ?? ''} ${fmt(x)}`) : [`${(d.data || []).length} 個點`];
+        if (d.avgRing) return ''; // the team average is written on the page; its ring is always 50
+        const pairs = Array.isArray(d.valueTexts) ? d.valueTexts.map((t, i) => `${[].concat(chart.data.labels[i])[0]} ${t}`) : labels.length && data.every(x => typeof x !== 'object') ? data.map((x, i) => `${labels[i] ?? ''} ${fmt(x)}`) : [`${(d.data || []).length} 個點`];
         return `${d.label ? d.label + '：' : ''}${pairs.join('、')}`;
       });
-      const text = `${title || KIND[chart.config.type] || '圖表'}。${sets.join('；') || '目前沒有資料'}`;
+      const text = `${title || KIND[chart.config.type] || '圖表'}。${sets.filter(Boolean).join('；') || '目前沒有資料'}`;
       // WO-20 批 6 (DVZ-57): the spoken label has no English abbreviations either (the same words as the screen, ui-night.js).
       return (window.g3Words && typeof g3Words.zh === 'function' ? g3Words.zh(text) : text).slice(0, 320);
     };
@@ -587,6 +589,17 @@
   }
   // The range chip (G-05): 「全部日期 ▾」 by default; with a range it reads 「115 學年」 or 「9/1～9/30」 and gains a ×
   // that goes back to all dates. The range is kept in the address (?range=) so going back or sharing keeps it.
+  // WO-40 (MOT-21): the newest data could not be read: say so in words, with a button; the small dot alone said nothing.
+  window.flStale = on => {
+    let bar = document.getElementById('flStale');
+    if (!on) { bar?.remove(); return; }
+    if (bar) return;
+    bar = document.createElement('p');
+    bar.id = 'flStale'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>讀不到最新資料，現在看到的是之前存的。</span><button type="button">再試一次</button>';
+    bar.querySelector('button').addEventListener('click', () => { bar.remove(); window.manualRefresh(); });
+    document.querySelector('main')?.before(bar);
+  };
   const pill = document.getElementById('uiDatePill');
   const start = document.getElementById('filterStartDate'), end = document.getElementById('filterEndDate');
   if (pill && start && end) {
@@ -599,6 +612,13 @@
     clear.hidden = true;
     pill.after(clear);
     clear.addEventListener('click', () => window.setDateRange('all'));
+    // WO-40 (UXF-18): a range with no games says so once, instead of empty headings, .000 and cut-off pickers.
+    const emptyRange = () => {
+      let none = false;
+      try { none = Boolean(start.value || end.value) && !window.flFirstLoad && getAnalysisAgg().players.length === 0; } catch (e) { /* data not here yet */ }
+      document.documentElement.classList.toggle('fl-empty-range', none);
+    };
+    window.siteHooks.after('renderAll', 'ui-empty-range', emptyRange);
     pill.parentElement.append(pill, clear); // WO-37: the title is on the page at every width, and so is the range beside it
     const rangeKey = () => {
       const s = start.value, e = end.value;

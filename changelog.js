@@ -12,6 +12,19 @@
     {status: '接下來', text: '隊友用過之後說哪裡難懂，就改哪裡。'},
   ];
   const CHANGELOG = [
+    {v: 'v261225.1733', items: [
+  '星空版手機主頁重新排過，字置中、間距放寬。',
+  '主頁不再寫已記錄幾場，只留最近一場。',
+  '所有頁面的大標題，換成同一種宋體字。',
+  '手機橫著拿，主頁的字不會再疊到選單。',
+  '刪除確認和各種視窗，換成同一套樣式。',
+  '同一天打兩場，先後順序改對了。',
+  '只有保送的比賽，不再寫成打擊率零。',
+  '投手雷達的標題，不會再寫成打者的項目。',
+  '表格的數字靠右對齊，看起來更好比。',
+  '落點圖的顆數，每一頁都對得起來了。',
+  '指標說明只留現在的算法，讀起來更短。',
+]},
     {v: 'v261225.1423', items: [
   '打線頁一打開，就看到今天建議的棒次。',
   '每一棒旁邊有「固定」，按了就排在那裡。',
@@ -663,7 +676,7 @@
   const RECENT = 5;
   function versionHtml(entry, i) {
     return `<details class="changelog-version border-t border-slate-800 py-2"${i === 0 ? ' open' : ''}>
-        <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">▸</span><span class="font-mono font-bold text-slate-100">${esc(entry.v)}</span><span class="text-xs text-slate-500">${dateOf(entry.v)}</span>${i === 0 ? '<span class="text-[10px] px-1.5 rounded bg-sky-900/60 text-sky-200">目前版本</span>' : ''}</summary>
+        <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">›</span><span class="font-mono font-bold text-slate-100">${esc(entry.v)}</span><span class="text-xs text-slate-500">${dateOf(entry.v)}</span>${i === 0 ? '<span class="text-[10px] px-1.5 rounded bg-sky-900/60 text-sky-200">目前版本</span>' : ''}</summary>
         <ul class="list-disc pl-5 mt-2 space-y-1 text-xs text-slate-300 leading-relaxed">${entry.items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
       </details>`;
   }
@@ -676,7 +689,7 @@
       m.rows.push(versionHtml(entry, RECENT + k));
     });
     list.innerHTML = CHANGELOG.slice(0, RECENT).map(versionHtml).join('') + months.map(m => `<details class="changelog-month border-t border-slate-800 py-2">
-        <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">▸</span><span class="font-bold text-slate-200">${m.key ? `${m.key.slice(0, 4)} 年 ${Number(m.key.slice(5, 7))} 月` : '更早'}</span><span class="text-xs text-slate-500">${m.rows.length} 個版本</span></summary>
+        <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-3 text-sm"><span class="changelog-caret" aria-hidden="true">›</span><span class="font-bold text-slate-200">${m.key ? `${m.key.slice(0, 4)} 年 ${Number(m.key.slice(5, 7))} 月` : '更早'}</span><span class="text-xs text-slate-500">${m.rows.length} 個版本</span></summary>
         <div class="changelog-month-list pl-4">${m.rows.join('')}</div>
       </details>`).join('');
   }

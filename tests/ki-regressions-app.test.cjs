@@ -317,7 +317,7 @@ test('test_ki_r13_ops_plus_and_woba_index_named_for_their_formula', () => {
   near(s.P01.woba_idx, 200, 1e-9);
   assert.equal(s.P01.wrc_plus, undefined);
   const shell = read('app-shell.js');
-  assert.ok(shell.includes('ops_plus: { card: "ops-plus", title: "攻擊指數（隊平均＝100）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100"'));
+  assert.ok(shell.includes('ops_plus: { card: "ops-plus", title: "攻擊指數（100＝隊平均）", formula: "攻擊指數 = 自己的 OPS ÷ 全隊 OPS × 100"'));
   assert.ok(shell.includes('woba_idx: { card: "woba-plus", title: "綜合打擊指數 (wOBA+)", formula: "wOBA+ = wOBA ÷ 全隊 wOBA × 100"'));
 });
 
@@ -652,4 +652,21 @@ test('test_ki_sweep_b44_no_90_minute_wording_on_site', () => {
   assert.ok(files.length > 10);
   for (const f of files) absent(f, /90\s*分鐘/);
   present('lineup-recommender.js', /\$\{HISTORY_FORMAT\.timeLimit\} 分鐘賽制/);
+});
+
+// ---------------------------------------------------------------------------------------------- WO-40 sweep
+test('test_ki_wo40_two_games_on_one_day_follow_their_start', () => {
+  const g = (id, start) => ({id, date: '2026-12-06', innings: [{topBottom: 'top', plateAppearances: [{playId: `play_${start}_a`}], defensiveEvents: []}]});
+  const noon = Date.UTC(2026, 11, 6, 4), first = g('z', noon), second = g('a', noon + 3600000); // ids in the other order
+  assert.deepEqual([second, first].sort(S.compareGames).map(x => x.id), ['z', 'a']);
+  assert.deepEqual([first, second].sort((a, b) => -S.compareGames(a, b)).map(x => x.id), ['a', 'z'], 'newest first');
+  // No page sorts games by id alone any more.
+  for (const f of ['ui-app.js', 'app-review.js', 'game-analysis.js', 'review-v2/review-core.js', 'scorebook-v2.js']) absent(f, /localeCompare\(String\([ab]\.date[^\n]*String\([ab]\.id/);
+});
+
+test('test_ki_wo40_no_at_bat_is_no_rate_and_index_is_whole', () => {
+  for (const f of ['team-insights.js', 'team-records.js', 'lineup-recommender.js', 'player-diagnostics.js']) absent(f, /isFinite\((value|v|x)\) \? \1 : 0\)\.toFixed\(3\)/);
+  absent('app-stats.js', /ops_plus, 1\)/);
+  present('app-stats.js', /\['woba_idx', 'rc3_idx', 'ops_plus'\]\.includes\(key\)\) return String\(Math\.round/);
+  noneInPage(/攻擊指數（隊平均(＝100| 100)）|100 = 全隊平均/);
 });

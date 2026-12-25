@@ -33,7 +33,7 @@ async function menu(page, act) { await v2(page, '.v2-live [data-act="menu"]'); a
     contexts.push(context);
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => route.abort());
     await context.addInitScript(games => localStorage.setItem('rebas_all_games', JSON.stringify(games)), JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','data','games.json'),'utf8')));
-    await context.addInitScript(() => { window.confirm = () => true; window.alert = () => {}; });
+    await context.addInitScript(require('./auto-confirm.cjs'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

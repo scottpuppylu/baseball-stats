@@ -32,7 +32,7 @@ function page({gamesOk, logsOk}) {
     selectedReviewGameId: 'g1', reviewEditSnapshot: null, isEditingReviewGame: true,
     GAMES_FILE_PATH: 'data/games.json', DATA_FILE_PATH: 'data/logs.json',
     localCache: {set: (key, value) => { cache[key] = value; }},
-    confirm: () => true, renderAll() {}, renderGameReview() {}, showToast() {},
+    confirm: () => true, askConfirm: async () => true, renderAll() {}, renderGameReview() {}, showToast() {},
     document: {getElementById: () => null, querySelectorAll: () => []},
     rejectUnsafeText: () => false, applyReviewFormToGame: g => { g.opponent = 'edited'; }, reviewOutsProblems: () => [], // WO-25 PK20 check (stub)
     syncAllGamesToTeamLogs() { calls.push('rebuild logs'); },

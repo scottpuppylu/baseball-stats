@@ -173,7 +173,7 @@
     window.undoGameFromTeamLogs = async function(gameId) {
       const game = allGames.find(g => g.id === gameId);
       if (!game) return;
-      if (!confirm(`確定要將本場比賽（${game.date} vs ${game.opponent}）自全隊日誌庫中撤銷移除？\n移除後全隊戰況與球員個人累計三圍將扣除此場成績。`)) return;
+      if (!await askConfirm(`把 ${game.date} vs ${game.opponent} 從全隊紀錄移除？`, '這場的成績會從全隊和個人數據扣掉，比賽本身還在；之後可以再登入全隊日誌。', '移除')) return;
 
       const previousExcluded = game.excludedFromLogs;
       game.excludedFromLogs = true;
@@ -213,8 +213,8 @@
         return;
       }
 
-      // 最新的比賽在最上面（同一天依建立順序）。
-      const gamesNewestFirst = [...allGames].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+      // 最新的比賽在最上面（同一天看開賽時間）。
+      const gamesNewestFirst = [...allGames].sort((a, b) => -StatsCore.compareGames(a, b));
       select.innerHTML = gamesNewestFirst.map(g => `
         <option value="${g.id}" ${g.id === selectedReviewGameId ? 'selected' : ''}>
           ${g.date} vs ${g.opponent} (${g.finalScore ? (isGameScoreRecorded(g) ? g.finalScore.us + ':' + g.finalScore.opp : '比分未記錄') : '進行中'}) [${g.tag || '聯賽'}]
@@ -283,8 +283,7 @@
     window.deleteReviewGame = async function() {
       const game = allGames.find(g => g.id === selectedReviewGameId);
       if (!game) return;
-      if (!confirm(`確定要刪除這場比賽（${game.date} vs ${game.opponent}）嗎？
-這場的成績會從全隊和個人數據扣掉。之後要找回來：「選擇比賽」最下面的「找回刪掉的比賽」。`)) return;
+      if (!await askConfirm(`刪除 ${game.date} vs ${game.opponent} 這場比賽？`, '這場的成績會從全隊和個人數據扣掉。之後要找回來：「選擇比賽」最下面的「找回刪掉的比賽」。', '刪除這場')) return;
 
       const deletedId = game.id;
       // 1. 自 allGames 中移除
@@ -519,7 +518,7 @@
       const gamePoints = [];
       game.innings.forEach(inn => {
         (inn.plateAppearances || []).forEach(pa => {
-          if (!isSprayChartArchived(game) && Number.isFinite(pa.x) && Number.isFinite(pa.y) && pa.trajectory !== 'none') gamePoints.push({ ...pa, inningNum: inn.inningNum });
+          if (!isSprayChartArchived(game) && Number.isFinite(pa.x) && Number.isFinite(pa.y) && !StatsCore.untappedSpot(pa) && pa.trajectory !== 'none') gamePoints.push({ ...pa, inningNum: inn.inningNum });
         });
       });
       const sprayPointsHtml = gamePoints.length ? [sprayDotsSvg(gamePoints, { scale: 0.82, opacity: 0.85, withInning: true })] : [];
@@ -1124,7 +1123,7 @@
         game.innings.forEach(inn => {
           inn.plateAppearances.forEach(pa => {
             if (selectedSprayPlayer !== 'all' && pa.batterName !== selectedSprayPlayer) return;
-            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || StatsCore.untappedSpot(pa) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
 
             const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
             const isExtra = ['2H', '3H', 'HR'].includes(pa.result);

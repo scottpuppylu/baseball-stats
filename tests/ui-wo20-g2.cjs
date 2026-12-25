@@ -185,6 +185,9 @@ const BANNER = 40;
     assert.ok(await visible(page, '#pitcherWalkGamesCard .fl-wg-bar'), 'one bar per game');
     assert.equal(await page.evaluate(() => document.querySelectorAll('#pitcherWalkGamesCard .fl-wg-over i').length), 1, 'one team-average line only');
     assert.deepEqual(await page.evaluate(() => Chart.getChart(document.getElementById('pitcherRadarChart')).data.labels.map(l => l[0])), ['保送率', '穩定性', '三振率', '被安打率'], 'PO-313 axis names');
+    // WO-40: the line above the pitcher's radar names the pitcher's own four, never the batter's; the spoken label too.
+    const pitTitle = await page.evaluate(() => [document.querySelector('[data-radar-lead="pitcherRadarChart"]').textContent, document.getElementById('pitcherRadarChart').getAttribute('aria-label')]);
+    assert.match(pitTitle[0], /保送率|穩定性|三振率|被安打率|^四項都(比隊平均好|沒有超過隊平均)$/); assert.doesNotMatch(pitTitle.join(), /ISO|場內安打率|隊平均 \D*50/);
     await page.evaluate(n => { location.hash = `#/player/${encodeURIComponent(n)}?view=pitch`; }, pitched[1]);
     await page.waitForFunction(n => document.body.dataset.page === 'Pitching' && document.getElementById('pitchingPlayerSelect').value === n, pitched[1]);
     // KI-G4-PITCH-RANK-MESSY (WO-38): one bar per pitcher, the answer as the title, the full table one tap away.

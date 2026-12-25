@@ -38,7 +38,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w < 768, hasTouch: w < 1200, reducedMotion: opts.reducedMotion || 'no-preference'});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${w}x${h}: ${error.message}`));
     // B8-3：opts.query 給 B0 測網址參數；opts.staleFlag 給 B0 測本機殘留的舊旗標（每次載入前寫進 localStorage）。
     if (opts.staleFlag) await context.addInitScript(() => { const KEY = 'rebas_ui_' + 'v2'; localStorage.setItem(KEY, '0'); window.__staleFlag = localStorage.getItem(KEY); });
@@ -147,7 +147,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
       assert.equal(s.sideways, false, `${name}: no sideways scroll`);
       // WO-37 (PO-334~343): the setup stands on the photograph: no card face, frame or shadow.
         assert.deepEqual([s.shadow, s.bg], [false, 'none'], `${name}: the setup has no card face`);
-      assert.doesNotMatch(s.titleFont, /Mincho/, `${name}: the site's plain face (WO-37, replaces the PO-22 serif)`);
+      assert.match(s.titleFont, /Mincho/, `${name}: the site's one title face (PO-386, PO-388)`);
       assert.deepEqual(s.small, [], `${name}: every setup control ≥44 px tall`);
       await context.close();
     }

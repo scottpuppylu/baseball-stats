@@ -63,7 +63,7 @@ test('G3 item 3 (B35): a short sample no longer outranks a longer one on raw luc
   assert.ok(list[8].k_pct < list[9].k_pct, 'raw K% would have put B9 first');
 });
 
-// ---- G3 item 5 (PO-108): glossary cards carry a closed before/after block and their numbers are locked to code constants.
+// ---- G3 item 5 (PO-108, PO-390): the numbers on the glossary cards are locked to code constants.
 const TH = require('../stats-thresholds.js');
 const CARD_SPLIT = '<div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5 shadow-sm';
 function glossaryCards() {
@@ -74,30 +74,11 @@ function glossaryCards() {
   });
 }
 const card = t => { const c = glossaryCards().find(x => x.title === t); assert.ok(c, `glossary card ${t}`); return c.html; };
-const blockOf = h => { const m = h.match(/<details class="fl-algo" data-algo-change>[^]*?<\/details>/); assert.ok(m, 'algo block'); return m[0]; };
-
-test('G3 item 5: every WO-25 changed card has one closed before/after block with the four parts and a version line', () => {
-  // R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): raw OPS card renamed 整體攻擊 (OPS) so 攻擊指數 means only the 100-based OPS+.
-  const changed = ['上壘率 (OBP)', '整體攻擊 (OPS)', '場內安打率 (BABIP)', '滾飛比 (GO/AO)', '界外三振 (界外K)',
-    '學年度（日期篩選）', '單場最佳打者 (MVP)', '個人診斷（觀察）', '投手可控表現與被上壘率'];
-  // R72 (WO-20 G3, 總監 12/19, PO-255): the PR card is gone (no screen shows PR); its WO-25 block moved into 能力長條.
-  for (const t of changed) {
-    const h = card(t);
-    const opens = h.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
-    // R72 (WO-31 G2, PO-108): a later algorithm change adds its own block after this one; the first block stays the WO-25 one.
-    assert.ok(opens.length >= 1, `${t}: block`);
-    for (const o of opens) assert.doesNotMatch(o,/\sopen[\s>=]/, `${t}: closed`);
-    const b = blockOf(h);
-    for (const part of ['改了什麼', '為什麼', '數字怎麼變', '版本：']) assert.ok(b.includes(part), `${t}: ${part}`);
-    assert.ok(/版本：<\/b>(WO-25（待發版）|v\d{6}\.\d{4})/.test(b), `${t}: version`);
-  }
-});
 
 test('G3 item 5: glossary numbers match the code constants (thresholds, on-base set, GO/AO, ability score, diagnosis axes)', () => {
   // titles may differ slightly; resolve by substring so the lock follows the card, not its punctuation
   const byPart = part => { const c = glossaryCards().find(x => x.title.includes(part)); assert.ok(c, part); return c.html; };
   assert.ok(byPart('BABIP').includes(`擊球滿 ${TH.batter.rateBip} 顆`), 'BABIP card: rateBip');
-  assert.ok(byPart('界外K').includes(`三振滿 ${TH.batter.kSplitK} 次`), 'K split card: kSplitK');
   const pr = byPart('能力長條'); // R72 (WO-20 G3, 總監 12/19): the PR card's ranking rule moved into the ability bars card
   assert.ok(pr.includes(`滿 ${TH.batter.rankPa} 打席`), 'ability bars card: rankPa');
   const pit = byPart('投手可控');
@@ -117,7 +98,7 @@ test('G3 item 5: glossary numbers match the code constants (thresholds, on-base 
   // diagnosis bars = the four radar axes ranked on shrunk values
   const D = diagnostics();
   assert.deepEqual(Object.keys(D.AXIS_SHRUNK).sort(), ['babip', 'contact', 'discipline', 'power']);
-  assert.ok(byPart('個人診斷').includes('拉回全隊平均後的數值'));
+  assert.ok(byPart('個人診斷').includes('畫的都是實際數字'));
   // season start: one place (09-16) and the 114 tooltip agrees
   assert.ok(read('index.html').includes('title="114學年度 (2025/09/16 - 2026/09/15)"'));
   assert.ok(!read('index.html').includes('2025/09/01'));

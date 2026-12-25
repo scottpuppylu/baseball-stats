@@ -108,6 +108,7 @@
     html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fl-cmp-tile .fl-cmp-num { font-size: 72px !important; }
     html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fl-cmp-vs { margin-top: 68px !important; }
   }
+  @media (min-width: 768px) and (max-width: 819.98px) { html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fl-cmp-tile { column-gap: 14px !important; } html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fl-cmp-tile .fl-cmp-val { flex-wrap: nowrap; } } /* three digits and OPS+ stay on one line */
   @media (max-width: 767.98px) { html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) #pitcherCompare .fl-cmp-num { font-size: 40px !important; } }
   html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) #pitcherCompare .fl-cmp-tile select { min-height: 44px !important; padding: 0 36px 0 16px !important; border: 0 !important; border-radius: 22px !important; background-color: var(--a-sel) !important; background-position: right 14px center !important; font-size: 16px !important; font-weight: 600 !important; width: auto !important; max-width: 100% !important; }
   html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) #pitcherCompare [data-pcmp-body] { margin-top: 40px; }

@@ -29,7 +29,7 @@
   // ---------- Analysis ----------
   function finishedGames() {
     return (typeof allGames !== 'undefined' ? allGames : []).filter(g => g.status !== 'in_progress' && (g.innings || []).length)
-      .slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+      .slice().sort((a, b) => -StatsCore.compareGames(a, b));
   }
   // PO-120: our fielding error (E) is a batter faced, not a hit and not a walk (same as app-pitching TBF).
   const FACED_TYPES = ['GO', 'FO', 'K', '界外K', 'DP', 'BB', 'HIT', 'E'];
@@ -206,7 +206,7 @@
         </div>
         <div class="ga-stats">${stat(a.batting.length, '打席')}${stat(a.hits, '安打', '#22c55e')}${stat(avg, '打擊率')}${stat(a.batting.filter(p => ['2H', '3H', 'HR'].includes(p.result)).length, '長打', '#f3c766')}${stat(a.batting.filter(p => p.result === 'BB').length, '保送', '#cbd5e1')}${stat(a.mvp ? esc(a.mvp.name) : '不選', 'MVP', '#fbbf24')}</div>
         <div class="flex flex-wrap gap-2">
-          ${window.spray3d ? '<button type="button" class="s3-chip s3-primary" data-ga="replay">🎬 3D 擊球重播</button>' : ''}
+          ${window.spray3d ? '<button type="button" class="s3-chip s3-primary" data-ga="replay">3D 擊球重播</button>' : ''}
           <button type="button" class="s3-chip" data-ga="download-video">⬇ 下載賽後影片</button>
           <button type="button" class="s3-chip" data-ga="review">📋 場記覆盤與編輯</button>
         </div>
@@ -470,7 +470,7 @@
   let reviewSection = null;
   function allGamesNewest() {
     return (typeof allGames !== 'undefined' ? allGames : []).slice()
-      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+      .sort((a, b) => -StatsCore.compareGames(a, b));
   }
   function render() {
     const panel = document.getElementById(PAGE_ID);

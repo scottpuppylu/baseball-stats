@@ -529,6 +529,92 @@ async function go(page, tab) {
       passed.push(T);
     }
 
+    // KI-OLD-POPUPS (PO-384): the page scan above never opened anything, so windows, sheets, menus and messages kept the
+    // old look for a whole release. This opens each one and holds it to the same rule.
+    {
+      const T = 'test_ki_old_popups', oldLook = require('./old-look.cjs');
+      const seen = a => `[...document.querySelectorAll('${a}')].find(x => x.offsetHeight).click()`, r = a => seen(`[data-r="${a}"]`), inSheet = a => `document.querySelector('.v2r-layer [data-r="${a}"]').click()`;
+      const innings = `document.querySelector('[data-r="tab"][data-tab="innings"]').click()`, modal = id => `document.getElementById('${id}').classList.remove('hidden')`;
+      const GROUPS = [
+        [['confirm', 'Overview', `void askConfirm('刪除？', '說明', '刪除')`], ['form', 'Overview', `void askFormDialog({title: '加標籤', note: '說明', fields: [{label: '標籤'}], submitLabel: '加上'})`],
+          ['message', 'Overview', `showToast('已存好了')`], ['error', 'Overview', `showToast('請重試', 'error')`], ['stale', 'Overview', `flStale(true)`], ['dates', 'Overview', `document.getElementById('uiDatePill').click()`],
+          ['photo', 'Profile', `document.querySelector('.ua-manage').open = true`, seen('[data-ua-photo]')], ...['defenseModal', 'guestModal', 'substituteModal', 'pitcherChangeModal', 'cropModal'].map(id => [id, 'Overview', modal(id)]),
+          ['pick player', 'Scorebook', seen('[data-act="su-player"]')], ['pick position', 'Scorebook', seen('[data-act="su-pos"]')]],
+        [['picker', 'Games', r('picker')], ['menu', 'Games', r('menu')], ['info', 'Games', r('menu'), inSheet('info')], ['lineup', 'Games', r('menu'), inSheet('lineup')], ['new at-bat', 'Games', innings, r('add-pa')],
+          ['new defence', 'Games', innings, r('add-def')], ['at-bat', 'Games', innings, r('pa')], ['image', 'Games', r('image')], ['replay', 'Games', r('replay')], ['pages', 'Profile', `[]`]]
+      ];
+      const found = [];
+      await Promise.all([[PHONE, 'star'], [DESKTOP, 'sky'], [TABLET_P, 'sky']].flatMap(([size, look]) => GROUPS.map(async group => {
+        const s = await openPage(browser, size, `?tabs&look=${look}`);
+        for (const [name, page, ...steps] of group) {
+          await s.page.evaluate(n => uiNavigation.openPage(n), page); await s.page.waitForTimeout(page === 'Games' || page === 'Scorebook' ? 600 : 250);
+          for (const step of steps) { await s.page.evaluate(step); await s.page.waitForTimeout(name === 'image' || name === 'replay' ? 1500 : 350); }
+          for (const bad of await s.page.evaluate(oldLook)) found.push(`${sizeName(size)} ${name}: ${bad}`);
+          // closed again without loading the site anew: Escape, the close buttons, then the old windows' own hidden class
+          await s.page.keyboard.press('Escape');
+          await s.page.evaluate(() => { document.querySelectorAll('#spray3dModal [data-s3="close"], #insightImageModal [data-insight="close"], .v2r-layer [data-r="close"], .v2l-sheet .v2s-x').forEach(x => x.click()); ['defenseModal', 'guestModal', 'substituteModal', 'pitcherChangeModal', 'cropModal'].forEach(id => document.getElementById(id).classList.add('hidden')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); flStale(false); });
+          await s.page.waitForTimeout(150);
+        }
+        await closePage(s, T);
+      })));
+      assert.deepEqual([...new Set(found)], [], `${T}: no window, sheet, menu or message keeps the old look`);
+      passed.push(T);
+    }
+
+    // KI-HOME-CROWDED + KI-TITLE-FACE (PO-385~388): the phone's home page is centred, its four numbers stand in two rows clear of the
+    // bottom bar, and every large title on every page is the same mincho face.
+    {
+      const T = 'test_ki_home_and_titles';
+      await Promise.all([[320, 640, 'star'], [390, 844, 'star'], [390, 844, 'sky'], [1440, 900, 'star']].map(async ([w, h, look]) => {
+        const context = await browser.newContext({viewport: {width: w, height: h}, serviceWorkers: 'block'}), page = await context.newPage();
+        await page.goto(`${url}/?tabs&look=${look}`);
+        await page.waitForFunction(() => window.teamRecords && !document.documentElement.classList.contains('fl-booting'));
+        if (w < 768) {
+          const o = await page.evaluate(() => {
+            const r = e => e.getBoundingClientRect(), q = s => document.querySelector(s), mid = e => Math.round(r(e).left + r(e).width / 2 - innerWidth / 2);
+            const n = [...document.querySelectorAll('.fl-telemetry > div')].map(e => Math.round(r(e).top)), bar = r([...document.querySelectorAll('.ui-mobile-nav button')].find(b => b.textContent.trim() === '更多' && b.offsetWidth)).top;
+            return {off: ['.fl-hero-title', '.fl-hero-sub', '.fl-cta', '.fl-telemetry'].map(s => Math.abs(mid(q(s)))), rows: new Set(n).size, under: r(q('.fl-telemetry')).bottom > bar, wide: document.documentElement.scrollWidth > innerWidth, lines: Math.round(r(q('.fl-hero-title')).height / parseFloat(getComputedStyle(q('.fl-hero-title')).lineHeight))};
+          });
+          // PO-391: space look centred with two rows of numbers; the blue look keeps the fighter, words on the left, numbers in one row
+          if (look === 'star') assert.ok(o.off.every(x => x <= 6), `${T}@${w}: centred (${o.off})`);
+          assert.deepEqual([o.rows, o.under, o.wide, o.lines], [look === 'star' ? 2 : 1, false, false, 1], `${T}@${w} ${look}: rows of numbers above the bar, title on one line`);
+          assert.doesNotMatch(await page.textContent('.fl-hero'), /已記錄/, `${T}: no count of recorded games`);
+        }
+        if (w === 390) { // KI-HOME-SIDEWAYS: held sideways, no word of the home page lies under the menu button or the badge
+          for (const [sw, sh] of [[667, 375], [844, 390], [932, 430]]) {
+            await page.setViewportSize({width: sw, height: sh}); await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => { const e = document.querySelector('.fl-eyebrow').getBoundingClientRect(); return [...document.querySelectorAll('.fl-top-logo, #appHeader img, #appHeader button')].filter(x => x.checkVisibility()).map(x => x.getBoundingClientRect()).some(x => x.width && x.bottom > e.top && x.top < e.bottom && x.right > e.left && x.left < e.right); }), false, `${T}: sideways ${sw}x${sh}, the first line is clear of the top bar`);
+          }
+          await page.setViewportSize({width: w, height: h});
+        }
+        if (w < 768) { // KI-HOME-CROWDED: the bright part of the photograph never lies behind the words (contrast >= 4.5), tall and short phones
+          await page.evaluate(() => document.getElementById('previewNotice')?.remove()); // only the preview has this bar; it pushes the words 34px down
+          for (const [sw, sh] of [[w, h], [375, 667], [430, 932]]) {
+            await page.setViewportSize({width: sw, height: sh}); await page.waitForTimeout(500);
+            const words = await page.evaluate(() => [...document.querySelectorAll('.fl-eyebrow, .fl-hero-title, .fl-hero-sub, .fl-hero-cta > *:last-child, .fl-telemetry dt, .fl-telemetry dd')].map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return {t: e.textContent.trim().slice(0, 6), c: getComputedStyle(e).color, x: r.left, y: r.top, w: r.width, h: r.height}; }));
+            const hide = await page.addStyleTag({content: '.fl-hero, .fl-hero *, .fl-stars, #previewNotice { transition: none !important; visibility: hidden !important; }'});
+            await page.waitForTimeout(150); const png = (await page.screenshot()).toString('base64'); await hide.evaluate(e => e.remove());
+            const low = await page.evaluate(async ({png, words}) => {
+              const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+              const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+              const lum = a => { const f = a.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+              return words.map(t => { const d = x.getImageData(t.x, t.y, Math.max(1, t.w), Math.max(1, t.h)).data, all = []; for (let i = 0; i < d.length; i += 4) all.push(lum([d[i], d[i + 1], d[i + 2]])); all.sort((p, q) => p - q);
+                const bg = all[Math.floor(all.length * 0.98)], m = t.c.match(/[\d.]+/g).map(Number), al = m[3] ?? 1, fg = lum(m.slice(0, 3)) * al + bg * (1 - al); return [t.t, +((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)).toFixed(1)]; }).filter(v => v[1] < 4.5);
+            }, {png, words});
+            assert.deepEqual(low, [], `${T}: ${look} ${sw}x${sh}, words readable on the photograph`);
+          }
+          await page.setViewportSize({width: w, height: h});
+        }
+        const odd = [];
+        for (const name of ['Home', 'Profile', 'Leaderboard', 'Compare', 'Health', 'Games', 'Scorebook', 'Lineup', 'Overview', 'Analytics', 'Pitching', 'Records', 'Glossary', 'Changelog']) {
+          await page.evaluate(n => { uiNavigation.openPage(n); }, name); await page.waitForTimeout(120);
+          odd.push(...await page.evaluate(n => [...document.querySelectorAll('.fl-hero-title, .ui-page-heading h1, .fl-band-head h2, .pf-pick-name, .v2u-title')].filter(e => e.offsetWidth && !/^"?TK Mincho/.test(getComputedStyle(e).fontFamily)).map(e => `${n} ${e.textContent.trim().slice(0, 12)}`), name));
+        }
+        assert.deepEqual(odd, [], `${T}@${w} ${look}: large titles in the mincho face`);
+        await context.close();
+      }));
+    }
+
     // KI-PHOTO-LATE (PO-376) + KI-TAB-ATTENDANCE: once the site is up, every page's photograph is already here before its first tap,
     // and 出賽率 keeps its tab.
     {
@@ -558,9 +644,11 @@ async function go(page, tab) {
       await Promise.all(['Home', 'Profile', 'Overview', 'Leaderboard'].map(async name => {
         const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
         const page = await context.newPage();
-        await page.route('**/__mock-api/**', async route => { await new Promise(r => setTimeout(r, 1500)); await route.continue().catch(() => {}); });
+        let release; const held = new Promise(r => { release = r; }); // the test decides when the data comes, not the speed of the machine
+        await page.route('**/__mock-api/**', async route => { await held; await route.continue().catch(() => {}); });
         await page.goto(`${url}/?tabs&look=star`);
         await page.waitForFunction(() => window.teamRecords && !document.documentElement.classList.contains('fl-booting'));
+        setTimeout(release, 1000);
         const seen = await page.evaluate(async name => {
           uiNavigation.openPage(name); const panel = document.getElementById(`panel${name}`), out = {covered: 0, early: ''};
           while (window.flFirstLoad) { const text = panel.innerText.replace(/v\d{6}\.\d{4}/, ''); if (/\d/.test(text)) out.early = text.replace(/\s+/g, ' ').slice(0, 80); out.covered += 1; await new Promise(r => setTimeout(r, 60)); }

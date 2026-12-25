@@ -45,6 +45,8 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       const peekNow = async (opts = {}) => { await page.evaluate(([k, o]) => { window.__clawd = flClawd.appear(k, o); }, [cover[0], opts]); await page.waitForTimeout(1000); };
       // The preview's own notice pushes the home page down, onto the spot where it stands on the real site: take it away first.
       await page.evaluate(() => document.getElementById('previewNotice')?.remove());
+      // The numbers slide into place on load; while they move over its spot it only passes by, so wait until they stand still.
+      await page.evaluate(() => Promise.all(document.querySelector('.fl-hero').getAnimations({subtree: true}).filter(x => x.effect.getTiming().iterations !== Infinity).map(x => x.finished.catch(() => {}))));
       await peekNow({outfit: 'cap', face: 'happy'});
       const peek = await page.evaluate(sel => {
         const c = document.getElementById('flClawd'), g = document.querySelector(sel);

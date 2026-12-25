@@ -74,6 +74,9 @@ if (typeof window !== 'undefined') (() => {
 
   // CHART_PLAN A12/A13: nearest point without aiming exactly, straight segments, no motion when asked for less.
   Chart.defaults.interaction = Object.assign({}, Chart.defaults.interaction, {mode: 'nearest', intersect: false});
+  // Scatter charts have defaults of their own, which won over the line above: a finger or mouse 16 px off the dot still finds it.
+  if (Chart.overrides && Chart.overrides.scatter) Chart.overrides.scatter.interaction = {mode: 'nearest', intersect: true};
+  if (Chart.defaults.elements && Chart.defaults.elements.point) Chart.defaults.elements.point.hitRadius = 16;
   if (Chart.defaults.elements && Chart.defaults.elements.line) Chart.defaults.elements.line.tension = 0;
   if (reduce.matches) Chart.defaults.animation = false;
 

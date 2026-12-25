@@ -36,7 +36,7 @@ const ready = page => page.waitForFunction(() => window.teamRecords && !/連線�
    page.on('crash', () => { state.crashed = true; diag.crashes.push({width, height, attempt, at: Date.now() - diag.started, url: page.url()}); writeDiag(); });
    // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
    const watch = watchCancelledScripts(page, 'webkit', base); page.on('pageerror',e=>{ if (!watch(e)) errors.push(e.message); });
-   page.on('dialog',d=>d.accept());
+   page.on('dialog',d=>d.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
    // 12/24 線上 run 51440625751：507×1024 連開三次都在開頁後約 23.5 秒當掉（正常 2–5 秒開好；本機 Linux 限 1、2、4 核連開約 50 次全過）。
    // 記下開頁各階段的時間和最後一個收到的檔案，下次當掉就知道卡在載入、程式還是畫圖。
    const at = () => Date.now() - diag.started - mark.start; mark.files = 0;

@@ -109,8 +109,9 @@
     const segs = [];
     const add = (from, to, T, apex) => segs.push({from, to, T, apex});
     let end = {x: L.x, y: 0, z: L.z};
-    if (pa.result === 'HR') {
-      d = Math.max(d, fenceDistance(dx, dz) * 1.1);
+    const fence = fenceDistance(dx, dz), over = pa.result === 'HR' && d >= fence * 0.95;
+    if (over) {
+      d = Math.max(d, fence * 1.1);
       end = {x: dx * d, y: 0, z: dz * d};
     }
     const traj = pa.trajectory;
@@ -126,12 +127,12 @@
     } else {
       const shape = traj === 'line' ? {T: 0.8 + d / 520, apex: 8 + d * 0.09} : traj === 'popup' ? {T: 2.3, apex: 95 + d * 0.5}
         : {T: 1.5 + d / 380, apex: 26 + d * 0.33};
-      if (pa.result === 'HR') shape.apex += 30;
+      if (over) shape.apex += 30;
       const to = out ? {...end, y: 6} : end; // a caught ball ends in the glove
       add(start, to, shape.T, shape.apex);
-      if (!out && pa.result !== 'HR') {
+      if (!out && !over) {
         // A hit keeps rolling a little after it lands.
-        const roll = Math.min(32, d * 0.12);
+        const roll = pa.result === 'HR' ? Math.max(0, fence * 0.98 - d) : Math.min(32, d * 0.12);
         const r1 = {x: end.x + dx * roll * 0.6, y: 0, z: end.z + dz * roll * 0.6}, r2 = {x: end.x + dx * roll, y: 0, z: end.z + dz * roll};
         add(end, r1, 0.32, Math.min(7, shape.apex * 0.12));
         add(r1, r2, 0.3, 1.5);
@@ -511,7 +512,7 @@
             <button type="button" data-s3="play" class="s3-chip s3-primary" aria-label="播放或暫停">❚❚ 暫停</button>
             <button type="button" data-s3="replay" class="s3-chip">↻ 重播</button>
             <button type="button" data-s3="speed" class="s3-chip">1×</button>
-            ${window.gameVideo ? '<button type="button" data-s3="export" class="s3-chip">🎬 匯出影片</button>' : ''}
+            ${window.gameVideo ? '<button type="button" data-s3="export" class="s3-chip">匯出影片</button>' : ''}
             <span class="mx-1 h-5 w-px bg-slate-700"></span>
             ${chip('mode', 'seq', '逐球播放')}${chip('mode', 'all', '全部軌跡')}
           </div>
@@ -730,7 +731,7 @@
     button.type = 'button';
     button.dataset.spray3dGame = gameId;
     button.className = 'bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-600/70 text-emerald-300 text-xs px-3 py-1 rounded-lg transition font-bold';
-    button.textContent = '🎬 3D 擊球重播';
+    button.textContent = '3D 擊球重播';
     button.addEventListener('click', () => open({title: `${game.date} vs ${game.opponent || '對手'} 3D 擊球重播`, gameId}));
     group.appendChild(button);
   }

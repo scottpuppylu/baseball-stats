@@ -991,8 +991,8 @@
   function lastGame() {
     const list = typeof allGames !== 'undefined' && Array.isArray(allGames) ? allGames : [];
     const withLineup = list.filter(x => x && Array.isArray(x.startingLineup || x.lineup) && (x.startingLineup || x.lineup).length >= 9);
-    // 和舊版覆盤清單同一個順序（日期新到舊、同日期再比 id）。
-    withLineup.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    // 和覆盤清單同一個順序（日期新到舊，同一天看開賽時間）。
+    withLineup.sort((a, b) => -StatsCore.compareGames(a, b));
     return withLineup[0] || null;
   }
   function initSetup() {
@@ -1048,7 +1048,7 @@
       + `<label class="v2u-f v2u-opp"><span>對手</span><input type="text" data-su="opponent" value="${esc(s.opponent)}" placeholder="沒填記成友隊選手" maxlength="40" autocomplete="off"></label>`
       + `<label class="v2u-f v2u-tag"><span>賽事</span><input type="text" data-su="tag" value="${esc(s.tag)}" placeholder="系壘例行賽" maxlength="40" autocomplete="off"></label>`
       + `<div class="v2u-seg2"><div class="v2u-seg" role="radiogroup" aria-label="先攻或後攻">${role('先攻')}${role('後攻')}</div>`
-      + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>DH</span><small>${s.dh ? '11 人' : '10 人'}</small></button></div>`
+      + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>指定打擊</span><small>${s.dh ? '有・11 棒' : '無・10 棒'}</small></button></div>`
       + '</div>'
       + '<div class="v2u-lineup" role="group" aria-label="先發打線">'
       + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.fit ? `・${esc(s.fit)}` : s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
@@ -1270,7 +1270,7 @@
     },
     dh(g) {
       return sheetHead(g.hasDh ? '取消 DH 制？' : '改用 DH 制？')
-        + `<p class="v2s-body">${g.hasDh ? '打線改回 10 人，DH 那一棒的守位交給第 11 棒的球員。' : '打線加一棒（11 人），多一位只打擊的 DH。'}</p>`
+        + `<p class="v2s-body">${g.hasDh ? '打線改回 10 棒，指定打擊那一棒的守位交給第 11 棒的球員。' : '打線加一棒（11 棒），多一位只打擊的指定打擊。'}</p>`
         + `<button type="button" class="v2s-primary tone-white" data-act="dh-yes" data-v2-fb data-v2-hap data-autofocus>${g.hasDh ? '取消 DH' : '改用 DH'}</button>`
         + '<button type="button" class="v2s-secondary" data-act="close">先不要</button>';
     },

@@ -1,5 +1,5 @@
 // WO-28 G2 glossary (item 15 + 16 + SWEEP): every glossary card opens with one plain sentence, keeps formulas in a
-// closed 「公式與算法」 block, never loses a PO-108 before/after block, and states the numbers the code uses.
+// closed 「公式與算法」 block, and states the numbers the code uses.
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
@@ -45,21 +45,9 @@ test('R2: formulas and terms sit in a closed 「公式與算法」 block (retire
   }
 });
 
-test('R3: PO-108 before/after blocks only grow (>= 27), each closed with a version stamp', () => {
-  const blocks = gloss.match(/<details class="fl-algo" data-algo-change>[\s\S]*?<\/details>/g) || [];
-  assert.ok(blocks.length >= 27, `blocks ${blocks.length}`);
-  for (const b of blocks) assert.match(b, /v\d{6}\.\d{4}/);
-});
-
-test('R4: renamed metrics carry a 顯示改前／改後 line', () => {
-  for (const k of ['woba-plus', 'rc3', 'contact', 'batted', 'spray', /* R72 (WO-20 G3, 總監 12/19): PR card removed */ 'ability-bars', 'mvp', 'pitch-per3', 'go-pct'])
-    assert.ok(card(k).html.includes('顯示改前／改後'), k);
-});
-
 test('R5: card numbers equal the code constants', () => {
   assert.equal(T.batter.rankPa, 20);
   assert.ok(card('ability-bars').text.includes(`滿 ${T.batter.rankPa} 打席`), 'ranking pool = rankPa'); // R72 (WO-20 G3): PR card → 能力長條
-  assert.ok(card('foul-k').text.includes(`滿 ${T.batter.kSplitK} 次`), 'K split from kSplitK');
   assert.ok(card('woba-plus').text.includes('wOBA+ = wOBA ÷ 全隊 wOBA × 100'));
   assert.ok(card('zcr').text.includes('1 − 保送率'), 'ZCR = 1 − BB rate');
   const f = read('docs/STATS_FORMULAS.md');
@@ -96,7 +84,6 @@ test('SWEEP: B08 / A03 / A05 / A10 / C20 / ranges / recent N / BB rate / PO-130 
   for (const c of cards.filter(x => x.retired)) assert.doesNotMatch(lead(c), /[A-Za-z]/, `C20 ${c.key}`);
   const w = card('woba-plus');
   assert.ok(w.text.includes('.976') && w.text.includes('.994') && w.text.includes('2026-12-06'), 'PO-130 measured values');
-  assert.match(w.html, /<details class="fl-algo"[\s\S]*wRC\+[\s\S]*<\/details>/, 'old name inside the before/after block');
   assert.doesNotMatch(outsideDetails(w.html), /wRC\+/);
 });
 

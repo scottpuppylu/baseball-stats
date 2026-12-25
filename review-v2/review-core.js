@@ -26,7 +26,7 @@
   const RESULT = {win: ['勝', 'hit'], loss: ['敗', 'out'], tie: ['和', 'run'], none: ['未記比分', 'neutral'], live: ['進行中', 'on']};
 
   const games = () => (typeof allGames !== 'undefined' && Array.isArray(allGames) ? allGames : []);
-  const newest = () => games().slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+  const newest = () => games().slice().sort((a, b) => -StatsCore.compareGames(a, b));
   const findGame = id => games().find(g => String(g.id) === String(id)) || null;
   const scoreOf = g => ({us: Number(g?.finalScore?.us) || 0, opp: Number(g?.finalScore?.opp) || 0});
   const scored = g => (typeof isGameScoreRecorded === 'function' ? isGameScoreRecorded(g) : !!g.finalScore);
@@ -146,7 +146,7 @@
     const first = g.ourRole === '先攻';
     const opp = String(g.opponent || '對手');
     const body = first ? row(true, US) + row(false, opp) : row(false, opp) + row(true, US);
-    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th>${s.scored ? '<th scope="col">H</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}${s.scored ? INNING_NOTE : ''}`;
+    return `<div class="v2r-line" role="region" aria-label="每局比分" tabindex="0"><table><thead><tr><th scope="col">${s.scored ? '局' : '安打'}</th>${nums.map(n => `<th scope="col">${n}</th>`).join('')}<th scope="col">${s.scored ? 'R' : '計'}</th>${s.scored ? '<th scope="col">H</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>${gapNote(s)}${s.scored && !gapOf(s) ? INNING_NOTE : ''}`;
   }
   function hero(g, s) {
     const r = s.result;
@@ -246,7 +246,7 @@
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';
     return `${mvp}<section class="v2r-card"><h3 class="v2r-h">關鍵時刻</h3>${moments}</section>`
-      + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">${s.scored ? '比分走勢' : '每局安打'}</h3>${scoreChart(s, g.opponent || '對手')}${s.scored ? INNING_NOTE : ''}</section>`; // K-11: same note as the line score
+      + `<section class="v2r-card v2r-trend"><h3 class="v2r-h">${s.scored ? '比分走勢' : '每局安打'}</h3>${scoreChart(s, g.opponent || '對手')}</section>`;
   }
   // WO-21 (KI-GPT1216-AUTOCHECK): plays that cannot fit what came before them. Marked for whoever fixes the record; nothing is changed.
   const oddOf = g => (typeof StatsCore !== 'undefined' && StatsCore.recordChecks && typeof isInningOurBat === 'function' && !isLive(g.id) ? StatsCore.recordChecks(g, isInningOurBat) : {rows: [], total: ''});
@@ -266,7 +266,7 @@
     // 舊資料沒有 slot、只有 batterOrder（只讀來顯示）；兩個都沒有時留白，不標成替補。
     const slot = runner ? '—' : pa.slot ? (pa.slot < 90 ? pa.slot : '替') : (pa.batterOrder || '');
     return `<button type="button" class="v2r-row" data-r="pa" data-inn="${innIdx}" data-i="${paIdx}">`
-      + `<span class="v2r-slot">${esc(slot)}</span><span class="v2r-who"><b>${esc(pa.batterName || '跑者')}</b><small>${esc(how || '—')}</small>${odd ? `<small class="v2r-odd">對不上：${esc(odd)}</small>` : ''}</span>`
+      + `<span class="v2r-slot">${esc(slot)}</span><span class="v2r-who"><b>${esc(pa.batterName || '跑者')}</b>${how ? `<small>${esc(how)}</small>` : ''}${odd ? `<small class="v2r-odd">對不上：${esc(odd)}</small>` : ''}</span>`
       + `<span class="v2r-tag tone-${TONE[code] || 'out'}">${esc(RESULT_NAME[code] || code || '—')}</span>${runs ? `<span class="v2r-run">得 ${runs} 分</span>` : ''}<span class="v2r-go" aria-hidden="true">›</span></button>`;
   }
   // KI-AUD1215-67/68: a defence row says each thing once. Its title is the pitcher (an offence row's is the batter), the
@@ -328,7 +328,7 @@
         + `<tr class="v2r-chips-row"><td colspan="7"><div class="v2r-chips">${chips}</div></td></tr>`;
     }).join('');
     // PO-272 (missed until 12/24): where all of our balls of this game went, on one field.
-    const balls = [...byName.values()].flat().filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && p.trajectory !== 'none');
+    const balls = [...byName.values()].flat().filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && !StatsCore.untappedSpot(p) && p.trajectory !== 'none');
     const field = balls.length && typeof sprayDotsSvg === 'function'
       ? `<section class="v2r-card" data-game-spray><h3 class="v2r-h">全場落點</h3><p class="v2r-fact">有記落點的 ${balls.length} 球</p><svg class="v2r-field" viewBox="0 0 400 400" role="img" aria-label="全場 ${balls.length} 球的落點">${typeof FIELD_BASE_SVG === 'string' ? FIELD_BASE_SVG : ''}${sprayDotsSvg(balls, {scale: 1.2, opacity: 1})}</svg></section>` : '';
     return `${field}<section class="v2r-card"><h3 class="v2r-h">打者表現</h3><div class="v2r-table" tabindex="0" role="region" aria-label="打者表現"><table>${head}<tbody>${body}</tbody></table></div></section>`;

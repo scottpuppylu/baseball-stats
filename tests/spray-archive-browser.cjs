@@ -74,8 +74,9 @@ const {chromium}=require('playwright');
     assert.deepEqual(result.withControl,[1,1,1,1,1]);
     assert.equal(result.controlReview,1);
     for(const f of result.filters) assert.deepEqual(f.counts,Array(3).fill(['all','outs'].includes(f.filter)?1:0));
-    assert.equal(result.restored[0],68);
-    assert.equal(result.restored[1],68);
+    // WO-40: 67, one of the 68 is a spot nobody tapped (StatsCore.untappedSpot) and is no longer drawn
+    assert.equal(result.restored[0],67);
+    assert.equal(result.restored[1],67);
     assert.ok(result.restored.slice(2).every(n=>n>0));
     assert.deepEqual(result.final,[0,0,0,0,0]);
     console.log('archive-dependent keys', JSON.stringify(result.changedKeys));
@@ -87,6 +88,6 @@ const {chromium}=require('playwright');
     fs.mkdirSync(output,{recursive:true});
     await page.screenshot({path:path.join(output,'spray-archived.png'),fullPage:true});
     fs.writeFileSync(path.join(output,'spray-archive-report.json'),JSON.stringify(result,null,2));
-    console.log(JSON.stringify({passed:true,archivedGames:4,archivedPoints:68,output}));
+    console.log(JSON.stringify({passed:true,archivedGames:4,archivedPoints:67,output}));
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

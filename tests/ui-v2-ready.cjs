@@ -48,7 +48,7 @@ const GUEST = '週六客串甲';
     const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${mode}: ${error.message}`));
     await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

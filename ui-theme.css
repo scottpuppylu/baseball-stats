@@ -5,7 +5,7 @@
    Everything is scoped to html.ui-flight; removing that class from <html> restores the previous look. */
 
 /* Source Han (Noto Sans TC / Noto Serif TC, SIL OFL 1.1) subset to the site's 1,333 characters by scripts/build-fonts.py.
-   Gothic for reading, Mincho for titles: the quiet precision of Japanese editorial typesetting. Other characters fall back to the system font. */
+   Gothic for reading and for titles (ui-art.css sets --fl-font and --fl-mincho again, and that later value wins). Other characters fall back to the system font. */
 @font-face { font-family: "TK Gothic"; src: url("vendor/fonts/tk-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "TK Gothic"; src: url("vendor/fonts/tk-sans-500.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
 @font-face { font-family: "TK Gothic"; src: url("vendor/fonts/tk-sans-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
@@ -1315,7 +1315,8 @@ html.ui-flight body[data-page]::before { content: none; }
    keyframes (same frames, a different name, so switching pages restarts the fade as before). */
 html.ui-flight body:is([data-page="Overview"], [data-page="Analytics"], [data-page="Games"], [data-page="Pitching"], [data-page="Records"], [data-page="Leaderboard"], [data-page="Compare"], [data-page="Health"], [data-page="Lineup"], [data-page="Glossary"], [data-page="Changelog"], [data-page="Profile"])::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--scene-veil, linear-gradient(180deg, rgba(10, 11, 14, .16), rgba(10, 11, 14, .24) 55%, rgba(10, 11, 14, .44))), var(--scene-url) center / cover no-repeat, #0a0b0e; animation: var(--scene-anim) var(--fl-dur-800) var(--fl-ease) both; }
 html.ui-flight body[data-page="Overview"] { --scene-url: url("assets/bg-overview.webp"); --scene-anim: fl-scene-overview; }
-html.ui-flight body[data-page="Analytics"], html.ui-flight body[data-page="Games"] { --scene-url: url("assets/bg-analytics.webp"); --scene-anim: fl-scene-analytics; }
+html.ui-flight body[data-page="Analytics"] { --scene-url: url("assets/bg-analytics.webp"); --scene-anim: fl-scene-analytics; }
+html.ui-flight body[data-page="Games"] { --scene-url: url("assets/bg-scorebook-live.webp"); --scene-anim: fl-scene-analytics; }
 html.ui-flight body[data-page="Pitching"] { --scene-url: url("assets/bg-pitching.webp"); --scene-anim: fl-scene-pitching; }
 html.ui-flight body[data-page="Records"] { --scene-url: url("assets/bg-records.webp"); --scene-anim: fl-scene-records; }
 html.ui-flight body[data-page="Leaderboard"] { --scene-url: url("assets/bg-leaderboard.webp"); --scene-anim: fl-scene-leaderboard; }
@@ -1338,7 +1339,8 @@ html.ui-flight body[data-page="Profile"] { --scene-url: url("assets/bg-profile.w
 @keyframes fl-scene-profile { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 @media (orientation: portrait) {
   html.ui-flight body[data-page="Overview"] { --scene-url: url("assets/bg-overview-portrait.webp"); }
-  html.ui-flight body[data-page="Analytics"], html.ui-flight body[data-page="Games"] { --scene-url: url("assets/bg-analytics-portrait.webp"); }
+  html.ui-flight body[data-page="Analytics"] { --scene-url: url("assets/bg-analytics-portrait.webp"); }
+  html.ui-flight body[data-page="Games"] { --scene-url: url("assets/bg-scorebook-live-portrait.webp"); }
   html.ui-flight body[data-page="Pitching"] { --scene-url: url("assets/bg-pitching-portrait.webp"); }
   html.ui-flight body[data-page="Records"] { --scene-url: url("assets/bg-records-portrait.webp"); }
   html.ui-flight body[data-page="Leaderboard"] { --scene-url: url("assets/bg-leaderboard-portrait.webp"); }

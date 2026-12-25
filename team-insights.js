@@ -15,7 +15,7 @@
   const logoLoaded = () => !!(LOGO && LOGO.complete && LOGO.naturalWidth > 0);
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-  const rate = value => (Number.isFinite(value) ? value : 0).toFixed(3).replace(/^0\./, '.');
+  const rate = value => (Number.isFinite(value) ? value.toFixed(3).replace(/^0\./, '.') : '無資料'); // no at-bat has no rate, it is not .000
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const statsFor = logs => getAggregatedStats(logs).players[0];
 
@@ -154,7 +154,7 @@
       </div>
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
         <div class="text-[11px] text-slate-400 mb-1">生涯里程碑（全部紀錄）</div>
-        ${marks.length ? `<ul class="text-xs space-y-1">${marks.map(m => `<li class="flex justify-between gap-2"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">🏅 ${esc(m.text)}</span><span class="font-mono text-slate-500">${esc(m.date)}</span></li>`).join('')}</ul>` : `<div class="text-xs text-slate-500" data-milestone-empty>${esc(milestoneEmptyText(career))}</div>`}
+        ${marks.length ? `<ul class="text-xs space-y-1">${marks.map(m => `<li class="flex justify-between gap-2"><span class="${m.kind === 'hr' ? 'text-amber-300' : 'text-emerald-300'}">${esc(m.text)}</span><span class="font-mono text-slate-500">${esc(m.date)}</span></li>`).join('')}</ul>` : `<div class="text-xs text-slate-500" data-milestone-empty>${esc(milestoneEmptyText(career))}</div>`}
       </div>
     </div>`;
   }
@@ -163,7 +163,7 @@
     if (games.length < 2) return '';
     // Cumulative over single games only, so a season summary row does not flatten the line.
     // WO-25 item 5b: the same running total as playerGames().toDate (single games only).
-    const values = games.filter(g => !g.summary).map(g => (g.toDate ? g.toDate.ops : null) ?? 0);
+    const values = games.filter(g => !g.summary).map(g => (g.toDate ? g.toDate.ops : null)).filter(Number.isFinite);
     if (values.length < 2) return '';
     // WO-20 圖表段 DVZ-08/09/81/92 (PO-274): one neutral line, the last point larger with its value written beside it,
     // the first value at the start, and the spoken label carries both. The running total itself is unchanged (R6).
@@ -272,7 +272,7 @@
     const rows = games.slice().reverse().map(g => `
       <tr class="hover:bg-slate-800/50 ${g.summary ? 'bg-slate-800/40' : ''}">
         <td class="p-2 font-mono whitespace-nowrap">${esc(g.date)}</td>
-        <td class="p-2 text-slate-300 whitespace-nowrap" data-game-tag>${esc(gameLabel(g.tag))}${g.summary ? ' <span class="text-[10px] text-slate-400 border border-slate-600 rounded px-1">年度彙總</span>' : ''}${(marksByGame.get(g.key) || []).map(t => ` <span class="text-[10px] text-amber-300 border border-amber-500/40 rounded px-1" data-milestone>🏅 ${esc(t)}</span>`).join('')}</td>
+        <td class="p-2 text-slate-300 whitespace-nowrap" data-game-tag>${esc(gameLabel(g.tag))}${g.summary ? ' <span class="text-[10px] text-slate-400 border border-slate-600 rounded px-1">年度彙總</span>' : ''}${(marksByGame.get(g.key) || []).map(t => ` <span class="text-[10px] text-amber-300 border border-amber-500/40 rounded px-1" data-milestone>${esc(t)}</span>`).join('')}</td>
         <td class="p-2 text-center font-mono">${g.stats.pa}</td>
         <td class="p-2 text-center font-mono font-bold text-white">${g.stats.h}-${g.stats.ab}</td>
         <td class="p-2 text-center font-mono">${g.stats.h2}</td>
@@ -464,7 +464,7 @@
     const recentOf = games => { const f = games.length ? form(games) : null; return f && f.recent ? f : null; };
     const fa = recentOf(gamesA), fb = recentOf(gamesB);
     let hotter = '', hotterText = '';
-    if (fa && fb && fa.recent.pa > 0 && fb.recent.pa > 0 && rate(fa.recent.obp) !== rate(fb.recent.obp)) {
+    if (fa && fb && fa.recent.pa > 0 && fb.recent.pa > 0 && rate(Math.abs(fa.recent.obp - fb.recent.obp)) !== rate(0)) {
       const d = (Number(fa.recent.obp) || 0) - (Number(fb.recent.obp) || 0);
       hotter = d >= 0 ? 'a' : 'b';
       hotterText = `近 ${RECENT_GAMES} 場上壘率高 ${rate(Math.abs(d))}`;
@@ -787,11 +787,10 @@
     }
     const rows = a.rows.map(r => {
       const pct = Math.round(r.rate * 100);
-      const color = 'fl-d-neutral-bg'; // WO-20 圖表段 DVZ-39: one neutral colour (three unexplained colours before); the share is at the bar end
       return `<tr class="hover:bg-slate-800/50" data-attendance-row>
         <td class="p-2 whitespace-nowrap"><span class="text-slate-500 font-mono">${r.jersey !== undefined ? `#${esc(r.jersey)}` : ''}</span> <b class="text-slate-100">${esc(r.name)}</b></td>
         <td class="p-2 text-center font-mono font-bold text-white">${r.played}／${a.games}</td>
-        <td class="p-2 min-w-[140px]"><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden"><div class="${color} h-full rounded-full" style="width:${pct}%"></div></div><span class="font-mono text-xs w-10 text-right">${pct}%</span></div></td>
+        <td class="p-2 min-w-[140px]"><div class="flex items-center gap-2"><div class="ins-att-bar"><i style="width:${pct}%"></i></div><span class="font-mono text-xs w-10 text-right">${pct}%</span></div></td>
         <td class="p-2 text-center font-mono">${r.start}</td>
         <td class="p-2 text-center font-mono">${r.sub}</td>
         <td class="p-2 text-center font-mono text-slate-300 whitespace-nowrap">${r.last ? esc(r.last) : '未出賽'}</td>
@@ -1430,7 +1429,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-insight="share" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold rounded-lg py-2.5">分享圖片</button>
           <button type="button" data-insight="download" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold rounded-lg py-2.5">${window.gameVideo ? '下載圖片＋影片' : '下載圖片'}</button>
-          ${window.gameVideo ? '<button type="button" data-insight="video" class="col-span-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold rounded-lg py-2.5">🎬 賽後影片（預覽／分享）</button>' : ''}
+          ${window.gameVideo ? '<button type="button" data-insight="video" class="col-span-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold rounded-lg py-2.5">賽後影片（預覽／分享）</button>' : ''}
         </div>
         <p class="text-[11px] text-slate-500">IG 限動規格 1080×1920，上方留給 IG 頭像、下方留給回覆列。手機上按「分享」可直接發 IG 限動或傳 LINE；不支援時請用「下載」。賽後影片在這台裝置上製作，依打席數約 1 分鐘。</p>
       </div>`;

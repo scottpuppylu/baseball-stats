@@ -104,12 +104,11 @@
     // PO-355: the frameless design has no glass, so no press lens; and light only spreads on a key that has a face of its own
     // (on a text button it drew a capsule that did not line up with the words). Every press still dips and brightens.
     const plain = /art-(star|sky)/.test(document.documentElement.className);
-    const faceless = plain && (look.backgroundColor === 'transparent' || /, 0\)$/.test(look.backgroundColor));
     const lensed = !plain && Boolean(pressLens && el.matches(GLASS_BTN) && pressLens(el, rect, radius)); // before any class change: it may hit-test
     el.classList.remove('ui-release');
     el.classList.add('ui-pressed');
     jelly = event.pointerType !== 'mouse' && el.parentElement && el.parentElement.classList.contains('ui-mobile-nav') ? {el, cx: rect.left + rect.width / 2} : null;
-    if (!lensed && !faceless) ripple(rect, radius, event);
+    if (!plain && !lensed) ripple(rect, radius, event); // DESIGN.md §7: on the frameless design a press only dims (ui-simple.css)
     // A short tick where the browser supports it (Android). iOS Safari ignores vibrate.
     if (event.pointerType === 'touch' && navigator.vibrate && !reduceMotion.matches) { try { navigator.vibrate(6); } catch (e) { /* not allowed */ } }
   }

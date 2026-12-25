@@ -86,7 +86,7 @@ function diffPaths(a, b, at = '') {
     const context = await browser.newContext({viewport: {width, height}, isMobile: width < 768, hasTouch: width < 1024});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${review ? 'review' : 'legacy'} ${width}: ${error.message}`));
     await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

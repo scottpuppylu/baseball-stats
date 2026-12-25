@@ -11,7 +11,7 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
     const page=await browser.newPage({viewport:{width:1440,height:900}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,r=>{externalGitHub++;return r.abort();});
-    await page.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
+    await page.addInitScript(require('./auto-confirm.cjs'));
     await page.goto(url);
     await page.waitForFunction(()=>window.teamRecords&&document.getElementById('syncStatusBadge').textContent.includes('雲端已同步'));
     // 2, 3: exclusion survives rebuild and reload; login restores every complete field and the season total.

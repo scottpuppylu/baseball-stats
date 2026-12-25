@@ -35,7 +35,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
   let externalGitHub = 0;
   const open = async (width = 1440, height = 900) => {
     const context = await browser.newContext({viewport: {width, height}, acceptDownloads: true, isMobile: width < 768, hasTouch: width < 768});
-    await context.addInitScript(() => { window.confirm = () => true; });
+    await context.addInitScript(require('./auto-confirm.cjs'));
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
@@ -167,7 +167,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.reload(); await ready(page);
     const safe = await page.evaluate(() => {
       selectedPlayerName = '洪銘駿'; switchMainTab('tabProfile'); tabLogsBtn.click(); switchMainTab('tabOverview');
-      return {injected: document.querySelectorAll('main img[src="x"], main i:not(.ua-bar > i, .fc-host i), #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
+      return {injected: document.querySelectorAll('main img[src="x"], main i:not(.ua-bar > i, .fc-host i, .ins-att-bar > i, .fl-ksplit > i), #logsTableBody b').length, tag: allLogs.find(l => l.id === 'log_unsafe')?.tag, nick: playerTags['洪銘駿']};
     });
     assert.deepEqual(safe, {injected: 0, tag: '舊資料i', nick: ['img src=x']});
     checks.push('12-safe-names');
@@ -264,7 +264,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     // R72 (WO-31 G2 R-M13, PO-161 h): the last column was RC/局 (absolute runs, 2 decimals); it is now the index, 100＝隊平均.
     const header = csv[0].split(',');
     const values = csv.slice(1).map(line => line.split(','));
-    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+\.\d)?$/.test(v[header.indexOf('攻擊指數')])), 'rounded values');
+    assert.ok(values.every(v => /^\d\.\d{3}$/.test(v[header.indexOf('打擊率')]) && /^(-?\d+)?$/.test(v[header.indexOf('攻擊指數')])), 'rounded values');
     const [backupDownload] = await Promise.all([page.waitForEvent('download'), page.click('#downloadBackupBtn')]);
     const backup = JSON.parse(fs.readFileSync(await backupDownload.path(), 'utf8'));
     assert.match(backupDownload.suggestedFilename(), /^淡江航太系壘_完整備份_\d{4}-\d{2}-\d{2}\.json$/);

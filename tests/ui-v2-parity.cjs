@@ -394,7 +394,7 @@ const VIBRATE_MOCK = () => {
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
     // 舊版的確認框（換投、DH）一律按「確定」，和使用者在新版按「確定換投」「改用 DH」一樣。
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${query || '/'}: ${error.message}`));
     await page.goto(url + '/' + query);
     await page.waitForFunction(() => window.teamRecords && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

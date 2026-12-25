@@ -32,7 +32,7 @@
   // What the page's list (ui-lineup.js) draws: the last answer, and whether a new one is on its way.
   window.lineupRecNow = () => ({result: lastResult, pending, locks: loadLocks(), settings: loadSettings()});
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-  const r3 = v => (Number.isFinite(v) ? v : 0).toFixed(3).replace(/^0\./, '.');
+  const r3 = v => (Number.isFinite(v) ? v.toFixed(3).replace(/^0\./, '.') : '無資料');
 
   function loadSettings() {
     let saved = {};
@@ -418,7 +418,7 @@
           ${locked ? `<div id="lineupLockCost" class="text-amber-200">和都不鎖定比：${lockCost < SAME_SHOWN ? '鎖定後一樣' : `鎖定後每場少約 ${lockCost.toFixed(2)} 分`}</div>` : ''}
           <div class="pt-1 border-t border-slate-800 text-slate-400">別種排法和常見排法比（每場）</div>
           <ul class="space-y-1">${compare}</ul>
-          ${perInning && spread != null ? `<p id="lineupOrderImpact" class="text-slate-300 leading-relaxed pt-1 border-t border-slate-800">全隊上壘率 ${teamObp.toFixed(3).replace(/^0/, '')}，每局平均有 ${perInning.pa.toFixed(1)} 個人上場打，所以棒次的影響不大。最好和最差的排法，每場${spread < SAME_SHOWN ? '一樣' : `只差約 ${spread.toFixed(2)} 分`}。</p>` : ''}
+          ${perInning && spread != null ? `<p id="lineupOrderImpact" class="text-slate-300 leading-relaxed pt-1 border-t border-slate-800">全隊上壘率 ${teamObp.toFixed(3).replace(/^0/, '')}，每局平均有 ${perInning.pa.toFixed(1)} 個人上場打，所以棒次的影響不大。試過的排法裡，最好和最差的每場${spread < SAME_SHOWN ? '一樣' : `只差約 ${spread.toFixed(2)} 分`}。</p>` : ''}
         </div>
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="text-slate-400">每一棒一場大約打幾次</div>

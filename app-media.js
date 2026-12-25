@@ -133,7 +133,7 @@ window.toggleDiagnosticsCollapse = function() {
     window.removePlayerTag = async function(playerName, tagIndex) {
       const currentList = playerTags[playerName] || [];
       const targetTag = currentList[tagIndex];
-      if (!confirm(`確認移除「${playerName}」的標籤「${targetTag}」？`)) return;
+      if (!await askConfirm(`移除「${targetTag}」？`, `${playerName} 的這個標籤會拿掉，之後可以再加。`, '移除標籤')) return;
       currentList.splice(tagIndex, 1);
       if (currentList.length === 0) {
         delete playerTags[playerName];
@@ -174,10 +174,12 @@ window.toggleDiagnosticsCollapse = function() {
       const fallback = sources.flatMap((source, i) => source === 'cloud' || source === 'missing' ? [] : [`${names[i]}：${source === 'failed' ? '載入失敗，保留本機／預設資料' : source === 'cache' ? '使用本機快取' : '使用網站備援資料'}`]);
       if (!fallback.length) {
         setStatusBadge(`[連線正常] 雲端已同步 (${allLogs.length} 筆)`, 'success');
+        window.flStale?.(false);
       } else {
         setStatusBadge(`[部分同步／備援] 部分資料未取得最新雲端版本：${fallback.join('；')} (${allLogs.length} 筆)`, 'warning');
         const online = !(typeof navigator !== 'undefined' && navigator.onLine === false);
         if (online && cloudReadTimeoutMs === CLOUD_READ_TIMEOUT_MS && sources.some(s => s === 'static' || s === 'cache')) setTimeout(retryCloudRead, 0);
+        else window.flStale?.(true);
       }
       window.flFirstLoad = false;
       window.flFirstData?.(false); // before the draw: an error in it must not leave the pages covered
@@ -532,7 +534,7 @@ window.toggleDiagnosticsCollapse = function() {
       menu.querySelector('button').focus({preventScroll: true});
     };
     window.clearAvatar = async function(name) {
-      if (confirm(`確認自雲端清除 ${name} 的自訂頭像？`)) {
+      if (await askConfirm(`清除 ${name} 的照片？`, '會改回預設頭像。要用回來得重新上傳。', '清除照片')) {
         delete playerAvatars[name];
         localCache.set('rebas_player_avatars', JSON.stringify(playerAvatars));
         renderAll();

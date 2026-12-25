@@ -111,7 +111,7 @@ async function start(page) {
       // WebKit's reload-cancelled script loads (lineup-model.js): shared rule, tests/helpers/webkit-cancelled-script.cjs.
       const cancelledScript = watchCancelledScripts(page, browser.browserType().name(), url);
       page.on('pageerror', e => { if (!cancelledScript(e)) errors.push(e.message); });
-      page.on('dialog', d => d.accept());
+      page.on('dialog', d => d.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
       await page.goto(url);
       await page.waitForFunction(() => window.LineupModel && window.uiV2 && window.uiV2.live && allLogs.some(l => String(l.id).startsWith('log_game_')));
       await newGame(page, true);

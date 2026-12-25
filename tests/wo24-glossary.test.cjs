@@ -108,7 +108,7 @@ test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () =>
   // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes('未滿的人數字照列、旁邊寫打席數'));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
-  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes(`滿 ${T.pitcher.rankTbf} 位打者的不到 ${T.pitcher.minPool} 人`) && t.includes('不排名，只列數值'));
+  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes('不排名，只列數值') && t.includes('投手人少也照樣排'));
   // radar axes as drawn
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /選球 \(BB%\)/);
@@ -142,28 +142,9 @@ test('leaderboard ⓘ BB/K tip says no data when K = 0 (StatsCore.rate)', () => 
   assert.ok(card('保送三振比 (BB/K)').text.includes('K = 0 時沒有比值：寫「沒被三振（保送 n 次）」'));
 });
 
-test('cards of metrics changed by WO-22/23/24 carry a closed 算法改前／改後 block', () => {
-  const changed = ['打席 (PA) 與 打數 (AB)', '保送 (BB) 與 三振 (K)', // R72 WO-28 G3 (D-14): 四壞 → 保送 (display words)
-    '高飛犧牲打 (SF) 與 雙殺打 (DP)', '長打率 (SLG)',
-    '加權上壘率 (wOBA)', '攻擊指數 (OPS+)', /* R72 (WO-28 G3 fix1, LAYMAN_R1 §2-4): 隊內 OPS 比 → 攻擊指數 (old name kept in the card text) */ '每 3 出局估計得分 (RC/3)', '保送三振比 (BB/K)', '沒被三振的打數比例', // R72 (WO-28 G2 item 15): plain titles
-    '擊球型態（平飛、滾地、高飛、內野高飛）', '擊球方向（拉打、中間、推打）', '得分權重（wOBA、單場最佳打者）', '界外三振 (界外K)',
-    /* R72 (WO-20 G3, 總監 12/19): PR card removed; its block moved to 能力長條 */ '單場最佳打者 (MVP)', // R72 (WO-25 G2a item 26): title 五維 → 四維
-    '個人診斷（觀察）', '投手可控表現與被上壘率', '控球（不保送比例，ZCR）',
-    '界外K占比 (FKR，只描述)', '場內出局數比 (Outs/BIP)＋至少一出局比例', '每局保送與登板期間每三出局失分', '投手滾地出局比例 (GO%)',
-    '綜合打擊指數 (wOBA+)', '能力長條（和隊平均比）']; // R72 (WO-28 G2): PO-130 wOBA+ card and ability bars card add blocks
-    // R72 (WO-28 G3 fix2, OD-33 A-08 / PO-136): card title 綜合打擊 (wOBA+) → 綜合打擊指數 (wOBA+), same as every label on the page
-  for (const title of changed) {
-    const c = card(title);
-    const blocks = c.html.match(/<details[^>]*data-algo-change[^>]*>/g) || [];
-    // R72 (WO-31 G2, PO-108): a card whose number changes again gets one more block (history kept): at least one, all closed.
-    assert.ok(blocks.length >= 1, `${title}: before/after block`);
-    for (const b of blocks) assert.doesNotMatch(b,/\bopen\b/, `${title}: closed by default`);
-    for (const k of ['版本：', '改了什麼：', '為什麼：', '數字怎麼變：']) assert.ok(c.text.includes(k), `${title}: ${k}`);
-    assert.match(c.text, /版本： v\d{6}\.\d{4}/, `${title}: version is a release badge`);
-    assert.doesNotMatch(c.html, /__BADGE__/, `${title}: badge placeholder replaced`);
-  }
-  // no <p> inside a block (the phone fold shows every <p> after a tap)
-  for (const m of gloss.matchAll(/<details class="fl-algo"[^]*?<\/details>/g)) assert.doesNotMatch(m[0], /<p[\s>]/);
+// R72 (PO-390, 2026-12-25 「不用算法改前後了」): the before/after blocks are gone; every card states only the current algorithm.
+test('no glossary card carries a before/after block', () => {
+  assert.doesNotMatch(gloss, /fl-algo|data-algo-change|改前|改後/);
 });
 
 test('retired metrics keep a 已下架 card that names the replacement', () => {

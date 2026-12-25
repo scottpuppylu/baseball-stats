@@ -540,9 +540,9 @@
     // Shown precision per metric (formatMetric): equal shown values share a place.
     function shownDecimals(key) {
       if (key.endsWith('_pct')) return 3;
-      if (key === 'woba_idx' || key === 'rc3_idx') return 0;
+      if (['woba_idx', 'rc3_idx', 'ops_plus'].includes(key)) return 0; // indexes are whole numbers everywhere
       if (RATE_KEYS.includes(key)) return 3;
-      if (['ops_plus', 'rc'].includes(key)) return 1;
+      if (key === 'rc') return 1;
       if (['rc_3', 'bb_k_ratio'].includes(key)) return 2;
       return 2;
     }
@@ -601,9 +601,9 @@
       if (statMissing(value)) return NO_DATA;
       const v = Number(value);
       if (key.endsWith('_pct')) return (v * 100).toFixed(1) + '%';
-      if (key === 'woba_idx' || key === 'rc3_idx') return String(Math.round(v)); // WO-28 PO-130 / WO-31 R-M13: an integer index (100 = team average)
+      if (['woba_idx', 'rc3_idx', 'ops_plus'].includes(key)) return String(Math.round(v)); // WO-28 PO-130 / WO-31 R-M13: an integer index (100 = team average)
       if (RATE_KEYS.includes(key)) return statFix(v, 3);
-      if (['ops_plus', 'rc'].includes(key)) return v.toFixed(1);
+      if (key === 'rc') return v.toFixed(1);
       if (['rc_3', 'bb_k_ratio'].includes(key)) return v.toFixed(2);
       return String(Math.round(v * 100) / 100);
     }
@@ -626,7 +626,7 @@
       // A55/G15: leaders share the title on equal shown values; nobody leads with 0 HR or when nobody qualifies.
       const avgLead = summaryLeaders(qualified, p => p.avg, 3);
       const hrLead = summaryLeaders(pList, p => p.hr, 0, true);
-      const wrcLead = summaryLeaders(qualified, p => p.ops_plus, 1);
+      const wrcLead = summaryLeaders(qualified, p => p.ops_plus, 0);
       const topAvg = avgLead[0], topHr = hrLead[0], topWrc = wrcLead[0];
       // WO-28 G3 (D-13): a shared title says which place is shared (「n 人並列第 1 名」). A range from sampling error is not
       // written here: no interface gives one for the batting average leader yet (WO25_INTERFACE_MAP 128, WO-20).
@@ -798,7 +798,7 @@
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.obp, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.slg, 3)}</td>
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops, 3)}</td>
-          <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
+          <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 0)}</td>
           <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${zeroK ? `<span class="text-[11px] text-slate-400 font-sans font-normal whitespace-nowrap" data-no-k>沒被三振（保送 ${Number(p.bb) || 0} 次）</span>` : `${formatVal(p[realKey], realKey)}${lbBar(p).replace('class="fl-', 'data-lb-bar class="fl-')}`}</td>
         `;
         if (idx === lbCross) { tr.dataset.lbTeam = ''; tr.lastElementChild.dataset.lbNote = `隊平均 ${LB_INDEX.includes(realKey) ? '100' : formatVal(lbLevel, realKey)}`; }
@@ -916,7 +916,7 @@
       // Every row names the leader and the gap from the shown numbers (compareLead).
       const metricsMeta = [
         { group: '綜合產值' },
-        { key: 'ops_plus', label: '攻擊指數（隊平均＝100）', sub: '隊平均有算進他自己', fmt: v => v.toFixed(1) },
+        { key: 'ops_plus', label: '攻擊指數（100＝隊平均）', sub: '隊平均有算進他自己', fmt: v => String(Math.round(v)) },
         { key: 'woba_idx', label: '綜合打擊指數 (wOBA+)', sub: WOBA_PLUS_SUB, fmt: v => v.toFixed(0), text: p => wobaPlusText(p), range: 'woba' },
         { key: 'ops', label: '整體攻擊 (OPS)', fmt: v => statFix(v, 3) },
         { key: 'rc', label: '創造分 (RC)', fmt: v => v.toFixed(1), neutral: true },
@@ -1128,14 +1128,15 @@
       + '<circle cx="200" cy="287.5" r="40" fill="#38241c" opacity="0.6" />'
       + '<polygon points="200,370 282.5,287.5 200,205 117.5,287.5" fill="none" stroke="#e2e8f0" stroke-width="2" />';
     // WO-20 批 6 (DVZ-99): positions in Chinese, one neutral ink (no colour per position), the outfield names just outside the arc.
-    const FIELD_LABELS_SVG = '<g class="fl-field-labels select-none pointer-events-none" font-size="11" font-weight="700" fill="#94a3b8">'
+    const FIELD_LABELS_SVG = '<g class="fl-field-labels select-none pointer-events-none" font-size="11" font-weight="700" fill="#cbd5e1" stroke="#0d1712" stroke-width="3" paint-order="stroke">'
       + '<text x="200" y="392" text-anchor="middle">捕手</text><text x="200" y="310" text-anchor="middle">投手</text>'
       + '<text x="296" y="292" text-anchor="start">一壘</text><text x="246" y="212" text-anchor="start">二壘</text>'
       + '<text x="104" y="292" text-anchor="end">三壘</text><text x="154" y="212" text-anchor="end">游擊</text>'
       + '<text x="58" y="150" text-anchor="middle">左外</text><text x="148" y="43" text-anchor="middle">自由手</text>'
       + '<text x="252" y="43" text-anchor="middle">右中</text><text x="342" y="150" text-anchor="middle">右外</text></g>';
     document.querySelectorAll('svg[data-field-base]').forEach(svg => {
-      svg.insertAdjacentHTML('afterbegin', FIELD_BASE_SVG + (svg.hasAttribute('data-field-labels') ? FIELD_LABELS_SVG : ''));
+      svg.insertAdjacentHTML('afterbegin', FIELD_BASE_SVG);
+      if (svg.hasAttribute('data-field-labels')) svg.insertAdjacentHTML('beforeend', FIELD_LABELS_SVG); // last = over the dots
     });
 
     // 落點圓點：五個落點圖共用同一套記號（scale 依圖的大小微調）。給 tooltipId 時，滑過圓點會在該處顯示詳情；
@@ -1252,7 +1253,7 @@
           if (!isGameInDateRange(g)) return;
           (g.innings || []).forEach(inn => {
             (inn.plateAppearances || []).forEach(pa => {
-              if (pa.batterName === name && Number.isFinite(pa.x) && Number.isFinite(pa.y) && pa.trajectory !== 'none' && !isRunnerOutPlay(pa)) {
+              if (pa.batterName === name && Number.isFinite(pa.x) && Number.isFinite(pa.y) && !StatsCore.untappedSpot(pa) && pa.trajectory !== 'none' && !isRunnerOutPlay(pa)) {
                 pts.push(pa);
               }
             });
@@ -1366,7 +1367,7 @@
       let hist = null;
       const axes = StatsCore.RADAR_AXES.map(axis => {
         const live = axis.key === 'babip' ? withPa.filter(x => (x.bip || 0) > 0) : withPa;
-        const avg = R.weightedAvg(live.map(x => ({v: StatsCore.radarValue(x, axis), w: x.pa})));
+        const avg = R.weightedAvg(live.map(x => ({v: StatsCore.radarValue(x, axis), w: axis.key === 'babip' ? x.bip : axis.key === 'iso' ? x.ab : x.pa}))); // each rate by its own denominator, so this is the team's own number (the bars under the radar say the same)
         const P = vals(axis.key === 'babip' ? pool.filter(x => (x.bip || 0) > 0) : pool, axis);
         if (P.length < 5 && !hist) hist = radarSeasonPool().filter(x => Number(x.pa) >= n);
         const H = P.length < 5 ? vals(axis.key === 'babip' ? hist.filter(x => (x.bip || 0) > 0) : hist, axis) : [];
@@ -1421,13 +1422,13 @@
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
     const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#cbd5e1', font: {size: 13, weight: '500'}, padding: {top: 0, bottom: 8}});
     // PO-369/371: the title above a radar says the answer. sets = one or two lists of radii (50 = the team average, more is better).
-    function radarLead(canvasId, sets, names = [], texts = null) {
+    function radarLead(canvasId, sets, names = [], texts = null, labels = StatsCore.RADAR_AXES.map(a => a.label)) { // labels: this radar's own axes (the pitcher's are not the batter's)
       const el = document.querySelector(`[data-radar-lead="${canvasId}"]`); if (!el) return;
       const NUM = ['零', '一', '兩', '三', '四'], ok = sets[0].map((v, i) => sets.every(s => s[i] !== null && s[i] !== undefined) ? i : -1).filter(i => i >= 0), n = ok.length;
       if (!n) { el.textContent = '四項能力'; return; }
       if (sets.length === 1) {
         // Names the items: 「四項裡有一項」 read like a contradiction beside a batting average above the team's (blank-user test, WO-21).
-        const nm = i => StatsCore.RADAR_AXES[i].label, good = ok.filter(i => sets[0][i] > 50), rest = ok.filter(i => !(sets[0][i] > 50));
+        const nm = i => labels[i], good = ok.filter(i => sets[0][i] > 50), rest = ok.filter(i => !(sets[0][i] > 50));
         el.textContent = !rest.length ? `${NUM[n]}項都比隊平均好` : !good.length ? `${NUM[n]}項都沒有超過隊平均` : good.length <= 2 ? `${good.map(nm).join('、')}比隊平均好` : `只有${rest.map(nm).join('、')}沒超過隊平均`;
       } else {
         // Judged on the numbers shown (as compareLead does): 5% against 5% is nobody's win.
@@ -1541,7 +1542,7 @@
           (inn.plateAppearances || []).forEach(pa => {
             if (pa.batterName !== playerName) return;
             if (pa.trajectory === 'none' || isRunnerOutPlay(pa) || ['K', '界外K', 'BB'].includes(pa.result)) return;
-            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y)) { noSpot++; return; }
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || StatsCore.untappedSpot(pa)) { noSpot++; return; }
 
             const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
             const isExtra = ['2H', '3H', 'HR'].includes(pa.result);
@@ -1942,7 +1943,7 @@ function renderPlayerProfile(agg) {
               </div>
             </div>
             <!-- 傳統累計數據網格 -->
-            <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono leading-relaxed space-y-1">
+            <div class="pf-totals p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono leading-relaxed space-y-1">
               <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
                 <span class="text-slate-400 text-[10px] font-sans">基礎打擊累積</span>
                 <span class="text-[10px] text-amber-400 font-bold" data-ab-box>${p.pa} 打席 / ${p.ab} 打數</span>
@@ -1999,8 +2000,8 @@ function renderPlayerProfile(agg) {
                   <span class="font-mono text-slate-100 font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops, 3)}</span>${flVsTeamBar(p.ops, agg.teamOps, v => statFix(v, 3), '整體攻擊', {detail: flRangeDetail('ops', p.name, p.ops, agg.teamOps, '整體攻擊')})}
                 </div>
                 <div class="border-l border-slate-800">
-                  <span class="text-[10px] text-slate-400 block font-sans">攻擊指數（隊平均 100）</span>
-                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 1)}</span>${flVsTeamBar(p.ops_plus, 100, v => String(Math.round(v)), '攻擊指數', {bare: true})}
+                  <span class="text-[10px] text-slate-400 block font-sans">攻擊指數（100＝隊平均）</span>
+                  <span class="font-mono text-white font-black text-xs sm:text-sm xl:text-base tabular-nums block">${statFix(p.ops_plus, 0)}</span>${flVsTeamBar(p.ops_plus, 100, v => String(Math.round(v)), '攻擊指數', {bare: true})}
                 </div>
               </div>
               <div class="text-[10px] text-slate-500 font-mono text-center flex justify-between px-1">
@@ -2061,7 +2062,7 @@ function renderPlayerProfile(agg) {
                 <span class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs px-2.5 py-0.5 rounded-full font-bold">擊球型態</span>
                 <h4 class="text-sm sm:text-base font-bold text-white tracking-tight">擊球型態與方向（人工場記）</h4>
               </div>
-              <span class="text-xs font-mono text-slate-400">有記型態的擊球: <b class="text-sky-400">${p.typeBip}</b> 顆</span>
+              <span class="text-xs font-mono text-slate-400">有記型態的擊球 <b class="text-sky-400">${p.typeBip}</b> 顆，全部 ${p.bip} 顆</span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
@@ -2280,7 +2281,7 @@ function renderPlayerProfile(agg) {
       let xKey = 'obp', yKey = 'slg';
       let xLabel = '上壘率', yLabel = '長打率';
       let xAvg = agg.teamObp, yAvg = agg.teamSlg;
-      let quadrantDesc = '越靠右上越好；虛線是隊平均。點圓點看那位球員。'; // G3 round 2 (AUDIT_1215 11): one short line
+      let quadrantDesc = '越靠右上越好，虛線是隊平均；小點是不到 40 打席的人。'; // G3 round 2 (AUDIT_1215 11): one short line
       let zones = ['長打多、上壘少', '會上壘也會長打', '兩項都低於平均', '會上壘、長打少']; // PO-330: the four corners in words (top left, top right, bottom left, bottom right)
 
       if (preset === 'wrc_iso') {
@@ -2288,7 +2289,7 @@ function renderPlayerProfile(agg) {
         xLabel = 'ISO'; yLabel = 'OPS+'; // G3 round 2 (總監 on PO-292): advanced numbers show their codes
         xAvg = agg.teamSlg - agg.teamAvg;
         yAvg = 100.0;
-        quadrantDesc = '越靠右上越好；虛線是隊平均。點圓點看那位球員。';
+        quadrantDesc = '越靠右上越好，虛線是隊平均；小點是不到 40 打席的人。';
         zones = ['攻擊好、長打少', '攻擊好、長打多', '兩項都低於平均', '長打多、攻擊低'];
       }
 
@@ -2318,7 +2319,7 @@ function renderPlayerProfile(agg) {
             backgroundColor: points.map(d => topRight(d) ? dvq.above : 'rgba(0, 0, 0, 0)'),
             borderColor: points.map(d => topRight(d) ? dvq.above : dvq.neutral),
             borderWidth: 1.5,
-            pointRadius: 6,
+            pointRadius: points.map(d => (Number(d.pa) || 0) < 40 ? 4 : 7),
             hoverRadius: 9
           }]
         },
@@ -2329,7 +2330,7 @@ function renderPlayerProfile(agg) {
           plugins: {
             tooltip: {
               callbacks: {
-                label: c => `${c.raw.name}：${xLabel} ${formatVal(c.raw.x, xKey)}、${yLabel} ${formatVal(c.raw.y, yKey)}`
+                label: c => `${c.raw.name}：${xLabel} ${formatVal(c.raw.x, xKey)}、${yLabel} ${formatVal(c.raw.y, yKey)}・${c.raw.rawObj.pa} 打席`
               }
             },
             legend: { display: false }
@@ -2474,7 +2475,7 @@ function renderTeamSpatialLab(agg) {
         (g.innings || []).forEach(inn => {
           (inn.plateAppearances || []).forEach(pa => {
             if (chosenPlayer !== 'all' && pa.batterName !== chosenPlayer) return;
-            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
+            if (!Number.isFinite(pa.x) || !Number.isFinite(pa.y) || StatsCore.untappedSpot(pa) || pa.trajectory === 'none' || isRunnerOutPlay(pa)) return;
 
             const isHit = ['1H', '2H', '3H', 'HR'].includes(pa.result);
             const isExtra = ['2H', '3H', 'HR'].includes(pa.result);
@@ -2722,8 +2723,8 @@ function renderCustomChart(agg) {
               legend: { display: false }
             },
             scales: {
-              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' } }
+              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxTicksLimit: 5, callback: v => formatMetric(xKey, v) } },
+              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxTicksLimit: 5, callback: v => formatMetric(yKey, v) } }
             },
             layout: { padding: { top: 22 } }
           },
@@ -2736,7 +2737,9 @@ function renderCustomChart(agg) {
           data: {
             datasets: [{
               data: pList.map(d => ({ x: customChartValue(d, xKey), y: customChartValue(d, yKey), name: d.name, pa: d.pa })),
-              backgroundColor: '#a78bfa',
+              backgroundColor: 'rgba(201, 209, 220, .55)',
+              borderColor: '#c9d1dc',
+              borderWidth: 1,
               pointRadius: 6
             }]
           },
@@ -2748,8 +2751,8 @@ function renderCustomChart(agg) {
               legend: { display: false }
             },
             scales: {
-              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' } }
+              x: { title: { display: true, text: labelOf(xKey), color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxTicksLimit: 5, callback: v => formatMetric(xKey, v) } },
+              y: { title: { display: false, text: labelOf(yKey) }, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxTicksLimit: 5, callback: v => formatMetric(yKey, v) } }
             },
             layout: { padding: { top: 22 } }
           },
@@ -2846,7 +2849,7 @@ function renderCustomChart(agg) {
           <td class="p-3 font-mono text-slate-300 tabular-nums">${statFix(p.obp, 3)}</td>
           <td class="p-3 font-mono text-slate-300 tabular-nums">${statFix(p.slg, 3)}</td>
           <td class="p-3 font-mono text-sky-400 font-bold tabular-nums">${statFix(p.ops, 3)}</td>
-          <td class="p-3 font-mono tabular-nums">${statFix(p.ops_plus, 1)}</td>
+          <td class="p-3 font-mono tabular-nums">${statFix(p.ops_plus, 0)}</td>
           <td class="p-3 font-mono text-purple-300 tabular-nums" data-woba-plus title="wOBA ${p.pa > 0 ? statFix(p.woba, 3) : NO_DATA}">${wobaPlusText(p)}</td>
           <td class="p-3 font-mono tabular-nums">${statFix(p.iso, 3)}</td>
           <td class="p-3 font-mono text-slate-400 tabular-nums">${rateFix(p, 'babip')}</td>
@@ -2968,7 +2971,7 @@ function renderCustomChart(agg) {
         const gameId = targetLog.gameId || id.replace('log_game_', '').split('_')[0];
         const matchGame = allGames.find(g => g.id === gameId);
         const gameDesc = matchGame ? `${matchGame.date} vs ${matchGame.opponent}` : '此場比賽';
-        if (!confirm(`此筆日誌源自【場記賽事 (${gameDesc})】。\n確認要徹底刪除該場比賽及其所有球員日誌？\n（刪除後賽事庫與全隊日誌將同步清除並推播至雲端）`)) return;
+        if (!await askConfirm(`刪除整場比賽（${gameDesc}）？`, '這筆成績是場記記下來的，刪掉會連這場比賽和所有人這場的成績一起扣掉。', '刪除整場')) return;
 
         // 1. 自 allGames 中移除該比賽
         allGames = allGames.filter(g => g.id !== gameId);
@@ -2985,7 +2988,7 @@ function renderCustomChart(agg) {
         renderAll();
         showSyncResult(gamesSynced && logsSynced, `已徹底刪除【${gameDesc}】比賽紀錄與全隊對應日誌！`, gamesSynced ? undefined : '刪除尚未同步：賽事上傳失敗，日誌也先不送出；已保留本機刪除，請點「重新同步」重試。');
       } else {
-        if (!confirm(`確認自雲端資料庫永久刪除此筆日誌（#${targetLog.jersey} ${targetLog.name} - ${targetLog.date}）？`)) return;
+        if (!await askConfirm(`刪除 #${targetLog.jersey} ${targetLog.name} ${targetLog.date} 這筆成績？`, '會從全隊和個人數據扣掉，刪了不能復原。', '刪除這筆')) return;
         const updated = allLogs.filter(l => l.id !== id);
         const success = await commitLogsToGitHub(updated, `delete: remove manual log ${id}`);
         showSyncResult(success, '已自雲端資料庫刪除該筆日誌', '雲端刪除失敗，該筆日誌尚未刪除，請重試。');
@@ -3223,7 +3226,7 @@ function renderCustomChart(agg) {
       storeLocal('rebas_include_chien', JSON.stringify(includeChien));
       updateChienFilterButton();
       renderAll();
-      showToast(includeChien ? '⚡ 已將簡承均數據重新納入常模分析！' : '🚫 已成功將簡承均超標數據排除於分析之外！');
+      showToast(includeChien ? '簡承均的成績算進全隊了' : '簡承均的成績先不算進全隊');
     };
 
     function updateChienFilterButton() {
@@ -3231,12 +3234,12 @@ function renderCustomChart(agg) {
       if (!btn) return;
       if (includeChien) {
         btn.className = 'bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-600/70 text-[11px] sm:text-xs px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-medium whitespace-nowrap flex items-center gap-1 shadow-sm';
-        btn.innerHTML = '<span>⚡</span><span class="hidden sm:inline">簡承均：納入常模</span><span class="sm:hidden">簡承均</span>';
-        btn.title = '目前：已納入簡承均數據。點擊切換為【排除超標數值】（僅對全隊戰況、個人檔案、排行榜、實驗室生效）';
+        btn.innerHTML = '<span class="hidden sm:inline">簡承均：有算進去</span><span class="sm:hidden">簡承均</span>';
+        btn.title = '現在全隊數字有算簡承均，點一下改成不算';
       } else {
         btn.className = 'bg-rose-950/70 hover:bg-rose-900/90 text-rose-300 border border-rose-600 text-[11px] sm:text-xs px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-bold whitespace-nowrap flex items-center gap-1 shadow-sm';
-        btn.innerHTML = '<span>🚫</span><span class="hidden sm:inline">簡承均：已排除</span><span class="sm:hidden">排除簡</span>';
-        btn.title = '目前：已排除簡承均數據。點擊切換為【重新納入】';
+        btn.innerHTML = '<span class="hidden sm:inline">簡承均：沒算進去</span><span class="sm:hidden">沒算簡</span>';
+        btn.title = '現在全隊數字沒算簡承均，點一下改成要算';
       }
     }
 

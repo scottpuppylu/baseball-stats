@@ -94,7 +94,8 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
         return {visible:!document.getElementById('panelProfile').classList.contains('hidden'),records:document.getElementById('panelRecords').classList.contains('hidden'),
           title:s.querySelector('h3').textContent.includes(name),pa:cells.find(c=>c[0]==='打席')?.[1]===String(rec.career.pa),hits:cells.find(c=>c[0]==='安打')?.[1]===String(rec.career.h),
           // G113: the career strikeouts list 界外／揮空 under the total.
-          kSplit:cells.find(c=>c[0]==='三振')?.[1]===String(rec.career.k)+StatsCore.kSplitText(rec.career.k,rec.career.k_foul,rec.career.k_swing,false),
+          kSplit:cells.find(c=>c[0]==='三振')?.[1]===String(rec.career.k)&&s.querySelector('[data-career-note]').textContent.includes(StatsCore.kSplitText(rec.career.k,rec.career.k_foul,rec.career.k_swing,false)), // WO-40: the split stands in the line under the numbers
+         
           // Profile order: profile, recent form, diagnosis, batted-ball types, spray, career last.
           last:s===[...document.querySelectorAll('#panelProfile > section')].filter(x=>x.getClientRects().length).at(-1)};},name);
       assert.deepEqual(profile,{visible:true,records:true,title:true,pa:true,hits:true,kSplit:true,last:true},`profile career section for ${name}`);

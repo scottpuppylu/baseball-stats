@@ -35,6 +35,7 @@ const tap = (page, selector) => page.evaluate(selector => {
 }, selector);
 const tapField = (page, [x, y]) => page.evaluate(([x, y]) => {
   const svg = document.querySelector('.v2l-sheet [data-v2-field]');
+  document.getAnimations().forEach(a => { try { a.finish(); } catch { /* endless ones */ } }); // a sheet still sliding in moves the tap by half a pixel
   const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
   svg.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: p.x, clientY: p.y}));
 }, [x, y]);
@@ -163,7 +164,7 @@ async function runOps(page) {
       await context.route(/\/scorebook-input\.js(\?|$)/, route => route.fulfill({status: 200, contentType: 'application/javascript; charset=utf-8', body: '/* base: not used */'}));
     }
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${which} ${w}: ${error.message}`));
     await page.goto(url + '/');
     await page.waitForFunction(() => window.teamRecords && window.uiV2 && window.uiV2.live && !document.getElementById('syncStatusBadge').textContent.includes('連線同步中'));

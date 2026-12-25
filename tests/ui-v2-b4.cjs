@@ -61,7 +61,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
     const context = await browser.newContext({viewport: {width, height}, isMobile: width < 768, hasTouch: width < 1024});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, route => { externalGitHub++; return route.abort(); });
     const page = await context.newPage();
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => dialog.accept()); await page.addInitScript(require('./auto-confirm.cjs'));
     page.on('pageerror', error => errors.push(`${mode} ${width}: ${error.message}`));
     const gate = {delay: 0};
     await page.route('**/__mock-api/data/games.json*', async route => {

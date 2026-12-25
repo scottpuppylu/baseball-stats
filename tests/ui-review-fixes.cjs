@@ -35,7 +35,7 @@ async function sit(page,...selectors){
   try {
     const context=await browser.newContext({viewport:{width:1440,height:900}});
     await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//,route=>route.abort());
-    await context.addInitScript(()=>{window.confirm=()=>true;window.alert=()=>{};});
+    await context.addInitScript(require('./auto-confirm.cjs'));
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));

@@ -68,11 +68,11 @@ fs.mkdirSync(output, {recursive: true});
         // 清除頭像 still asks first; dismissing keeps the photo.
         if (hasPhoto) {
           await camera.click();
-          let asked = '';
-          page.once('dialog', dialog => { asked = dialog.message(); dialog.dismiss(); });
           await menu.getByRole('menuitem', {name: '清除頭像'}).click();
-          await page.waitForTimeout(200);
-          assert.ok(asked.length > 0, '清除頭像 asks before clearing');
+          // PO-384: the site's own window asks (askConfirm), not the browser's
+          const ask = page.locator('#uiFormDialog'); await ask.waitFor({state: 'visible'});
+          assert.ok((await ask.innerText()).length > 0, '清除頭像 asks before clearing');
+          await page.keyboard.press('Escape'); await ask.waitFor({state: 'hidden'});
           assert.equal(await page.evaluate(n => !!playerAvatars[n], value), true, 'dismissing keeps the photo');
         }
 
