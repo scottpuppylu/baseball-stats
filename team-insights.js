@@ -1023,6 +1023,9 @@
     star: {src: 'assets/bg-orbit-portrait.webp', top: 1, base: '#000', ink: '#f5f5f7', sub: 'rgba(245,245,247,0.78)', line: 'rgba(245,245,247,0.22)', veil: [[0, 'rgba(0,0,0,0.2)'], [0.3, 'rgba(0,0,0,0.3)'], [0.5, 'rgba(0,0,0,0.6)'], [0.68, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0.5)']]},
     sky: {credit: '照片 Manuel Martinez', src: 'assets/sky-07-m.webp', top: 0.12, base: '#0b1c38', ink: '#ffffff', sub: 'rgba(255,255,255,0.94)', line: 'rgba(255,255,255,0.36)', veil: [[0, 'rgba(8,26,60,0.56)'], [0.3, 'rgba(8,26,60,0.66)'], [0.6, 'rgba(8,26,60,0.8)'], [1, 'rgba(8,26,60,0.84)']]}
   };
+  // PO-398: in the 藍天 look the videos stand on their own photograph, a wing from an airliner's window; the image keeps the home page's.
+  ART.wing = {...ART.sky, credit: '照片 Draceane（CC BY-SA 4.0）', src: 'assets/sky-60-m.webp', top: 0};
+  const videoArt = (look = artLook()) => (look === 'sky' ? 'wing' : look);
   const artLook = () => (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList.contains('art-sky') ? 'sky' : 'star');
   // The photograph is fetched when an image or a video is first asked for, not on every visit.
   const grounds = new Map();
@@ -1053,7 +1056,7 @@
     : Promise.resolve());
 
   // The badge, this look's photograph and the fonts: awaited (briefly) before the first drawing.
-  const imageReady = () => Promise.race([Promise.all([logoReady, ground().ready, fontsReady()]), new Promise(resolve => setTimeout(resolve, 2500))]);
+  const imageReady = (look = artLook()) => Promise.race([Promise.all([logoReady, ground(look).ready, fontsReady()]), new Promise(resolve => setTimeout(resolve, 2500))]);
 
   // An Instagram story (1080×1920). Instagram draws the progress bar and the poster's avatar and name over the top ~150 px
   // and, on most phones, the reply bar over the bottom ~180 px, so everything sits between SAFE.top and SAFE.bottom with
@@ -1068,7 +1071,7 @@
     // A 0:0 final means the score was not kept (as in the stats pages): show hits instead of a fake tie.
     const scored = isGameScoreRecorded(game);
     const result = !scored ? null : score.us > score.opp ? ['勝'] : score.us < score.opp ? ['敗'] : ['和'];
-    const look = options.look || artLook(), {ink: INK, sub: SUB, line: RULE} = ART[look];
+    const look = options.look || artLook(), photo = options.photo || look, {ink: INK, sub: SUB, line: RULE, credit} = ART[photo]; // photo: the video's own (PO-398)
     const W = STORY.w, H = STORY.h, P = 64, RIGHT = W - P;
     const mvp = gameMvp(game, s.rows);
     const teamHits = s.rows.reduce((a, r) => a + r.h, 0), teamXbh = s.rows.reduce((a, r) => a + r.h2 + r.h3 + r.hr, 0);
@@ -1130,7 +1133,7 @@
     const BEST = {y: LINE.y + LINE.h + G * 2, h: mvp ? Math.max(PHOTO, 158 + tagLines.length * 40) : 0};
     const BAND = {y: BEST.y + BEST.h + (mvp ? G * 2 : 0), h: chips.length ? chipLines.reduce((a, lines) => a + chipH(lines), 0) - CHIP.gap : 116};
     const BOX = {y: BAND.y + BAND.h + G * 2};
-    const FOOT_H = 62;
+    const FOOT_H = credit ? 92 : 62;
     // Box-score rows take the room that is left (between 34 and 50 px), then the whole block scales if it still overflows.
     const boxRows = s.rows.length + 2, zoneH = SAFE.bottom - SAFE.top; // header, batters, total
     const rowH = Math.max(34, Math.min(50, Math.floor((zoneH - BOX.y - G - FOOT_H) / boxRows)));
@@ -1138,7 +1141,7 @@
     const contentH = FOOT.y + FOOT_H;
     const k = Math.min(1, zoneH / contentH);
 
-    paintGround(c, W, H, look);
+    paintGround(c, W, H, photo);
 
     // ---- Content, from the top of the safe zone ----
     c.save();
@@ -1309,7 +1312,8 @@
     });
 
     section(at(T.foot), () => {
-      text([`${TEAM_NAME} 數據中心`, ART[look].credit].filter(Boolean).join('　'), P, FOOT.y + 44, 24, SUB, 'left', 500);
+      text(`${TEAM_NAME} 數據中心`, P, FOOT.y + 44, 24, SUB, 'left', 500);
+      if (credit) text(credit, P, FOOT.y + 78, 20, SUB);
       text('長打含二壘安打、三壘安打、全壘打', RIGHT, FOOT.y + 44, 24, SUB, 'right');
     });
     c.restore();
@@ -1433,5 +1437,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, ART, artLook, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
+  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, gameSummary, drawGameImage, openImageModal, ART, artLook, videoArt, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
 })();

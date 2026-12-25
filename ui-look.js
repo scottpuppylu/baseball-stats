@@ -105,6 +105,14 @@
         "CC BY-SA 4.0",
         "https://commons.wikimedia.org/wiki/File:Moonraker.jpg",
         "https://creativecommons.org/licenses/by-sa/4.0/"
+    ],
+    [
+        "賽後和個人影片",
+        "客機窗外",
+        "Draceane",
+        "CC BY-SA 4.0",
+        "https://commons.wikimedia.org/wiki/File:Atlantsk%C3%BD_oce%C3%A1n,_asi_15N_45W,_let_KL743,_2023.jpg",
+        "https://creativecommons.org/licenses/by-sa/4.0/"
     ]
 ];
   const esc = window.escHtml || (s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])));

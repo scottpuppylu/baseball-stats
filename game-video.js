@@ -156,7 +156,7 @@
   function makeBackground(look) {
     const bg = document.createElement('canvas');
     bg.width = W; bg.height = H;
-    window.teamInsights.paintGround(bg.getContext('2d'), W, H, look, VEIL[look]);
+    window.teamInsights.paintGround(bg.getContext('2d'), W, H, window.teamInsights.videoArt(look), VEIL[look]);
     return bg;
   }
   const P0 = 64, RIGHT = W - P0; // the postgame card's margins
@@ -238,22 +238,22 @@
     return {innings, scored, total: all.length};
   }
   // The opening with the badge plays at 1.2× (2.4 s → 2 s); plays at PLAY_SPEED. HOLD_T: the finished postgame card stays still.
-  const TITLE_T = 0.8, END_T = 0.75, INTRO_T = 2.0, HOLD_T = 10;
+  const TITLE_T = 0.8, END_T = 0.75, INTRO_T = 2.0, GAME_T = 1.0, HOLD_T = 10;
   const PLAY_SPEED = 1.75; // plays run at 1.75× (the same pace as the 3D viewer) unless the postgame video has to fit 60 s
-  // The postgame video stays within 60 s (one IG story clip): up to 66 s the final card's hold is shortened (10 s → 4 s);
+  // PO-399: every video stays under 60 s (one IG story clip). The final card's hold is shortened first (10 s → 4 s);
   // beyond that the hold is 4 s and the plays speed up until it fits. fixed: everything but the plays and the hold.
-  // Only the postgame video (an IG story) follows this; the player history video keeps 1.75× at any length.
-  const MAX_T = 60, MIN_HOLD_T = 4;
-  function fitLength(fixed, playTotal) {
-    const over = fixed + playTotal / PLAY_SPEED + HOLD_T - MAX_T;
-    if (over <= 0) return {speed: PLAY_SPEED, hold: HOLD_T};
-    if (over <= HOLD_T - MIN_HOLD_T) return {speed: PLAY_SPEED, hold: HOLD_T - over};
+  // A player's video follows it too: its closing totals hold 7 s, 4 s at the least.
+  const MAX_T = 59, MIN_HOLD_T = 4;
+  function fitLength(fixed, playTotal, full = HOLD_T) {
+    const over = fixed + playTotal / PLAY_SPEED + full - MAX_T;
+    if (over <= 0) return {speed: PLAY_SPEED, hold: full};
+    if (over <= full - MIN_HOLD_T) return {speed: PLAY_SPEED, hold: full - over};
     return {speed: playTotal / Math.max(1, MAX_T - fixed - MIN_HOLD_T), hold: MIN_HOLD_T};
   }
 
   async function prepareAssets(game) {
     const logo = loadImage('assets/logo-256.webp');
-    await Promise.all([Promise.race([logo.ready, new Promise(resolve => setTimeout(resolve, 2500))]), window.teamInsights ? teamInsights.imageReady() : null]); // the photograph and the fonts
+    await Promise.all([Promise.race([logo.ready, new Promise(resolve => setTimeout(resolve, 2500))]), window.teamInsights ? teamInsights.imageReady(teamInsights.videoArt()) : null]); // the photograph and the fonts
     let mvpPhoto = null;
     if (game && window.teamInsights) {
       const s = teamInsights.gameSummary(game), m = teamInsights.gameMvp(game, s.rows);
@@ -266,7 +266,7 @@
   function buildGameVideo(game, assets) {
     const plan = gamePlan(game), look = window.teamInsights.artLook();
     const card = document.createElement('canvas');
-    window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: 0, look});
+    window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: 0, look, photo: window.teamInsights.videoArt(look)});
     const playTotal = plan.innings.reduce((a, inn) => a + inn.plays.reduce((b, p) => b + p.length, 0), 0);
     const {speed, hold} = fitLength(INTRO_T + plan.innings.length * (TITLE_T + END_T) + (card.revealEnd || 5), playTotal);
     const segments = [{type: 'intro', len: INTRO_T}];
@@ -329,7 +329,7 @@
       c.drawImage(bg, 0, 0);
       if (seg.type === 'outro') {
         // The card's own photograph is this one, so its parts simply arrive on it.
-        window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: u, look});
+        window.teamInsights.drawGameImage(game, {mvpPhoto: assets.mvpPhoto, canvas: card, reveal: u, look, photo: window.teamInsights.videoArt(look)});
         c.drawImage(card, 0, 0);
         return;
       }
@@ -377,10 +377,10 @@
       g.plays.push(p);
     }
     byGame.forEach(g => { g.plays = window.spray3d.plan(g.plays); });
-    const speed = PLAY_SPEED;
+    const {speed, hold} = fitLength(INTRO_T + byGame.length * GAME_T, byGame.reduce((a, g) => a + g.plays.reduce((b, p) => b + p.length, 0), 0), 7);
     const segments = [{type: 'intro', len: INTRO_T}];
-    for (const g of byGame) segments.push({type: 'game', g, len: 1.2 + g.plays.reduce((a, p) => a + p.length, 0) / speed});
-    segments.push({type: 'summary', len: 7});
+    for (const g of byGame) segments.push({type: 'game', g, len: GAME_T + g.plays.reduce((a, p) => a + p.length, 0) / speed});
+    segments.push({type: 'summary', len: hold});
     let at = 0;
     for (const s of segments) { s.start = at; at += s.len; }
     const look = window.teamInsights.artLook(), bg = makeBackground(look), stage = makeStage();
@@ -417,16 +417,16 @@
         return;
       }
       if (seg.type === 'game') {
-        const playLen = seg.len - 1.2;
-        const local = clamp(u - 1.2, 0, playLen) * (seg.g.plays.reduce((a, p) => a + p.length, 0) / Math.max(0.001, playLen));
+        const playLen = seg.len - GAME_T;
+        const local = clamp(u - GAME_T, 0, playLen) * (seg.g.plays.reduce((a, p) => a + p.length, 0) / Math.max(0.001, playLen));
         const shown = renderScene(stage, {plays: seg.g.plays, mode: 'seq', time: local, single: true}, dt, look);
         const first = seg.g === byGame[0], date = (seg.g.date || '').slice(5).replace('-', '/'), rival = seg.g.opponent || '對手';
-        const titleA = u < 1.2 ? Math.min(1, u / 0.25) * (1 - clamp((u - 0.9) / 0.3)) : 0;
-        drawStage(c, stage, (first ? clamp((u - 0.9) / 0.3) : 1) * (1 - DIM * (u < 1.2 ? 1 - clamp((u - 0.9) / 0.3) : 0)));
+        const titleA = u < GAME_T ? Math.min(1, u / 0.2) * (1 - clamp((u - GAME_T + 0.25) / 0.25)) : 0;
+        drawStage(c, stage, (first ? clamp((u - GAME_T + 0.25) / 0.25) : 1) * (1 - DIM * (u < GAME_T ? 1 - clamp((u - GAME_T + 0.25) / 0.25) : 0)));
         c.save(); c.globalAlpha = first ? clamp(u / 0.3) : 1;
         head(c, P);
         P.progress((at0(seg) + u) / span, 1700);
-        if (u >= 1.2 && shown.play) {
+        if (u >= GAME_T && shown.play) {
           const sit = window.spray3d.situation(shown.play, shown.t), pa = shown.play.pa;
           P.fit(`${date} vs ${rival}`, P0, 1436, 44, 620);
           P.text(sit.inning, RIGHT, 1434, 30, P.INK, 'right', 500);
@@ -447,6 +447,8 @@
         P.text(v, x, 1540, 128, P.INK, align, 700); P.text(label, x, 1592, 30, P.SUB, align);
       });
       P.text([...counts.filter(([, n]) => n).map(([k, n]) => `${window.spray3d.TRAJ[k]} ${n}`), strikeouts ? `三振 ${strikeouts}` : '', walks ? `保送 ${walks}` : ''].filter(Boolean).join('　'), W / 2, 1680, 32, P.INK, 'center', 500);
+      const credit = window.teamInsights.ART[window.teamInsights.videoArt(look)].credit;
+      if (credit) P.text(credit, W / 2, 1724, 22, P.SUB, 'center');
       c.restore();
     }
     return {duration: at, draw, speed, segments: segments.map(s => ({type: s.type, len: s.len}))};
@@ -474,7 +476,7 @@
     sheet.className = 'fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-6'; sheet.id = 'gvProgress';
     sheet.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
         <p class="text-sm font-bold text-slate-100">${String(label ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]))}</p>
-        <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="gv-bar h-full bg-slate-100" style="width:0%"></div></div>
+        <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="gv-bar h-full" style="width:0%"></div></div>
         <div class="flex items-center justify-between text-xs text-slate-400"><span class="gv-pct">0%</span><button type="button" class="s3-chip">取消</button></div>
         <p class="text-[11px] text-slate-500">影片在這台裝置上製作，不會上傳；製作期間請保持此頁開啟。</p>
       </div>`;
