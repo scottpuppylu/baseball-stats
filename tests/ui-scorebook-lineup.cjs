@@ -119,7 +119,8 @@ async function start(page) {
       assert.equal(await page.locator('.v2l-setup .v2u-row').count(), 11);
       assert.equal(await page.locator('.v2l-setup .v2u-row [data-act="su-player"] .v2s-jersey').count(), 11);
       const rows = await page.locator('.v2l-setup .v2u-row').evaluateAll(nodes => nodes.map(n => {const r=n.getBoundingClientRect();return {x:r.x,y:r.y,b:r.bottom};}));
-      assert.ok(rows.every((r,i) => r.x === rows[0].x && (!i || r.y >= rows[i-1].b)), 'one slot per row');
+      // Half a pixel of tolerance: the page may still be sliding in, and its fractional offset rounds each row's edges on its own.
+      assert.ok(rows.every((r,i) => Math.abs(r.x - rows[0].x) < 0.5 && (!i || r.y > rows[i-1].b - 0.5)), 'one slot per row ' + JSON.stringify(rows));
       // Name swaps preserve unique hitters and update the slot immediately.
       const initial = await page.evaluate(() => { const s = window.uiV2.live.state.setup; return {names:[...s.lineup],positions:[...s.pos]}; });
       await v2(page, '.v2l-setup [data-act="su-player"][data-i="0"]');
