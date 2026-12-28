@@ -331,7 +331,9 @@
     }
     // Scorebook and pitching depend on the live game and their own selections, and were always redrawn when shown.
     const ALWAYS_REDRAWN = new Set(['tabScorebook', 'tabPitching']);
-    function renderPage(tabId, aggs = {}) {
+    // WO-48: one drawing of a page reads the whole-team values once (statsOnce, app-stats.js).
+    function renderPage(tabId, aggs = {}) { return statsOnce(() => drawPage(tabId, aggs)); }
+    function drawPage(tabId, aggs) {
       const stamp = `${dataVersion}|${pageStateKey(tabId)}`;
       if (pageDrawnAt[tabId] === stamp && !ALWAYS_REDRAWN.has(tabId)) return;
       const analysisAgg = () => aggs.analysisAgg || getAnalysisAgg();

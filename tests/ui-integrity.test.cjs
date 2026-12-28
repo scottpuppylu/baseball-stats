@@ -216,7 +216,9 @@ const BASELINE = {
     // R72 (WO-29, PO-381~383, 12/25): re-hashed. The lineup page shows the order as soon as it opens (new ids #luRec, #luBoard,
     // role switch), today's attendance and own order survive a reload, and every comparison names who is ahead and by how much.
     // Words and layout only: no stat formula and no lineup model weight changed (BACKTEST.md: the search stays as it was).
-    "script": "80abce508093cd6cc41ebcaa1f865fd6ad9caa4015907f581a3ed2e5aee80a76",
+    // WO-48 (R61, 12/29): renderPage draws inside statsOnce, so one page reads the whole-team values once. No formula changed; every
+    // total, player game, record and team game was compared with the version before (41 sets, 0 different).
+    "script": "3d698a30c57319cc8e9af982b041af740f3d6dc692ba97032976b14fae8fa134",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
   "idCount": 283,
   "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"

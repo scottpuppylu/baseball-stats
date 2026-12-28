@@ -54,6 +54,11 @@
     return String(a.key).localeCompare(String(b.key));
   }
 
+  // WO-48 (R61): the totals up to each game, worked out when a screen reads them. Most screens read the last game only: that is
+  // one total, where working out all of them made the work grow with the square of the number of games. A screen that reads
+  // another game (a trend line, the table) wants them all: they are worked out together, on one read of the whole-team values.
+  const totalsTo = (rows, stats) => { const ends = [], got = [], one = i => { if (got[i] === undefined) got[i] = ends[i] ? stats(rows.slice(0, ends[i])) : null; };
+    return () => { const i = ends.push(rows.length) - 1; return () => { if (got[i] === undefined) once(() => (i === ends.length - 1 ? one(i) : ends.forEach((_, k) => one(k)))); return got[i]; }; }; };
   function playerGames(name, logs = getFilteredLogs()) {
     const groups = new Map();
     for (const log of logs) {
@@ -69,11 +74,12 @@
     // a game), the same rows as form().base and the sparkline, so the table, the line and 近況 end on one value.
     // careerToDate keeps every row (season summaries included) for the career records (team-records.js); toDate is null
     // until the first single game (a summary row before any game has no single-game running line).
-    const running = [], all = [];
+    const running = [], all = [], season = totalsTo(running, statsFor), lifetime = totalsTo(all, statsFor);
     return once(() => games.map(game => {
       if (!game.summary) running.push(...game.logs);
       all.push(...game.logs);
-      return {...game, stats: statsFor(game.logs), toDate: running.length ? statsFor(running) : null, careerToDate: statsFor(all)};
+      const single = season(), career = lifetime();
+      return {...game, stats: statsFor(game.logs), get toDate() { return single(); }, get careerToDate() { return career(); }};
     }));
   }
 
@@ -549,11 +555,12 @@
     const games = [...groups.values()]
       .filter(g => g.logs.some(l => Number(l.pa) > 0))
       .sort(byGameOrder);
-    const running = [];
+    const running = [], season = totalsTo(running, teamStats);
     return once(() => games.map(game => {
       running.push(...game.logs);
       const scored = (typeof allGames !== 'undefined' ? allGames : []).find(g => g.id === game.key);
-      return {...game, game: scored || null, stats: teamStats(game.logs), toDate: teamStats(running)};
+      const soFar = season();
+      return {...game, game: scored || null, stats: teamStats(game.logs), get toDate() { return soFar(); }};
     }));
   }
 
