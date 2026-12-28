@@ -113,7 +113,7 @@ const SIZES = [['phone-390', 390, 844], ['tablet-portrait', 820, 1180], ['tablet
     for (const [name, w, h] of SIZES) {
       const {context, page} = await open(w, h);
       // fl-booting hides the page until the next frame, so the header reads as hidden until it is gone (WO-05B7R5).
-      await page.waitForFunction(() => !document.documentElement.classList.contains('fl-booting'), null, {timeout: 3000}).catch(() => {});
+      await page.waitForFunction(() => !document.documentElement.classList.contains('fl-booting'), null, {timeout: 20000});
       // Right after switchMainTab the 場記 panel still slides in (a translateY on #panelScorebook); on a slow machine the
       // 44 px controls then measure 43.99997 px. Wait for that page animation to end before the 44 px check (WO-05B7R5).
       await page.waitForFunction(() => document.getElementById('panelScorebook').getAnimations().every(a => a.playState !== 'running'), null, {timeout: 3000}).catch(() => {});

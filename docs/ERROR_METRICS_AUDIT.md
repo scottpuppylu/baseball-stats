@@ -26,13 +26,13 @@
 | ISO = (TB-H)/AB | 分子不變，AB +1 | 不給失誤多進壘的長打分數。 |
 | SecA = (TB-H+BB)/AB | 分子不變，AB +1 | 沒有失誤上壘或失誤進壘的額外值。 |
 | wOBA | 權重只有 BB、1H、2H、3H、HR；E 只增加 PA | E 的分子權重為 0，不等於「程式忘記把 E 加成安打」。 |
-| wRC+、OPS+ | 個人值與當前檢視的全隊值比較 | E 影響個人與全隊基準，排名變化不一定單向。沒有 E 專屬校正。 |
+| 綜合打擊指數 (wOBA+，舊名 wRC+)、OPS+ | 個人值與當前檢視的全隊值比較 | E 影響個人與全隊基準，排名變化不一定單向。沒有 E 專屬校正。 |
 | RC = (H+BB)×TB/(AB+BB) | 只增加分母 | 不反映 E 讓人上壘或讓跑者推進的效益。 |
-| RC/3、隊均 RC/3 | 現行：出局分母 `rc_outs` ＝ 場記確認出局 `outs` ＋ 紙本補登列的 `AB-H+SF`（app-stats.js:333；紙本列 :228–234） | **RC/3 不把 E 算出局（R02）**：E 計 0 個出局，GO 計 1 個（tests/error-metrics.test.cjs「RC/3 does not count it as an out」）。只有沒有逐打席明細的紙本補登列仍用 `AB-H+SF` 估出局。（舊口徑 `max(1, AB-H+SF)` 會把 E 算 1 個出局，已改。） |
+| RC/3、隊均 RC/3 | 現行：出局分母 `rc_outs` ＝ 場記確認出局 `outs` ＋ 紙本補登列的 `AB-H+SF`（`getAggregatedStats()`） | **RC/3 不把 E 算出局（R02）**：E 計 0 個出局，GO 計 1 個（tests/error-metrics.test.cjs「RC/3 does not count it as an out」）。只有沒有逐打席明細的紙本補登列仍用 `AB-H+SF` 估出局。（舊口徑 `max(1, AB-H+SF)` 會把 E 算 1 個出局，已改。） |
 | BABIP = (H-HR)/(AB-K-HR+SF) | 有效場內球分母增加，安打分子不增 | E 是未成安打的場內擊球，會拉低 BABIP；不是把 E 排除。 |
 | BB%、K% | PA +1，BB／K 不變 | 兩者分母增加；K% 可能看起來更好。 |
 | BB/K | BB、K 不變 | 無直接影響。 |
-| SDI 2.0 = (BB-界外K-2×揮空K)/PA | 分子不變，PA +1 | 沒有額外失誤扣分；非零值會往 0 靠近，不能一概說變差。 |
+| SDI 2.0（已下架） = (BB-界外K-2×揮空K)/PA | 分子不變，PA +1 | 沒有額外失誤扣分；非零值會往 0 靠近，不能一概說變差。 |
 | Contact% = (AB-K)/AB | AB 與 AB-K 都 +1 | E 算作確實碰到球，不是三振。 |
 | LD%、GB%、FB%、PU% | 依 E 的 trajectory 計 1 BIP 及該型態 | 失誤結果不改變擊球型態分類。 |
 | Pull%、Center%、Oppo% | 依 E 的 x 計方向與 1 BIP | x<.40 拉打、.40–.60 中間、>.60 反方向；不因 E 排除。 |
@@ -40,12 +40,12 @@
 | 全隊型態校準（現為 `legacyLineupHitRates`，只給舊排棒用） | E 使該型態 n +1，hits、tb 不增；混入 10 球預設權重 | E 會影響該型態的校準率，也會間接影響其他打者的 xStats。校準使用 allGames，未套用頁首日期、正式／支援打者、完賽狀態或 excludedFromLogs 篩選。 |
 | xwOBA（已下架；隱藏欄 `lineup_xwoba` 同公式） | xHits 來自型態，但實際 2H／3H／HR、BB 仍在公式中 | **不是完全排除守備結果的純擊球品質模型**；E 沒有長打項目，記成長打會改變結果。 |
 | 運氣因子 | 同場記樣本 `t_avg - xba` | 沒有獨立 E 次數，不能把差值直接解讀為敵方失誤造成的得利量。 |
-| PR 百分位、雷達圖、診斷、排行榜／CSV | 消費上述彙總值 | 沒有額外 E 加減分；診斷會繼承型態、運氣、wRC+ 等口徑。PA 增加也可能使球員跨過最低樣本門檻。 |
+| PR 百分位、雷達圖、診斷、排行榜／CSV | 消費上述彙總值 | 沒有額外 E 加減分；診斷會繼承型態、運氣（已下架）、wOBA+ 等口徑。PA 增加也可能使球員跨過最低樣本門檻。 |
 | 排棒模擬、最佳打線／自訂打線得分預估 | 模型事件只有 bb、k、s1、s2、s3、hr、go、fo、po | 沒有 E 上壘事件。E 留在 PA 分母，其機率落入剩餘場內出局機率，再依型態分配 GO／FO／PO；**無法模擬 E 的實際上壘與推進**。 |
 | 單場 MVP | E 事件產值為 0，仍計 PA；沒有 K 額外扣分 | 和普通非三振出局同樣處理；全隊 wOBA 基準也受彙總 PA 影響。 |
 | 生涯／近期 OPS、連續安打／上壘 | 安打看 H，上壘看 H+BB | E 不延續以 H+BB 定義的上壘紀錄，也不延續安打紀錄。 |
 | 實際比分、勝負、逐局得分 | 使用當次記錄的 runsScored | E 伴隨的得分仍會保存、累加；不是所有比賽層面的效果都被丟棄。 |
-| 我方投手 ZCR、sFIP、FKR、BIP Out%、BB/3、R/3、GO/AO、sWHIP、K% | 只讀我方守備半局 defensiveEvents | 我方打者的 E 不會流入這組投手指標。它們也沒有敵方失誤專屬項目；sFIP 是 BB／K／投球局數模型，不是偵測 E 後逐筆剔除失誤。 |
+| 我方投手的控球（不保送比例，ZCR）、FKR、場內出局數比、BB/3、R/3、滾地出局比例、三振率（sFIP、sWHIP、GO/AO 已下架） | 只讀我方守備半局 defensiveEvents | 我方打者的 E 不會流入這組投手指標。它們也沒有敵方失誤專屬項目；sFIP 是 BB／K／投球局數模型，不是偵測 E 後逐筆剔除失誤。 |
 
 ## 隔離實證
 
@@ -65,14 +65,14 @@ E／GO 兩案的**完整彙總結果及排棒機率完全相同**。E 案的 RC 
 
 ## 程式定位與本次邊界
 
-- （WO-17 G2 更新，行號為 79d7f24 當時）
-- `app-scorebook.js:1044`：`window.submitBattedBallPlay()`（實況出局；scorebook-v2.js:735 呼叫）。
-- `app-review.js:6`：`buildGameLogs()`（彙總；`roe` 計數 :52）。
-- `app-stats.js:138`：`legacyLineupHitRates()`（型態安打率，只給舊排棒；原 `getBattedBallRates()` 已不存在）。
-- `app-stats.js:179`：`getAggregatedStats()`（所有打擊公式；RC/3 出局分母 :333）。
-- `app-pitching.js:283`：`getAggregatedPitcherStats()`（投手公式；window 綁定 :14）。
-- `lineup-model.js`：`EVENTS`（:16）、`teamRates()`（:50）、`batterModel()`（:87）（排棒事件與機率）。
-- `team-insights.js`：`mvpScore()`（:892）、`gameRecords()`（:837）及 streaks（MVP、紀錄與近況）。
-- `player-diagnostics.js`：`teamContext()`（:31）、`analyze()`（:278）（隊內診斷）；`team-records.js` 使用同一來源的生涯統計。
+- 只寫函式名稱；行號會變，用搜尋找。
+- `app-scorebook.js`：`window.submitBattedBallPlay()`（實況出局；scorebook-v2.js 呼叫）。
+- `app-review.js`：`buildGameLogs()`（彙總、`roe` 計數）。
+- `app-stats.js`：`legacyLineupHitRates()`（型態安打率，只給舊排棒；原 `getBattedBallRates()` 已不存在）。
+- `app-stats.js`：`getAggregatedStats()`（所有打擊公式和 RC/3 的出局分母）。
+- `app-pitching.js`：`getAggregatedPitcherStats()`（投手公式）。
+- `lineup-model.js`：`EVENTS`、`teamRates()`、`batterModel()`（排棒事件與機率）。
+- `team-insights.js`：`mvpScore()`、`gameRecords()`及 streaks（MVP、紀錄與近況）。
+- `player-diagnostics.js`：`teamContext()`、`analyze()`（隊內診斷）；`team-records.js` 使用同一來源的生涯統計。
 
 本次只新增可收合歐打單、守備唯讀守位圖與上述查核。公式保持原樣。若要讓排棒預測、RC/3 或進攻產值反映 E 的上壘效益，需要另行決定 ROE 計數、事件權重與跑者推進規則；那是統計模型變更，不能以畫面調整代替。

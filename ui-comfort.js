@@ -1441,7 +1441,7 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
     if (row.onclick) {
       const open = document.createElement('button');
       open.type = 'button';
-      open.className = 'mt-2 min-h-[36px] px-3 py-2 rounded-lg bg-sky-950 border border-sky-700 text-sky-300 text-xs';
+      open.className = 'mt-2 min-h-[36px] px-3 py-2 text-slate-100 text-xs';
       const rowName = () => String(row.cells[nameIndex]?.querySelector('span:last-child')?.textContent || row.cells[nameIndex]?.textContent || '').replace(/^\s*#\S+\s*/, '').trim();
       const pitching = table.closest('#panelPitching');
         // PO-318: one pitcher's own view is the 投手個人 section of this page.

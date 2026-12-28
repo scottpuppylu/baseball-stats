@@ -940,3 +940,6 @@
 }
 /* the video progress: the bar's own colour class was never compiled, so it showed no progress */
 html:is(.art-star, .art-sky) #gvProgress .gv-bar { background: #f5f5f7; border-radius: 4px; }
+/* A row tapped open on a phone: a long label wraps in its own column (it ran over the next one), the numbers of a line sit level */
+html:is(.art-star, .art-sky):not(#f1):not(#f2):not(#f3) .ui-row-detail .ui-detail-grid > div > span { flex: 1 0 auto; white-space: normal !important; overflow-wrap: anywhere; text-wrap: balance; color: rgba(240, 244, 252, .86) !important; }
+html:is(.art-star, .art-sky) .ui-row-detail .ui-detail-grid > div { max-width: 100%; }
