@@ -2,6 +2,7 @@
 
 先讀 [README.md](README.md)，它就是交接提示。下面只列最容易出錯的事。
 
+- 開工前先裝「總監制」規則包的最新正式版，照自己的平台選（連結在 README 第 3 節）。
 - 回覆和文件用繁體中文（台灣用語），講白話。程式碼、檔名、提交訊息可以用英文。
 - 跑預覽：`node tests/ui-preview-server.cjs`。單元測試：`npm run test:unit`。完整測試：`npm test`。
 - 不碰 `data` 分支；不印出、不複製 `index.html` 裡的憑證；不 force push；不在正式站寫入任何東西。

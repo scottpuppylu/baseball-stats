@@ -167,7 +167,7 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
           const cards=[...document.querySelectorAll('#diagnosticsCardsContainer [data-diag-card]')];
           modes[o.value]={names:cards.map(c=>c.dataset.diagCard),
             plans:cards.every(c=>c.querySelector('[data-diag-issue]')?c.querySelectorAll('[data-diag-plan]').length>=1:!c.querySelector('[data-diag-plan]')),
-            bars:cards.every(c=>c.querySelectorAll('[data-diag-scores] > div').length===StatsCore.RADAR_AXES.length)}; // R72 (WO-25 G2a item 20): bars follow RADAR_AXES (5→4)
+            bars:cards.every(c=>c.querySelectorAll('[data-diag-scores] > .fl-diag-row').length===StatsCore.RADAR_AXES.length)}; // R72 (WO-25 G2a item 20): bars follow RADAR_AXES (5→4); WO-47: the strikeout split now shows from the first strikeout and is not one of them
         }
         const expect=key=>results.filter({all:()=>true,urgent:r=>r.issues.some(x=>x.severity>=2),contact:r=>r.groups.includes('contact'),
           trajectory:r=>r.groups.includes('trajectory'),power:r=>r.groups.includes('power')}[key]).map(r=>r.name).sort();

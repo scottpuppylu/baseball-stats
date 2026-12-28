@@ -196,6 +196,8 @@ const BASELINE = {
     // player-against-team charts are one bar from the team average, the compare chart is two bars back to back. Display only.
     // WO-20 FIX4 (12/24, PO-328~333): 左右並排 is the default cross chart (customPairs), plus 安打組成 and 最近誰在打 (teamHitMixCard,
     // teamFormGridCard); the quadrant chart names its players. Three additive ids; display only.
+    // R72 (WO-47, PO-383, 12/29): everyone has a place in the rankings (few plate appearances are counted on from the others),
+    // the leader tiles fall back to the best of everyone, and the whole-team values are read once per call (same numbers).
     // R72 (WO-37, PO-272/324/334~343, 12/24): re-hashed. The team page's three tabs became two levels (one additive id:
     // overviewLogs), rank badges are plain numbers, the compare cards drop the second attack index, the team page lists every
     // batter's average, the batting order shows each part beside the team average. No stat formula changed.
@@ -214,7 +216,7 @@ const BASELINE = {
     // R72 (WO-29, PO-381~383, 12/25): re-hashed. The lineup page shows the order as soon as it opens (new ids #luRec, #luBoard,
     // role switch), today's attendance and own order survive a reload, and every comparison names who is ahead and by how much.
     // Words and layout only: no stat formula and no lineup model weight changed (BACKTEST.md: the search stays as it was).
-    "script": "ad68690bbb57d27f95c4f6bb587ad0fb862a88da28acb40b0c456b5d142e7a70",
+    "script": "80abce508093cd6cc41ebcaa1f865fd6ad9caa4015907f581a3ed2e5aee80a76",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
   "idCount": 283,
   "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"

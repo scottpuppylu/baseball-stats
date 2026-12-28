@@ -394,7 +394,7 @@
       <button type="button" class="ga-download" data-ga="download-video">⬇ 下載賽後影片</button>
       <div class="flex flex-wrap gap-2 justify-center">
         <button type="button" class="s3-chip" data-ga="share-video">分享影片</button>
-      </div>${ready ? `<p class="text-[11px] text-slate-500 text-center">影片長 ${Math.round(m.video.result.duration)} 秒；超過 60 秒時 IG 會自動分段。</p>` : ''}${extrasBlock(g)}`, 'data-ga-part="body"');
+      </div>${ready ? `<p class="text-[11px] text-slate-500 text-center">影片長 ${Math.round(m.video.result.duration)} 秒。</p>` : ''}${extrasBlock(g)}`, 'data-ga-part="body"');
   }
   // The postgame image, folded under the video: the video is what people should share.
   function extrasBlock(g) {

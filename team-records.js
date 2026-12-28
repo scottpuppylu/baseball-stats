@@ -70,7 +70,8 @@
 
   function teamRecords() {
     const names = [...new Set(allLogsNow().filter(l => Number(l.pa) > 0).map(l => l.name))].filter(n => n && !isGuestPlayerName(n));
-    return names.map(n => playerRecord(n)).filter(Boolean);
+    const all = () => names.map(n => playerRecord(n)).filter(Boolean);
+    return typeof statsOnce === 'function' ? statsOnce(all) : all(); // WO-47: the whole-team values are read once for everyone
   }
 
   // Team single-game and single-inning records from the scorebook.

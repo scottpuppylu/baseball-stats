@@ -37,7 +37,21 @@ node tests/ui-preview-server.cjs
 7. 比分以「終場比分」為準；程式發現對不上時只提醒，不自動改。
 8. 你還沒查出算法哪裡真的算錯之前，不要改算法。
 
-## 3. 改東西的流程
+## 3. 用 AI 接手的話，先裝規則包
+
+這個專案照「總監制」規則包開發：先開工單、過檢查，再動手，做完要實看才算完成。接手的 AI 先照自己的平台裝最新正式版，再讀這份說明。
+
+| 你用的 AI | 規則包 |
+|---|---|
+| Claude Code | [cld-DIRECTOR-WORKER](https://github.com/scottpuppylu/cld-DIRECTOR-WORKER) |
+| Codex | [cdx-DIRECTOR-WORKER](https://github.com/scottpuppylu/cdx-DIRECTOR-WORKER) |
+| Antigravity | [agy-DIRECTOR-WORKER](https://github.com/scottpuppylu/agy-DIRECTOR-WORKER) |
+| DeepSeek | [dsh-DIRECTOR-WORKER](https://github.com/scottpuppylu/dsh-DIRECTOR-WORKER) |
+| 其他 | [DIRECTOR-WORK](https://github.com/scottpuppylu/DIRECTOR-WORK) |
+
+打開規則包的 `START.md`，照它選版本和安裝。規則包和這份說明衝突時，照這份說明。改算法、改版面前先看下面的文件表。
+
+## 4. 改東西的流程
 
 1. 從最新的 `main` 開分支。
 2. 先看有沒有相關決定：外觀看 [設計規則](docs/DESIGN.md)，數字看 [統計公式](docs/STATS_FORMULAS.md)，刻意不修的看 [已知問題](docs/KNOWN_ISSUES.md)。
@@ -45,7 +59,7 @@ node tests/ui-preview-server.cjs
 4. 改的時候只跑相關的測試；全部改完再跑一次完整測試。
 5. 自己打開看：390、768、1024、1440 寬，再加 1920 寬，以及 2000×770 這種矮視窗，星空、藍天兩種外觀都要看。
 
-## 4. 測試
+## 5. 測試
 
 ```bash
 npm run test:unit
@@ -62,7 +76,7 @@ npm test
 - `tests/ui-integrity.test.cjs` 會鎖住統計程式的內容。故意改算法時，要在那個檔寫下原因並更新鎖值；沒打算改算法卻沒過，代表不小心動到了。
 - 蘋果瀏覽器的測試是模擬引擎，不等於真的 iPhone。還沒用實機驗過的項目在 [蘋果裝置驗收](docs/APPLE_PWA_ACCEPTANCE.md)。
 
-## 5. 發版
+## 6. 發版
 
 `main` 一有更新就會自動跑線上測試（約 15 分鐘），全過才會部署。合併請求（PR）也會自動跑同一套測試，但只測試、不部署。
 
@@ -77,19 +91,19 @@ npm test
 
 網站檔案不用自己打包，線上流程會處理。退回舊版的做法在 [發布與回滾](docs/PWA_ROLLBACK.md)。
 
-## 6. 現在做到哪
+## 7. 現在做到哪
 
 看兩個地方，不用問人：網站「更多 → 版本紀錄」（或 `changelog.js`）有每一版改了什麼和接下來的計畫；[已知問題](docs/KNOWN_ISSUES.md) 有還沒解的和刻意不修的。
 
-## 7. 固定要做的事
+## 8. 固定要做的事
 
 算法定期檢查、球季參數更新、資料夠多時要重做的分析，寫在 [定期維護](docs/MAINTENANCE.md)。
 
-## 8. Discord 機器人
+## 9. Discord 機器人
 
 機器人是另一條線，程式不在 `main`，目前只在負責人的電腦上。狀態和接手方式寫在 [機器人交接](docs/BOT.md)。LINE 機器人已停止開發。
 
-## 9. 文件表
+## 10. 文件表
 
 | 想做什麼 | 看這份 |
 |---|---|

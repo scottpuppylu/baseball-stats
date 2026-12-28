@@ -80,7 +80,7 @@
     try { agg = getAnalysisAgg(); } catch (error) { agg = null; }
     const players = agg ? agg.players : [];
     const minPa = typeof rateQualifyingPa === 'function' ? rateQualifyingPa(players) : 0;
-    const qualified = players.filter(p => p.pa >= minPa);
+    const anyFull = players.some(p => p.pa >= minPa), qualified = players.filter(p => p.pa >= (anyFull ? minPa : 1)); // WO-47 (PO-383): nobody at the bar -> the best of everyone
     const top = (list, key) => [...list].sort((a, b) => (b[key] || 0) - (a[key] || 0))[0];
     // Same-day games by start time, the same order as 覆盤's game list.
     const games = [...(window.allGames || [])].sort((a, b) => -StatsCore.compareGames(a, b));
@@ -122,7 +122,7 @@
         <div class="fl-rail">${games.slice(0, 6).map(gameCard).join('') || `<p class="fl-empty">${window.flFirstLoad ? '資料載入中…' : '還沒有比賽紀錄，從「比賽場記」開始第一場。'}</p>`}</div>
       </div>
       <div class="fl-band">
-        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・<span class="fl-nb">打擊率與攻擊指數要滿 ${minPa} 打席才列入，</span><span class="fl-nb">攻擊指數隊平均為 100。</span></p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
+        <div class="fl-band-head"><h2>區間焦點</h2><p>${esc(dateRangeText())}・${anyFull ? `<span class="fl-nb">打擊率與攻擊指數要滿 ${minPa} 打席才列入，</span>` : ''}<span class="fl-nb">攻擊指數隊平均為 100。</span></p><button type="button" class="fl-more-link" data-go="Leaderboard">完整排行榜 ›</button></div>
         <div class="fl-rail fl-rail-3">
           ${leaderCard('打擊王', avgL, avg ? fmt3(avg.avg) : '')}
           ${leaderCard('全壘打王', hrL, hr ? `${hr.hr} 支` : '')}
@@ -999,26 +999,31 @@
       const va = a.rankBy ? a.rankBy[lbPitchKey] : null, vb = b.rankBy ? b.rankBy[lbPitchKey] : null; // PO-367: the others keep the same order, unplaced
       return va === null || va === undefined ? 1 : vb === null || vb === undefined ? -1 : lower ? va - vb : vb - va;
     });
-    const first = sorted[0] && byName.get(sorted[0].name);
+    // WO-47 (PO-383): the pitchers with fewer batters faced are placed too, counted on from the ones above them.
+    const rest = sorted.filter(r => !byName.has(r.name) && r.rankBy && r.rankBy[def.key] !== null && Number.isFinite(Number(r.rankBy[def.key])));
+    const placed = byName.size, fewPlace = new Map(rest.map(r => [r.name, placed + 1 + rest.filter(x => (lower ? x.rankBy[def.key] < r.rankBy[def.key] : x.rankBy[def.key] > r.rankBy[def.key])).length]));
+    const first = sorted[0] && (byName.get(sorted[0].name) || (fewPlace.has(sorted[0].name) ? {value: sorted[0].rankBy[def.key]} : null));
     // G3 round 2 (AUDIT_1215 76): no pitcher rows -> one empty line instead of a header-only table.
     if (!rows.length) {
       const empty = '<p class="fl-pitch-empty" data-pitch-empty>' + (window.flFirstLoad ? '資料載入中…' : '這段期間還沒有投手的守備紀錄，排行先空著。') + '</p>';
       if (lbPitch.innerHTML !== empty) lbPitch.innerHTML = empty;
       return;
     }
+    // WO-47: the headline says whose best it is when someone with fewer batters faced has a better number below.
+    const T47 = STATS_THRESHOLDS.pitcher.rankTbf, beaten = first && byName.has(sorted[0].name) && rest.some(r => (lower ? r.rankBy[def.key] < first.value : r.rankBy[def.key] > first.value));
     const val = r => (r.rankBy ? r.rankBy[def.key] : null), num = v => v !== null && v !== undefined && Number.isFinite(Number(v));
     const sums = pitchers().filter(p => p.tbf > 0).map(def.team).reduce((s, x) => [s[0] + (x[0] || 0), s[1] + (x[1] || 0)], [0, 0]);
     const team = sums[1] ? sums[0] / sums[1] : null, max = Math.max(...sorted.map(r => (num(val(r)) ? Number(val(r)) : 0)), team || 0) || 1;
     const at = v => `${(Math.max(0, Math.min(1, v / max)) * 100).toFixed(1)}%`;
-    const html = (first ? `<h4 class="fl-prank-title">${esc(sorted[0].name)}${def.label} ${pct(first.value)}，全隊最${lower ? '低' : '高'}</h4>` : '')
+    const html = (first ? `<h4 class="fl-prank-title">${esc(sorted[0].name)}${def.label} ${pct(first.value)}，${beaten ? `滿 ${T47} 打者裡` : '全隊'}最${lower ? '低' : '高'}</h4>` : '')
       + `<div class="fl-prank" role="list">${team === null ? '' : `<div class="fl-prank-row fl-prank-team" aria-hidden="true"><span></span><span></span><span class="fl-prank-bar"><i style="left:${at(team)}"${team / max > .5 ? ' data-end' : ''}>隊平均 ${pct(team)}</i></span><span></span></div>`}`
       + sorted.map((r, i) => {
         const k = byName.get(r.name), v = val(r);
-        const rank = k ? `${k.place}` : '—';
+        const rank = k ? `${k.place}` : String(fewPlace.get(r.name) || '');
         return `<div role="listitem"><button type="button" class="fl-prank-row${k ? '' : ' is-few'}" data-pitcher="${esc(r.name)}"><span class="fl-prank-no">${rank}</span><span class="fl-prank-who"><b>${esc(r.name)}</b><small>${r.bf} 打者</small></span><span class="fl-prank-bar"><u style="width:${num(v) ? at(v) : '0'}"${i === 0 && k ? ' data-key' : ''}></u>${team === null ? '' : `<em style="left:${at(team)}"></em>`}</span><b class="fl-prank-val">${pct(v)}</b></button></div>`;
       }).join('') + '</div>'
       // R6: the range rank is explained once, in one sentence (G3 round 2, AUDIT_1215 11: no formula for the two rates).
-      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : `越${lower ? '短' : '長'}越好`}${rows.some(r => !r.eligible) ? '；面對打者少的接在下面，不排名次' : ''}。</p>`;
+      + `<p class="fl-lb-note">${def.field ? '這個數字也受守備影響' : def.of ? '一個半局都沒有保送的比例' : `越${lower ? '短' : '長'}越好`}${rows.some(r => !r.eligible) ? '；面對打者少的接著往下排' : ''}。</p>`;
     if (lbPitch.innerHTML !== html) lbPitch.innerHTML = html;
   };
   const renderCareerRank = () => {

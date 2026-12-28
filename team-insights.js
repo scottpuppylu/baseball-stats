@@ -18,6 +18,7 @@
   const rate = value => (Number.isFinite(value) ? value.toFixed(3).replace(/^0\./, '.') : '無資料'); // no at-bat has no rate, it is not .000
   const gameLabel = tag => String(tag || '').replace(/^場記賽事:\s*/, '') || '手動紀錄';
   const statsFor = logs => getAggregatedStats(logs).players[0];
+  const once = fn => (typeof statsOnce === 'function' ? statsOnce(fn) : fn()); // WO-47: one read of the whole-team values per call
 
   // WO-28 G3 (D-03, NUMBER_INVENTORY 79): the under-20 note uses the ability card's words (PO-367: the plate appearances, never 還沒排).
   // The 20-39 PA hint 「n 打席」 is written once, on the ability card (app-stats.js), not again here.
@@ -69,11 +70,11 @@
     // careerToDate keeps every row (season summaries included) for the career records (team-records.js); toDate is null
     // until the first single game (a summary row before any game has no single-game running line).
     const running = [], all = [];
-    return games.map(game => {
+    return once(() => games.map(game => {
       if (!game.summary) running.push(...game.logs);
       all.push(...game.logs);
       return {...game, stats: statsFor(game.logs), toDate: running.length ? statsFor(running) : null, careerToDate: statsFor(all)};
-    });
+    }));
   }
 
   // ---------- 1b. Streaks, single-game highs and career milestones ----------
@@ -549,11 +550,11 @@
       .filter(g => g.logs.some(l => Number(l.pa) > 0))
       .sort(byGameOrder);
     const running = [];
-    return games.map(game => {
+    return once(() => games.map(game => {
       running.push(...game.logs);
       const scored = (typeof allGames !== 'undefined' ? allGames : []).find(g => g.id === game.key);
       return {...game, game: scored || null, stats: teamStats(game.logs), toDate: teamStats(running)};
-    });
+    }));
   }
 
   // Per-game team OPS bars with the cumulative OPS line on top.

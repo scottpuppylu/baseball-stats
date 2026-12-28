@@ -334,10 +334,10 @@
     if (best === last || best.v === last.v) return `${say(best)}。`;
     return `${best.v > 50 ? '最好的是' : '最接近隊平均的是'}${say(best)}，${last.v < 50 ? '最該加強的是' : '其次要顧的是'}${say(last)}。`;
   }
-  // PO-124a (missed until 12/24): under the strikeout row, how the strikeouts came about, as one thin two-part line (from 10 K).
+  // PO-124a (missed until 12/24): under the strikeout row, how the strikeouts came about, as one thin two-part line (WO-47: from the first one, PO-383).
   function kParts(p) {
     const s = p && window.StatsCore && typeof StatsCore.kSplit === 'function' ? StatsCore.kSplit(p.k, p.k_foul, p.k_swing) : null;
-    if (!s || !s.ratioEligible) return '';
+    if (!s) return '';
     const foul = Number(p.k_foul) || 0, swing = Number(p.k_swing) || 0, sum = foul + swing;
     if (!sum) return '';
     return `<div class="fl-ksplit" data-diag-ksplit role="img" aria-label="三振裡界外 ${foul} 次、揮空 ${swing} 次"><span style="flex:${foul}"></span><span style="flex:${swing}"></span></div><p class="fl-ksplit-note"><span>界外 ${foul}</span><span>揮空 ${swing}</span></p>`;
@@ -346,7 +346,7 @@
   // 總監 12/24 (REVIEW 21): bars under the team line with 「沒有明顯弱點」 and 「維持目前打法」 below them read as a contradiction. With
   // nothing observed the card says why in one line; 優勢, 弱點 and 改善 show only when they have something. The rules are unchanged.
   function card(r, p, wide, model) {
-    const nothing = !r.strengths.length && !r.issues.length, plain = nothing && r.archetype.label === '均衡發展型';
+    const nothing = !r.strengths.length && !r.issues.length, plain = r.archetype.label === '均衡發展型'; // WO-47: 「沒有特別偏低的單項」 above a listed weakness was a contradiction
     const plan = r.issues.length ? r.plan : [];
     const list = (items, cls, render) => items.length ? `<ul class="space-y-1.5">${items.map(render).join('')}</ul>` : `<p class="text-[11px] text-slate-500">${cls}</p>`;
     return `<div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-slate-800/80 space-y-3 shadow-lg ${wide ? 'md:col-span-2' : ''}" data-diag-card="${esc(r.name)}">

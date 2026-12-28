@@ -103,7 +103,9 @@
     function pitcherPlaceOfAll(key, p, list) {
       const of = x => (x.tbf > 0 && x.fixedScale ? x.fixedScale.metrics[key] : null), mine = of(p), all = (list || []).map(of).filter(m => m && Number.isFinite(m.value));
       if (!mine || !Number.isFinite(mine.value) || all.length < 2) return '';
-      return `全部 ${all.length} 位投手中第 ${1 + all.filter(m => (mine.lowerIsBetter ? m.value < mine.value : m.value > mine.value)).length} 名（他面對 ${p.tbf} 位打者）`;
+      // WO-47: the same order as the ranking page: the pitchers who faced enough batters first, the others counted on from them.
+      const need = pitcherThresholds().rankTbf, full = x => x.tbf >= need, ahead = x => { const m = of(x); return !!m && Number.isFinite(m.value) && (full(x) !== full(p) ? full(x) : mine.lowerIsBetter ? m.value < mine.value : m.value > mine.value); };
+      return `全部 ${all.length} 位投手中第 ${1 + (list || []).filter(ahead).length} 名（他面對 ${p.tbf} 位打者）`;
     }
     function pitcherRankPlain(rank) { const t = pitcherRankText(rank); return rank && rank.rankLo < rank.rankHi ? `${t}（把運氣算進去，大約第 ${rank.rankLo}～${rank.rankHi} 名）` : t; }
 
@@ -231,7 +233,7 @@
           <li>平均每局保送 ${p.bbPer3 === null ? '無資料' : p.bbPer3.toFixed(2) + ' 次'}</li>
           ${bb && bb.teamAvg !== null ? `<li>保送率，不含他的隊友平均 ${pct(bb.teamAvg)}</li>` : ''}
           <li>主力投手 ${mainN} 人（面對滿 ${T.rankTbf} 位打者）${mates.length > mainN ? `，另有 ${mates.length - mainN} 位面對的打者較少` : ''}</li>
-          <li data-pitcher-thresholds>面對滿 ${T.rankTbf} 位打者的投手才排名次，其他人的數字照樣列出。</li>
+          <li data-pitcher-thresholds>名次先排面對滿 ${T.rankTbf} 位打者的投手，面對較少的接著往下排。</li>
           ${p.untrackedHalves ? `<li data-pitching-untracked>另有 ${p.untrackedHalves} 局防守沒有逐筆紀錄（出局、保送、三振），沒算進來。</li>` : ''}
         </ul>${pitcherErrorSplitHtml(p, ctx && ctx.gate, ctx && ctx.team)}
         <p class="wo28p-note">${ctl.weights ? escHtml(ctl.weights) : ''}</p>`;

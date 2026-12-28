@@ -107,7 +107,7 @@
         "https://creativecommons.org/licenses/by-sa/4.0/"
     ],
     [
-        "賽後和個人影片",
+        "賽後和個人影片、開賽設定",
         "客機窗外",
         "Draceane",
         "CC BY-SA 4.0",

@@ -135,6 +135,14 @@
     const LEGACY_LINEUP_XRATE_DEFAULTS = {
       line: { hit: 0.68, tb: 0.95 }, grounder: { hit: 0.28, tb: 0.30 }, fly: { hit: 0.38, tb: 0.75 }, popup: { hit: 0.02, tb: 0.02 }
     };
+    // WO-47 (R61): with many games, one page change asked for these whole-team values thousands of times. Inside statsOnce(fn)
+    // they are read once and shared; the box is dropped when fn returns, so a saved or edited game is never read stale.
+    let statsBox = null;
+    function statsOnce(fn) {
+      if (statsBox) return fn();
+      statsBox = {};
+      try { return fn(); } finally { statsBox = null; }
+    }
     function legacyLineupHitRates() {
       const counts = {};
       Object.keys(LEGACY_LINEUP_XRATE_DEFAULTS).forEach(key => { counts[key] = { n: 0, hits: 0 }; });
@@ -178,7 +186,8 @@
     }
     function getAggregatedStats(filteredLogs) {
       const grouped = {};
-      const typeDefault = typeDefaultGameIds();
+      const box = typeof statsBox !== 'undefined' && statsBox ? statsBox : {}; // shared only inside statsOnce
+      const typeDefault = box.typeDefault || (box.typeDefault = typeDefaultGameIds());
       filteredLogs.forEach(l => {
         if (!grouped[l.name]) {
           grouped[l.name] = {
@@ -295,7 +304,7 @@
       const teamWobaNum = W.bb * teamBbVal + W.h1 * teamH1Val + W.h2 * teamH2Val + W.h3 * teamH3Val + W.hr * teamHrVal;
       const teamWoba = teamPa > 0 ? teamWobaNum / teamPa : 0;
       const teamPaAll = list.reduce((a, b) => a + b.pa, 0);
-      const legacyHitRates = legacyLineupHitRates();
+      const legacyHitRates = box.hitRates || (box.hitRates = legacyLineupHitRates());
       list.forEach(p => {
         // R07 / G63: a zero denominator is no value (null, shown as —), never 0.
         p.avg = StatsCore.rate(p.h, p.ab);
@@ -561,7 +570,7 @@
     // WO-28 G3 (D-02, PANEL_SPEC 09): the threshold line in plain words.
     function leaderboardMinPaText(minPa, edited, counting) {
       if (counting) return '累積數字，不設門檻';
-      return `滿 ${minPa} 打席的人排名次，其他人的數字接在下面${edited ? '（門檻是你自己設的）' : ''}`;
+      return `先排滿 ${minPa} 打席的人，打席較少的接著往下排${edited ? '（門檻是你自己設的）' : ''}`;
     }
     // G112 D4: RC/3 is always shown once there is a plate appearance; under 6 outs it carries 「樣本少（出局 n）」.
     // WO-28 G3 fix2 (LAYMAN_R2 §3-7/§4-9): a yardstick for 每 3 出局估計得分 = the middle value among the players at the
@@ -622,7 +631,9 @@
     function renderSummaryCards(agg) {
       const pList = agg.players;
       const minPa = rateQualifyingPa(pList);
-      const qualified = pList.filter(p => p.pa >= minPa);
+      // WO-47 (PO-383): with nobody at the bar the best of everyone is shown, with the plate appearances beside the name.
+      const anyFull = pList.some(p => p.pa >= minPa), qualified = pList.filter(p => p.pa >= (anyFull ? minPa : 1));
+      const few = p => (anyFull ? '' : `（${p.pa} 打席）`), bar = anyFull ? `；滿 ${minPa} 打席才列入` : '';
       // A55/G15: leaders share the title on equal shown values; nobody leads with 0 HR or when nobody qualifies.
       const avgLead = summaryLeaders(qualified, p => p.avg, 3);
       const hrLead = summaryLeaders(pList, p => p.hr, 0, true);
@@ -643,13 +654,13 @@
         { label: '團隊打擊率', val: statFix(agg.teamAvg, 3), sub: '點開看安打數 ›', detail: `團隊打擊率 ${statFix(agg.teamAvg, 3)}：安打 ${agg.totalH}`, player: null },
         { label: '團隊整體攻擊 (OPS)', val: statFix(agg.teamOps, 3), sub: '點開看上壘率、長打率 ›', detail: `團隊整體攻擊 (OPS) ${statFix(agg.teamOps, 3)}＝上壘率 ${NUM(agg.teamObp)}＋長打率 ${NUM(agg.teamSlg)}`, player: null },
         { label: '區間總打席', val: agg.totalPa, sub: '點開看全壘打數 ›', detail: `區間總打席 ${agg.totalPa}：全壘打 ${agg.totalHr} 支`, player: null },
-        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, '') : `無人滿 ${minPa} 打席`, player: avgLead.length === 1 ? topAvg.name : null,
+        { label: '區間打擊王', val: topAvg ? statFix(topAvg.avg, 3) : NO_DATA, sub: topAvg ? leadSub(avgLead, few(topAvg)) : '還沒有打席紀錄', player: avgLead.length === 1 ? topAvg.name : null,
           chart: topAvg ? flVsTeamBar(topAvg.avg, agg.teamAvg, v => statFix(v, 3), '打擊率') : '',
-          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}；滿 ${minPa} 打席才列入` : '' },
+          detail: topAvg ? `打擊率 ${statFix(topAvg.avg, 3)}；隊平均 ${statFix(agg.teamAvg, 3)}${bar}` : '' },
         { label: '區間全壘打王', val: topHr ? `${topHr.hr} 支` : NO_DATA, sub: topHr ? leadSub(hrLead, '') : '區間內還沒有全壘打', player: hrLead.length === 1 ? topHr.name : null },
-        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, '') : `無人滿 ${minPa} 打席`,
+        { label: '攻擊指數最高', val: topWrc ? String(Math.round(topWrc.ops_plus)) : NO_DATA, sub: topWrc ? leadSub(wrcLead, few(topWrc)) : '還沒有打席紀錄',
           chart: topWrc ? flVsTeamBar(topWrc.ops_plus, 100, v => String(Math.round(v)), '攻擊指數') : '',
-          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）；滿 ${minPa} 打席才列入。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
+          detail: topWrc ? `攻擊指數 ${Math.round(topWrc.ops_plus)}（100＝隊平均）${bar}。攻擊指數＝自己的整體攻擊 ÷ 全隊整體攻擊 × 100` : '', player: wrcLead.length === 1 ? topWrc.name : null }
       ];
 
 
@@ -721,6 +732,11 @@
       // WO-28 G3 (D-02, NUMBER_INVENTORY 55): a place is written as text; players with the same shown value share it
       // (StatsCore.sharedRanks at the shown precision): 「第 a 名」 or 「第 a～b 名」, and 「（分不出先後）」 when everyone ties.
       const places = leaderboardPlaces(filtered, realKey, isAscending);
+      // WO-47 (PO-383): the players with fewer plate appearances have a place too, counted on from the ones above them.
+      const fewPlaces = leaderboardPlaces(waiting.filter(p => !noK.includes(p)), realKey, isAscending).map(q => {
+        const lo = q.lo + filtered.length, hi = q.hi + filtered.length, text = lo === hi ? `第 ${lo} 名` : `第 ${lo}～${hi} 名`;
+        return {lo, hi, short: text, text};
+      });
 
       const podium = document.getElementById('leaderboardPodium');
       const top3 = filtered.slice(0, 3);
@@ -767,7 +783,7 @@
       const lbCross = statMissing(lbLevel) || !filtered.length ? -1 : filtered.findIndex(p => lbSide(p) && lbSide(filtered[0]) && lbSide(p) !== lbSide(filtered[0]));
       [...filtered, ...waiting].forEach((p, idx) => {
         const wait = idx >= filtered.length;
-        const place = wait ? null : places[idx];
+        const place = wait ? fewPlaces[idx - filtered.length] || null : places[idx];
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/60 transition cursor-pointer';
         if (wait) tr.dataset.lbWait = '';
@@ -778,7 +794,7 @@
 
 
         const zeroK = noK.includes(p);
-        const rankBadge = wait ? `<span class="text-slate-500" data-leaderboard-place aria-label="${zeroK ? '沒被三振，不排名次' : '打席較少，不排名次'}">—</span>`
+        const rankBadge = !place ? '<span class="text-slate-500" data-leaderboard-place aria-label="沒被三振，沒有比值可排"></span>'
           : place.lo <= 3
           ? `<span class="px-2.5 py-0.5 rounded-full font-black text-xs whitespace-nowrap ${place.lo === 1 ? 'bg-amber-500/20 text-amber-300' : place.lo === 2 ? 'bg-slate-300/20 text-slate-200' : 'bg-amber-700/20 text-amber-500'}" data-leaderboard-place aria-label="${place.short}">${place.short.replace(/第 | 名/g, '')}</span>`
           : `<span class="text-slate-500 whitespace-nowrap" data-leaderboard-place aria-label="${place.short}">${place.short.replace(/第 | 名/g, '')}</span>`;
@@ -801,6 +817,7 @@
           <td class="p-3 text-center font-mono tabular-nums">${statFix(p.ops_plus, 0)}</td>
           <td class="p-3 text-center font-mono font-black text-amber-400 text-sm tabular-nums">${zeroK ? `<span class="text-[11px] text-slate-400 font-sans font-normal whitespace-nowrap" data-no-k>沒被三振（保送 ${Number(p.bb) || 0} 次）</span>` : `${formatVal(p[realKey], realKey)}${lbBar(p).replace('class="fl-', 'data-lb-bar class="fl-')}`}</td>
         `;
+        if (idx === filtered.length && filtered.length && place) { tr.dataset.lbTeam = ''; tr.lastElementChild.dataset.lbNote = `以下未滿 ${minPa} 打席`; }
         if (idx === lbCross) { tr.dataset.lbTeam = ''; tr.lastElementChild.dataset.lbNote = `隊平均 ${LB_INDEX.includes(realKey) ? '100' : formatVal(lbLevel, realKey)}`; }
         tbody.appendChild(tr);
       });

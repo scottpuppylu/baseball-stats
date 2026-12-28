@@ -163,7 +163,7 @@ test('D-4 ③: the card says what each threshold decides (15 = bars and 跟自�
   const list = ctx.getAggregatedPitcherStats();
   const card = ctx.pitcherCardHtml(byName(list, 'P09'), {list});
   const p09 = byName(list, 'P09'), ov = ctx.pitcherOverviewHtml(p09, ctx.pitcherControllable(p09), {list}); // 總監 12/24: it opens in 細項
-  assert.match(ov.slice(ov.indexOf('<template')), /data-pitcher-thresholds>面對滿 20 位打者的投手才排名次，其他人的數字照樣列出。/);
+  assert.match(ov.slice(ov.indexOf('<template')), /data-pitcher-thresholds>名次先排面對滿 20 位打者的投手，面對較少的接著往下排。/);
   const trend = card.slice(card.indexOf('data-pitcher-trend'));
   assert.match(trend, /只跟自己比：把出賽照日期分成前後兩半/);
 });

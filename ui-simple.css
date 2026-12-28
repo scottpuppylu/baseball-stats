@@ -152,6 +152,7 @@
   /* strikeouts by kind: one thin line in two parts */
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit { display: flex; gap: 2px; height: 3px; margin: 6px 0 4px; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span { background: var(--a-ink); min-width: 2px; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit > span + span { opacity: .4; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit[data-diag-ksplit] { width: auto !important; height: 8px !important; margin: 8px 0 6px !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit[data-diag-ksplit] > span { border-radius: 4px; } /* WO-47: the 34 px table mark shares the class; ui-glass-po.css is not in a layer, so this needs !important */ html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is([data-diag-issue], [data-diag-strength]) { background: none !important; border: 0 !important; padding: 0 !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is([data-diag-issue], [data-diag-strength]) > b { color: var(--a-ink) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-ksplit-note { display: flex; justify-content: space-between; margin: 0; font-size: 13px !important; color: var(--a-sub) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th.fl-sortable { cursor: pointer; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort]::after { content: " ↓"; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) th[aria-sort="ascending"]::after { content: " ↑"; }
@@ -264,10 +265,11 @@
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Profile"] { --a-veil: linear-gradient(rgba(0, 0, 0, .34), rgba(0, 0, 0, .3) 150px, rgba(0, 0, 0, .52) 40%); }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --a-veil: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .3)); --scene-url: url("assets/bg-scorebook-live.webp") !important; }
   html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup.webp") !important; }
-  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: var(--a-photo) !important; } /* the sky look fetches no space picture behind its own */
+  html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-photo: url("assets/day-60-d.webp"); --a-pos: 60% 0; --scene-url: var(--a-photo) !important; } /* WO-47 (PO-58): setup and play have their own photographs, as in the star look */ /* the sky look fetches no space picture behind its own */
   @media (orientation: portrait) {
     html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"] { --scene-url: url("assets/bg-scorebook-live-portrait.webp") !important; }
     html.art-star:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --scene-url: url("assets/bg-scorebook-setup-portrait.webp") !important; }
+    html.art-sky:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) body[data-page="Scorebook"].v2-setup-on { --a-photo: url("assets/day-60-m.webp"); --a-pos: 100% 0; }
   }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-status-light, html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #flTopbar > .fl-status-light::before { background: none !important; border: 0 !important; box-shadow: none !important; }
   /* PO-348 — 場記 speaks the same language as every other page: photo, big words, hairlines. Key places and result colours do not move. */
@@ -526,7 +528,7 @@
   html:is(.art-star, .art-sky) body[data-page="Compare"] #appWorkspace { --fl-accent: #7cc0ff; --fl-amber: #f3c766; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .ua-bar > i.is-low { background: var(--fl-d-below); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-vsavg-fill.is-below { background: var(--fl-d-below) !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pair-bar { height: 8px; border-radius: 4px; background: var(--fl-d-neutral) !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pair-bar { height: 8px !important; border-radius: 4px !important; background: var(--fl-d-neutral) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-pair-cell.is-b .fl-pair-bar { background: var(--fl-d-below) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell { color: var(--a-ink); font-weight: 600; background: rgba(255, 255, 255, .05) !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h1 { background: rgba(255, 255, 255, .16) !important; } html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .fl-form-cell.h2 { background: rgba(255, 255, 255, .34) !important; }
