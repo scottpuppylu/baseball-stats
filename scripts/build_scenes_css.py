@@ -25,11 +25,12 @@ L.append('  }')
 L.append('  /* phones: a smaller eclipse and black hole, right of the title and under the links (WO-56) */\n  @media (max-width: 767.98px) and (orientation: portrait) {')
 for art,pages in T['starphone'].items():
     for page,pic in pages.items(): L.append(f'    {sel("star",art,page)} {{ --a-photo: url("assets/bg-{pic}-portrait.webp") !important; --scene-url: var(--a-photo) !important; }}')
+for page,pic in T['sky0phone'].items(): L.append(f'    {sel("sky","0",page)} {{ --a-photo: url("assets/air-{pic}-m.webp") !important; --scene-url: var(--a-photo) !important; --a-pos: 50% 0 !important; }}')
 L.append('  }')
 L.append('  /* set 0: the same photograph on the same page, cut again so the aircraft stands beside the title and not behind the figures */')
 for wide in (1,0):
     if not wide: L.append('  @media (orientation: portrait) {')
-    for page,pic in {**T['sky0'],**({} if wide else T['sky0phone'])}.items(): L.append(f'{"  " if wide else "    "}{sel("sky","0",page)} {{ --a-photo: url("assets/air-{pic}-{"d" if wide else "m"}.webp") !important; --scene-url: var(--a-photo) !important; --a-pos: 50% 0 !important; }}')
+    for page,pic in T['sky0'].items(): L.append(f'{"  " if wide else "    "}{sel("sky","0",page)} {{ --a-photo: url("assets/air-{pic}-{"d" if wide else "m"}.webp") !important; --scene-url: var(--a-photo) !important; --a-pos: 50% 0 !important; }}')
     if not wide: L.append('  }')
 L.append(f'''  /* the opening page in the space look: the picture sits high, the numbers stand on black */
   html.art-sky:is([data-art="1"], [data-art="2"]){N} body[data-page="Home"] {{ --a-veil: linear-gradient(rgba(8, 22, 48, .56), rgba(8, 22, 48, .4) 56px, rgba(8, 22, 48, .06) 150px, rgba(8, 22, 48, .06) 30%, rgba(8, 22, 48, .5) 62%, rgba(8, 22, 48, .78)) !important; }}

@@ -8,11 +8,12 @@ sp=importlib.util.spec_from_file_location('bb',str(Path(__file__).with_name('bui
 glow,space,stars,fbm,fbm3,render_planet=bb.glow,bb.space,bb.stars,bb.fbm,bb.fbm3,bb.render_planet
 A=lambda *c: np.array(c,np.float32)
 def grid(w,h): return np.mgrid[0:h,0:w].astype(np.float32)
+SIZE=1.0
 def at(w,h,portrait,px=.66,py=.2,lx=.74,ly=.36): return (w*px,h*py) if portrait else (w*lx,h*ly)
 
 def eclipse(w,h,seed,portrait):
     """Total solar eclipse: a black Moon, a thin fire-white ring, long soft corona streamers and one diamond."""
-    rng=np.random.default_rng(seed); img=space(rng,w,h)*.8; cx,cy=at(w,h,portrait); r=min(w,h)*(.17 if portrait else .16)
+    rng=np.random.default_rng(seed); img=space(rng,w,h)*.8; cx,cy=at(w,h,portrait); r=min(w,h)*(.17 if portrait else .16)*SIZE
     yy,xx=grid(w,h); dx,dy=(xx-cx)/r,(yy-cy)/r; d=np.sqrt(dx*dx+dy*dy); a=np.arctan2(dy,dx)
     n=np.zeros_like(a)
     for k,amp in ((2,.5),(5,.28),(9,.2),(17,.13),(31,.08)): n+=amp*np.sin(a*k+rng.random()*6.28)
@@ -25,7 +26,7 @@ def eclipse(w,h,seed,portrait):
 
 def blackhole(w,h,seed,portrait):
     """A black hole: the shadow, a photon ring and a warm disk whose far side is bent over the top."""
-    rng=np.random.default_rng(seed); img=space(rng,w,h); cx,cy=at(w,h,portrait,.6,.215,.72,.38); r=min(w,h)*(.13 if portrait else .125)
+    rng=np.random.default_rng(seed); img=space(rng,w,h); cx,cy=at(w,h,portrait,.6,.215,.72,.38); r=min(w,h)*(.13 if portrait else .125)*SIZE
     yy,xx=grid(w,h); t=math.radians(-14); X,Y=(xx-cx)/r,(yy-cy)/r; dx,dy=X*math.cos(t)-Y*math.sin(t),X*math.sin(t)+Y*math.cos(t)
     d=np.sqrt(dx*dx+dy*dy); dop=np.clip(1-.42*dx/np.maximum(d,.3),.45,1.6)
     hot,warm=A(1,.86,.62),A(1,.52,.2)
@@ -132,6 +133,17 @@ def raised(f,x,y):
         finally: at=keep
     return g
 SC['eclipse-high']=raised(eclipse,.60,-.02); SC['blackhole-high']=raised(blackhole,.62,-.01)
+def small(f,x,y,k):
+    """phones: the same picture, smaller and right of the page title (WO-56)"""
+    def g(w,h,seed,portrait):
+        global at,SIZE
+        keep=at,SIZE; at=lambda *_a,**_k:(w*x,h*y); SIZE=k
+        try: return f(w,h,seed,portrait)
+        finally: at,SIZE=keep
+    return g
+SC['eclipse-small']=small(eclipse,.668,.115,.453); SC['blackhole-small']=small(blackhole,.725,.114,.415)
+def pair_small(w,h,seed,portrait): return bb.binary(w,h,seed,portrait,small=True)
+SC['compare-small']=pair_small
 def saturn_tablet(src,out):
     """Saturn moved to the right on upright tablets, so its ring starts beside the title and not behind it"""
     im=Image.open(src).convert('RGB'); W,H=1536,2048; k=1.0; im=im.resize((round(1536*k),round(im.height*1536*k/im.width)),Image.LANCZOS); a=np.asarray(im,np.float32)

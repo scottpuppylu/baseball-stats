@@ -1141,7 +1141,7 @@
 
 
     
-    // 打擊方向傾向：全站同一組門檻（拉打比例 > 55% 為拉打型、推打比例 > 38% 為推打型，其餘為廣角均衡）。
+    // 打擊方向傾向：全站同一組門檻（拉打比例 > 55% 為拉打型、推打比例 > 38% 為推打型，其餘看三個方向差多少，見 sprayTypeText）。
     const SPRAY_TENDENCY = { pull: 0.55, oppo: 0.38 };
     function sprayTendency(pullShare, oppoShare) {
       return pullShare > SPRAY_TENDENCY.pull ? 'pull' : oppoShare > SPRAY_TENDENCY.oppo ? 'oppo' : 'balanced';

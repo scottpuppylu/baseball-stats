@@ -282,21 +282,21 @@ def moon(w, h, seed, portrait):
     return img, rng
 
 
-def binary(w, h, seed, portrait):
+def binary(w, h, seed, portrait, small=False):  # small: phones, right of the page title (WO-56)
     rng = np.random.default_rng(seed)
     img = space(rng, w, h)
     n = fbm(rng, w, h, 5, 5)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    (ax, ay), (bx, by) = ((w * .38, h * .34), (w * .66, h * .44)) if not portrait else ((w * .34, h * .26), (w * .7, h * .36))
-    # A faint stream of gas between the pair.
+    (ax, ay), (bx, by) = ((w * .38, h * .34), (w * .66, h * .44)) if not portrait else ((w * .655, h * .108), (w * .85, h * .172)) if small else ((w * .34, h * .26), (w * .7, h * .36))
+    k = .64 if small else 1  # A faint stream of gas between the pair.
     t = np.clip(((xx - ax) * (bx - ax) + (yy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
-    px, py = ax + t * (bx - ax), ay + t * (by - ay) + np.sin(t * math.pi) * h * .04
+    px, py = ax + t * (bx - ax), ay + t * (by - ay) + np.sin(t * math.pi) * h * .04 * (.4 if small else 1)
     dist = np.sqrt((xx - px) ** 2 + (yy - py) ** 2)
-    img += (np.exp(-dist / (min(w, h) * .05)) * (.4 + .6 * n) * .35)[..., None] * np.array([.55, .45, .7])
-    glow(img, ax, ay, min(w, h) * .02, (.75, .85, 1.0), 1.4)
-    glow(img, bx, by, min(w, h) * .015, (1.0, .72, .42), 1.2)
-    spikes(img, ax, ay, min(w, h) * .18, (.7, .8, 1), .5, (0, 90))
-    spikes(img, bx, by, min(w, h) * .12, (1, .8, .6), .4, (0, 90))
+    img += (np.exp(-dist / (min(w, h) * .05 * k)) * (.4 + .6 * n) * .35)[..., None] * np.array([.55, .45, .7])
+    glow(img, ax, ay, min(w, h) * .02 * (k * 1.17 if small else 1), (.75, .85, 1.0), 1.4)
+    glow(img, bx, by, min(w, h) * .015 * (k * 1.17 if small else 1), (1.0, .72, .42), 1.2)
+    spikes(img, ax, ay, min(w, h) * .18 * k, (.7, .8, 1), .5, (0, 90))
+    spikes(img, bx, by, min(w, h) * .12 * k, (1, .8, .6), .4, (0, 90))
     return img, rng
 
 
