@@ -94,7 +94,9 @@ async function runOps(page) {
     const sheet = document.querySelector('.v2l-sheet');
     // 畫面上看得到的是哪一頁：場記畫面有沒有顯示、目前是哪個分頁（只比 DOM 會漏掉「畫面切走了」這種差異）。
     const live = document.querySelector('.v2-live');
-    const view = [live ? live.getClientRects().length > 0 : 'none', location.hash, document.title].join('|');
+    // R72 WO-57: the page the router sees, not the address bar: that is written a frame later and only settles on a real tap,
+    // so with these scripted clicks a busy computer left it empty in one run and filled in the other.
+    const view = [live ? live.getClientRects().length > 0 : 'none', window.flRoute.now(), document.title].join('|');
     return {label, game: norm(JSON.stringify(strip(g))), pad: pad ? norm(pad.outerHTML) : '', sheet: sheet && !sheet.closest('[hidden]') ? norm(sheet.innerHTML) : '', view};
   }, label));
   const bat = () => page.evaluate(() => { const g = JSON.parse(localStorage.getItem('rebas_active_game')); return isInningOurBat(g.ourRole, g.currentHalf); });
