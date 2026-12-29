@@ -1222,9 +1222,9 @@
         for (let i = 0; i < n; i++) { const v = of(i + 1); cell(v, x0 + i * step, y, step - 8, 46, 28, v > 0 ? 2 : 0); }
       };
       if (!scored) { teamLine(ourName, 0, i => s.ourHits[i] ?? '-', 700); return; }
-      const first = game.ourRole === '先攻';
-      teamLine(ourName, first ? 0 : 1, i => s.ourRuns[i] ?? 0, 700);
-      teamLine(oppName, first ? 1 : 0, i => s.oppRuns[i] ?? 0, 400);
+      const first = game.ourRole === '先攻'; // WO-55: an inning with no record was not played (most games stop before the 7th), so it shows - and not 0
+      teamLine(ourName, first ? 0 : 1, i => s.ourRuns[i] ?? '-', 700);
+      teamLine(oppName, first ? 1 : 0, i => s.oppRuns[i] ?? '-', 400);
       if (gap) text(gap, P, LINE.y + LINE.h, 24, SUB);
     });
 

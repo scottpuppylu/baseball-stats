@@ -384,8 +384,8 @@
 
       for (let i = 1; i <= maxInning; i++) {
         lineScoreHeaders.push(`<th class="p-2 w-8">${i}</th>`);
-        ourLineScoreCells.push(`<td class="p-2 font-bold font-mono">${ourInnRuns[i] !== undefined ? ourInnRuns[i] : '0'}</td>`);
-        oppLineScoreCells.push(`<td class="p-2 font-mono text-slate-400">${oppInnRuns[i] !== undefined ? oppInnRuns[i] : '0'}</td>`);
+        ourLineScoreCells.push(`<td class="p-2 font-bold font-mono">${ourInnRuns[i] !== undefined ? ourInnRuns[i] : '-'}</td>`);
+        oppLineScoreCells.push(`<td class="p-2 font-mono text-slate-400">${oppInnRuns[i] !== undefined ? oppInnRuns[i] : '-'}</td>`);
       }
 
       // 2. 全場盒式攻守數據表 (Full Box Score) - 完整支援先發與全部替補選手 (例如先發11人換2次替補共13人出賽)
