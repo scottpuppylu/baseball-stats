@@ -1147,6 +1147,12 @@
       return pullShare > SPRAY_TENDENCY.pull ? 'pull' : oppoShare > SPRAY_TENDENCY.oppo ? 'oppo' : 'balanced';
     }
 
+    // The words for a batter's direction. Below both cut-offs the shares can still be far apart (53/40/7 read 分布平均 until 12/29).
+    function sprayTypeText(p) {
+      const t = sprayTendency(p.pull_pct, p.oppo_pct), s = [['拉打', p.pull_pct], ['中間', p.cent_pct], ['推打', p.oppo_pct]].sort((a, b) => b[1] - a[1]);
+      return t === 'pull' ? '本期拉打較多' : t === 'oppo' ? '本期推打較多' : s[0][1] - s[2][1] < 0.2 ? '拉、中、推分布平均' : `本期${s[0][0]}較多`;
+    }
+
     // 落點球場底圖：五個落點圖共用（實況記分的互動球場另有自己的標示）。帶 data-field-base 的 svg 於載入時補上。
     const FIELD_BASE_SVG = '<rect width="400" height="400" fill="#0d1712" />'
       + '<path d="M 4.1 174.1 A 215 215 0 0 1 395.9 174.1 L 200 370 Z" fill="#14291c" stroke="#22c55e" stroke-width="2.5" />'
@@ -1326,7 +1332,7 @@
       }
 
       if (summary) {
-        const sprayType = p => !p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)];
+        const sprayType = p => !p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : sprayTypeText(p);
         const typeA = sprayType(pA);
         const typeB = sprayType(pB);
         // G3 round 2 (AUDIT_1215 11): when neither player has a direction yet, say so once (it was said four times).
@@ -2033,7 +2039,7 @@ function renderPlayerProfile(agg) {
             <div class="pn-cells is-four">
               ${[['平飛球', p.ld_pct, `${p.typeLd} 球`], ['滾地球', p.gb_pct, `${p.typeGb} 球`], ['高飛球', p.fb_pct, `${p.typeFb} 球`], ['內野高飛', p.pu_pct, `${p.typePu} 球`]].map(([name, share, count]) => `<div><span>${name}</span><b>${(share * 100).toFixed(1)}%</b><small>${count}</small></div>`).join('')}
             </div>
-            <p class="pn-note">擊球方向：有方向 ${p.direction_n} 球${p.direction_unknown ? `，${p.direction_unknown} 球還沒記方向` : ''}。${p.directionTracked ? `拉打 ${(p.pull_pct * 100).toFixed(0)}%、中線 ${(p.cent_pct * 100).toFixed(0)}%、推打 ${(p.oppo_pct * 100).toFixed(0)}%；` : `拉打、中線、推打${NO_DATA}；`}${!p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : ({ pull: '本期拉打較多', oppo: '本期推打較多', balanced: '拉、中、推分布平均' })[sprayTendency(p.pull_pct, p.oppo_pct)]}。</p>
+            <p class="pn-note">擊球方向：有方向 ${p.direction_n} 球${p.direction_unknown ? `，${p.direction_unknown} 球還沒記方向` : ''}。${p.directionTracked ? `拉打 ${(p.pull_pct * 100).toFixed(0)}%、中線 ${(p.cent_pct * 100).toFixed(0)}%、推打 ${(p.oppo_pct * 100).toFixed(0)}%；` : `拉打、中線、推打${NO_DATA}；`}${!p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : sprayTypeText(p)}。</p>
           </div>` : `
           <div class="pn-block" data-pf-types>
             <h4>擊球型態</h4>
