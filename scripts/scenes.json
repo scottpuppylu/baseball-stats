@@ -95,5 +95,19 @@
   "Compare": "25",
   "Pitching": "03",
   "Glossary": "04"
+ },
+ "starphone": {
+  "1": {
+   "Overview": "blackhole-small",
+   "Pitching": "compare-small"
+  },
+  "2": {
+   "Leaderboard": "eclipse-small",
+   "Changelog": "blackhole-small",
+   "Lineup": "compare-small"
+  }
+ },
+ "sky0phone": {
+  "Profile": "58"
  }
 }
