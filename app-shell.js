@@ -263,6 +263,7 @@
       if (card.classList.contains('ui-fold') && !card.classList.contains('ui-open')) {
         card.classList.add('ui-open');
         card.setAttribute('aria-expanded', 'true');
+        card.querySelectorAll('details.fl-more').forEach(d => { d.open = true; });
       }
       requestAnimationFrame(() => {
         card.scrollIntoView({block: 'center', behavior: 'smooth'});

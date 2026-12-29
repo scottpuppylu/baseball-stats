@@ -220,9 +220,9 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       const card=page.locator('#panelGlossary .grid > .ui-fold').first();
       const hiddenBefore=await card.evaluate(c=>[...c.querySelectorAll('p')].slice(1).every(p=>getComputedStyle(p).display==='none'));
       await card.click();
-      const opened=await card.evaluate(c=>({open:c.classList.contains('ui-open'),expanded:c.getAttribute('aria-expanded'),shown:[...c.querySelectorAll('p')].filter(p=>!/^(英文|縮寫)：/.test(p.textContent.trim())).every(p=>getComputedStyle(p).display!=='none')}));
+      const opened=await card.evaluate(c=>({open:c.classList.contains('ui-open'),formula:[...c.querySelectorAll('details.fl-more')].every(d=>d.open),expanded:c.getAttribute('aria-expanded'),shown:[...c.querySelectorAll('p')].filter(p=>!/^(英文|縮寫)：/.test(p.textContent.trim())).every(p=>getComputedStyle(p).display!=='none')}));
       assert.ok(hiddenBefore,'folded card hides the explanation');
-      assert.deepEqual(opened,{open:true,expanded:'true',shown:true},'tapping a card opens it');
+      assert.deepEqual(opened,{open:true,formula:true,expanded:'true',shown:true},'one tap on 看公式 shows the formula (WO-56)');
       // Jump bar: sticky, lands each section just under itself and marks it; back-to-top returns to 0.
       await page.evaluate(()=>{switchMainTab('tabProfile');window.scrollTo(0,0);});
       await page.waitForTimeout(250);

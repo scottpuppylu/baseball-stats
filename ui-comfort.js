@@ -1176,8 +1176,9 @@ window.flBreakpoints = window.flBreakpoints || Object.freeze({ phone: '(max-widt
   const toggleOpen = event => {
     const el = event.currentTarget;
     if (event.target.closest('button, a, select, input, label, summary') && event.target.closest('button, a, select, input, label, summary') !== el) return;
-    el.classList.toggle('ui-open');
-    el.setAttribute('aria-expanded', String(el.classList.contains('ui-open')));
+    const open = el.classList.toggle('ui-open');
+    el.setAttribute('aria-expanded', String(open));
+    el.querySelectorAll('details.fl-more').forEach(d => { d.open = open; }); // 看公式 shows the formula itself, not one more button (WO-56)
   };
   const foldable = el => {
     el.classList.add('ui-fold');
