@@ -67,14 +67,6 @@
    "Changelog": "52"
   }
  },
- "sky0phone": {
-  "Leaderboard": "10",
-  "Games": "15",
-  "Overview": "47",
-  "Records": "42",
-  "Compare": "25",
-  "Pitching": "03"
- },
  "starwide": {
   "1": {
    "Overview": "blackhole-high"
@@ -94,5 +86,14 @@
   "2": [
    "Health"
   ]
+ },
+ "sky0": {
+  "Leaderboard": "10",
+  "Games": "15",
+  "Overview": "47",
+  "Records": "42",
+  "Compare": "25",
+  "Pitching": "03",
+  "Glossary": "04"
  }
 }
