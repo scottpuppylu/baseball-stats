@@ -226,10 +226,10 @@ const BASELINE = {
     // donutChart and profileHitTypeTitle. One fix: the radar's team 長打力 is weighted by at-bats, as its comment always said (.253 -> .255).
     // R72 (WO-55, WO-56, 12/29): re-hashed. sprayTypeText names the direction that is really the highest (a tie names both); innings never
     // played show - in the line scores. Words only: the pull/oppo cut-offs and every stat formula are unchanged.
-    "script": "5d080b0b7343da3f75414be477d47376e22f914ac12e1543bc54c5fc6a86b2d9",
+    "script": "08f73e0de49d74c69d9d269172ff887b382ccd93f47e72ff5838ce3d31ebeef4",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
-  "idCount": 281,
-  "ids": "a730341d7c76257639d1c69b1578fbf3d8fbf7555fcfa78852d5ddff00d1a317"
+  "idCount": 282,
+  "ids": "95bd9a5316ff816511eb9da08773374aaf54f86fdfc952cbbca2ed81fb02814d"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];

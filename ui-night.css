@@ -501,17 +501,15 @@ html.ui-flight.g3n .fl-home .fl-band-head p:not(#g3x) { margin: 14px 0 6px; font
 /* WO-20 圖表段 (PO-270/274): the compare page's summary dumbbell above its table */
 .fl-db { padding: 12px 12px 6px; }
 .fl-db-key { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 15px; }
+.fl-db-key > span { font-size: 13px; color: var(--n-ink-2, #b4bcc8); }
 .fl-db .is-a { color: #7dd3fc; } .fl-db .is-b { color: #fcd34d; }
-.fl-db-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 80px minmax(0, 1fr) 42px; align-items: center; gap: 6px; min-height: 42px; }
+.fl-db-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 80px minmax(0, 1fr) 48px; align-items: center; gap: 6px; min-height: 42px; }
 .fl-db-val { font-size: 15px; font-weight: 600; } .fl-db-val.is-b { text-align: right; }
 .fl-db-label { font-size: 13px; line-height: 1.3; text-align: center; color: var(--n-ink, #e8ebf0); }
 .fl-db-label small { display: block; font-size: 13px; color: var(--n-ink-2, #b4bcc8); white-space: nowrap; }
 .fl-db-half { display: flex; height: 8px; border-radius: 4px; background: var(--fl-d-track); }
 .fl-db-half.is-a { justify-content: flex-end; }
 .fl-db-half > span { border-radius: 4px; background: currentColor; }
-.fl-db-row:is(.a-behind, .b-behind) { min-height: 64px; }
-.a-behind > .is-a > span, .b-behind > .is-b > span { opacity: .5; } /* WO-52: the side that is behind is dim, its number still readable */
-.a-behind > .is-a.fl-db-val, .b-behind > .is-b.fl-db-val { opacity: .65; }
 
 /* DVZ-15: home's team numbers each get a quiet running-value line under them (layout unchanged, PO-267) */
 html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 90%); height: 22px; margin-top: 6px; overflow: visible; opacity: .8; }
@@ -624,8 +622,6 @@ html.ui-flight.g3n main td span:is(.text-\[10px\], .text-\[9px\], .font-mono):no
 /* G3 round 2 (G3_VERIFY 6): a note set as its own line under a row name (.block, e.g. 「100＝隊平均」 under 綜合打擊指數) keeps
    its own line; the rule above had run it into the name */
 html.ui-flight.g3n main td span.block:is(.text-\[10px\], .text-\[9px\]):not(#g3x) { display: block; }
-/* the note above the comparison table explains the middle column, which a phone folds into the tap layer */
-@media (max-width: 767.98px) { html.ui-flight.g3n [data-compare-note]:not(#g3x) { display: none !important; } }
 /* the smallest phones (360): cards give back some side padding so tables keep their columns without sideways scroll
    and number tiles keep their whole label (「區間全壘打王」) */
 @media (max-width: 374.98px) {

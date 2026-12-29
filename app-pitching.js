@@ -630,10 +630,10 @@
     }
     // PO 12/21 「看不懂」 → one bar per game: how high = that game's walk rate, under it the walks, the batters and the date
     // in words, and one dashed line for the team average. No 95% range, no line of his own.
-    function walkGamesChart(st, teamRate) {
+    function walkGamesChart(st, teamRate, scaleTop) { // scaleTop: two pitchers side by side share one scale
       const apps = st.apps, md = d => String(d || '').slice(5).replace('-', '/');
       const pc = v => `${Math.round(v * 100)}%`;
-      const top = Math.max(0.2, teamRate || 0, ...apps.map(a => a.bb / a.bf)) * 1.02;
+      const top = scaleTop || Math.max(0.2, teamRate || 0, ...apps.map(a => a.bb / a.bf)) * 1.02;
       const h = v => `${(v / top * 100).toFixed(1)}%`;
       const sameDay = {}, nth = {}; apps.forEach(a => { sameDay[a.date] = (sameDay[a.date] || 0) + 1; });
       const days = apps.map(a => md(a.date) + (sameDay[a.date] > 1 ? '①②③④'.charAt((nth[a.date] = (nth[a.date] || 0) + 1) - 1) : ''));
@@ -713,6 +713,103 @@
         },
         plugins: [radarPrLabelPlugin]
       });
+    }
+
+    // ---------- WO-58 (PO-443): two pitchers side by side, in the order of the batters' page ----------
+    let pitcherCompareChartInst = null;
+    // One list for the table: who is better and by how much. Totals and the ground-ball share have no good side (neutral).
+    function pitcherCompareRows(a, b, stab) {
+      const pct = v => `${(v * 100).toFixed(1)}%`, whole = v => `${Math.round(v * 100)}%`, per = v => v.toFixed(2), runs = v => `${v.toFixed(1)} 分`, n = u => v => `${Math.round(v)} ${u}`;
+      const S = p => (stab && stab.by[p.name]) || null, steady = p => { const s = S(p); return s && s.walks > 0 ? s.runValue : null; };
+      const total = (label, get, fmt, text) => ({label, get, fmt, text, neutral: true});
+      const meta = [
+        {group: '控球'},
+        {label: '保送率', get: p => p.tbf > 0 ? (p.bb || 0) / p.tbf : null, fmt: pct, lowerBetter: true},
+        // The gap to his own usual rate is what counts (as on the radar), so the usual rate is written beside it.
+        {label: '穩定性', sub: '保送後又保送，和平常比', get: steady, fmt: whole, lowerBetter: true, none: p => p.tracked && S(p) ? '沒有保送' : '無資料', text: p => { const s = S(p); return `${whole(s.runRate)}<small>平常 ${whole(s.usual)}</small>`; }},
+        {label: '每局保送', get: p => p.bbPer3, fmt: per, lowerBetter: true},
+        {label: '無保送半局', get: p => p.walkFree ? p.walkFree.rate : null, fmt: pct},
+        {group: '失分和被打'},
+        {label: '每局失分', sub: '每三個出局', get: p => p.rPer3, fmt: runs, lowerBetter: true},
+        {label: '場內被安打率', get: p => p.bipHitPct, fmt: pct, lowerBetter: true},
+        {label: '被上壘率', get: p => p.onBase, fmt: pct, lowerBetter: true},
+        {group: '解決打者'},
+        {label: '三振率', get: p => p.kPct, fmt: pct},
+        {label: '滾地出局比例', sub: '滾地和高飛裡的滾地', get: p => p.goPct, fmt: pct, neutral: true},
+        {group: '投了多少'},
+        total('登板場數', p => p.games, n('場')), total('投球局數', p => p.outs, v => `${Math.floor(v / 3)}.${v % 3} 局`, p => `${p.ipDisplay} 局`), total('面對打者', p => p.tbf, n('位')),
+        total('保送', p => p.bb, n('個')), total('被安打', p => p.hits, n('支')), total('三振', p => p.k_total, n('個')), total('失分', p => p.runs, n('分'))
+      ];
+      return meta.map(m => {
+        if (m.group) return m;
+        const va = m.get(a), vb = m.get(b), ok = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+        const text = (p, v) => !ok(v) ? (m.none ? m.none(p) : '無資料') : m.text ? m.text(p) : m.fmt(Number(v));
+        const v = ok(va) && ok(vb) ? compareLead(m, Number(va), Number(vb)) : {lead: '', text: ok(va) || ok(vb) ? '有一人沒紀錄' : '兩人都沒紀錄'};
+        return {label: m.label, sub: m.sub || '', neutral: !!m.neutral, textA: text(a, va), textB: text(b, vb), lead: v.lead, leadText: m.neutral && !m.sub ? v.text.replace('高', '多') : v.text};
+      });
+    }
+    // Both on one radar: the four axes and the scale of the single radar. 穩定性 is written as the gap the axis measures
+    // (57% against 67% named the wrong one: their usual rates differ), so the bigger-is-better picture and the numbers agree.
+    function drawPitcherCompareRadar(a, b, model) {
+      const canvas = document.getElementById('pitcherCompareChart');
+      if (!canvas || !canvas.getContext) return;
+      const mine = (axis, p) => (axis.own || axis.value)(p);
+      const text = (axis, p) => { const v = mine(axis, p); if (v === null) return axis.points && p.tracked ? '沒有保送' : '無資料';
+        return axis.points ? (Math.round(v * 100) === 0 ? '和平常一樣' : `比平常${v > 0 ? '多' : '少'} ${Math.abs(Math.round(v * 100))}%`) : axis.runs ? runsText(v) : pctText(v); };
+      const two = [a, b], names = two.map(p => p.name), labels = model.axes.map(({axis}) => axis.label);
+      const sets = two.map(p => model.axes.map(({axis, sc}) => flRadarScale.radius(mine(axis, p), sc, axis.lowerIsBetter)));
+      const texts = two.map(p => model.axes.map(({axis}) => text(axis, p)));
+      // The title counts by the numbers: two points that both reach the rim can still differ.
+      radarLead('pitcherCompareChart', two.map(p => model.axes.map(({axis}) => { const v = mine(axis, p); return v === null ? null : axis.lowerIsBetter ? -v : v; })), names, texts, labels);
+      canvas.dataset.flSummary = `投手四項雷達：${labels.map((l, i) => `${l} ${names[0]} ${texts[0][i]}、${names[1]} ${texts[1][i]}`).join('；')}；虛線圈是隊平均，越外圈越好`;
+      radarScaleBox(canvas, `<p class="mt-1 text-slate-400">穩定性＝保送後下一位又保送的比例，和自己平常的保送率比。</p>${pitcherRadarScaleHtml(model)}`);
+      const c = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink2: '#b4bcc8'};
+      const line = (i, color, extra) => ({label: names[i], data: sets[i], valueTexts: texts[i], fill: false, borderColor: color, pointBackgroundColor: color, borderWidth: 3, spanGaps: true, ...extra});
+      pitcherCompareChartInst = upsertChart(pitcherCompareChartInst, canvas.getContext('2d'), {
+        type: 'radar',
+        data: {labels: labels.map((l, i) => [l, texts[0][i], texts[1][i]]), datasets: [line(0, '#38bdf8'), line(1, '#fbbf24', {pointStyle: 'rectRot'}), radarAvgRing(c)]},
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {r: (r => ({...r, pointLabels: {...r.pointLabels, padding: 12}}))(radarScaleOpts(c, sets[0], sets[1]))}, // a point on the rim stays clear of its words
+          plugins: {
+            legend: {display: true, position: 'top', onClick: null, labels: {filter: i => i.text !== '隊平均', color: '#cbd5e1', usePointStyle: true, pointStyle: 'line', boxWidth: 22, font: {size: 12, weight: '600'}, padding: 12}},
+            title: radarTitle(), tooltip: {enabled: false}
+          },
+          layout: {padding: {bottom: 8, left: 4, right: 4}}
+        },
+        plugins: [radarPrLabelPlugin]
+      });
+    }
+    // host = the comparison view (ui-app.js); all = every pitcher with a batter faced, a and b two of them.
+    function renderPitcherCompare(host, a, b, all) {
+      const stab = pitcherStabilityAll(), model = pitcherRadarModel(all, stab), sum = f => all.reduce((t, p) => t + (Number(f(p)) || 0), 0);
+      const put = (sel, html) => { const el = host.querySelector(sel); if (el._html !== html) { el._html = html; el.innerHTML = html; } };
+      const share = (x, y) => y ? x / y : null, pct = v => pctText(v);
+      const teamWalk = share(sum(p => p.bb), sum(p => p.tbf));
+      const head = p => `${NAME_TO_JERSEY[p.name] === undefined ? '' : `#${NAME_TO_JERSEY[p.name]} `}${escHtml(p.name)}`; // a phone keeps the columns headed by a number and a name (ui-comfort.js foldTables)
+      drawPitcherCompareRadar(a, b, model);
+      put('[data-pcmp-bars]', flDumbbell([
+        {label: '保送率', a: a.bb / a.tbf, b: b.bb / b.tbf, team: teamWalk, fmt: pct, low: true},
+        {label: '每局失分', a: a.rPer3, b: b.rPer3, team: share(sum(p => p.rateRuns) * 3, sum(p => p.rateOuts)), fmt: runsText, low: true},
+        {label: '場內被安打率', a: a.bipHitPct, b: b.bipHitPct, team: share(sum(p => p.hits), sum(p => p.bip)), fmt: pct, low: true},
+        {label: '三振率', a: a.kPct, b: b.kPct, team: share(sum(p => p.k_total), sum(p => p.tbf)), fmt: pct},
+        {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: share(sum(p => p.walkFree?.walkFree), sum(p => p.walkFree?.halves)), fmt: pct}
+      ], escHtml(a.name), escHtml(b.name)));
+      put('[data-pcmp-table]', `<thead class="bg-slate-950 text-slate-400"><tr><th class="p-3">評比指標</th><th class="p-3 text-center text-sky-400">${head(a)}</th><th class="p-3 text-center">領先優勢</th><th class="p-3 text-center text-amber-400">${head(b)}</th></tr></thead>
+        <tbody id="pitcherCompareBody" class="divide-y divide-slate-800/80">${pitcherCompareRows(a, b, stab).map(r => {
+          if (r.group) return `<tr class="ui-group-row"><td colspan="4" class="px-3 pt-3 pb-1 text-[11px] font-bold text-sky-300">${r.group}</td></tr>`;
+          const cell = side => `<td class="p-3 text-center font-mono tabular-nums ${r.lead === side && !r.neutral ? `${side === 'a' ? 'text-sky-400' : 'text-amber-400'} font-bold` : 'text-slate-300'}">${side === 'a' ? r.textA : r.textB}</td>`;
+          const who = r.lead === 'a' ? a.name : r.lead === 'b' ? b.name : '';
+          return `<tr><td class="p-3 font-medium text-slate-200">${r.label}${r.sub ? `<span class="block text-[10px] text-slate-500 font-normal">${r.sub}</span>` : ''}</td>${cell('a')}<td class="p-3 text-center"><span class="text-[10px] ${who && !r.neutral ? `${r.lead === 'a' ? 'text-sky-400' : 'text-amber-400'} font-bold` : 'text-slate-400'}" data-compare-verdict="${r.lead}">${who ? `${escHtml(who)} ` : ''}${r.leadText}</span></td>${cell('b')}</tr>`;
+        }).join('')}</tbody>`);
+      put('[data-pcmp-count]', `${escHtml(a.name)} 面對 ${a.tbf} 位打者、${escHtml(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。`);
+      // Game by game on one shared scale, so the same height is the same walk rate on both sides.
+      const st = [a, b].map(p => stab.by[p.name]).filter(s => s && s.apps.length), rates = st.map(s => Math.max(...s.apps.map(g => g.bb / g.bf)));
+      const top = Math.max(0.2, teamWalk || 0, ...rates) * 1.02;
+      put('[data-pcmp-walks]', !st.length ? '' : `<h3>逐場保送</h3><div class="fl-pcmp-games">${st.map(s => `<div><p class="fc-lab">${escHtml(s.name)}：${s.apps.length} 場保送 ${s.bb} 個</p>${walkGamesChart(s, teamWalk, top)}</div>`).join('')}</div>`);
+      const side = host.querySelector('.rad-side');
+      side.dataset.a = a.name; side.dataset.b = b.name;
+      if (window.flPitchPair) window.flPitchPair(); // ui-charts.js: 每 10 個打者, 怎麼解決打者
     }
 
     function renderPitchingStudio() {

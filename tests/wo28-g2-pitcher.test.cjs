@@ -191,3 +191,25 @@ test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; 
   for (const w of ['優異', '斷崖', '高度相關', '中度相關', '低度相關', '來自實力', 'Statcast', '極限好球帶', '重度滾地球型', '高拋飛球型']) assert.ok(!src.includes(w), w);
   assert.doesNotMatch(src, /'—'\s*:|: '—'/);
 });
+
+// ---------- WO-58 (PO-443): two pitchers side by side ----------
+test('WO-58: the comparison table says who is better, and the ten-batter bars name who gets more outs', () => {
+  const ctx = pitcherCtx();
+  const list = ctx.getAggregatedPitcherStats(), a = byName(list, 'P09'), b = byName(list, 'P12');
+  for (const f of ['compareLead', 'pitcherCompareRows']) vm.runInContext(extract(f), ctx);
+  const rows = ctx.pitcherCompareRows(a, b, {by: {P09: {walks: 7, consec: 0, runRate: 0, usual: .1, runValue: -.1}, P12: {walks: 12, consec: 3, runRate: .25, usual: .24, runValue: .01}}});
+  const at = label => rows.find(r => r.label === label);
+  for (const l of ['保送率', '穩定性', '每局保送', '無保送半局', '每局失分', '場內被安打率', '被上壘率', '三振率', '滾地出局比例', '登板場數', '投球局數', '面對打者', '保送', '被安打', '三振', '失分']) assert.ok(at(l), l);
+  assert.equal(at('保送率').lead, a.bbRate < b.bbRate ? 'a' : 'b', 'fewer walks is better');
+  assert.equal(at('三振率').lead, a.kPct > b.kPct ? 'a' : 'b', 'more strikeouts is better');
+  assert.equal(at('穩定性').lead, 'a'); assert.match(at('穩定性').textA, /0%/); assert.match(at('穩定性').textB, /25%/);
+  for (const r of rows.filter(r => !r.group && !r.neutral)) assert.doesNotMatch(r.leadText, /[高低]/, `${r.label}: never 高／低 for a number with a good side`);
+  for (const l of ['面對打者', '保送', '失分', '滾地出局比例']) assert.ok(at(l).neutral, `${l} is a total or a style, not better or worse`);
+  const {FLCharts} = (() => { const box = {module: {exports: {}}}; box.globalThis = box; vm.runInNewContext(read('ui-charts.js'), box); return box; })();
+  const ev = (name, s) => [...s].map(k => ({name, kind: k, type: {o: 'GO', w: 'BB', h: 'HIT', f: 'FO'}[k]})).map(r => ({...r, kind: r.kind === 'f' ? 'o' : r.kind}));
+  const two = [...ev('A', 'oooooowhhh'), ...ev('B', 'ffffwwwhhh')];
+  assert.match(FLCharts.pitching.versus(two, 'A', 'B'), /每 10 個打者，A多解決 2 個/);
+  assert.match(FLCharts.pitching.versus(two, 'B', 'A'), /每 10 個打者，A多解決 2 個/, 'the order of the two does not matter');
+  assert.match(FLCharts.pitching.outs(two, 'A', 'B'), /A多半靠滾地，B多半靠高飛/);
+  assert.equal(FLCharts.pitching.versus(two, 'A', 'C'), '');
+});

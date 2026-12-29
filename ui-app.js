@@ -787,7 +787,7 @@
     pitchView = view;
     if (page() !== 'Pitching') switchMainTab('tabPitching');
     const section = (PITCH_VIEWS.find(([v]) => v === view) || PITCH_VIEWS[0])[1];
-    if (section === pitchRank) renderPitchRank(); else if (section === pitchCompare) paintPitchCompare();
+    if (section === pitchRank) renderPitchRank(); else if (section === pitchCompare) paintPitchCompare(true);
     if (window.uiSections) window.uiSections.show(section); else section.scrollIntoView({block: 'start'});
   };
   // R5 (PF-08): 擊球落點 and 擊球方向 are one section, 擊球分布 (the spray section keeps its filter; the batted-ball charts join it).
@@ -1097,13 +1097,22 @@
   };
   [selA, selB].forEach(s => s && s.addEventListener('change', () => requestAnimationFrame(() => paintCompare())));
 
-  // ---------- 投手 → 比較: two pitchers, two dots on one line per rate with the team average between them ----------
+  // ---------- 投手 → 比較 (WO-58, PO-443): the batters' order: who, the radar, ten batters, every number, game by game (app-pitching.js) ----------
   const cmpBox = document.createElement('div');
   cmpBox.className = 'fl-pcmp';
-  cmpBox.innerHTML = `<div class="fl-cmp-pair">${['第一位投手', '第二位投手'].map((t, i) => `<div class="fl-cmp-tile fl-cmp-${'ab'[i]}"><button type="button" class="fl-cmp-face"></button><select aria-label="${t}" data-pcmp="${i}"></select><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit">保送率</span></span></div>`).join('<span class="fl-cmp-vs">vs</span>')}</div><div data-pcmp-body></div>`;
+  cmpBox.innerHTML = `<div class="fl-cmp-pair">${['第一位投手', '第二位投手'].map((t, i) => `<div class="fl-cmp-tile fl-cmp-${'ab'[i]}"><button type="button" class="fl-cmp-face"></button><select aria-label="${t}" data-pcmp="${i}"></select><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit">保送率</span><span class="fl-cmp-base"></span></span></div>`).join('<span class="fl-cmp-vs">vs</span>')}</div>
+    <p class="fl-lb-note" data-pcmp-alone hidden>這段期間要有兩位投手才能比較。</p>
+    <div class="rad-top" data-pcmp-part><div class="fl-cmp-radar"><h3 class="rad-title" data-radar-lead="pitcherCompareChart">四項能力</h3><div class="g3-radar-box"><canvas id="pitcherCompareChart"></canvas></div></div><div class="rad-side"></div></div>
+    <div class="fl-all" data-pcmp-part><h3>全部數字</h3><div data-pcmp-bars></div><p class="fl-lb-note" data-pcmp-count></p><p class="fl-lb-note" data-compare-note>有顏色的數字，是比較好的那位。</p><div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap" data-pcmp-table></table></div></div>
+    <div class="fl-all" data-pcmp-part data-pcmp-walks></div>`;
   pitchCompare.append(cmpBox);
   const pair = ['', ''];
-  function paintPitchCompare() {
+  // The radar and the table sit at the end of a long page: they are drawn when the section comes near the screen, so opening 投手
+  // does not wait for them (0.12 s on a slow phone).
+  let pcmpDue = null, pcmpNear = !('IntersectionObserver' in window);
+  const drawPitchCompare = () => { const go = pcmpDue; pcmpDue = null; if (go) go(); };
+  if (!pcmpNear) new IntersectionObserver(entries => { pcmpNear = entries[entries.length - 1].isIntersecting; if (pcmpNear) drawPitchCompare(); }, {rootMargin: '700px 0px'}).observe(pitchCompare);
+  function paintPitchCompare(now = false) { // now: this view was asked for, so it is drawn before the page moves to it
     const all = pitchers().filter(p => p.tbf > 0).sort((a, b) => b.tbf - a.tbf);
     if (!all.some(p => p.name === pair[0])) pair[0] = all[0]?.name || '';
     if (!all.some(p => p.name === pair[1]) || pair[1] === pair[0]) pair[1] = (all.find(p => p.name !== pair[0]) || {}).name || '';
@@ -1114,21 +1123,12 @@
       const p = [a, b][i];
       paintFace(tile, p ? p.name : '', n => window.wo20.openPitcher(n));
       tile.querySelector('.fl-cmp-num').textContent = p && p.tbf ? pct(p.bb / p.tbf) : '—';
+      tile.querySelector('.fl-cmp-base').textContent = `隊平均 ${pct(all.reduce((t, x) => t + (x.bb || 0), 0) / all.reduce((t, x) => t + x.tbf, 0))}`;
     });
-    const body = cmpBox.querySelector('[data-pcmp-body]');
-    let html = '<p class="fl-lb-note">這段期間要有兩位投手才能比較。</p>';
-    if (a && b) {
-      const sum = f => all.reduce((t, p) => t + (Number(f(p)) || 0), 0), bf = sum(p => p.tbf);
-      const rate = (p, k) => { const v = p.rankInputs?.rankBy?.[k]; return v === undefined ? null : v; };
-      html = flDumbbell([
-        {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct, low: true},
-        {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct, low: false},
-        {label: '場內被安打率', a: a.bipHitPct, b: b.bipHitPct, team: sum(p => p.bip) ? sum(p => p.hits) / sum(p => p.bip) : null, fmt: pct, low: true},
-        {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: sum(p => p.walkFree?.halves) ? sum(p => p.walkFree?.walkFree) / sum(p => p.walkFree?.halves) : null, fmt: pct, low: false}
-      ], a.name, b.name) // eslint-disable-line no-undef
-        + `<p class="fl-lb-note">${esc(a.name)} 面對 ${a.tbf} 位打者、${esc(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。</p>`;
-    }
-    if (body.innerHTML !== html) body.innerHTML = html;
+    cmpBox.querySelector('[data-pcmp-alone]').hidden = Boolean(a && b);
+    cmpBox.querySelectorAll('[data-pcmp-part]').forEach(el => { el.hidden = !(a && b); });
+    pcmpDue = a && b ? () => window.renderPitcherCompare(cmpBox, a, b, all) : null;
+    if (pcmpNear || now) drawPitchCompare();
   }
   cmpBox.addEventListener('change', event => {
     const i = Number(event.target.dataset.pcmp);

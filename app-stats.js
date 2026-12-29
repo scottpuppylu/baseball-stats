@@ -461,26 +461,26 @@
     }
     window.flDivergeBar = flDivergeBar; window.flMeterBar = flMeterBar; window.flVsTeamBar = flVsTeamBar;
     // PO 12/24 (simple charts), was a dumbbell with two dots, a link and a dashed tick: two bars per number, back to back as on
-    // a match page — left player to the left, right player to the right, the longer bar is the bigger number, the team average
-    // under the name. Both halves of a row share one scale from 0.
+    // a match page — left player to the left, right player to the right, the team average under the name.
+    // WO-58 (PO-443: 「一下低的好一下高的好」): the longer bar is always the better one. The better side is full and the other
+    // is as long as it is close (r.low: fewer is better → best ÷ own; else own ÷ best), so no row says which way is good.
     function flDumbbell(rows, nameA, nameB) {
       const ok = rows.filter(r => !statMissing(r.a) || !statMissing(r.b));
       if (!ok.length) return '';
       const row = r => {
-        const max = Math.max(Number(r.a) || 0, Number(r.b) || 0) || 1;
-        const w = v => (statMissing(v) ? 0 : Math.max(0, Math.min(100, Number(v) / max * 100))).toFixed(1);
+        const have = [r.a, r.b].filter(v => !statMissing(v)).map(Number), best = r.low ? Math.min(...have) : Math.max(...have);
         const f = v => statMissing(v) ? '無資料' : r.fmt(Number(v));
-        // WO-52: a row that says which way is good (low: true / false) names it, and the side that is behind goes dim.
-        const way = r.low === undefined ? '' : r.low ? '越低越好' : '越高越好';
-        const behind = !way || statMissing(r.a) || statMissing(r.b) || f(r.a) === f(r.b) ? '' : (Number(r.a) < Number(r.b)) === r.low ? ' b-behind' : ' a-behind';
-        return `<div class="fl-db-row${behind}" role="img" aria-label="${r.label}${way ? `（${way}）` : ''}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}">
+        const tie = have.length === 2 && f(r.a) === f(r.b);
+        const w = v => (statMissing(v) ? 0 : tie || Number(v) === best && (r.low || best > 0) ? 100 : Math.max(3, Math.min(100, r.low ? best / Number(v) * 100 : Number(v) / (best || 1) * 100))).toFixed(1);
+        const wins = have.length < 2 || tie ? '' : `，${(Number(r.a) === best ? nameA : nameB)} 比較好`;
+        return `<div class="fl-db-row" role="img" aria-label="${r.label}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}${wins}">
           <b class="fl-db-val is-a tabular-nums">${f(r.a)}</b><span class="fl-db-half is-a"><span style="width:${w(r.a)}%"></span></span>
-          <span class="fl-db-label">${r.label}${way ? `<small>${way}</small>` : ''}<small>${statMissing(r.team) ? '' : `隊平均 ${f(r.team)}`}</small></span>
+          <span class="fl-db-label">${r.label}<small>${statMissing(r.team) ? '' : `隊平均 ${f(r.team)}`}</small></span>
           <span class="fl-db-half is-b"><span style="width:${w(r.b)}%"></span></span><b class="fl-db-val is-b tabular-nums">${f(r.b)}</b>
         </div>`;
       };
       return `<div class="fl-db" data-compare-dumbbell>
-        <p class="fl-db-key"><b class="is-a">${nameA}</b><b class="is-b">${nameB}</b></p>
+        <p class="fl-db-key"><b class="is-a">${nameA}</b><span>長條長的比較好</span><b class="is-b">${nameB}</b></p>
         ${ok.map(row).join('')}
       </div>`;
     }
@@ -508,11 +508,13 @@
     // so the compare page gives them no 「較高」 badge and no better / worse colour.
     const NEUTRAL_METRICS = Object.freeze(['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'babip', 'pa', 'ab', 'rc', 'h', 'hr']);
     // PO-383: every row says who leads and by how much, however few the plate appearances. 'same' = the shown numbers are equal.
-    // lead = the better one ('a' / 'b'); a neutral row (no good or bad) names the higher one, without a colour.
+    // lead = the better one ('a' / 'b'), 「領先」 whichever way the number runs (WO-58: 「低 9.3%」 read as worse); a neutral row
+    // (no good or bad) names the higher one, without a colour.
     function compareLead(m, a, b) {
       if (m.fmt(a) === m.fmt(b)) return {lead: 'same', text: '一樣'};
       const low = !!m.lowerBetter && !m.neutral;
-      return {lead: (a > b) !== low ? 'a' : 'b', text: `${low ? '低' : '高'} ${m.fmt(Math.abs(a - b))}`};
+      const gap = m.fmt(Math.abs(a - b)); // 1.04 against 1.06 reads 1.0 and 1.1: no 「領先 0.0」
+      return {lead: (a > b) !== low ? 'a' : 'b', text: `${m.neutral ? '高' : '領先'}${gap === m.fmt(0) ? '一點點' : ` ${gap}`}`};
     }
     function statMissing(v) { return v === null || v === undefined || v === '' || !Number.isFinite(Number(v)); }
     // 總監 12/24 (REVIEW 20): three decimals are the rates (打擊率, 上壘率, 長打率, ISO, BABIP, OPS): below 1 the leading zero is
@@ -1007,7 +1009,7 @@
           { label: '整體攻擊', a: pA.ops, b: pB.ops, team: agg.teamOps, fmt: f3 },
           { label: '攻擊指數', a: pA.ops_plus, b: pB.ops_plus, team: 100, fmt: v => String(Math.round(v)) }
         ], pA.name, pB.name);
-        note.textContent = '中間欄寫誰領先、差多少。';
+        note.textContent = '有顏色的數字，是比較好的那位。';
       }
       const TYPE_KEYS = ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct'];
       // PO-367: every value is shown with the balls it comes from
@@ -1085,7 +1087,9 @@
         const shortA = rA.some(v => v === null);
         const shortB = rB.some(v => v === null);
         const emptyBoth = rA.every(v => v === null) && rB.every(v => v === null);
-        radarLead('compareRadarChart', [rA, rB], [pA.name, pB.name], [radarModel.texts(pA), radarModel.texts(pB)]);
+        // The title counts by the numbers: two points that both reach the rim can still differ (WO-58).
+        const better = (q, r) => radarModel.axes.map(({axis}, i) => r[i] === null ? null : (axis.lowerIsBetter ? -1 : 1) * StatsCore.radarValue(q, axis));
+        radarLead('compareRadarChart', [better(pA, rA), better(pB, rB)], [pA.name, pB.name], [radarModel.texts(pA), radarModel.texts(pB)]);
         radarSampleNote(radarCanvas, emptyBoth ? '兩人都還沒有打席紀錄'
           : shortA || shortB ? `${[shortA ? pA.name : '', shortB ? pB.name : ''].filter(Boolean).join('、')}有的項目還沒有紀錄，那一軸留空。` : '',
           [{p: pA, who: pA.name}, {p: pB, who: pB.name}], emptyBoth);

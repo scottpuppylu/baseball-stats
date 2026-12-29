@@ -63,13 +63,20 @@ test('PO-314: the 三振率 axis shows the strikeout rate itself (K 2, PA 17 -> 
   assert.equal(f({pa: 17, iso: null}, iso), '無資料');
 });
 
-test('WO-52: the pitcher comparison says which way is good and dims the side that is behind', () => {
+// R72 (WO-58, PO-443: 「一下低的好一下高的好」): a bar's length is how good, never how big, so no row has to say which way is good.
+test('WO-58: in a two-player comparison the longer bar is always the better one', () => {
   const f = fn('flDumbbell', ['statMissing', v => v === null || v === undefined || !Number.isFinite(Number(v))]);
   const row = o => f([{label: '率', team: .2, fmt: v => `${Math.round(v * 100)}%`, ...o}], 'A', 'B');
-  assert.match(row({a: .1, b: .3, low: true}), /fl-db-row b-behind[\s\S]*越低越好/);
-  assert.match(row({a: .1, b: .3, low: false}), /fl-db-row a-behind[\s\S]*越高越好/);
-  for (const o of [{a: .301, b: .302, low: true}, {a: null, b: .3, low: true}, {a: .1, b: .3}]) assert.doesNotMatch(row(o), /behind/, 'a tie, a missing side or a row without a direction dims nobody');
-  assert.doesNotMatch(row({a: .1, b: .3}), /越[高低]越好/, 'the batter comparison is unchanged');
+  const w = html => [...html.matchAll(/width:([\d.]+)%/g)].map(m => Number(m[1]));
+  assert.deepEqual(w(row({a: .1, b: .4, low: true})), [100, 25], 'fewer is better: the lower number fills its side');
+  assert.deepEqual(w(row({a: .1, b: .4})), [25, 100], 'more is better');
+  assert.deepEqual(w(row({a: .3, b: .3, low: true})), [100, 100], 'a tie: both full');
+  const zero = w(row({a: 0, b: .3, low: true})); assert.ok(zero[0] === 100 && zero[1] > 0 && zero[1] < 10, `none allowed against some ${zero}`);
+  assert.deepEqual(w(row({a: 0, b: 0, low: true})), [100, 100]);
+  assert.equal(w(row({a: null, b: .3, low: true}))[0], 0, 'no number, no bar');
+  for (const o of [{a: .1, b: .4, low: true}, {a: .1, b: .4}]) { assert.match(row(o), /長條長的比較好/); assert.doesNotMatch(row(o), /越[高低]越好|behind/); }
+  assert.match(row({a: .1, b: .4, low: true}), /aria-label="[^"]*A 比較好/); assert.match(row({a: .1, b: .4}), /aria-label="[^"]*B 比較好/);
+  assert.doesNotMatch(row({a: .301, b: .302}), /比較好"/, 'equal shown numbers name nobody');
 });
 
 test('radar axis labels are the plain four (item 3)', () => {
@@ -78,17 +85,18 @@ test('radar axis labels are the plain four (item 3)', () => {
 
 // R72 (WO-29, PO-383, 12/25: a small sample still gets a result): every row names the leader and the gap; overlapping ranges no
 // longer read 差不多. A neutral row still never takes a colour (wo28-g3-code D-3).
+// R72 (WO-58, PO-443): the better one 「領先」, whichever way the number runs; 高 stays for rows with no good or bad.
 test('compareLead: every row says who leads and by how much; only equal shown numbers read the same', () => {
   const neutral = src.match(/const NEUTRAL_METRICS = Object\.freeze\((\[[^\]]*\])\)/);
   assert.ok(neutral);
   const NEUTRAL_METRICS = JSON.parse(neutral[1].replace(/'/g, '"'));
   for (const k of ['ld_pct', 'gb_pct', 'fb_pct', 'pu_pct', 'pull_pct', 'cent_pct', 'oppo_pct', 'babip']) assert.ok(NEUTRAL_METRICS.includes(k), k);
   const f = (...a) => ({...fn('compareLead')(...a)}), r3 = v => v.toFixed(3).replace(/^0/, '');
-  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.3), {lead: 'a', text: '高 .200'});
-  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.3, 0.5), {lead: 'b', text: '高 .200'});
-  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.48), {lead: 'a', text: '高 .020'}, 'a small gap is still a gap (was 差不多)');
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.3), {lead: 'a', text: '領先 .200'});
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.3, 0.5), {lead: 'b', text: '領先 .200'});
+  assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5, 0.48), {lead: 'a', text: '領先 .020'}, 'a small gap is still a gap (was 差不多)');
   assert.deepEqual(f({key: 'avg', fmt: r3}, 0.5001, 0.5002), {lead: 'same', text: '一樣'}, 'the shown numbers decide');
-  assert.deepEqual(f({key: 'k_pct', fmt: r3, lowerBetter: true}, 0.1, 0.3), {lead: 'a', text: '低 .200'}, 'fewer strikeouts lead');
+  assert.deepEqual(f({key: 'k_pct', fmt: r3, lowerBetter: true}, 0.1, 0.3), {lead: 'a', text: '領先 .200'}, 'fewer strikeouts lead');
   assert.deepEqual(f({key: 'gb_pct', fmt: r3, neutral: true, lowerBetter: true}, 0.1, 0.3), {lead: 'b', text: '高 .200'}, 'neutral: the higher one');
 });
 

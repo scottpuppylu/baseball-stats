@@ -251,6 +251,23 @@
       const per = Math.min(10, mine.length), a = tenBar(mine, ['o', 'w', 'h'], PT, per), b = tenBar(rows, ['o', 'w', 'h'], PT, per);
       return card('pit-ten', `${per} 個打者，解決 ${a.q.o} 個`, `面對 ${mine.length} 人，換算成每 ${per} 個打者`, `<p class="fc-lab">${esc(name)}</p>${a.html}<p class="fc-lab">全隊投手</p>${b.html}`);
     },
+    // Two pitchers, the same ten batters each (WO-58). The title names who gets more of them out; when they only round apart, the shares.
+    versus(rows, a, b) {
+      const side = name => { const v = rows.filter(r => r.name === name), t = tally(v, r => r.kind); return v.length ? {name, t, n: v.length, out: (t.o || 0) / v.length} : null; };
+      const A = side(a), B = side(b); if (!A || !B) return '';
+      const per = Math.min(10, A.n, B.n), [hi, lo] = B.out > A.out ? [B, A] : [A, B], pct = p => `${Math.round(p.out * 100)}%`;
+      [A, B].forEach(p => { p.q = perTen(p.t, ['o', 'w', 'h'], per); });
+      const more = hi.q.o - lo.q.o, bar = p => `<p class="fc-lab">${esc(p.name)}（面對 ${p.n} 人）</p>${shareBar(['o', 'w', 'h'].map(k => ({k, n: p.q[k], label: PT[k][0], tone: PT[k][1]})), {unit: '人'})}`;
+      return card('pit-versus', more > 0 && (hi.out - lo.out) * per >= 0.5 ? `每 ${per} 個打者，${hi.name}多解決 ${more} 個` : more === 0 ? `每 ${per} 個打者，兩人都解決 ${hi.q.o} 個` : `解決打者 ${pct(A)} 比 ${pct(B)}`, `換算成每 ${per} 個打者`, bar(A) + bar(B));
+    },
+    outs(rows, a, b) {
+      const f = r => r.kind !== 'o' ? null : STRIKEOUT.has(r.type) ? 'k' : r.type === 'FO' ? 'f' : r.type === 'LO' ? 'l' : 'g', names = {f: '高飛', g: '滾地', k: '三振', l: '平飛'}, ord = ['f', 'g', 'k', 'l'];
+      const side = name => { const t = tally(rows.filter(r => r.name === name), f), n = Object.values(t).reduce((x, y) => x + y, 0), top = [...ord].sort((x, y) => (t[y] || 0) - (t[x] || 0))[0]; return n ? {name, t, n, top, most: t[top] / n > 0.5} : null; };
+      const A = side(a), B = side(b); if (!A || !B) return '';
+      const way = p => `${p.most ? '多半' : '最常'}靠${names[p.top]}`;
+      const bar = p => `<p class="fc-lab">${esc(p.name)}（解決 ${p.n} 人）</p>${shareBar(ord.map(k => ({k, n: p.t[k] || 0, label: names[k], tone: k === p.top ? 'good' : 'quiet'})), {unit: '人'})}`;
+      return card('pit-outs', way(A) === way(B) ? `兩人都${way(A)}解決打者` : `${A.name}${way(A)}，${B.name}${way(B)}`, '怎麼讓打者出局', bar(A) + bar(B));
+    },
     how(rows, name) {
       const f = r => r.kind !== 'o' ? null : STRIKEOUT.has(r.type) ? 'k' : r.type === 'FO' ? 'f' : r.type === 'LO' ? 'l' : 'g', names = {f: '高飛', g: '滾地', k: '三振', l: '平飛'}, ord = ['f', 'g', 'k', 'l'];
       const t = tally(rows.filter(r => r.name === name), f), n = Object.values(t).reduce((a, b) => a + b, 0); if (!n) return '';
@@ -338,10 +355,13 @@
     Pitching() {
       const d = rows();
       paint('fcPitcher', before($('pitcherWalkGamesCard')), [P.ten(d.pit, selectedPitcherName)]);
+      const side = document.querySelector('#pitcherCompare .rad-side');
+      if (side && side.dataset.a) paint('fcPitchPair', el => { side.append(el); }, [P.versus(d.pit, side.dataset.a, side.dataset.b), P.outs(d.pit, side.dataset.a, side.dataset.b)]);
     }
   };
   const run = page => { const f = draw[page || document.body.dataset.page]; if (f) f(); };
   const soon = page => requestAnimationFrame(() => { try { run(page); } catch (error) { console.error('[ui-charts]', error); } });
+  window.flPitchPair = () => soon('Pitching'); // two other pitchers were picked (app-pitching.js)
   const hook = (name, page) => window.siteHooks.after(name, 'ui-charts', () => soon(page));
   hook('renderAll'); hook('switchMainTab'); hook('renderPlayerProfile', 'Profile'); hook('renderComparison', 'Compare'); hook('renderLineupAnalysis', 'Lineup');
   // 投手: picking another pitcher redraws this function only.

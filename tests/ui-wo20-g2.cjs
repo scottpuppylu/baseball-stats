@@ -168,6 +168,7 @@ const BANNER = 40;
     const pitched = await page.evaluate(() => {
       const names = [...document.getElementById('playerSelect').options].map(o => o.value).filter(Boolean).slice(0, 2);
       window.__pitchBefore = allGames;
+      dataVersion++; // new data, as after a save: the charts keep the rows of one data version
       allGames = window.allGames = allGames.map((g, i) => { const c = JSON.parse(JSON.stringify(g)); c.pitcherName = names[i ? 0 : 1]; let n = 0;
         c.innings.forEach(inn => { if (isInningOurBat(c.ourRole, inn.topBottom)) return;
           inn.defensiveEvents = !i && n++ ? [] : ['BB', 'GO', 'BB', 'HIT', 'FO', 'K'].map(type => ({pitcher: c.pitcherName, type, outsAdded: ['GO', 'FO', 'K'].includes(type) ? 1 : 0, runs: 0})); }); return c; });
@@ -216,6 +217,18 @@ const BANNER = 40;
     assert.ok(rank.low >= 44, `a pitcher's row is easy to tap (${rank.low})`);
     assert.match(rank.title, /全隊最[低高]/, 'the title says who leads');
     assert.ok(rank.table && !rank.open, 'the full table stays, folded');
+    // WO-58 (PO-443): two pitchers: both on one radar, the details under it, one reading for every bar, no bite out of the blue ring.
+    await page.evaluate(([a, b]) => wo20.openPitchView('compare', {a, b}), pitched);
+    await page.waitForFunction(() => { const c = document.getElementById('pitcherCompareChart'), k = c && Chart.getChart(c); return k && k.width > 100 && document.querySelector('#pitcherCompare .rad-side [data-chart="pit-versus"]'); });
+    const pc = await page.evaluate(() => { const box = document.getElementById('pitcherCompare'), c = Chart.getChart(document.getElementById('pitcherCompareChart')), edge = box.getBoundingClientRect();
+      const ring = [...box.querySelectorAll('.fl-cmp-face')].map(f => { const r = f.getBoundingClientRect(), s = Math.max(0, ...[...getComputedStyle(f).boxShadow.matchAll(/ (\d+)px(?=,|$)/g)].map(m => Number(m[1]))); return {s, l: r.left - s - edge.left, r: edge.right - r.right - s}; });
+      return {axes: c.data.labels.map(l => l.length), names: c.data.datasets.filter(d => !d.avgRing).map(d => d.label), title: box.querySelector('[data-radar-lead="pitcherCompareChart"]').textContent, say: document.getElementById('pitcherCompareChart').dataset.flSummary,
+        ring, rows: box.querySelectorAll('[data-pcmp-table] tbody tr:not(.ui-group-row)').length, games: box.querySelectorAll('[data-pcmp-walks] .fl-wg').length, bars: box.querySelectorAll('.fl-db-row').length, text: box.innerText, base: [...box.querySelectorAll('.fl-cmp-base')].map(x => x.textContent), over: document.documentElement.scrollWidth - innerWidth}; });
+    assert.deepEqual(pc.names, pitched, 'both pitchers on one radar'); assert.deepEqual(pc.axes, [3, 3, 3, 3], 'axis name and both numbers');
+    assert.match(pc.title, /^[兩三四]項/); for (const n of pitched) assert.ok(pc.say.includes(n), 'the spoken label names both');
+    assert.ok(pc.rows >= 15 && pc.games === 2 && pc.bars === 5, `details ${JSON.stringify([pc.rows, pc.games, pc.bars])}`);
+    assert.doesNotMatch(pc.text, /越[高低]越好/); assert.ok(pc.base.every(t => /^隊平均 [\d.]+%$/.test(t)), pc.base.join());
+    assert.ok(pc.ring.every(r => r.s >= 2 && r.l >= -0.5 && r.r >= -0.5), `the ring stays inside its section ${JSON.stringify(pc.ring)}`); assert.ok(pc.over <= 0, 'no sideways scroll');
     await page.evaluate(() => { allGames = window.allGames = window.__pitchBefore; renderAll(); });
 
     // R15: 隊史 links to the career ranks.

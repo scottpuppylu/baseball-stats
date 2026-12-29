@@ -337,8 +337,8 @@
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s).art-sky .v2-live:not(.hc) { --a-key: rgba(5, 14, 34, .46); --a-sel: rgba(255, 255, 255, .2); }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-title { display: none !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .v2-setup-host .v2u-head { margin: 0 !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareTableBody td.font-bold.text-sky-400 { color: #7cc0ff !important; }
-  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) #compareTableBody td.font-bold.text-amber-400 { color: #f3c766 !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#compareTableBody, #pitcherCompareBody) td.font-bold.text-sky-400 { color: #7cc0ff !important; }
+  html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) :is(#compareTableBody, #pitcherCompareBody) td.font-bold.text-amber-400 { color: #f3c766 !important; }
   @media (min-width: 1280px) { html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-head > .relative > img { width: 160px !important; height: 160px !important; } }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .fl-profile-modes { order: 3; display: flex !important; flex-wrap: wrap; gap: 0 20px; margin: 0 !important; }
   html:is(.art-star, .art-sky):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#s) .pf-info > .ua-manage { order: 4; }

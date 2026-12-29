@@ -2581,7 +2581,7 @@ html.ui-flight main :is(span, button, label)[class*="rounded-full"], html.ui-fli
 html.ui-flight :is(.fl-actions, .fl-action-grid) > button { min-height: 44px; }
 /* B1 tables: numbers in table cells are one ink (the 總覽 AVG column was green, OPS blue); colour stays for words that
    mean something (status, verdicts) and in 場記. */
-html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono, .tabular-nums):is(.text-emerald-400, .text-sky-400, .text-sky-300, .text-amber-300, .text-amber-400, .text-purple-300):not(#compareTableBody td):not(:is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) td.text-amber-300) { color: var(--fl-ink); }
+html.ui-flight main > [id^="panel"]:not(#panelScorebook) table td:is(.font-mono, .tabular-nums):is(.text-emerald-400, .text-sky-400, .text-sky-300, .text-amber-300, .text-amber-400, .text-purple-300):not(:is(#compareTableBody, #pitcherCompareBody) td):not(:is(#insightGameLogSection, #insightCompareGameLogSection, #insightTeamGameLogSection) td.text-amber-300) { color: var(--fl-ink); }
 /* D-COLOR (WO-20 G2): CLR-05 the 比較 winner's number keeps its side colour (A blue / B gold) and CLR-07 the game logs'
    全壘打／長打 column stays gold beside the red 三振 column (both excluded above); CLR-21 the team log's two OPS columns
    read alike, so 累計 OPS takes the same ink as 單場 OPS. */
@@ -2708,7 +2708,7 @@ html.ui-flight body:is([data-page="Pitching"], [data-page="Records"], [data-page
    swatch of the team-average marker (it names a coloured mark in the bar). */
 html.ui-flight :is(#panelProfile, #panelPitching, #panelCompare, #panelAnalytics) [class*="rounded-2xl"]:not(#panelCompare .border-amber-500\/30) > div:first-child > span.text-xs:is(.text-purple-300, .text-amber-300, .text-amber-400, .text-teal-300, .text-sky-300, .text-emerald-300),
 html.ui-flight :is(#panelPitching) #pitchingHeroCards .text-teal-400,
-html.ui-flight #compareTableBody tr.ui-group-row > td { color: var(--fl-ink); }
+html.ui-flight :is(#compareTableBody, #pitcherCompareBody) tr.ui-group-row > td { color: var(--fl-ink); }
 html.ui-flight #panelProfile [class*="rounded-2xl"] > div:first-child > span[class*="text-[10px]"].rounded:is(.text-purple-400, .text-amber-400, .text-teal-400, .text-sky-400, .text-emerald-400) {
   color: var(--fl-ink-2); background: rgba(255, 255, 255, .06); border-color: var(--fl-line-2);
 }

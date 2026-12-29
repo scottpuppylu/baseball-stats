@@ -622,8 +622,7 @@ test('director rulings 4/5: 「未排名」 wording restored; no 越高／越低
   assert.doesNotMatch(st, /部分項目先不比/);
   for (const f of ['app-stats.js', 'app-shell.js', 'app-pitching.js', 'index.html']) {
     const lines = read(f).split('\n').filter(l => /越[高低]越好/.test(l) && !/token/i.test(l));
-    // R72 WO-52 (PO-434): the pitcher comparison names the direction of each row (r.low), because its bars point both ways.
     // Kept on purpose: our own metrics (保送估計讓對手多得幾分, 場內出局數比) and 「沒有越高越好」 (no direction).
-    for (const l of lines) assert.ok(/沒有越高越好|walkRuns|場內出局數比|投手平均換到幾個出局|r\.low === undefined/.test(l), `${f}: ${l.trim().slice(0, 80)}`);
+    for (const l of lines) assert.ok(/沒有越高越好|walkRuns|場內出局數比|投手平均換到幾個出局/.test(l), `${f}: ${l.trim().slice(0, 80)}`);
   }
 });
