@@ -827,6 +827,7 @@
     }
 
 
+    let compareStandIn = '';
     function populateCompareSelect(players) {
       const selA = document.getElementById('comparePlayerA');
       const selB = document.getElementById('comparePlayerB');
@@ -838,12 +839,19 @@
       }
 
 
+      // The pair picked before the records were all in is only a stand-in: pick again once they are (unless someone chose since).
+      if (compareStandIn && !window.flFirstLoad) {
+        if (compareStandIn === comparePlayerAName + '|' + comparePlayerBName) comparePlayerAName = comparePlayerBName = '';
+        compareStandIn = '';
+      }
+      const picking = !comparePlayerAName;
       if (!comparePlayerAName || !players.find(p => p.name === comparePlayerAName)) {
         comparePlayerAName = players[0].name;
       }
       if (!comparePlayerBName || !players.find(p => p.name === comparePlayerBName)) {
         comparePlayerBName = players.length > 1 ? players[1].name : players[0].name;
       }
+      if (picking && window.flFirstLoad !== false) compareStandIn = comparePlayerAName + '|' + comparePlayerBName;
 
 
       selA.innerHTML = players.map(d => {

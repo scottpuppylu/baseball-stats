@@ -154,6 +154,7 @@
     function man(play, t, photo, number, {alpha = 1, scale = 1} = {}) {
       const r = runnerAt(play, t), q = project(V(r.x, 9, r.z)); if (!q || alpha <= 0) return;
       const R = clamp(q.s * 8.5, 30, 62) * scale;
+      alpha *= clamp((Math.min(q.x, W - q.x) - R - 6) / 40); if (alpha <= 0) return; // he leaves the picture whole: never half a face at the edge
       c.save(); c.globalAlpha = alpha;
       poly(disc(r.x, r.z, 4.5, 18), 'rgba(0,0,0,0.38)');
       c.beginPath(); c.arc(q.x, q.y, R + 4, 0, 7); c.fillStyle = '#ffffff'; c.fill();

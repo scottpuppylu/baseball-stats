@@ -83,6 +83,7 @@
 
   // ---------- 畫面片段 ----------
   const pill = (text, tone) => `<span class="v2r-pill tone-${tone}">${esc(text)}</span>`;
+  const dayNo = g => (window.teamInsights && window.teamInsights.dayNumber ? window.teamInsights.dayNumber(g) : '');
   function gameLine(g) {
     const r = resultOf(g), s = scoreOf(g);
     const score = ['none', 'live'].includes(r) ? '' : `${s.us}:${s.opp}`;
@@ -150,7 +151,7 @@
   }
   function hero(g, s) {
     const r = s.result;
-    const meta = [g.date, tagLabel(g.tag), g.ourRole].filter(Boolean).map(esc).join('<i aria-hidden="true"> · </i>');
+    const meta = [g.date, dayNo(g), tagLabel(g.tag), g.ourRole].filter(Boolean).map(esc).join('<i aria-hidden="true"> · </i>');
     const score = ['none', 'live'].includes(r)
       ? `<p class="v2r-noscore">${r === 'live' ? '比賽進行中' : '這場沒有記錄比分'}</p>`
         // R63 (G2 ruling 6): say why there is no result and how to fill it in.
@@ -241,7 +242,7 @@
   // A name leads to that person's page (ui-charts.js opens it); a guest has none.
   const who = (name, kind = 'player') => name && !(typeof isGuestPlayerName === 'function' && isGuestPlayerName(name)) ? `<button type="button" class="fc-who" data-fc-${kind}="${esc(name)}">${esc(name)}</button>` : esc(name);
   function summaryPanel(g, s) {
-    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${who(s.mvp.name)}</b>${s.mvp.line ? `<span class="v2r-mvp-line">${esc(s.mvp.line)}</span>` : ''}${s.mvp.rank ? `<span class="v2r-mvp-rank">${esc(s.mvp.rank)}</span>` : ''}${s.mvp.tags.length ? `<span class="v2r-mvp-tags">${esc(s.mvp.tags.join('、'))}</span>` : ''}<span class="v2r-mvp-how" data-mvp-how>怎麼選：每個打席換算成幫球隊拿幾分（出局會扣分），全場加總比隊平均多最多的人。</span></div>` : '';
+    const mvp = s.mvp ? `<div class="v2r-mvp v2r-card"><span class="v2r-kicker">本場 MVP</span><b>${who(s.mvp.name)}</b>${s.mvp.line ? `<span class="v2r-mvp-line">${esc(s.mvp.line)}</span>` : ''}${s.mvp.rank ? `<span class="v2r-mvp-rank">${esc(s.mvp.rank)}</span>` : ''}${s.mvp.tags.length ? `<span class="v2r-mvp-tags">${s.mvp.tags.length === 1 ? esc(s.mvp.tags[0]) : s.mvp.tags.map((t, i, all) => `<i>${esc(t)}${i < all.length - 1 ? '、' : ''}</i>`).join('')}</span>` : ''}<span class="v2r-mvp-how" data-mvp-how>怎麼選：每個打席換算成幫球隊拿幾分（出局會扣分），全場加總比隊平均多最多的人。</span></div>` : '';
     const moments = s.moments.length
       ? `<ul class="v2r-moments">${s.moments.map(m => `<li class="tone-${m.tone}"><b>${keepTogether(m.title)}</b><span>${keepTogether(m.text)}</span></li>`).join('')}</ul>`
       : '<p class="v2r-empty">這場比賽沒有特別的紀錄。</p>';

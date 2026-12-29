@@ -108,7 +108,8 @@ test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () =>
   // R72 WO-28 G3: B02 wording 「n/20 打席」 → 「還沒排（n／20 打席）」, the same text as StatsCore.unrankedText and the ability card.
   assert.ok(t.includes(`滿 ${T.batter.rankPa} 打席`) && t.includes('未滿的人數字照列、旁邊寫打席數'));
   assert.equal(T.pool.minRanked, S.MIN_POOL);
-  assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes('名次接著往下排') && t.includes('投手人少也照樣排'));
+  assert.ok(!/不到 \d+ 人/.test(t) && t.includes('名次接著往下排') && t.includes('投手人少也照樣排'));
+  // R72 WO-54: the 「不到 6 人」 sentence is gone (everyone is ranked however few they are, PO-367); it must not come back.
   // radar axes as drawn
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
   assert.match(ab, /雷達第三項改成「保送率 \(BB%\)」/); // R72 WO-52: the axis reads 保送率 like the bars beside it (was 選球)

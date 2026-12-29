@@ -51,7 +51,7 @@
     const us = Number(game.finalScore?.us) || 0, opp = Number(game.finalScore?.opp) || 0; // stored text "10" still compares as 10 (V-40)
     const result = !recorded ? '<span class="fl-tag">未記比分</span>'
       : `<span class="fl-score ${us > opp ? 'is-win' : us < opp ? 'is-loss' : ''}">${us}<i>:</i>${opp}</span>`;
-    return `<button type="button" class="fl-card" data-game="${esc(game.id)}"><span class="fl-card-date">${shortDate(game.date)}</span>
+    return `<button type="button" class="fl-card" data-game="${esc(game.id)}"><span class="fl-card-date">${[shortDate(game.date), window.teamInsights?.dayNumber?.(game)].filter(Boolean).join('・')}</span>
       <span class="fl-card-title">vs ${esc(game.opponent || '對手')}</span>${result}<span class="fl-card-meta">${pa} 打席・查看覆盤 ›</span></button>`;
   }
   function leaderCard(label, leaders, value) {
@@ -884,11 +884,11 @@
     const tile = (label, value) => `<div class="fl-g2-tile"><div class="fl-g2-tile-label">${label}</div><div class="fl-g2-tile-num font-mono">${value}</div></div>`;
     const rateOf = p => p.rankInputs?.rankBy?.bbRate;
     const ranked = list.filter(p => p.rankInputs?.eligible && rateOf(p) !== null && rateOf(p) !== undefined).sort((a, b) => rateOf(a) - rateOf(b));
-    const maxRate = Math.max(0.0001, ...list.map(p => rateOf(p) || 0));
+    // The grey line behind each bar is the whole 100 %, so a bar is drawn on that scale.
     const bars = list.slice().sort((a, b) => (rateOf(a) ?? 9) - (rateOf(b) ?? 9)).map(p => {
       const r = rateOf(p);
       return `<button type="button" class="fl-pitch-bar" data-pitcher="${esc(p.name)}"><span class="fl-pitch-bar-row"><span class="fl-pitch-bar-name">${esc(p.name)}</span><span class="font-mono">${pct(r)}<span class="fl-pitch-bar-n">・${p.tbf} 打者</span></span></span>`
-        + `<span class="fl-pitch-bar-track"><span style="width:${r === null || r === undefined ? 0 : Math.max(2, (r / maxRate) * 100)}%"></span></span></button>`;
+        + `<span class="fl-pitch-bar-track"><span style="width:${r === null || r === undefined ? 0 : Math.max(2, r * 100)}%"></span></span></button>`;
     }).join('');
     const kRate = p => p.rankInputs?.rankBy?.kRate;
     const kBest = ranked.slice().sort((a, b) => (kRate(b) || 0) - (kRate(a) || 0))[0];
@@ -1065,7 +1065,7 @@
   cmpHead.dataset.flBarAfter = '';
   // KI-PO1215-COMPARE-NUM: each big number carries its own name right after it (it sat unnamed under the player).
   cmpHead.innerHTML = '<div class="fl-cmp-pair"><div class="fl-cmp-tile fl-cmp-a"><button type="button" class="fl-cmp-face"></button><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div><span class="fl-cmp-vs">vs</span>'
-    + '<div class="fl-cmp-tile fl-cmp-b"><button type="button" class="fl-cmp-face"></button><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span></div>';
+    + '<div class="fl-cmp-tile fl-cmp-b"><button type="button" class="fl-cmp-face"></button><span class="fl-cmp-val"><b class="fl-cmp-num font-mono">—</b><span class="fl-cmp-unit"></span></span></div></div><div class="fl-cmp-foot"><span class="fl-cmp-base"></span><span class="fl-cmp-base"></span></div>';
   // PO-372 (12/25): who is compared comes first: photo, name and number of both, then the radar. Same head for two pitchers.
   const paintFace = (tile, name, open) => {
     const btn = tile.querySelector('.fl-cmp-face'), html = name ? renderAvatarElement(name, 'w-full h-full text-4xl') : '';
@@ -1083,7 +1083,6 @@
   const paintCompare = agg => {
     if (!cmpPanel || !selA.isConnected) return;
     const nums = cmpHead.querySelectorAll('.fl-cmp-num');
-    const base = cmpHead.querySelector('.fl-cmp-base');
     const unit = '攻擊指數';
     cmpHead.querySelectorAll('.fl-cmp-unit').forEach(u => { if (u.dataset.unit !== unit) { u.dataset.unit = unit; u.textContent = unit; } });
     {
@@ -1093,7 +1092,7 @@
         nums[i].textContent = p && p.pa > 0 && Number.isFinite(v) ? String(Math.round(v)) : '—';
         paintFace(cmpHead.querySelectorAll('.fl-cmp-tile')[i], n, openProfileOf);
       });
-      base.textContent = '100＝隊平均';
+      cmpHead.querySelectorAll('.fl-cmp-base').forEach(base => { base.textContent = '100＝隊平均'; }); // under each number
     }
   };
   [selA, selB].forEach(s => s && s.addEventListener('change', () => requestAnimationFrame(() => paintCompare())));

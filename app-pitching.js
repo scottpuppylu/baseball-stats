@@ -674,8 +674,8 @@
       const data = model.axes.map(({axis, sc}) => R.radius(mine(axis), sc, axis.lowerIsBetter));
       radarLead('pitcherRadarChart', [data], [], null, model.axes.map(({axis}) => axis.label));
       const st = p.walkRun;
-      // 穩定性 vertex: 「再保送 X%」 (his usual rate is in the tap layer); under 5 counted walks the counts are written instead
-      const text = axis => axis.points ? (mine(axis) === null ? '' : st.walks < WALK_RUN_MIN ? `${st.walks} 次裡 ${st.consec} 次` : `再保送 ${Math.round(st.runRate * 100)}%`) : pctText(mine(axis));
+      // 穩定性 vertex: 「連著保送 X%」 (his usual rate is in the tap layer); under 5 counted walks the counts are written instead
+      const text = axis => axis.points ? (mine(axis) === null ? '' : st.walks < WALK_RUN_MIN ? `${st.walks} 次裡 ${st.consec} 次` : `連著保送 ${Math.round(st.runRate * 100)}%`) : pctText(mine(axis));
       const c = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink: '#e8ebf0', ink2: '#b4bcc8', ink3: '#8e98a6'};
       const note = document.getElementById('pitcherRadarNote');
       if (note) note.textContent = model.main.length <= 1 ? '目前只有一位投手，虛線圈＝隊平均' : '虛線圈＝隊平均，越外圈越好';

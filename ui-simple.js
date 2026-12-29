@@ -103,6 +103,16 @@
     }).join('');
     box.innerHTML = KEY + rows;
   };
+  // This file comes last: a page opened by its address from saved data is already drawn by now, and offline nothing draws it
+  // again. Fill in what that first drawing could not ask for.
+  const open = document.body.dataset.page;
+  if ((open === 'Profile' || open === 'Overview') && typeof getAggregatedStats === 'function' && typeof getFilteredLogs === 'function') {
+    const agg = getAggregatedStats(getFilteredLogs()); // eslint-disable-line no-undef
+    if (agg && agg.players && agg.players.length) {
+      if (open === 'Overview') window.flSimpleTeam(agg);
+      else if (document.querySelector('#playerProfileBio .pf-info')) window.flSimpleProfile(agg.players.find(x => x.name === selectedPlayerName), agg); // eslint-disable-line no-undef
+    }
+  }
 })();
 
 // PO-113 (missed until 12/24): the full pitcher table sorts by any heading. First tap: high to low; again: low to high.

@@ -285,6 +285,42 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
       results.push({addresses: cases.length + 1, ok: true});
       await context.close();
     }
+
+    // ================= WO-54: a page opened by its address says the same as the page reached from 主頁 =================
+    // Reduced motion on: it froze column widths at an old value (總覽 出席表 lost a column), and a page opened directly missed what the
+    // tab switch does (排棒 推薦 never came; 比較 picked other people before the data was all in).
+    {
+      const queue = ['player', 'leaderboard', 'compare', 'lineup', 'overview', 'analytics', 'pitching', 'records', 'glossary'];
+      const words = page => page.evaluate(() => {
+        const out = [], walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.textContent.trim(); if (t && e.offsetParent && !e.closest('script,style')) out.push(t); }
+        return out;
+      });
+      const total = queue.length, differ = [];
+      await Promise.all([0, 1, 2].map(async () => {
+        while (queue.length) {
+          const slug = queue.shift(), pair = [];
+          for (const path of [`/#/${slug}`, '/']) {
+            const context = await browser.newContext({viewport: {width: 390, height: 844}, reducedMotion: 'reduce'}), page = await context.newPage();
+            await context.route(/https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, r => r.abort());
+            await page.goto(url + path); await ready(page);
+            if (path === '/') await page.evaluate(to => { location.hash = to; }, `#/${slug}`);
+            pair.push(page);
+          }
+          let direct = [], switched = [];
+          for (let i = 0; i < 16; i++) { // late parts (推薦打線, charts) arrive in their own time: wait until both have stopped at the same words
+            await pair[0].waitForTimeout(500);
+            [direct, switched] = await Promise.all(pair.map(words));
+            if (i > 3 && direct.length && direct.join('') === switched.join('')) break;
+          }
+          const only = (x, y) => x.filter(t => !y.includes(t)).slice(0, 12).join(' | ');
+          if (direct.join('') !== switched.join('')) differ.push(`${slug} ${direct.length}/${switched.length} · only direct: ${only(direct, switched)} · only switched: ${only(switched, direct)}`);
+          await Promise.all(pair.map(page => page.context().close()));
+        }
+      }));
+      assert.deepEqual(differ, [], 'opened by its address = reached from 主頁');
+      results.push({direct: total, ok: true});
+    }
   } finally { await browser.close(); }
   console.log(JSON.stringify({passed: results.length, results}));
 })().catch(error => { console.error(error); process.exit(1); });

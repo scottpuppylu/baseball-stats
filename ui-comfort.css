@@ -78,6 +78,8 @@ main > div > section { border-color: var(--ui-line) !important; box-shadow: 0 8p
 .ui-col-folded { display: none !important; }
 .ui-phone-only { display: none; }
 table.ui-measure { min-width: 0 !important; width: auto !important; }
+/* With 「reduce motion」 on, every change is a .01ms transition, so a width read in the same task was still the old one and a column too many was folded. */
+.ui-table-scroll table, table.ui-measure * { transition-property: none !important; }
 /* Headers wrap while measuring and when folded, so the data (not a long title or photo) sets column widths. */
 table.ui-measure thead th, table.ui-fold-table thead th, table.ui-measure thead th *, table.ui-fold-table thead th * { white-space: normal !important; }
 table.ui-measure thead th img, table.ui-fold-table thead th img { display: none; }

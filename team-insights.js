@@ -54,6 +54,14 @@
     return String(a.key).localeCompare(String(b.key));
   }
 
+  // Two games on one day read 「第 1 場」「第 2 場」 wherever a game is named by its date; a day with one game says nothing.
+  function dayNumber(game) {
+    if (!game || !game.date || typeof allGames === 'undefined') return '';
+    const day = (allGames || []).filter(g => g && g.date === game.date).map(g => ({date: g.date, key: g.id})).sort(byGameOrder);
+    const at = day.findIndex(g => String(g.key) === String(game.id));
+    return day.length > 1 && at >= 0 ? `第 ${at + 1} 場` : '';
+  }
+
   // WO-48 (R61): the totals up to each game, worked out when a screen reads them. Most screens read the last game only: that is
   // one total, where working out all of them made the work grow with the square of the number of games. A screen that reads
   // another game (a trend line, the table) wants them all: they are worked out together, on one read of the whole-team values.
@@ -291,7 +299,7 @@
       </tr>`).join('');
     section.innerHTML = `
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-        <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">GAME LOG</span>
+        <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold ui-deco">GAME LOG</span>
         <h3 class="text-lg font-black text-sky-200">${esc(name)} 逐場成績與近況</h3>
         <span class="text-xs text-slate-400">依目前日期範圍，共 ${played.length} 場${games.length > played.length ? '＋年度彙總' : ''}</span>
       </div>
@@ -448,7 +456,7 @@
     const a = (list.find(p => p.name === comparePlayerAName) || list[0]).name;
     const b = (list.find(p => p.name === comparePlayerBName) || (list.length > 1 ? list[1] : list[0])).name;
     const head = `<div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-        <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">GAME LOG H2H</span>
+        <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold ui-deco">GAME LOG H2H</span>
         <h3 class="text-lg font-black text-purple-200">逐場成績與近況對決</h3>
       </div>`;
     if (a === b) {
@@ -619,7 +627,7 @@
       });
     }
     const head = `<div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">TEAM GAME LOG</span>
+        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold ui-deco">TEAM GAME LOG</span>
         <h3 class="text-base sm:text-lg font-black text-emerald-300 tracking-tight">逐場成績與近況</h3>
         <span class="text-xs text-slate-400">全隊與每位球員近 ${RECENT_GAMES} 場走勢</span>
       </div>`;
@@ -1412,5 +1420,5 @@
     if (selectedReviewGameId) addImageButton(selectedReviewGameId);
   } catch (error) { console.error('[team-insights] init', error); }
 
-  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, gameMvp, mvpScore, mvpCounts, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, PA_WORD, isHitCode, scoreOf, gameSummary, drawGameImage, openImageModal, ART, artLook, videoArt, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
+  window.teamInsights = {isSummaryTag, SAMPLE_PA, RECENT_GAMES, playerGames, form, teamGames, formBoard, streaks, milestones, gameRecords, byGameOrder, dayNumber, gameMvp, mvpScore, mvpCounts, mvpLineText, mvpRankText, mvpText, formCompare, recentContextText, FORM_MIN_PA, ERROR_KEY_SINCE, errorGateCount, errorGateReady, errorRunNote, teamWobaBaseline, attendance, PA_WORD, isHitCode, scoreOf, gameSummary, drawGameImage, openImageModal, ART, artLook, videoArt, paintGround, imageReady, STORY, SAFE, milestoneEmptyText};
 })();

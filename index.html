@@ -20,7 +20,7 @@
   <style>
     @layer fl { /* G5 (WO-17 G2): same single layer as the site stylesheets */
     /* WO-52: hidden means hidden, whatever display a page rule gives the element (the unused id only lifts the weight above every such rule). */
-    [hidden]:is([hidden], #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x) { display: none !important; }
+    [hidden]:is([hidden], #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x) { display: none !important; }
     input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     input[type=number] { -moz-appearance: textfield; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -70,7 +70,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261229.1032</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261229.1325</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -1475,7 +1475,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <span class="font-bold text-white text-sm">每 3 出局估計得分 (RC/3)</span>
                   </div>
-                  <p class="text-slate-100" data-fl-lead>100＝隊平均，非得分。</p>
+                  <p class="text-slate-100" data-fl-lead>用一樣多的出局數，看誰替球隊帶來的進攻多。100＝隊平均。</p>
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
@@ -1585,7 +1585,7 @@
                       <p><span class="text-slate-400">現行：</span><span class="text-sky-400" data-weights-version="borrowed-mlb2013">借用大聯盟 2013 年比例</span></p>
                       <p><span class="text-slate-400">數值：</span><span class="font-mono text-sky-400"><span class="whitespace-nowrap">保送 0.69</span> ｜ <span class="whitespace-nowrap">一安 0.89</span> ｜ <span class="whitespace-nowrap">二安 1.27</span> ｜ <span class="whitespace-nowrap">三安 1.62</span> ｜ <span class="whitespace-nowrap">全壘打 2.10</span> ｜ <span class="whitespace-nowrap">高飛犧牲打 +0.15 分</span> ｜ <span class="whitespace-nowrap">雙殺打 −0.5 分</span> ｜ <span class="whitespace-nowrap">換算 1.2</span></span>（最後再除以 1.2，把「得分價值」換成「分」）</p>
                       <p data-weights-scale-note><span class="text-slate-400">換算 1.2 的來源：</span>本站沿用的整數，不是大聯盟 2013 年的值（1.277）。加權上壘率不用它；改成 1.277 時最佳打者和名次都不變，只有保送換算值小約 6%。</p>
-                      <p>借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算。每場用比賽當天的版本，之後加場次不會改到舊比賽；高飛犧牲打、雙殺打的分數只用在單場最佳打者。</p>
+                      <p>借用大聯盟的比例，因為本隊總比分和每局比分對得上的比賽只有 5 場，不夠自己算。每場用比賽當天的版本，之後加場次不會改到舊比賽；高飛犧牲打、雙殺打的分數只用在單場最佳打者。</p>
                     </div>
                   </details>
                 </div>
@@ -1634,7 +1634,7 @@
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
                       <p><span class="text-slate-400">尺：</span>長條和雷達同一把尺：中間是隊平均（依打席加權、含本人），左右一樣寬，取隊平均到前 5% 或後 5% 較遠的那段；越右、越外圈越好（三振率是低的在外）。合格的人不到 5 位時，兩端改用歷年每人每季的分布，再不夠用目前最低到最高；超過最外圈的貼在最外圈。點「詳細」看 95% 範圍（你的數字可能落在的區間），範圍寬代表紀錄還少。網站畫面不顯示隊內名次比例。</p>
-                      <p><span class="text-slate-400">誰先排：</span>先排滿 20 打席的人；未滿的人數字照列、旁邊寫打席數，名次接著往下排。滿 20 打席的打者不到 6 人時，長條兩端改用全隊最低到最高；投手人少也照樣排。</p>
+                      <p><span class="text-slate-400">誰先排：</span>先排滿 20 打席的人；未滿的人數字照列、旁邊寫打席數，名次接著往下排。投手人少也照樣排。</p>
                       <p><span class="text-slate-400">四項：</span>長打力（長打率減打擊率）、場內安打率（打進場內的球變成安打的比例）、保送率（看選球）、三振率（越少越外圈；表格另列沒被三振的打數比例＝(打數 − 三振) ÷ 打數）。雷達、比較頁的重疊雷達、能力卡長條和個人診斷長條都改畫實際數字對隊平均。</p>
                       <p><span class="text-slate-400">以前的分數（已不顯示）：</span><span class="font-mono text-sky-400">分數 = 50 + 10 × (修正後的估計值 − 隊平均) ÷ 隊員間真實差距</span>，取到 5 的倍數，最低 20、最高 80；只有實力占比滿 50% 的項目、滿 20 打席的球員才給分。出處：球探的 20～80 量表（參考 FanGraphs〈Scouting Explained: The 20-80 Scale〉）。</p>
                     </div>
@@ -2985,6 +2985,8 @@
         lineupBoard.querySelector('button').onclick = openLineup;
       });
       window.siteHooks.after('switchMainTab', 'lineup-loader', () => { if (!rec.loaded && !lineupPanel.classList.contains('hidden')) openLineup(); });
+      // Opened or refreshed on this page: the switch ran before the line above was in place, so look once now.
+      if (!lineupPanel.classList.contains('hidden')) openLineup();
       window.uiV2LineupRec = {load: loadRecommender, get loaded() { return rec.loaded; }};
       // 打線頁兩個要模型棒次的按鈕：未載入時先載入再呼叫原函式。
       for (const name of ['applyRecommendedToCustom', 'resetCustomLineupToDefault']) {

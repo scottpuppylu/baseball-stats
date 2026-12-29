@@ -32,7 +32,7 @@ test('ruling 1: the current version is the borrowed MLB 2013 one and the page sh
   assert.ok(html.includes('<script src="stats-weights.js"></script>'), 'the page loads stats-weights.js');
   assert.ok(html.indexOf('stats-weights.js') < html.indexOf('team-insights.js'), 'weights load before the MVP code');
   // R72 (WO-24 G3, PO-111c plain wording): was 「借用 MLB 比例；本隊完整比分僅 5 場，不足以自推」; same facts, plain words.
-  assert.match(html, /借用大聯盟的比例，因為本隊有完整比分的比賽只有 5 場，不夠自己算/);
+  assert.match(html, /借用大聯盟的比例，因為本隊總比分和每局比分對得上的比賽只有 5 場，不夠自己算/);
 });
 
 test('item 8: pitcher controllable figures are numbers + range + sample only, with 資料累積中 for missing data', () => {
