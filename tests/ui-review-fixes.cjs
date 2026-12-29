@@ -126,7 +126,8 @@ async function sit(page,...selectors){
     if (stats.untracked.length) {
       const text=await page.evaluate(name=>{selectedPlayerName=name;renderPlayerProfile(getFullAgg());return document.getElementById('panelProfile').textContent;},stats.untracked[0]);
       // R72 (WO-28 B21): the panel is no longer called Statcast; old /Statcast 擊球型態：無資料/.
-      assert.match(text,/擊球型態：還沒有資料/,'manual-only player shows no-data instead of fake batted-ball shares');
+      // WO-53 (PO-438): one plain sentence under the 擊球型態 heading; old /擊球型態：還沒有資料/.
+      assert.match(text,/這段日期沒有記到擊球型態，所以不列平飛、滾地和拉打的比例/,'manual-only player shows no-data instead of fake batted-ball shares');
     }
 
     // Leaderboard and glossary: no duplicate metric options, rate stats shown as rates, 5 categories.

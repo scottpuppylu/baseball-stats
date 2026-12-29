@@ -72,12 +72,14 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       assert.equal(distinct.size, 5, `${tag}: five distinct category colours`);
 
       // CLR-03: bottom bar tones (phone; hidden on desktop but the cascade is the same).
-      // WO-37 (PO-334~343): words only; the current page is the one with a quiet capsule behind it.
+      // WO-53 (PO-434, PO-438): a small sign over each word and no capsule; the current page is the one in full white.
       if (width < 768) {
         await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('.ui-mobile-nav')).map(a => a.finished.catch(() => {})))); // the capsule fades over: read it settled
-        const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button')].map(b => ({cur: b.getAttribute('aria-current') === 'page', bg: getComputedStyle(b).backgroundColor})));
+        const bar = await page.evaluate(() => [...document.querySelectorAll('.ui-mobile-nav > button')].map(b => ({cur: b.getAttribute('aria-current') === 'page', bg: getComputedStyle(b).backgroundColor, ink: getComputedStyle(b).color, sign: !!b.querySelector('svg')?.getClientRects().length})));
         assert.equal(bar.filter(b => b.cur).length, 1, `${tag}: one current item in the bottom bar`);
-        assert.ok(bar.every(b => b.cur === !/, 0\)$|transparent/.test(b.bg)), `${tag}: only the current item has a capsule ${JSON.stringify(bar)}`);
+        assert.ok(bar.every(b => /, 0\)$|transparent/.test(b.bg) && b.sign), `${tag}: signs and words, no capsule ${JSON.stringify(bar)}`);
+        const inks = new Set(bar.filter(b => !b.cur).map(b => b.ink));
+        assert.ok(inks.size === 1 && !inks.has(bar.find(b => b.cur).ink), `${tag}: the current item stands out by its ink ${JSON.stringify(bar)}`);
       }
 
       // CLR-04: the profile totals. R72 (WO-38, PO-373, 12/25): one ink. Old: 安打 green / 全壘打 gold / 保送 blue / 三振 red.
@@ -85,7 +87,7 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       // R72 (WO-53, PO-438): the totals are the 累積 cells of the number list now.
       const bio = await page.evaluate(() => [...document.querySelectorAll('#panelProfile .pn-cells:not(.is-four) b')].map(b => getComputedStyle(b).color));
       // WO-53: the radar weighed 長打力 by plate appearances, so its team number was .002 off the bars; both now divide by at-bats.
-      const iso = await page.evaluate(() => { const a = getAnalysisAgg(), row = [...document.querySelectorAll('#panelProfile .pn-row')].find(r => r.querySelector('.pn-name').textContent === '長打力'); return [row.querySelector('.pn-team').textContent, `隊 ${statFix(a.teamSlg - a.teamAvg, 3)}`]; });
+      const iso = await page.evaluate(() => { const a = getAnalysisAgg(), row = [...document.querySelectorAll('#panelProfile .pn-row')].find(r => r.querySelector('.pn-name').textContent === 'ISO'); return [row.querySelector('.pn-team').textContent, `隊 ${statFix(a.teamSlg - a.teamAvg, 3)}`]; });
       assert.equal(iso[0], iso[1], `${tag}: 長打力 shows the team's own number`);
       assert.equal(bio.length, 7, `${tag}: all seven totals are there`);
       assert.ok(bio.every(c => /^rgba?\(2(4[5-9]|5\d), 2(4[5-9]|5\d), 2(4[5-9]|5\d)/.test(c)), `${tag}: the profile totals are in the one ink ${JSON.stringify(bio)}`);

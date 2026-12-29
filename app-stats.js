@@ -1872,7 +1872,7 @@
         <div class="ability-card bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between gap-3">
             <div class="flex flex-wrap items-baseline gap-x-2 min-w-0"><h3 class="text-sm font-bold text-white">能力長條 <span class="text-[11px] text-slate-500 font-normal font-mono tabular-nums" data-ability-pa>${card.pa} 打席</span></h3>${hint}</div>
-            <button type="button" class="ab-toggle text-xs text-sky-300 px-3 min-h-[40px] min-w-[44px] -my-2 -mr-2 rounded-lg" aria-expanded="false" aria-controls="playerAbilityDetails"><span data-ability-toggle-label>詳細</span> <span class="ab-chev inline-block" aria-hidden="true">▾</span></button>
+            <button type="button" class="ab-toggle text-xs text-sky-300 px-3 min-h-[40px] min-w-[44px] -my-2 -mr-2 rounded-lg" aria-expanded="false" aria-controls="playerAbilityDetails"><span data-ability-toggle-label>詳細</span> <span class="ab-chev inline-block" aria-hidden="true"></span></button>
           </div>
           ${note}
           ${AbilityCard.VS_AVG_KEY}

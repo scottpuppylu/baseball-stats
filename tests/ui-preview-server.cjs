@@ -89,7 +89,8 @@ function previewRelease() {
   const readPreview = file => {
     let content = fs.readFileSync(path.join(root, file));
     // PO-336 draws one of two looks at random; tests need the same one every run (UI_LOOK=sky checks the other).
-    if (file === 'boot.js') content = Buffer.from(content.toString().replace('Math.floor(Math.random() * LOOKS.length)', process.env.UI_LOOK === 'sky' ? '1' : '0'));
+    if (file === 'boot.js') content = Buffer.from(content.toString().replace('Math.floor(Math.random() * LOOKS.length)', process.env.UI_LOOK === 'sky' ? '1' : '0')
+      .replace('Math.floor(Math.random() * SETS.length)', ['1', '2'].includes(process.env.UI_ART) ? process.env.UI_ART : '0')); // WO-53: and the same set of pictures (UI_ART=1 or 2 checks the others)
     if (file === 'app-config.js' && configDisabled) content = Buffer.from(content.toString().replace(/^\s*serviceWorker: true\s*$/m, '  serviceWorker: false'));
     if (file === 'index.html') {
       const html = content.toString();

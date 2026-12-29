@@ -235,7 +235,7 @@ async function go(page, tab) {
         const s = await openPage(browser, PHONE);
         await go(s.page, 'tabLeaderboard');
         const r = await s.page.evaluate(paints);
-        assert.equal(r.bar.icons, 0, `${T}: phone bar is words only (WO-37)`);
+        assert.ok(r.bar.icons >= 4, `${T}: phone bar has one small sign over each word (WO-53, PO-434/438; WO-37 had words only)`);
         await closePage(s, T);
       }
       passed.push(T);
@@ -619,11 +619,12 @@ async function go(page, tab) {
     // and 出賽率 keeps its tab.
     {
       const T = 'test_ki_photo_late';
-      await Promise.all(['sky', 'star'].map(async look => {
+      // WO-53 (PO-438): all three sets of pictures in both looks; the new cuts are assets/air-*.
+      await Promise.all(['sky', 'star'].flatMap(look => ['0', '1', '2'].map(art => [look, art])).map(async ([look, art]) => {
         const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
         const page = await context.newPage(), here = new Set();
-        page.on('requestfinished', r => { if (/assets\/(bg|sky|day)-/.test(r.url())) here.add(r.url()); });
-        await page.goto(`${url}/?tabs&look=${look}`);
+        page.on('requestfinished', r => { if (/assets\/(bg|sky|day|air)-/.test(r.url())) here.add(r.url()); });
+        await page.goto(`${url}/?tabs&look=${look}&art=${art}`);
         for (let i = 0, n = -1; i < 40 && (here.size < 10 || here.size !== n); i += 1) { n = here.size; await page.waitForTimeout(400); }
         const early = new Set(here), late = [];
         for (const name of ['Profile', 'Games', 'Scorebook', 'Overview', 'Leaderboard', 'Compare', 'Health', 'Lineup', 'Analytics', 'Pitching', 'Records', 'Glossary', 'Changelog', 'Home']) {
@@ -632,7 +633,7 @@ async function go(page, tab) {
           if (!shown || !early.has(shown)) late.push(`${name} ${shown}`);
           if (name === 'Overview') { await page.waitForTimeout(500); assert.ok(await page.evaluate(() => [...document.querySelectorAll('.ui-section-bar button')].some(b => b.textContent.includes('出賽率'))), `test_ki_tab_attendance: 出賽率 has its tab (${look})`); }
         }
-        assert.deepEqual(late, [], `${T}: every page's photograph is here before its first tap (${look})`);
+        assert.deepEqual(late, [], `${T}: every page's photograph is here before its first tap (${look}, set ${art})`);
         await context.close();
       }));
       passed.push(T);

@@ -991,7 +991,7 @@ html:is(.art-star, .art-sky) .ui-row-detail .ui-detail-grid > div { max-width: 1
   }
 
   /* a game's replay page */
-  html:is(.art-star, .art-sky):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15):not(#p16):not(#p17):not(#p18):not(#p19):not(#p20):not(#p21) .v2r-more:not(.v2r-undo) { width: auto !important; min-width: 44px; padding: 0 !important; font-size: 15px !important; font-weight: 600; white-space: nowrap; }
+  html:is(.art-star, .art-sky):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15):not(#p16):not(#p17):not(#p18):not(#p19):not(#p20):not(#p21) .v2r-more:not(.v2r-undo) { flex: none !important; width: auto !important; min-width: 44px; padding: 0 !important; font-size: 15px !important; font-weight: 600; white-space: nowrap; }
   html:is(.art-star, .art-sky):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15):not(#p16):not(#p17):not(#p18):not(#p19):not(#p20):not(#p21) .v2r-cur { min-width: 0 !important; }
 
   /* 3D replay: one main button, quiet actions, then the choices by name */

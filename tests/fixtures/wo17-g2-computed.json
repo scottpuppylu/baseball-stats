@@ -424,7 +424,7 @@
   "scene Records": {
    "animation-name": "fl-scene-in, fl-scene-drift",
    "animation-duration": "0.46s, auto",
-   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-portrait.webp, none",
+   "background-image": "linear-gradient(rgba(10, 11, 14, 0.16), rgba(10, 11, 14, 0.3) 50%, rgba(10, 11, 14, 0.58)), bg-records-tablet.webp, none",
    "background-size": "auto, cover, auto",
    "background-position": "0% 0%, 50% 50%, 0% 0%",
    "opacity": "1",

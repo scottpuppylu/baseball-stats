@@ -212,6 +212,7 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
         const {context, page} = await open('v2', w, h);
         await page.evaluate(() => switchMainTab('tabScorebook'));
         await page.waitForFunction(() => document.body.classList.contains('v2-setup-on'));
+        await page.evaluate(() => Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {})))); // the page slides in by 10px: measure it at rest
         const s = await page.evaluate(() => {
           const prev = allGames.filter(x => (x.startingLineup || x.lineup || []).length >= 10)
             .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)))[0];
