@@ -221,10 +221,13 @@ const BASELINE = {
     // R72 (WO-52, PO-434, 12/29): re-hashed. The radar calls its walk axis 保送率 and shows one decimal like the bars beside it, the
     // pitcher comparison names each row's direction and dims the side behind, the custom order marks absent players, the CSV
     // export says 已下載. Display only: no stat formula changed; handlers and ids unchanged.
-    "script": "656d4b81d6950e1000726397d09d6663b76da1124c0d66244477089bf0159e96",
+    // R72 (WO-53, PO-438, 12/29): re-hashed. The player page lists its numbers in one table (profileNumbersHtml: the same values as before,
+    // each row opens how it is counted) and the hit-type ring chart is gone (the four hit counts stay in 累積), so two ids left:
+    // donutChart and profileHitTypeTitle. Display only: no stat formula changed; handlers unchanged.
+    "script": "a006c71ea6adde794acfcb002e8f9ac48e239cb246fa6f49a3c955318c0678bd",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
-  "idCount": 283,
-  "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"
+  "idCount": 281,
+  "ids": "a730341d7c76257639d1c69b1578fbf3d8fbf7555fcfa78852d5ddff00d1a317"
 };
 test('business script is byte-identical to the approved baseline', () => {
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
