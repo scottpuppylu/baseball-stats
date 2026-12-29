@@ -314,6 +314,14 @@
       c.textBaseline = 'alphabetic';
     }
     // The ball's trail up to time t, the ball and its shadow.
+    const TRAIL = 0.8, paths = new WeakMap();
+    function pathOf(plan) {
+      if (!paths.has(plan)) {
+        const n = Math.max(8, Math.ceil(plan.total * 20));
+        paths.set(plan, Array.from({length: n + 1}, (_, i) => ballAt(plan, plan.total * i / n)));
+      }
+      return paths.get(plan);
+    }
     function drawBall(plan, t, color, k, alpha, keepTrail, art) {
       if (!plan) return;
       const tt = Math.min(t, plan.total), steps = Math.max(8, Math.ceil(tt * 40));
@@ -324,7 +332,13 @@
         c.strokeStyle = '#06121f'; c.globalAlpha = alpha * (keepTrail ? 0.4 : 0.5); c.lineWidth = 5.4 * k; c.stroke();
       }
       let prev = null;
-      for (let i = 0; i <= steps; i++) {
+      if (keepTrail && !art) {
+        // 全部軌跡: a landed ball's path no longer changes, so its points are kept and drawn as one line. The opacity is
+        // the one the overlapping short pieces used to add up to.
+        c.beginPath();
+        pathOf(plan).forEach((p, i) => { const q = project(p); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); });
+        c.strokeStyle = color; c.globalAlpha = alpha * TRAIL; c.lineWidth = 2.6 * k; c.stroke();
+      } else for (let i = 0; i <= steps; i++) {
         const p = ballAt(plan, tt * i / steps), q = project(p);
         if (prev) {
           c.beginPath(); c.moveTo(prev.x, prev.y); c.lineTo(q.x, q.y);
@@ -549,6 +563,7 @@
         b.setAttribute('aria-pressed', String(state[key] === value));
       });
       state.playing = true;
+      state.rev = (state.rev || 0) + 1;
       syncPlay();
     }
     const syncPlay = () => { modal.querySelector('[data-s3="play"]').textContent = state.playing ? '❚❚ 暫停' : '▶ 播放'; };
@@ -560,9 +575,12 @@
 
     // Size the stage: tall on phones (portrait), wide on tablets and desktops.
     // Breakpoint exception (WO-19 A18, 總監 accepted): 640 picks the canvas aspect (portrait vs landscape), not the page layout.
-    const portrait = () => innerWidth < 640;
+    // Measured here, not on every frame: reading them there made the browser lay the page out again each time.
+    let tall = innerWidth < 640, stageWidth = 1;
+    const portrait = () => tall;
     function size() {
-      const width = stage.clientWidth;
+      tall = innerWidth < 640;
+      const width = stageWidth = Math.max(1, stage.clientWidth);
       const height = Math.round(Math.min(innerHeight * (portrait() ? 0.54 : 0.62), width * (portrait() ? 0.98 : 0.6)));
       stage.style.height = height + 'px';
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -627,7 +645,7 @@
     }
     modal.querySelector('[data-s3="batter"]')?.addEventListener('change', e => { state.batter = e.target.value; rebuild(); });
 
-    let last = performance.now(), hudShown = null;
+    let last = performance.now(), hudShown = null, drawn = '', sway = 0;
     const drift = reduceMotion() ? 0 : 1;
     function frame(now) {
       if (!viewer || viewer.modal !== modal) return;
@@ -637,18 +655,24 @@
         if (state.time >= state.length) { state.playing = false; syncPlay(); }
       }
       idle += dt;
+      if (state.playing) sway += dt;
       // The automatic camera directs every shot; a fixed angle only drifts a little. Dragging takes over for a few seconds.
       if (!drag && idle > 3) {
         if (state.cam === 'auto' && drift) glide(eng.view, shot(state, portrait()), dt);
-        else if (drift) { const base = CAMERAS[state.cam]; eng.view.az += ((base.az + Math.sin(now / 5200) * 7) - eng.view.az) * Math.min(1, dt * 0.8); }
+        else if (drift) { const base = CAMERAS[state.cam]; eng.view.az += ((base.az + Math.sin(sway / 5.2) * 7) - eng.view.az) * Math.min(1, dt * 0.8); }
       }
-      const ctx = canvas.getContext('2d'), k = canvas.width / Math.max(1, stage.clientWidth);
+      viewer.raf = requestAnimationFrame(frame);
+      // WO-50: a paused or finished replay whose camera has settled looks the same as the last frame, so it is not redrawn.
+      const v = eng.view, look = [state.time, canvas.width, canvas.height, state.rev, document.fonts.status,
+        ...[v.az, v.el, v.zoom * 50, v.follow * 50, v.target.x, v.target.z].map(n => n.toFixed(2))].join();
+      if (look === drawn) return;
+      drawn = look;
+      const ctx = canvas.getContext('2d'), k = canvas.width / stageWidth;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const shown = eng.draw(state, canvas.width, canvas.height, {scale: k});
       // Rebuilt only when its text changes: replacing the same markup every frame cost a style and layout pass each time.
       const text = hudText(state, shown);
       if (text !== hudShown) { hud.innerHTML = text; hudShown = text; }
-      viewer.raf = requestAnimationFrame(frame);
     }
     setCam(drift ? 'auto' : 'home');
     idle = 3;

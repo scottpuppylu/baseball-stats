@@ -49,6 +49,28 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     assert.deepEqual([plays.foBefore, plays.foAfter], [0, 1], 'outs change when the catch is made');
     assert.equal(plays.bbBall, null);
     assert.deepEqual([plays.bbBases, plays.dblBases], [1, 2]);
+    // WO-50: a paused replay whose camera has settled is not redrawn; dragging and playing start the drawing again.
+    const idle = await page.evaluate(async () => {
+      const v = spray3d.viewer(), draw = v.eng.draw, wait = ms => new Promise(r => setTimeout(r, ms));
+      const canvas = document.querySelector('#spray3dModal canvas'), play = document.querySelector('#spray3dModal [data-s3="play"]');
+      let n = 0;
+      v.eng.draw = (...a) => { n++; return draw(...a); };
+      const during = async ms => { n = 0; await wait(ms); return n; };
+      const playing = await during(300);
+      if (v.state.playing) play.click();
+      await wait(6500); // the idle camera takes over after three seconds and glides to its shot
+      const paused = await during(500);
+      const at = (type, x) => canvas.dispatchEvent(new PointerEvent(type, {pointerId: 1, clientX: x, clientY: 200, bubbles: true}));
+      canvas.setPointerCapture = () => {};
+      at('pointerdown', 100); at('pointermove', 160);
+      const dragged = await during(200);
+      at('pointerup', 160);
+      play.click();
+      const again = await during(300);
+      return {playing, paused, dragged, again};
+    });
+    assert.equal(idle.paused, 0, `a paused, settled replay draws nothing (${JSON.stringify(idle)})`);
+    assert.ok(idle.playing > 3 && idle.dragged > 0 && idle.again > 3, `drawing goes on while playing and dragging (${JSON.stringify(idle)})`);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#spray3dModal').count(), 0);
 
