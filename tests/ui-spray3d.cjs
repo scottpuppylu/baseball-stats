@@ -71,6 +71,19 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
     });
     assert.equal(idle.paused, 0, `a paused, settled replay draws nothing (${JSON.stringify(idle)})`);
     assert.ok(idle.playing > 3 && idle.dragged > 0 && idle.again > 3, `drawing goes on while playing and dragging (${JSON.stringify(idle)})`);
+    // WO-52: another camera angle keeps a paused replay paused on the same ball; a playing one goes on.
+    const angle = await page.evaluate(async () => {
+      const s = spray3d.state(), press = q => document.querySelector(`#spray3dModal ${q}`).click(), wait = ms => new Promise(r => setTimeout(r, ms));
+      const at = () => [s.playing, s.time, spray3d.locate(s).index];
+      if (s.playing) press('[data-s3="play"]');
+      const paused = at(); press('[data-s3-cam="first"]'); await wait(300);
+      const after = at(), label = document.querySelector('#spray3dModal [data-s3="play"]').textContent;
+      press('[data-s3="play"]'); press('[data-s3-cam="home"]');
+      return {paused, after, label, playing: s.playing};
+    });
+    assert.deepEqual(angle.after, angle.paused, 'paused stays paused, same moment');
+    assert.match(angle.label, /播放/);
+    assert.equal(angle.playing, true);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#spray3dModal').count(), 0);
 

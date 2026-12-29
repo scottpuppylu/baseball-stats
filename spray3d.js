@@ -562,7 +562,7 @@
         b.classList.toggle('s3-on', state[key] === value);
         b.setAttribute('aria-pressed', String(state[key] === value));
       });
-      state.playing = true;
+      if (restart) state.playing = true; // WO-52: a new camera angle keeps a paused replay paused, on the same ball
       state.rev = (state.rev || 0) + 1;
       syncPlay();
     }

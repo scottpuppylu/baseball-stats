@@ -147,6 +147,14 @@ function diffPaths(a, b, at = '') {
       assert.ok(cache.again);
       passed.push('AC-5 快取作廢');
 
+      // WO-52：打開頁面不自己捲；按了分段、內容在畫面外才捲，看得到之後再按就不動。
+      const seen = async name => { await ui.tabTo(name); await page.waitForTimeout(900); return page.evaluate(() => { const r = document.querySelector('.v2r-tabs').getBoundingClientRect(); return {y: Math.round(scrollY), top: r.top, room: innerHeight - r.bottom}; }); };
+      await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+      const first = await seen('innings'), second = await seen('batters');
+      assert.ok(first.top >= 0 && first.room >= 844 / 2, `the content shows after the tap: ${JSON.stringify(first)}`);
+      assert.ok(Math.abs(second.y - first.y) <= 1, 'no scroll when the content already shows');
+      await seen('summary');
+      await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
       // AC-5 逐局排序：後攻場（資料先存下半）與 A9 先攻場都照 1上、1下、2上…
       for (const id of ['game_review_home', 'game_20260315_mech', 'game_20261001_0411']) {
         await ui.choose(id); await ui.tabTo('innings');

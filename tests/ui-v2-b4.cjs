@@ -244,6 +244,16 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
             return r;
           });
           assert.deepEqual(none, {from: '沒有上一場，請逐棒選', filled: 0, pos: 0}, 'no previous game: every slot empty, picked by hand');
+          // WO-52：清空後寫「已清空」，按「復原」整份打線和守位都回來。
+          const look = () => page.evaluate(() => ({from: document.querySelector('[data-v2-from]').textContent, names: [...document.querySelectorAll('.v2l-setup .v2u-name')].map(b => b.textContent), pos: [...document.querySelectorAll('.v2l-setup .v2u-pos')].map(b => b.textContent)}));
+          const full = await look();
+          await tap(page, '[data-act="su-clear"]');
+          const empty = await look();
+          assert.equal(empty.from, '已清空');
+          assert.ok(empty.names.every(n => n === '選球員'));
+          await tap(page, '.v2u-snack [data-act="snack-undo"]');
+          assert.deepEqual(await look(), full, 'the emptied lineup comes back whole');
+          await page.evaluate(() => { window.uiV2.live.state.busyUntil = 0; });
           // 手排：第 1 棒選人 → 守位，沿用舊版的對調規則。
           await tap(page, '[data-act="su-player"][data-i="0"]');
           const second = await page.evaluate(() => document.querySelectorAll('.v2l-setup .v2u-name')[1].getAttribute('aria-label').replace(/^第 \d+ 棒：/, ''));
@@ -260,6 +270,14 @@ const games = page => page.evaluate(() => ({live: !!activeGame, status: activeGa
     {
       const {context, page} = await open('v2');
       await startV2(page, 'B4 保護');
+      // WO-52：記一球的視窗，點外面不關；× 會關。其他視窗點外面照樣關。
+      const sheet = () => page.evaluate(() => window.uiV2.live.state.sheet);
+      await tap(page, '[data-act="off"][data-code="1H"]'); await tap(page, '.v2l-scrim');
+      assert.equal(await sheet(), 'pa', 'a tap beside the sheet keeps the play');
+      await tap(page, '.v2l-sheet .v2s-x');
+      assert.equal(await sheet(), null);
+      await tap(page, '[data-act="menu"]'); await tap(page, '.v2l-scrim');
+      assert.equal(await sheet(), null, 'other sheets still close');
       await key(page, 'K');
       await tap(page, '[data-act="menu"]'); await tap(page, '.v2l-sheet [data-act="upload"]');
       await settle(page);

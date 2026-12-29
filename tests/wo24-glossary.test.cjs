@@ -111,7 +111,7 @@ test('ability bars card: 20 PA, pool of 6 (pitchers 5), not ranked below', () =>
   assert.ok(t.includes(`不到 ${T.pool.minRanked} 人`) && t.includes('名次接著往下排') && t.includes('投手人少也照樣排'));
   // radar axes as drawn
   const ab = read('ability-card.js') + read('app-stats.js') + read('app-shell.js') + html;
-  assert.match(ab, /選球 \(BB%\)/);
+  assert.match(ab, /雷達第三項改成「保送率 \(BB%\)」/); // R72 WO-52: the axis reads 保送率 like the bars beside it (was 選球)
   // R72 (WO-25 G2a item 26): the card lists the RADAR_AXES axes (wOBA left the radar; BABIP joined).
   // R72 WO-28 G3 (D 名稱): Contact% has one name everywhere, 「沒被三振的打數比例」 (PANEL_SPEC); was 「擊球掌握 (1 − K%)」. WO-31 R-M19: the card writes the real formula (AB − K) ÷ AB, not 1 − K%.
   for (const a of S.RADAR_AXES) assert.ok(t.includes(a.key === 'contact' ? '沒被三振的打數比例＝(打數 − 三振) ÷ 打數' : a.label.replace('長打破壞', '長打')), a.label);

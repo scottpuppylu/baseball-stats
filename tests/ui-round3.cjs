@@ -258,6 +258,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
     await page.evaluate(() => switchMainTab('tabOverview'));
     await openTool(page, 'flToolsButton'); // CSV export lives in the tools panel
     const [csvDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#globalToastContainer > *')].some(t => t.textContent === '已下載')), 'WO-52: the export says it is done');
     await page.click('#flTools .fl-tools-done');
     const csv = fs.readFileSync(await csvDownload.path(), 'utf8').replace(/^﻿/, '').trim().split('\n');
     assert.match(csv[0], /^選手,打席,打數,安打,.*,OPS,攻擊指數,wOBA,ISO,.*,RC,RC\/3 指數（100＝隊平均）$/); // R72 (WO-24 G2): SDI / xBA / xSLG / xwOBA columns removed (items 7, 9)

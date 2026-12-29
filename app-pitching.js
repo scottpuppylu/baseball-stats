@@ -1043,6 +1043,7 @@
       const rows = [CSV_COLUMNS.map(([, label]) => label).join(',')]
         .concat(agg.players.map(p => CSV_COLUMNS.map(([key]) => csvCell(p, key)).join(',')));
       downloadFile('\uFEFF' + rows.join('\n') + '\n', 'text/csv;charset=utf-8;', `淡江航太系壘成績匯總_${getTaipeiDateString()}.csv`);
+      showToast('已下載');
     });
 
     // 完整備份：這台裝置目前的全部資料（日誌、賽事、頭像、標籤、守位排名、支援名冊，以及進行中的比賽）存成一個 JSON 檔。

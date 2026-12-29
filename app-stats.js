@@ -470,9 +470,12 @@
         const max = Math.max(Number(r.a) || 0, Number(r.b) || 0) || 1;
         const w = v => (statMissing(v) ? 0 : Math.max(0, Math.min(100, Number(v) / max * 100))).toFixed(1);
         const f = v => statMissing(v) ? '無資料' : r.fmt(Number(v));
-        return `<div class="fl-db-row" role="img" aria-label="${r.label}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}">
+        // WO-52: a row that says which way is good (low: true / false) names it, and the side that is behind goes dim.
+        const way = r.low === undefined ? '' : r.low ? '越低越好' : '越高越好';
+        const behind = !way || statMissing(r.a) || statMissing(r.b) || f(r.a) === f(r.b) ? '' : (Number(r.a) < Number(r.b)) === r.low ? ' b-behind' : ' a-behind';
+        return `<div class="fl-db-row${behind}" role="img" aria-label="${r.label}${way ? `（${way}）` : ''}：${nameA} ${f(r.a)}，${nameB} ${f(r.b)}，隊平均 ${f(r.team)}">
           <b class="fl-db-val is-a tabular-nums">${f(r.a)}</b><span class="fl-db-half is-a"><span style="width:${w(r.a)}%"></span></span>
-          <span class="fl-db-label">${r.label}<small>${statMissing(r.team) ? '' : `隊平均 ${f(r.team)}`}</small></span>
+          <span class="fl-db-label">${r.label}${way ? `<small>${way}</small>` : ''}<small>${statMissing(r.team) ? '' : `隊平均 ${f(r.team)}`}</small></span>
           <span class="fl-db-half is-b"><span style="width:${w(r.b)}%"></span></span><b class="fl-db-val is-b tabular-nums">${f(r.b)}</b>
         </div>`;
       };
@@ -1356,11 +1359,14 @@
     // B42: the note sits inside the radar card and the card grows with it (it used to spill onto the next card); the
     // promised values are right there in a tap-open list. A radar with no PR on any axis is not drawn at all.
     // PO-314: the axis is 「三振率」, so every place shows the strikeout rate itself (K 2, PA 17 → 12%); fewer is further out.
+    // WO-52: the radar and the bars beside it write one number one way (11.5%, 13%) and call it by one name (保送率).
+    const radarPct = v => `${(Number(v) * 100).toFixed(1).replace(/\.0$/, '')}%`;
+    const radarName = axis => axis.field === 'bb_pct' ? '保送率' : axis.label;
     function radarRawText(p, axis) {
       const raw = StatsCore.radarValue(p, axis);
       if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) return '無資料';
       const v = Number(raw);
-      return /_pct$/.test(axis.field) ? `${(v * 100).toFixed(0)}%` : v.toFixed(3).replace(/^0\./, '.');
+      return /_pct$/.test(axis.field) ? radarPct(v) : v.toFixed(3).replace(/^0\./, '.');
     }
     // WO-20 批 2 (R1 corrected 12/19, R3, R4; PO-254/255/256): both batter radars draw each person's actual value against
     // the team average; no percentile anywhere. One axis = one straight scale centred on the PA-weighted team average
@@ -1402,11 +1408,11 @@
       const v = StatsCore.radarValue(q, axis);
       return v !== null && v !== undefined && Number.isFinite(Number(v));
     }
-    const radarNum = (axis, v) => /_pct$/.test(axis.field) ? `${(Number(v) * 100).toFixed(0)}%` : (window.flDataViz ? flDataViz.rate(v) : Number(v).toFixed(3));
+    const radarNum = (axis, v) => /_pct$/.test(axis.field) ? radarPct(v) : (window.flDataViz ? flDataViz.rate(v) : Number(v).toFixed(3));
     // the vertex text is the real number of the stat behind the axis (三振率 is the strikeout rate itself)
     function radarVertexText(q, axis) {
       const v = StatsCore.radarValue(q, axis);
-      return axis.field === 'bb_pct' ? `保送 ${radarNum(axis, v)}` : `${radarNum(axis, v)}`;
+      return radarNum(axis, v);
     }
     function radarScaleSource(sc, n) {
       return sc.source.startsWith('pool') ? `滿 ${n} 打席的 ${sc.n} 人`
@@ -1418,10 +1424,9 @@
     const radarEnd = (axis, v, what) => v < 0 ? `${what}在 ${radarNum(axis, 0)} 以外（不會低於 0，沒有人到得了${what}）` : `${what} ${radarNum(axis, v)}`;
     function radarScaleHtml(model) {
       const rows = model.axes.map(({axis, sc}) => {
-        if (!sc) return `<li>${escHtml(axis.label)}：隊平均無資料</li>`;
+        if (!sc) return `<li>${escHtml(radarName(axis))}：隊平均無資料</li>`;
         const out = axis.lowerIsBetter ? sc.lo : sc.hi, inner = axis.lowerIsBetter ? sc.hi : sc.lo;
-        const name = axis.field === 'bb_pct' ? '保送率' : axis.label;
-        return `<li>${escHtml(axis.label)}${name === axis.label ? '' : `（${escHtml(name)}）`}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越少越往外）' : ''}；<span class="ui-nobr">兩端取自${escHtml(radarScaleSource(sc, model.n))}</span></li>`; // G3_VERIFY 7: no 「9／人」 widow
+        return `<li>${escHtml(radarName(axis))}：中間虛線圈＝隊平均 ${radarNum(axis, sc.avg)}，${radarEnd(axis, out, '最外圈')}，${radarEnd(axis, inner, '圓心')}${axis.lowerIsBetter ? '（越少越往外）' : ''}；<span class="ui-nobr">兩端取自${escHtml(radarScaleSource(sc, model.n))}</span></li>`; // G3_VERIFY 7: no 「9／人」 widow
       }).join('');
       return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈，往外、往內每一格一樣寬。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
@@ -1439,7 +1444,7 @@
     const RADAR_TITLE = '虛線圈＝隊平均，越外圈越好';
     const radarTitle = () => ({display: true, text: RADAR_TITLE, color: '#cbd5e1', font: {size: 13, weight: '500'}, padding: {top: 0, bottom: 8}});
     // PO-369/371: the title above a radar says the answer. sets = one or two lists of radii (50 = the team average, more is better).
-    function radarLead(canvasId, sets, names = [], texts = null, labels = StatsCore.RADAR_AXES.map(a => a.label)) { // labels: this radar's own axes (the pitcher's are not the batter's)
+    function radarLead(canvasId, sets, names = [], texts = null, labels = StatsCore.RADAR_AXES.map(radarName)) { // labels: this radar's own axes (the pitcher's are not the batter's)
       const el = document.querySelector(`[data-radar-lead="${canvasId}"]`); if (!el) return;
       const NUM = ['零', '一', '兩', '三', '四'], ok = sets[0].map((v, i) => sets.every(s => s[i] !== null && s[i] !== undefined) ? i : -1).filter(i => i >= 0), n = ok.length;
       if (!n) { el.textContent = '四項能力'; return; }
@@ -1481,7 +1486,7 @@
       card.classList.toggle('radar-card-empty', host.hidden);
       if (!text) { el.textContent = ''; return; }
       // B45 (WO-28): the raw values read in the axis direction; the labels are the axis labels (item 3).
-      const list = people.map(({p, who}) => `<li>${who ? `<b class="text-slate-300">${escHtml(who)}</b>　` : ''}${StatsCore.RADAR_AXES.map(axis => `${escHtml(axis.label)} ${radarRawText(p, axis)}`).join('・')}</li>`).join('');
+      const list = people.map(({p, who}) => `<li>${who ? `<b class="text-slate-300">${escHtml(who)}</b>　` : ''}${StatsCore.RADAR_AXES.map(axis => `${escHtml(radarName(axis))} ${radarRawText(p, axis)}`).join('・')}</li>`).join('');
       el.innerHTML = `<p>${escHtml(text)}</p>${list ? `<details class="radar-raw mt-1"><summary class="cursor-pointer text-sky-300 font-bold">看四項原始數字</summary><ul class="mt-1 space-y-0.5 text-slate-300">${list}</ul></details>` : ''}`;
     }
     // WO-28 PO-129 → WO-20 批 2 (PO-255/274): every radar point carries its actual value (dataset.valueTexts; 「無資料」
@@ -1492,7 +1497,7 @@
     // line. Each axis label is now the name plus one line per player (radarAxisLabels), so Chart.js fits the whole block
     // outside the web; the scale draws nothing visible (pointLabels colour is clear) and this plugin writes the lines in
     // their colours inside the boxes Chart.js reserved: never on a line, never on another label.
-    const radarAxisLabels = sets => StatsCore.RADAR_AXES.map((a, i) => [window.g3Codes ? window.g3Codes(a.label) : a.label,
+    const radarAxisLabels = sets => StatsCore.RADAR_AXES.map((a, i) => [window.g3Codes ? window.g3Codes(radarName(a)) : radarName(a),
       ...sets.map(ds => { const text = ds.valueTexts && ds.valueTexts[i] !== undefined && ds.valueTexts[i] !== null ? ds.valueTexts[i] : '無資料'; return String(text).replace(/\n/g, ' '); }), ...(a.lowerIsBetter ? ['越少越外圈'] : [])]);
     const radarPrLabelPlugin = {
       id: 'radarPrLabels',

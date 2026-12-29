@@ -303,7 +303,7 @@
     amber: 'border-amber-700/60 bg-amber-950/40 text-amber-300'
   };
   const REL_TONES = {high: 'text-emerald-300 border-emerald-700/50', mid: 'text-sky-300 border-sky-700/50', low: 'text-amber-300 border-amber-700/50'};
-  const dimensions = () => radarAxes().map(a => [a.key, a.short, a.hint]); // WO-25 item 20 (B35): same list as the radar
+  const dimensions = () => radarAxes().map(a => [a.key, a.field === 'bb_pct' ? '保送率' : a.short, a.hint]); // WO-52: named as on the radar and the bars; WO-25 item 20 (B35): same list as the radar
   const MODES = {
     single: r => r.name === selectedPlayerName,
     all: () => true,

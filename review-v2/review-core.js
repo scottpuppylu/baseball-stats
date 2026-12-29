@@ -400,6 +400,16 @@
     }
   }
   const redraw = () => draw(null, true);
+  // WO-52: a tab at the foot of the screen changed something out of sight. Bring the tabs to the top, only after a tap and
+  // only when less than half a screen of the content shows.
+  function showPanel() {
+    const bar = ui.root?.querySelector('.v2r-tabs'), panel = ui.root?.querySelector('#v2r-panel');
+    if (!bar || !panel) return;
+    const nav = document.querySelector('.ui-mobile-nav'), floor = nav && nav.checkVisibility?.() ? nav.getBoundingClientRect().top : innerHeight;
+    const box = panel.getBoundingClientRect(), top = bar.getBoundingClientRect().top;
+    if (top >= 0 && floor - box.top >= Math.min(box.height, innerHeight / 2)) return;
+    bar.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }
 
   // ---------- 載入（spray3d、game-video、詳情與編輯） ----------
   const loading = {};
@@ -600,9 +610,10 @@
           ui.tab = t.dataset.tab; redraw();
           ui.root?.querySelector(`[data-tab="${ui.tab}"]`)?.focus({preventScroll: true});
         }
+        showPanel();
         break;
       case 'menu': menuSheet(); break;
-      case 'fix': closeSheet(); if (ui.tab !== 'innings') { ui.tab = 'innings'; redraw(); } ui.root?.querySelector('[data-tab="innings"]')?.focus({preventScroll: true}); break;
+      case 'fix': closeSheet(); if (ui.tab !== 'innings') { ui.tab = 'innings'; redraw(); } ui.root?.querySelector('[data-tab="innings"]')?.focus({preventScroll: true}); showPanel(); break;
       case 'replay': case 'image': case 'video': case 'download': media(act); break;
       case 'log': legacy('syncReviewGameToTeamLogs', id); break;
       case 'unlog': legacy('undoGameFromTeamLogs', id); break;

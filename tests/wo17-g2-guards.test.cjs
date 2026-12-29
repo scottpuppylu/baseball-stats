@@ -51,6 +51,16 @@ test('row 8 / F1: the motion multiplier stays 1 (animation lengths = today\'s va
 test('row 15: still no :has() in the stylesheets', () => {
   assert.equal(count(allCss(), /:has\(/g), 0);
 });
+// WO-52: 「投球 ›」 had the hidden attribute and still showed, because a rule gave it display: flex. One rule now wins over all of them.
+test('WO-52: [hidden] outweighs every display rule of the site', () => {
+  const rule = read('index.html').match(/\[hidden\]:is\(\[hidden\], ((?:#x)+)\) \{ display: none !important; \}/);
+  assert.ok(rule, 'the rule is in the inline style');
+  let most = 0;
+  for (const f of ['ui-comfort.css', 'ui-theme.css', 'ui-v2.css', 'ui-night.css', 'ui-glass-po.css', 'ui-art.css', 'ui-simple.css', 'ui-charts.css', 'ui-lineup.css', 'ui-milestones.css'])
+    for (const [, sel] of read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*display:[^;{}]*!important/g))
+      for (const one of sel.split(/,(?![^(]*\))/)) most = Math.max(most, (one.match(/#[\w-]/g) || []).length);
+  assert.ok(most > 0 && rule[1].length / 2 > most, `the rule carries ${rule[1].length / 2} ids, the heaviest display rule ${most}`);
+});
 test('G5: all site CSS is in ONE cascade layer `fl` (more layers would let layer order beat specificity)', () => {
   for (const f of ['ui-comfort.css', 'ui-theme.css', 'ui-v2.css', 'vendor/tailwind-site.css']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');

@@ -258,6 +258,9 @@ body.v2-live-on { overflow: hidden; }
 }
 .v2l-snack[hidden] { display: none; }
 .v2l-snack.tone-neutral { color: var(--v2-white); }
+/* WO-52: the same bar on the setup page: floats above the start button and the phone's tab bar */
+.v2u-snack { position: fixed; z-index: 44; left: 16px; right: 16px; bottom: calc(148px + env(safe-area-inset-bottom)); width: auto; max-width: 640px; margin: 0 auto; }
+@media (min-width: 768px) { .v2l-snack.v2u-snack { bottom: calc(24px + env(safe-area-inset-bottom)); width: auto; } }
 .v2l-snack.tone-error { border-color: var(--v2-white); }
 .v2l-snack-t { font-size: var(--fl-fs-22); line-height: 1.15; font-weight: var(--fl-fw-800); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v2l-undo { min-width: 88px; min-height: 52px; padding: 0 14px; border-radius: var(--fl-rad-999px); border: 3px solid var(--v2-dark); background: var(--v2-dark); color: var(--v2-white); font-size: var(--fl-fs-16); font-weight: var(--fl-fw-800); }

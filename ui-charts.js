@@ -60,7 +60,7 @@
     const top = max || Math.max(...rows.map(r => r.value), avg || 0) || 1;
     return `<div class="fc-rank${avg === undefined ? '' : ' has-avg'}"${avg === undefined ? '' : ` style="--avg:${(avg / top).toFixed(4)}"`}>${avg === undefined ? '' : `<p class="fc-avg"><span>${esc(avgText)}</span></p>`}${rows.map(r => {
       const tag = r.name && tap ? 'button' : 'div', act = r.name && tap ? ` type="button" ${tap}="${esc(r.name)}"` : '';
-      return `${r.head ? `<p class="fc-split">${esc(r.head)}</p>` : ''}<${tag} class="fc-row${r.on ? ' is-on' : ''}"${act}><span class="fc-name">${esc(r.label)}</span><span class="fc-track"><i style="width:${(r.value / top * 100).toFixed(1)}%"></i></span><span class="fc-val">${esc(r.text)}</span></${tag}>`;
+      return `${r.head ? `<p class="fc-split">${esc(r.head)}</p>` : ''}<${tag} class="fc-row${r.on ? ' is-on' : ''}${r.sub ? ' has-sub' : ''}"${act}><span class="fc-name">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="fc-track"><i style="width:${(r.value / top * 100).toFixed(1)}%"></i></span><span class="fc-val">${esc(r.text)}</span></${tag}>`;
     }).join('')}</div>`;
   }
   // cols: [{h (0..levels.length), tone, date, note}] — columns that stand on a floor; an out is a short dash.
@@ -191,7 +191,7 @@
       const s = {}; rows.forEach(r => { if (r.slot >= 1 && r.slot <= 15) (s[r.slot] = s[r.slot] || []).push(r.kind !== 'o'); });
       const t = Object.entries(s).map(([k, v]) => ({k: +k, n: v.length, r: v.filter(Boolean).length / v.length})); if (!t.length) return '';
       const avg = rows.filter(r => r.kind !== 'o').length / rows.length, best = [...t].filter(x => x.n >= 10).sort((a, b) => b.r - a.r).slice(0, 2).map(x => x.k).sort((a, b) => a - b);
-      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', `有逐打席紀錄的 ${rows.length} 個打席，白色高過平均`, rankBars(t.map(x => ({label: `第 ${x.k} 棒`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `平均 ${rate3(avg)}`}),
+      return card('slots', best.length ? `第 ${best.join('、')} 棒最常上壘` : '每一棒的上壘率', `有逐打席紀錄的 ${rows.length} 個打席，白色高過平均`, rankBars(t.map(x => ({label: `第 ${x.k} 棒`, sub: `${x.n} 打席`, value: x.r, text: rate3(x.r), on: x.r >= avg})), {avg, avgText: `平均 ${rate3(avg)}`}),
         table(['', '上壘', '打席'], t.map(x => [`第 ${x.k} 棒`, Math.round(x.r * x.n), x.n])));
     },
     night(rows, gameId) {

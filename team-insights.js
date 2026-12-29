@@ -1132,7 +1132,10 @@
     }
     const PHOTO = 232, MX = P + PHOTO + 36, G = 28; // the best batter: photograph, then the words beside it; G: air on each side of a hairline
     const HERO = {y: 62 + 34, h: 226};
-    const LINE = {y: HERO.y + HERO.h + 38, h: scored ? 36 + 52 * 2 : 36 + 52};
+    // WO-52: the innings can add up to less than the final score (the review page says the same under its line score).
+    const inningSum = runs => Object.values(runs).reduce((a, v) => a + v, 0), sumUs = inningSum(s.ourRuns), sumOpp = inningSum(s.oppRuns);
+    const gap = scored && (sumUs !== score.us || sumOpp !== score.opp) ? `有些得分沒有逐局紀錄（逐局合計 ${sumUs}:${sumOpp}，總比分 ${score.us}:${score.opp}）` : '';
+    const LINE = {y: HERO.y + HERO.h + 38, h: (scored ? 36 + 52 * 2 : 36 + 52) + (gap ? 34 : 0)};
     const BEST = {y: LINE.y + LINE.h + G * 2, h: mvp ? PHOTO : 0};
     const MILE = {y: BEST.y + BEST.h + (mvp ? (records.marks.length ? 26 : G * 2) : 0), h: records.marks.length * 42};
     const BOX = {y: MILE.y + MILE.h + (MILE.h ? G * 2 : 0), head: 64};
@@ -1214,6 +1217,7 @@
       const first = game.ourRole === '先攻';
       teamLine(ourName, first ? 0 : 1, i => s.ourRuns[i] ?? 0, 700);
       teamLine(oppName, first ? 1 : 0, i => s.oppRuns[i] ?? 0, 400);
+      if (gap) text(gap, P, LINE.y + LINE.h, 24, SUB);
     });
 
     // The best batter: a face, a name and why.

@@ -218,7 +218,10 @@ const BASELINE = {
     // Words and layout only: no stat formula and no lineup model weight changed (BACKTEST.md: the search stays as it was).
     // WO-48 (R61, 12/29): renderPage draws inside statsOnce, so one page reads the whole-team values once. No formula changed; every
     // total, player game, record and team game was compared with the version before (41 sets, 0 different).
-    "script": "3d698a30c57319cc8e9af982b041af740f3d6dc692ba97032976b14fae8fa134",
+    // R72 (WO-52, PO-434, 12/29): re-hashed. The radar calls its walk axis 保送率 and shows one decimal like the bars beside it, the
+    // pitcher comparison names each row's direction and dims the side behind, the custom order marks absent players, the CSV
+    // export says 已下載. Display only: no stat formula changed; handlers and ids unchanged.
+    "script": "656d4b81d6950e1000726397d09d6663b76da1124c0d66244477089bf0159e96",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
   "idCount": 283,
   "ids": "ed9587849e694f9f48b0da405aeac74f2d3eb65f80ccf99aab87a012462f7d83"

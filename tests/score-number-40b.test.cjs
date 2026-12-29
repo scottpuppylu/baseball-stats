@@ -35,6 +35,18 @@ test('V-40b: the postgame image reads a text score as a number (team-insights.js
   assert.strictEqual(out.score.opp, 9);
 });
 
+test('WO-52: the postgame image says so when the innings do not add up to the final score, and only then', () => {
+  const source = read('team-insights.js');
+  const part = source.slice(source.indexOf('    const inningSum = '), source.indexOf('    const BEST = '));
+  const run = (s, score, scored = true) => new Function('s', 'score', 'scored', 'HERO', `${part}\nreturn {gap, h: LINE.h};`)(s, score, scored, {y: 0, h: 0});
+  const even = run({ourRuns: {1: 4}, oppRuns: {1: 5}}, {us: 4, opp: 5}), odd = run({ourRuns: {1: 0}, oppRuns: {1: 2, 2: 1}}, {us: 4, opp: 5});
+  assert.equal(even.gap, '');
+  assert.equal(odd.gap, '有些得分沒有逐局紀錄（逐局合計 0:3，總比分 4:5）');
+  assert.ok(odd.h > even.h, 'the line has its own room under the table');
+  assert.equal(run({ourRuns: {}, oppRuns: {}}, {us: 0, opp: 0}, false).gap, '', 'no score kept: nothing to compare');
+  assert.match(source, /if \(gap\) text\(gap, P, LINE\.y \+ LINE\.h/);
+});
+
 test('K-04: the score trend adds half-inning runs stored as text as numbers (game-analysis.js analyse)', () => {
   const source = read('game-analysis.js');
   const window = {siteHooks: {after() {}}};

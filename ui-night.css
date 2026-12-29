@@ -509,6 +509,9 @@ html.ui-flight.g3n .fl-home .fl-band-head p:not(#g3x) { margin: 14px 0 6px; font
 .fl-db-half { display: flex; height: 8px; border-radius: 4px; background: var(--fl-d-track); }
 .fl-db-half.is-a { justify-content: flex-end; }
 .fl-db-half > span { border-radius: 4px; background: currentColor; }
+.fl-db-row:is(.a-behind, .b-behind) { min-height: 64px; }
+.a-behind > .is-a > span, .b-behind > .is-b > span { opacity: .5; } /* WO-52: the side that is behind is dim, its number still readable */
+.a-behind > .is-a.fl-db-val, .b-behind > .is-b.fl-db-val { opacity: .65; }
 
 /* DVZ-15: home's team numbers each get a quiet running-value line under them (layout unchanged, PO-267) */
 html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 90%); height: 22px; margin-top: 6px; overflow: visible; opacity: .8; }

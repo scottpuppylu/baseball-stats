@@ -38,6 +38,20 @@ const output=process.env.UI_QA_OUTPUT || path.join(os.tmpdir(),'baseball-ui-qa')
       assert.ok(attendance.present.includes('陳泓銘'));
       assert.ok(attendance.badge.includes(`${attendance.expected.length} 人`));
       assert.ok(attendance.button);
+      // WO-52: an absent player is marked in the custom order's lists and beside his slot; every slot of the chart shows its plate appearances.
+      const away=await page.evaluate(()=>{
+        const old=customLineup[2],name=Object.values(JERSEY_TO_NAME).find(n=>!presentPlayersSet.has(n)&&!customLineup.includes(n));
+        updateCustomLineupSlot(2,name);
+        const selects=()=>[...document.querySelectorAll('#customLineupPickersContainer select')];
+        const marked=[...selects()[2].options].filter(o=>o.textContent.includes('（未出席）')).map(o=>o.value).sort();
+        const notes=document.querySelectorAll('[data-slot-away]').length,beside=!!selects()[2].parentElement.querySelector('[data-slot-away]');
+        updateCustomLineupSlot(2,old);
+        return {name,marked,absent:Object.values(JERSEY_TO_NAME).filter(n=>!presentPlayersSet.has(n)).sort(),notes,beside,after:document.querySelectorAll('[data-slot-away]').length};
+      });
+      assert.ok(away.name);
+      assert.deepEqual(away.marked,away.absent);
+      assert.ok(away.beside&&away.notes>=1);
+      assert.equal(away.after,away.notes-1);
       // A coach's own attendance choice survives a later cloud refresh.
       const kept=await page.evaluate(async()=>{toggleAttendancePlayer('陳泓銘');await loadLogsFromGitHub();return presentPlayersSet.has('陳泓銘');});
       assert.equal(kept,false);

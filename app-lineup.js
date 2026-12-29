@@ -823,6 +823,7 @@
         const slot = i + 1;
         const currentName = customLineup[i] || allNames[0];
         const isCurrentDh = isDhEnabled && slot === customDhSlot;
+        const away = name => !presentPlayersSet.has(name); // WO-52: say it where the choice is made, not only at the foot of the page
 
         return `
           <div class="p-3 rounded-xl border space-y-2 transition ${
@@ -837,12 +838,13 @@
                   ? '<span class="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-600/70">指定打擊</span>'
                   : ''
               }
+              ${away(currentName) ? '<span class="text-xs text-rose-300 whitespace-nowrap" data-slot-away>要換人</span>' : ''}
             </div>
             <select onchange="updateCustomLineupSlot(${i}, this.value)" class="w-full bg-slate-900 border text-slate-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none font-medium ${
               isCurrentDh ? 'border-amber-600/80 focus:border-amber-400' : 'border-slate-700 focus:border-rose-500'
             }">
               ${allNames.map(name => `
-                <option value="${name}" ${name === currentName ? 'selected' : ''}>#${NAME_TO_JERSEY[name] ?? ''} ${name}</option>
+                <option value="${name}" ${name === currentName ? 'selected' : ''}>#${NAME_TO_JERSEY[name] ?? ''} ${name}${away(name) ? '（未出席）' : ''}</option>
               `).join('')}
             </select>
           </div>

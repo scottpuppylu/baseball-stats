@@ -67,7 +67,9 @@ test('WO-21a: base functions were found (git history available)', {skip: !B && '
 
 test('WO-21a: moved constants are identical to the scorer before the move', {skip: !B}, () => {
   for (const name of ['RESULT_TONE', 'RESULT_NAME', 'DEF_NAME', 'OFF_PAD', 'HITS', 'TRAJ_RULES', 'TRAJ_LABEL', 'INFIELD', 'POS_NAME', 'DEF_DESC', 'HIT_TRAJ_ZONE']) {
-    assert.deepEqual(JSON.parse(JSON.stringify(S[name])), JSON.parse(JSON.stringify(B[name])), name);
+    const want = JSON.parse(JSON.stringify(B[name]));
+    if (name === 'OFF_PAD') want.find(k => k[0] === 'SF').splice(1, 2, '犧牲打', '高飛'); // R72 WO-52: 犧牲打 is the large word (was 高飛); same place, same code
+    assert.deepEqual(JSON.parse(JSON.stringify(S[name])), want, name);
   }
   assert.deepEqual(J([...S.QUICK]), J([...B.QUICK]));
 });
@@ -116,7 +118,7 @@ test('WO-21a: offKeys (scorer call) renders the same keys as the old renderPad',
   // 舊 renderPad 的進攻鍵（5e4e6b6 L426 起）是這一段樣板；這裡用舊版的常數照原樣產生來比。
   const blocked = {DP: B.twoOutNote(['DP']), SF: B.twoOutNote(['SF'])};
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const old = B.OFF_PAD.map(([code, big, small]) => code in blocked
+  const old = B.OFF_PAD.map(k => k[0] === 'SF' ? ['SF', '犧牲打', '高飛'] : k).map(([code, big, small]) => code in blocked
     ? `<button type="button" class="v2l-key v2l-key-off tone-${B.RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" disabled aria-label="${esc(B.RESULT_NAME[code])}（${esc(blocked[code])}）"><b>${esc(big)}</b><small>不能記</small></button>`
     : `<button type="button" class="v2l-key tone-${B.RESULT_TONE[code]}" data-act="off" data-code="${esc(code)}" data-v2-fb data-v2-hap aria-label="${esc(B.RESULT_NAME[code])}"><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('');
   const src = execFileSync('git', ['show', `${BASE}:scorebook-v2.js`], {cwd: root, encoding: 'utf8', maxBuffer: 32 << 20});

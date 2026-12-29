@@ -1122,10 +1122,10 @@
       const sum = f => all.reduce((t, p) => t + (Number(f(p)) || 0), 0), bf = sum(p => p.tbf);
       const rate = (p, k) => { const v = p.rankInputs?.rankBy?.[k]; return v === undefined ? null : v; };
       html = flDumbbell([
-        {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct},
-        {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct},
-        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct},
-        {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: sum(p => p.walkFree?.halves) ? sum(p => p.walkFree?.walkFree) / sum(p => p.walkFree?.halves) : null, fmt: pct}
+        {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct, low: true},
+        {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct, low: false},
+        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct, low: true},
+        {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: sum(p => p.walkFree?.halves) ? sum(p => p.walkFree?.walkFree) / sum(p => p.walkFree?.halves) : null, fmt: pct, low: false}
       ], a.name, b.name) // eslint-disable-line no-undef
         + `<p class="fl-lb-note">${esc(a.name)} 面對 ${a.tbf} 位打者、${esc(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。</p>`;
     }

@@ -192,6 +192,8 @@ async function runOps(page) {
       assert.equal(now.length, base.length, 'same number of steps');
       const diffs = [];
       for (let i = 0; i < base.length; i++) {
+        // R72 WO-52: the 高飛 key reads 犧牲打 large and 高飛 small (大字小字對調); everything else on the pad stays byte-identical.
+        base[i].pad = base[i].pad.replace('<b>高飛</b><small>犧牲打</small>', '<b>犧牲打</b><small>高飛</small>').replace('<b>高飛</b><small>不能記</small>', '<b>犧牲打</b><small>不能記</small>');
         for (const part of ['game', 'pad', 'sheet', 'view']) {
           if (base[i][part] === now[i][part]) continue;
           diffs.push({step: base[i].label, part, base: base[i][part], now: now[i][part]});

@@ -154,7 +154,8 @@
   setupHost.className = 'v2-setup-host';
   setupHost.setAttribute('data-sb-v2', '');
   setupHost.hidden = true;
-  setupHost.innerHTML = '<div class="v2l-setup" role="region" aria-label="新版開賽設定" hidden></div>';
+  setupHost.innerHTML = '<div class="v2l-setup" role="region" aria-label="新版開賽設定" hidden></div>'
+    + '<div class="v2u-snack" role="status" aria-live="polite" hidden></div>'; // WO-52: 清空 can be undone here too
   const scorebookPanel = document.getElementById('panelScorebook');
   if (scorebookPanel) scorebookPanel.prepend(setupHost); else main.prepend(setupHost);
   // 進出全螢幕記分的轉場：背景網站淡出模糊的那一層（只在轉場中出現；記分畫面本身不透明，平常不用模糊）。
@@ -166,7 +167,7 @@
   const $ = sel => root.querySelector(sel);
   const els = {head: $('.v2l-head'), board: $('.v2l-board'), card: $('.v2l-card'), recent: $('.v2l-recent'), order: $('.v2l-order'), field: $('.v2l-field'),
     pad: $('.v2l-padwrap'), snack: $('.v2l-snack'), layer: $('.v2l-layer'), sheet: $('.v2l-sheet'),
-    warn: $('.v2l-warnbar'), lock: $('.v2l-lock'), setup: setupHost.querySelector('.v2l-setup')};
+    warn: $('.v2l-warnbar'), lock: $('.v2l-lock'), setup: setupHost.querySelector('.v2l-setup'), setupSnack: setupHost.querySelector('.v2u-snack')};
   if (hcSaved()) { root.classList.add('hc'); setupHost.classList.add('hc'); document.body.classList.add('v2-hc'); } // 沒有儲存空間：預設關
 
   // 球場（zoneAt、fieldSvg、落點換算）在 scorebook-input.js。
@@ -406,14 +407,15 @@
     haptics.attach(els.pad);
   }
   function renderSnack() {
-    const s = ui.snack;
-    if (!s) { els.snack.hidden = true; els.snack.innerHTML = ''; return; }
-    els.snack.className = `v2l-snack tone-${s.tone}`;
-    els.snack.innerHTML = `<p class="v2l-snack-t">${esc(s.text)}</p>`
+    const s = ui.snack, box = setupShown ? els.setupSnack : els.snack;
+    for (const el of [els.snack, els.setupSnack]) if (!s || el !== box) { el.hidden = true; el.innerHTML = ''; if (el === els.setupSnack) el.className = 'v2u-snack'; }
+    if (!s) return;
+    box.className = `v2l-snack${box === els.setupSnack ? ' v2u-snack' : ''} tone-${s.tone}`;
+    box.innerHTML = `<p class="v2l-snack-t">${esc(s.text)}</p>`
       + (s.undo ? '<button type="button" class="v2l-undo" data-act="snack-undo" data-v2-fb data-v2-hap>復原</button>' : '')
       + (s.undo ? (reducedMotion.matches ? '<span class="v2l-drain-txt">6 秒內可復原</span>' : '<span class="v2l-drain" aria-hidden="true"></span>') : '');
-    els.snack.hidden = false;
-    haptics.attach(els.snack);
+    box.hidden = false;
+    haptics.attach(box);
   }
   function fitField() {
     // 手機：球場吃掉剩下的高度；小於 150 px 就不顯示（原型規則）。
@@ -1051,7 +1053,7 @@
       + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>指定打擊</span><small>${s.dh ? '有・11 棒' : '無・10 棒'}</small></button></div>`
       + '</div>'
       + '<div class="v2u-lineup" role="group" aria-label="先發打線">'
-      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.fit ? `・${esc(s.fit)}` : s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
+      + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.cleared ? (filled ? `已選 ${filled} 棒` : '已清空') : s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.fit ? `・${esc(s.fit)}` : s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
       + `<button type="button" class="v2u-clear" data-act="su-clear"${filled ? '' : ' disabled'}>清空</button></div>`
       + `<ol class="v2u-list">${rows}</ol></div>`
       + `<p class="v2u-err" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`
@@ -1065,7 +1067,24 @@
     haptics.fire('error');
     if (button) { const b = els.setup.querySelector(`[data-act="${button.dataset.act}"]`); if (b) { b.classList.add('v2-err'); setTimeout(() => b.classList.remove('v2-err'), 1200); } }
   }
-  function setupTouch() { ui.setup.touched = true; ui.setup.error = ''; }
+  function setupTouch() { ui.setup.touched = true; ui.setup.error = ''; if (ui.snack?.undo?.kind === 'setup') setSnack(null); }
+  // WO-52: 清空 keeps the emptied lineup for the same six seconds as a recorded play.
+  function setupClear() {
+    const s = ui.setup, size = s.dh ? 11 : 10;
+    const before = {lineup: s.lineup, pos: s.pos, from: s.from, cleared: !!s.cleared, touched: s.touched};
+    setupTouch();
+    Object.assign(s, {lineup: Array(size).fill(''), pos: Array(size).fill(''), from: null, cleared: true});
+    renderSetup();
+    setSnack({text: '先發打線已清空', tone: 'neutral', undo: {kind: 'setup', before}});
+  }
+  function setupRestore(undo) {
+    if (!ui.setup) return;
+    Object.assign(ui.setup, undo.before, {error: ''});
+    hold();
+    haptics.fire('undo');
+    renderSetup();
+    setSnack({text: '已復原：先發打線', tone: 'neutral'});
+  }
   function setupDh() {
     const s = ui.setup;
     setupTouch();
@@ -1122,6 +1141,7 @@
     if (!live()) { setupError(result.error || '沒有開始，請檢查欄位', button); return; }
     haptics.fire('record');
     ui.setup = null; ui.pick = -1;
+    setSnack(null);
     render();
   }
   els.setup.addEventListener('input', event => {
@@ -1450,7 +1470,8 @@
   }
 
   const ACTIONS = {
-    close() { closeSheet(); },
+    // WO-52: a tap beside the sheet of a play being recorded does nothing, so the play is not lost; × and Esc still close it.
+    close(btn) { if (ui.sheet === 'pa' && btn.classList.contains('v2l-scrim')) return; closeSheet(); },
     leave,
     menu() { openSheet('menu'); },
     sit() { openSheet('sit'); },
@@ -1496,7 +1517,7 @@
     'snack-undo'(btn) {
       const undo = ui.snack && ui.snack.undo;
       if (!undo) return;
-      if (undo.kind === 'snap') restoreSnapshot(undo, btn); else undoRecord(undo, btn);
+      if (undo.kind === 'setup') setupRestore(undo); else if (undo.kind === 'snap') restoreSnapshot(undo, btn); else undoRecord(undo, btn);
     },
     'undo-last'(btn) { undoLast(btn); },
     inning(btn) { changeInning(btn); },
@@ -1506,7 +1527,7 @@
     retry() { const kind = ui.failed; closeSheet(); if (kind === 'end') endGame(); else upload(); },
     'su-role'(btn) { setupTouch(); ui.setup.role = btn.dataset.v; renderSetup(); },
     'su-dh'() { setupDh(); },
-    'su-clear'() { setupTouch(); const n = ui.setup.dh ? 11 : 10; ui.setup.lineup = Array(n).fill(''); ui.setup.pos = Array(n).fill(''); ui.setup.from = null; renderSetup(); },
+    'su-clear'() { setupClear(); },
     'su-player'(btn) { ui.pick = Number(btn.dataset.i); openSheet('su-player'); },
     'su-pos'(btn) { ui.pick = Number(btn.dataset.i); openSheet('su-pos'); },
     'su-pick'(btn) { setupPickPlayer(btn.dataset.name); },

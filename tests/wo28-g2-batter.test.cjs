@@ -49,14 +49,27 @@ test('wobaPlusText: integer of woba_idx; PA 0 or missing -> —', () => {
   assert.ok(src.includes("const WOBA_PLUS_SUB = '100＝隊平均'")); // WO-31 G2 / PO-153: no 「120＝…」 example
 });
 
-test('PO-314: the 三振率 axis shows the strikeout rate itself (K 2, PA 17 -> 12%)', () => {
-  const f = fn('radarRawText', ['StatsCore', S]);
+test('PO-314: the 三振率 axis shows the strikeout rate itself (K 2, PA 17 -> 11.8%)', () => {
+  const line = name => src.match(new RegExp(`const ${name} = ([^\\n]*);`))[1];
+  const pct = new Function(`return ${line('radarPct')}`)(), nameOf = new Function(`return ${line('radarName')}`)();
+  const f = fn('radarRawText', ['StatsCore', S], ['radarPct', pct]);
   const axis = S.RADAR_AXES.find(a => a.field === 'k_pct');
   assert.equal(axis.label, '三振率');
-  assert.equal(f({pa: 17, k: 2}, axis), '12%');
+  assert.equal(f({pa: 17, k: 2}, axis), '11.8%'); // R72 WO-52: one decimal, as on the bars beside the radar (was 12%)
+  assert.equal(pct(0.13), '13%');
+  assert.deepEqual(S.RADAR_AXES.map(nameOf), ['長打力', '場內安打率', '保送率', '三振率'], 'WO-52: the walk axis has the name the bars use');
   const iso = S.RADAR_AXES.find(a => a.field === 'iso');
   assert.equal(f({pa: 17, iso: 0.25}, iso), '.250');
   assert.equal(f({pa: 17, iso: null}, iso), '無資料');
+});
+
+test('WO-52: the pitcher comparison says which way is good and dims the side that is behind', () => {
+  const f = fn('flDumbbell', ['statMissing', v => v === null || v === undefined || !Number.isFinite(Number(v))]);
+  const row = o => f([{label: '率', team: .2, fmt: v => `${Math.round(v * 100)}%`, ...o}], 'A', 'B');
+  assert.match(row({a: .1, b: .3, low: true}), /fl-db-row b-behind[\s\S]*越低越好/);
+  assert.match(row({a: .1, b: .3, low: false}), /fl-db-row a-behind[\s\S]*越高越好/);
+  for (const o of [{a: .301, b: .302, low: true}, {a: null, b: .3, low: true}, {a: .1, b: .3}]) assert.doesNotMatch(row(o), /behind/, 'a tie, a missing side or a row without a direction dims nobody');
+  assert.doesNotMatch(row({a: .1, b: .3}), /越[高低]越好/, 'the batter comparison is unchanged');
 });
 
 test('radar axis labels are the plain four (item 3)', () => {
