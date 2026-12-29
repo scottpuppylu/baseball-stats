@@ -96,7 +96,8 @@ const page$ = page => page.evaluate(() => document.body.dataset.page);
       assert.ok(looks.faces.length >= 9 && looks.faces.every(([f, shown, n]) => f === shown && n >= 2), `faces: ${JSON.stringify(looks.faces)}`);
       // The team logo, tapped three times quickly, calls it out.
       const logo = page.locator('.fl-top-logo');
-      for (let i = 0; i < 3; i++) await logo.click();
+      // One real triple tap: three separate clicks took 2.8-5.3 s on a 12-25x slower machine, past the 1.4 s rule (CI b8f7ce8).
+      await logo.click({clickCount: 3});
       await page.waitForSelector('#flClawd', {state: 'attached', timeout: 3000});
       await page.evaluate(() => flClawd.quiet());
       // Never talks, never on 比賽場記.
