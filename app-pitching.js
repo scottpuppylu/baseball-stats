@@ -565,9 +565,9 @@
     }
     function pitcherRadarScaleHtml(model) {
       const pct = v => `${(Math.max(0, v) * 100).toFixed(1)}%`;
-      const src = (sc, own) => sc.source.startsWith('pool') ? `面對滿 ${model.T.rankTbf} 位打者的 ${sc.n} 位投手`
+      const src = (sc, own) => sc.source.startsWith('pool') ? `面對滿 ${model.T.rankTbf} 位打者的 ${sc.n} 位投手（第 5 和第 95 百分位）`
         : sc.source.startsWith('history') ? `主力投手不到 5 位，改用歷年每人每季 ${sc.n} 筆`
-        : own ? `面對滿 ${model.T.rankTbf} 位打者的 ${sc.n} 位投手，最低到最高` : `人數太少，改用目前最低到最高（${sc.n} 位）`;
+        : own ? `面對滿 ${model.T.rankTbf} 位打者的 ${sc.n} 位投手裡離隊平均最遠的那位` : `所有投手裡離隊平均最遠的那位（${sc.n} 位）`;
       const rows = model.axes.map(({axis, sc, own}) => {
         const val = axis.runs ? runsText : pct, zero = axis.runs ? '0 分' : '0%';
         const name = [].concat(axis.label)[0];
@@ -578,7 +578,7 @@
         const end = (v, what) => v < 0 ? `${what}在 ${zero} 以外（不會低於 0，沒有人到得了${what}）` : `${what} ${val(v)}`;
         return `<li>${name}：中間虛線圈＝隊平均 ${val(sc.avg)}，${end(out, '最外圈')}，${end(inner, '圓心')}${axis.lowerIsBetter ? '（越低越往外）' : ''}；兩端取自${src(sc, own)}</li>`;
       }).join('');
-      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（含本人；保送率依面對打者加權，穩定性依保送次數，每局失分依出局數，場內被安打率依打進場的球數），往外、往內每一格一樣寬。每局失分＝每三個出局丟幾分；場內被安打率只算打進場的球。這兩項也包含隊友守備。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
+      return `<p class="mt-1 text-slate-400">每一軸都以隊平均為中間圈（含本人；保送率依面對打者加權，穩定性依保送次數，每局失分依出局數，場內被安打率依打進場的球數），往外、往內每一格一樣寬。每局失分＝每三個出局丟幾分，只算紀錄完整的半局；場內被安打率只算打進場的球。這兩項也包含隊友守備。</p><ul class="mt-1 space-y-0.5 text-slate-300" data-radar-scale>${rows}</ul>`;
     }
     // 穩定性 in the radar's tap layer: the count over the walks, the walk rate within 3 batters after a walk, and the
     // per-batter strips with the consecutive walks boxed.
@@ -688,7 +688,7 @@
       const text = axis => axis.points ? (mine(axis) === null ? '' : st.walks < WALK_RUN_MIN ? `${st.walks} 次裡 ${st.consec} 次` : `連著保送 ${Math.round(st.runRate * 100)}%`) : axis.runs ? runsText(mine(axis)) : pctText(mine(axis));
       const c = window.flDataViz ? flDataViz.colors() : {neutral: '#c9d1dc', avg: '#8e98a6', ink: '#e8ebf0', ink2: '#b4bcc8', ink3: '#8e98a6'};
       const note = document.getElementById('pitcherRadarNote');
-      if (note) note.textContent = model.main.length <= 1 ? '目前只有一位投手，虛線圈＝隊平均' : '虛線圈＝隊平均，越外圈越好';
+      if (note) note.textContent = pList.filter(x => x.tracked && !x.unknown && (x.tbf || 0) > 0).length <= 1 ? '目前只有一位投手，虛線圈＝隊平均' : '虛線圈＝隊平均，越外圈越好';
       // The chart's own sentence (ui-app.js flA11yLabel reads it): an aria-label set here was kept as the title, so the next pitcher was read out with the first one's numbers.
       canvas.dataset.flSummary = `${p.name} 投手四項雷達：${model.axes.map(({axis}) => `${[].concat(axis.label)[0]} ${text(axis) || '沒有保送'}`).join('、')}；虛線圈是隊平均`;
       radarScaleBox(canvas, pitcherRadarScaleHtml(model) + walkRunDetailHtml(st));
@@ -862,7 +862,7 @@
       }
 
       // 4. WO-28 item 10 (PO-115) removed the pitcher PR radar; WO-20 批 2 (R2 second correction, PO-117/116, R1/R3/R4)
-      //    brings back a 3-axis radar of actual values against the team average: 保送率 at 12 o'clock (emphasised),
+      //    brings back a radar of actual values (four axes now) against the team average: 保送率 at 12 o'clock (emphasised),
       //    每局失分 and 場內被安打率 (both 「含守備」 in the tap layer, WO-57). PO-367: drawn from the first batter faced; one main pitcher alone is still drawn with 「目前只有一位投手」.
       const stab = pitcherStabilityAll();
       drawPitcherRadar(currentP, pList, stab);

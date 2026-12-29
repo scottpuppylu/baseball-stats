@@ -162,6 +162,15 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
   assert.doesNotMatch(src, /自責分|\bERA\b/, 'not even in comments');
 });
 
+test('WO-57: 場內被安打率 counts hits over batted balls from the events; walks, strikeouts and errors stay out', () => {
+  const half = (evs, inningNum = 1) => ({inningNum, topBottom: 'bottom', defensiveEvents: evs.map(([type, outsAdded = 0, runs = 0]) => ({type, outsAdded, runs, pitcher: 'P01'}))});
+  const line = innings => byName(pitcherCtx([{id: 'g1', date: '2026-10-04', ourRole: '先攻', pitcherName: 'P01', innings}]).getAggregatedPitcherStats(), 'P01');
+  // 2 hits, a double play, a grounder, a fly: 2 of 5 batted balls. 3 walks, 1 strikeout and our error change nothing.
+  const p = line([half([['HIT', 0, 1], ['BB'], ['DP', 2], ['HIT', 0, 1], ['GO', 1]]), half([['BB'], ['BB'], ['E'], ['K', 1], ['FO', 1]], 2)]);
+  assert.equal(p.bip, 5); assert.ok(Math.abs(p.bipHitPct - 0.4) < 1e-12, String(p.bipHitPct));
+  assert.equal(line([half([['BB'], ['K', 1], ['BB']])]).bipHitPct, null, 'nobody put a ball in play: no number, not 0%');
+});
+
 test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; below-threshold rows carry no rank', () => {
   const src = read('app-pitching.js');
   // WO-20 (PO-259/273, R2 radar rules): the pitcher page has a radar again, on actual values against the team average
