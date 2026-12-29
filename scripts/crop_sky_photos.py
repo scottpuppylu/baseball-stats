@@ -1,5 +1,6 @@
 """One photograph -> a phone picture (1180x2560) and a wide one (2560x1440): the aircraft sits where the page title is, the sky below stays clear.
 Outside the photograph the sky goes on in the photograph's own colours (smooth fill from its edges), so nothing is stretched or repeated."""
+import os
 import sys,json,numpy as np
 from pathlib import Path
 from PIL import Image,ImageFilter
@@ -19,7 +20,7 @@ def smooth_fill(a,m):
     return np.where(m[...,None]>0,a,up)
 def path(i):
     i=T[i].get('src',i)
-    return S+i+'.jpg' if Path(S+i+'.jpg').exists() else 'C:/Users/User/baseball-analytics-DIRECTOR/out/WO-20/bright-bg/dl-1220/'+i+'.jpg'
+    return S+i+'.jpg' if Path(S+i+'.jpg').exists() else os.environ.get('SKY_PHOTOS_OLD','.')+'/'+i+'.jpg'  # a second folder of originals
 def whole(i,kind,size):
     """A picture that fills the page (clouds from the cabin, a formation): cover crop, then its own light brought down so white words read on it."""
     t=T[i]; im=Image.open(path(i)).convert('RGB'); cw,ch=size; cx,cy,z=t[kind]; k=max(cw/im.width,ch/im.height)*z; im=im.resize((round(im.width*k)+1,round(im.height*k)+1),Image.LANCZOS)
