@@ -979,7 +979,7 @@
   // StatsCore.pitcherRankIntervals; the other three are ordered by value among pitchers with enough batters faced.
   const PITCH_KEYS = [
     {key: 'bbRate', label: '保送率', chip: '保送', low: true, team: p => [p.bb, p.tbf]}, {key: 'kRate', label: '三振率', chip: '三振', low: false, team: p => [p.k_total, p.tbf]},
-    {key: 'hitRate', label: '被安打率', chip: '被安打', low: true, team: p => [p.hits, p.tbf], field: true, of: p => p.tbf ? p.hits / p.tbf : null},
+    {key: 'hitRate', label: '場內被安打率', chip: '被安打', low: true, team: p => [p.hits, p.bip], field: true, of: p => p.bipHitPct},
     {key: 'onRate', label: '被上壘率', chip: '被上壘', low: true, team: p => [p.hits + p.bb, p.tbf], field: true, of: p => p.tbf ? (p.hits + p.bb) / p.tbf : null},
     {key: 'free', label: '無保送半局', chip: '無保送局', low: false, team: p => (p.walkFree && p.walkFree.halves ? [p.walkFree.walkFree, p.walkFree.halves] : [0, 0]), of: p => p.walkFree && p.walkFree.halves ? p.walkFree.rate : null}];
   const renderPitchRank = () => {
@@ -1123,7 +1123,7 @@
       html = flDumbbell([
         {label: '保送率', a: rate(a, 'bbRate'), b: rate(b, 'bbRate'), team: bf ? sum(p => p.bb) / bf : null, fmt: pct, low: true},
         {label: '三振率', a: rate(a, 'kRate'), b: rate(b, 'kRate'), team: bf ? sum(p => p.rankInputs?.k) / bf : null, fmt: pct, low: false},
-        {label: '被安打率', a: a.hits / a.tbf, b: b.hits / b.tbf, team: bf ? sum(p => p.hits) / bf : null, fmt: pct, low: true},
+        {label: '場內被安打率', a: a.bipHitPct, b: b.bipHitPct, team: sum(p => p.bip) ? sum(p => p.hits) / sum(p => p.bip) : null, fmt: pct, low: true},
         {label: '無保送半局', a: a.walkFree?.rate ?? null, b: b.walkFree?.rate ?? null, team: sum(p => p.walkFree?.halves) ? sum(p => p.walkFree?.walkFree) / sum(p => p.walkFree?.halves) : null, fmt: pct, low: false}
       ], a.name, b.name) // eslint-disable-line no-undef
         + `<p class="fl-lb-note">${esc(a.name)} 面對 ${a.tbf} 位打者、${esc(b.name)} ${b.tbf} 位；打者少時差距不一定可靠。</p>`;

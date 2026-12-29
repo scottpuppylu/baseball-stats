@@ -226,7 +226,7 @@ const BASELINE = {
     // donutChart and profileHitTypeTitle. One fix: the radar's team 長打力 is weighted by at-bats, as its comment always said (.253 -> .255).
     // R72 (WO-55, WO-56, 12/29): re-hashed. sprayTypeText names the direction that is really the highest (a tie names both); innings never
     // played show - in the line scores. Words only: the pull/oppo cut-offs and every stat formula are unchanged.
-    "script": "20225741995746780e2fb87825e3926a5e47bbabf8548253de23717ed296abf2",
+    "script": "9b1869041a7e431de0e998e8436b69ef50b47dfe83d38c90e3fc89c8064b8ea6",
   "handlers": "781dfc1b40b883315f531609db1a6db456a3b52a9a3490e5e910cf4930f08dfe",
   "idCount": 281,
   "ids": "a730341d7c76257639d1c69b1578fbf3d8fbf7555fcfa78852d5ddff00d1a317"

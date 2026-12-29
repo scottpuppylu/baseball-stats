@@ -70,7 +70,7 @@
           <span class="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate whitespace-nowrap">淡江航太系壘</span>
           <span class="hidden md:inline text-xs text-slate-500">|</span>
           <span class="hidden md:inline text-xs text-sky-400/90 font-medium font-mono">系統建構：盧宣嘉</span>
-          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261229.1450</span>
+          <span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold shrink-0">v261229.1536</span>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0 overflow-x-auto no-scrollbar max-w-[62%] sm:max-w-none">
@@ -1173,7 +1173,7 @@
                 <canvas id="pitcherRadarChart" role="img" aria-label="投手能力雷達圖（尚無資料）"></canvas>
               </div>
               <span class="text-[10px] text-slate-500 font-mono text-center block">
-                每局保送、每三出局失分、被上壘率寫在下面的投手卡
+                每局保送、被上壘率寫在下面的投手卡
               </span>
             </div>
 
@@ -1714,8 +1714,8 @@
                   <details class="fl-more">
                     <summary>公式與算法</summary>
                     <div class="fl-more-body">
-                      <p><span class="font-mono text-sky-400">保送率 = BB / BF ｜ 三振率 = K / BF ｜ 被上壘率 = (被安打 + BB) / BF ｜ 保送換算值 = 保送率 × 0.69 ÷ 1.2</span>（換算值是跟出局比的相對值，不是實際失分）</p>
-                      <p>先排面對滿 20 位打者的投手，面對較少的接著往下排，照保送率排。我方失誤從場記「E」鍵開始記：算投手面對的打者，不算被安打或保送；失誤造成的失分只給「至少幾分、最多幾分」，累積 5 場有失誤紀錄前只計算、不顯示。被排除的場次不算；沒記投手的事件歸「未知投手」，不排名。投手雷達四軸是保送率、穩定性、三振率、被安打率，面對過打者就畫。</p>
+                      <p><span class="font-mono text-sky-400">保送率 = BB / BF ｜ 三振率 = K / BF ｜ 被上壘率 = (被安打 + BB) / BF ｜ 場內被安打率 = 被安打 / (GO + FO + DP + 被安打) ｜ 保送換算值 = 保送率 × 0.69 ÷ 1.2</span>（換算值是跟出局比的相對值，不是實際失分）</p>
+                      <p>先排面對滿 20 位打者的投手，面對較少的接著往下排，照保送率排。我方失誤從場記「E」鍵開始記：算投手面對的打者，不算被安打或保送；失誤造成的失分只給「至少幾分、最多幾分」，累積 5 場有失誤紀錄前只計算、不顯示。被排除的場次不算；沒記投手的事件歸「未知投手」，不排名。投手雷達四軸是保送率、穩定性、每局失分（每三個出局丟幾分）、場內被安打率，面對過打者就畫；刻度的兩端看面對滿 20 位打者的投手，每局失分和場內被安打率也包含隊友守備。</p>
                     </div>
                   </details>
                 </div>

@@ -165,9 +165,12 @@ test('B40 / PO-125: overview has one main number; the rest is in the tap / keybo
 test('items 10-12: no radar, no IP axis; table sorted by 保送率 low to high; below-threshold rows carry no rank', () => {
   const src = read('app-pitching.js');
   // WO-20 (PO-259/273, R2 radar rules): the pitcher page has a radar again, on actual values against the team average
-  // (保送率／連續保送／三振率／被安打率; no PR, no 投球局 axis), so only the radar ban is lifted.
+  // (保送率／穩定性／每局失分／場內被安打率 since WO-57; no PR, no 投球局 axis), so only the radar ban is lifted.
   assert.doesNotMatch(src, /吃局耐力|這不是投手排名|警戒/);
   assert.doesNotMatch(src, /label: '(?:投球局|局數|吃局)/);
+  // WO-57 (PO-442): one hit rate site-wide, over batted balls; hits over every batter faced looked better the more he walked.
+  for (const f of ['app-pitching.js', 'ui-app.js', 'index.html']) assert.doesNotMatch(read(f), /(?<!場內)被安打率/, f);
+  assert.doesNotMatch(read('ui-app.js') + src, /\.hits(?: \|\| 0\))? \/ (?:p|a|b|x)\.tbf/);
   assert.match(src, /pList\.filter\(isRanked\)\.sort\(\(a, b\) => a\.fixedScale\.metrics\.bbRate\.value - b\.fixedScale\.metrics\.bbRate\.value\)/);
   // R72 (WO-38, KI-G4-PITCH-RANK-MESSY): the places are written once, in the ranking above; the full table repeats none of them.
   assert.doesNotMatch(src, /data-rank-text/);

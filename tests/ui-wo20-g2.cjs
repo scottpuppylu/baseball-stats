@@ -184,10 +184,27 @@ const BANNER = 40;
     }
     assert.ok(await visible(page, '#pitcherWalkGamesCard .fl-wg-bar'), 'one bar per game');
     assert.equal(await page.evaluate(() => document.querySelectorAll('#pitcherWalkGamesCard .fl-wg-over i').length), 1, 'one team-average line only');
-    assert.deepEqual(await page.evaluate(() => Chart.getChart(document.getElementById('pitcherRadarChart')).data.labels.map(l => l[0])), ['保送率', '穩定性', '三振率', '被安打率'], 'PO-313 axis names');
+    assert.deepEqual(await page.evaluate(() => Chart.getChart(document.getElementById('pitcherRadarChart')).data.labels.map(l => l[0])), ['保送率', '穩定性', '每局失分', '場內被安打率'], 'PO-313 / PO-442 axis names');
+    // WO-57 (PO-442): a bigger radar has to mean a better pitcher. Four made-up lines: A walks few and gives up the fewest runs,
+    // B walks many but strikes out more, C is worst, D faced 11 batters in one game and must not stretch the scale.
+    const rad = await page.evaluate(() => {
+      const line = (name, tbf, bb, k, hits, rateRuns, rateOuts, consec, walks) => ({name, tracked: true, tbf, bb, k_total: k, hits, bip: tbf - bb - k, bipHitPct: hits / (tbf - bb - k), rateRuns, rateOuts, rPer3: rateRuns / rateOuts * 3, st: {walks, consec, runRate: consec / walks, usual: bb / tbf, runValue: consec / walks - bb / tbf}});
+      const list = [line('A', 79, 7, 3, 30, 9, 44, 0, 7), line('B', 54, 13, 6, 13, 10, 29, 3, 12), line('C', 51, 14, 3, 18, 18, 21, 8, 14), line('D', 11, 6, 0, 1, 0, 5, 4, 6)];
+      const keep = window.pitcherSeasonPool; window.pitcherSeasonPool = () => [];
+      try {
+        const m = pitcherRadarModel(list, {by: Object.fromEntries(list.map(x => [x.name, x.st]))});
+        const area = r => r.reduce((t, v, i) => t + Math.max(0, v) * Math.max(0, r[(i + 1) % r.length]), 0);
+        const r = list.map(x => m.axes.map(({axis, sc}) => flRadarScale.radius((axis.own || axis.value)(x), sc, axis.lowerIsBetter)));
+        return {area: r.slice(0, 3).map(area), walk: r.map(x => Math.round(x[0])), hit: m.axes[3].axis.value(list[1]), runs: m.axes[2].axis.value(list[0])};
+      } finally { window.pitcherSeasonPool = keep; }
+    });
+    assert.ok(rad.area[0] > rad.area[1] && rad.area[1] > rad.area[2], `fewer runs, bigger radar ${JSON.stringify(rad)}`);
+    assert.ok(rad.walk[0] >= 95 && rad.walk[1] < 40, `8.9% and 24.1% walks sit far apart ${JSON.stringify(rad.walk)}`);
+    assert.ok(Math.abs(rad.hit - 13 / 35) < 1e-9 && Math.abs(rad.runs - 27 / 44) < 1e-9, 'hits over batted balls; runs per three outs');
     // WO-40: the line above the pitcher's radar names the pitcher's own four, never the batter's; the spoken label too.
     const pitTitle = await page.evaluate(() => [document.querySelector('[data-radar-lead="pitcherRadarChart"]').textContent, document.getElementById('pitcherRadarChart').getAttribute('aria-label')]);
-    assert.match(pitTitle[0], /保送率|穩定性|三振率|被安打率|^四項都(比隊平均好|沒有超過隊平均)$/); assert.doesNotMatch(pitTitle.join(), /ISO|場內安打率|隊平均 \D*50/);
+    assert.match(pitTitle[0], /保送率|穩定性|每局失分|場內被安打率|^四項都(比隊平均好|沒有超過隊平均)$/); assert.doesNotMatch(pitTitle.join(), /ISO|場內安打率|隊平均 \D*50/);
+    assert.ok(pitTitle[1].startsWith(pitched[0]) && !pitTitle[1].includes(pitched[1]), `the spoken label is this pitcher's, not the one opened before: ${pitTitle[1]}`);
     await page.evaluate(n => { location.hash = `#/player/${encodeURIComponent(n)}?view=pitch`; }, pitched[1]);
     await page.waitForFunction(n => document.body.dataset.page === 'Pitching' && document.getElementById('pitchingPlayerSelect').value === n, pitched[1]);
     // KI-G4-PITCH-RANK-MESSY (WO-38): one bar per pitcher, the answer as the title, the full table one tap away.
