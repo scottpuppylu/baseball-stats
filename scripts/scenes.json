@@ -1,0 +1,98 @@
+{
+ "star": {
+  "1": {
+   "Home": "eclipse",
+   "Profile": "neptune",
+   "Games": "meteors",
+   "Overview": "blackhole",
+   "Leaderboard": "startrails",
+   "Compare": "pleiades",
+   "Health": "overview",
+   "Lineup": "analytics",
+   "Analytics": "leaderboard",
+   "Pitching": "compare",
+   "Records": "profile",
+   "Scorebook": "records",
+   "Glossary": "pitching",
+   "Changelog": "health"
+  },
+  "2": {
+   "Home": "neptune",
+   "Profile": "pleiades",
+   "Games": "lineup",
+   "Overview": "startrails",
+   "Leaderboard": "eclipse",
+   "Compare": "meteors",
+   "Health": "records",
+   "Lineup": "compare",
+   "Analytics": "profile",
+   "Pitching": "overview",
+   "Records": "analytics",
+   "Scorebook": "pitching",
+   "Glossary": "leaderboard",
+   "Changelog": "blackhole"
+  }
+ },
+ "sky": {
+  "1": {
+   "Home": "09",
+   "Profile": "47",
+   "Games": "19",
+   "Overview": "40",
+   "Leaderboard": "42",
+   "Compare": "58",
+   "Health": "25",
+   "Records": "15",
+   "Pitching": "10",
+   "Lineup": "04",
+   "Analytics": "03",
+   "Glossary": "60",
+   "Scorebook": "52",
+   "Changelog": "55"
+  },
+  "2": {
+   "Home": "18",
+   "Profile": "35",
+   "Games": "56",
+   "Overview": "46",
+   "Leaderboard": "48",
+   "Compare": "01",
+   "Health": "27",
+   "Records": "60",
+   "Pitching": "17",
+   "Lineup": "33",
+   "Analytics": "58",
+   "Glossary": "03",
+   "Scorebook": "55",
+   "Changelog": "52"
+  }
+ },
+ "sky0phone": {
+  "Leaderboard": "10",
+  "Games": "15",
+  "Overview": "47",
+  "Records": "42",
+  "Compare": "25",
+  "Pitching": "03"
+ },
+ "starwide": {
+  "1": {
+   "Overview": "blackhole-high"
+  },
+  "2": {
+   "Leaderboard": "eclipse-high",
+   "Changelog": "blackhole-high"
+  }
+ },
+ "startablet": {
+  "0": [
+   "Records"
+  ],
+  "1": [
+   "Scorebook"
+  ],
+  "2": [
+   "Health"
+  ]
+ }
+}

@@ -1038,6 +1038,7 @@
         + `<button type="button" class="v2u-name${name ? '' : ' empty'}" data-act="su-player" data-i="${i}" aria-label="第 ${i + 1} 棒：${esc(name || '未選')}">${name ? playerName(name) : '選球員'}</button>`
         + `<button type="button" class="v2u-pos${pos ? '' : ' empty'}" data-act="su-pos" data-i="${i}" aria-label="第 ${i + 1} 棒守位：${esc(pos ? POS_SHORT[pos] : '未指定')}">${pos ? `<b>${esc(pos)}</b> ${esc(POS_SHORT[pos])}` : '守位'}</button></li>`;
     }).join('');
+    const dhPick = (on, text) => `<button type="button" role="radio" aria-checked="${!!s.dh === on}" data-act="su-dh" data-v="${on ? 1 : 0}">${text}</button>`;
     const role = r => `<button type="button" role="radio" aria-checked="${s.role === r}" data-act="su-role" data-v="${r}">${r}</button>`;
     // WO-06：放在場記頁裡，網站標題列與導覽都在，不需要自己的「‹ 離開」。
     els.setup.innerHTML = '<header class="v2u-head"><h2 class="v2u-title">開賽設定</h2>'
@@ -1050,7 +1051,8 @@
       + `<label class="v2u-f v2u-opp"><span>對手</span><input type="text" data-su="opponent" value="${esc(s.opponent)}" placeholder="沒填記成友隊選手" maxlength="40" autocomplete="off"></label>`
       + `<label class="v2u-f v2u-tag"><span>賽事</span><input type="text" data-su="tag" value="${esc(s.tag)}" placeholder="系壘例行賽" maxlength="40" autocomplete="off"></label>`
       + `<div class="v2u-seg2"><div class="v2u-seg" role="radiogroup" aria-label="先攻或後攻">${role('先攻')}${role('後攻')}</div>`
-      + `<button type="button" class="v2u-dh" role="switch" aria-checked="${s.dh}" data-act="su-dh"><span>指定打擊</span><small>${s.dh ? '有・11 棒' : '無・10 棒'}</small></button></div>`
+      + '</div>'
+      + `<div class="v2u-dhrow"><span>指定打擊</span><div class="v2u-seg" role="radiogroup" aria-label="指定打擊">${dhPick(false, '無・10 棒')}${dhPick(true, '有・11 棒')}</div></div>`
       + '</div>'
       + '<div class="v2u-lineup" role="group" aria-label="先發打線">'
       + `<div class="v2u-lhead"><h3>先發打線</h3><small data-v2-from>${s.cleared ? (filled ? `已選 ${filled} 棒` : '已清空') : s.from ? `帶入上一場 ${esc(shortDate(s.from.date))}${s.fit ? `・${esc(s.fit)}` : s.posGuess ? '・守位請確認' : ` vs ${esc(s.from.opponent)}`}` : window.flFirstLoad ? '資料載入中…' : '沒有上一場，請逐棒選'}</small>`
@@ -1085,10 +1087,11 @@
     renderSetup();
     setSnack({text: '已復原：先發打線', tone: 'neutral'});
   }
-  function setupDh() {
+  function setupDh(on) {
     const s = ui.setup;
+    if (!!s.dh === on) return;
     setupTouch();
-    s.dh = !s.dh;
+    s.dh = on;
     if (s.dh) { while (s.lineup.length < 11) s.lineup.push(''); while (s.pos.length < 11) s.pos.push(''); }
     else { s.lineup = s.lineup.slice(0, 10); s.pos = s.pos.slice(0, 10).map(p => (p === 'DH' ? '' : p)); }
     renderSetup();
@@ -1526,7 +1529,7 @@
     sync() { const g = live(); if (!g || writing()) return; openSheet(syncState(g).key === 'fail' ? 'fail' : 'sync'); },
     retry() { const kind = ui.failed; closeSheet(); if (kind === 'end') endGame(); else upload(); },
     'su-role'(btn) { setupTouch(); ui.setup.role = btn.dataset.v; renderSetup(); },
-    'su-dh'() { setupDh(); },
+    'su-dh'(btn) { setupDh(btn.dataset.v === '1'); },
     'su-clear'() { setupClear(); },
     'su-player'(btn) { ui.pick = Number(btn.dataset.i); openSheet('su-player'); },
     'su-pos'(btn) { ui.pick = Number(btn.dataset.i); openSheet('su-pos'); },

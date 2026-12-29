@@ -834,7 +834,7 @@
     if (totals && ability) {
       profilePanel.querySelectorAll('.fl-pf-totals').forEach(el => { if (el !== totals) el.remove(); });
       totals.classList.add('fl-pf-totals');
-      ability.after(totals);
+      (document.querySelector('#playerProfileCard [data-pf-totals-slot]') || ability).after(totals);
     }
     paintPitchLink();
     window.flSimpleProfile?.(p, agg); // ui-simple.js (PO-341)

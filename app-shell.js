@@ -181,7 +181,6 @@
 
 
     let radarChartInst = null;
-    let donutChartInst = null;
     let profileBattedBallChartInst = null;
     let profileSprayPolarChartInst = null;
     let quadrantChartInst = null;

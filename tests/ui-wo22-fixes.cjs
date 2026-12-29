@@ -108,7 +108,8 @@ const diskBefore = hashes();
       Object.assign(p, {k: 3, k_foul: 2, k_swing: 1});
       renderPlayerProfile(agg);
       // WO-20 G2 PF-10 (director-approved): the four totals move from the bio to .fl-pf-totals under the ability card.
-      const profile = [...document.querySelectorAll('#playerProfileBio [data-k-split], #playerProfileCard [data-k-split], .fl-pf-totals [data-k-split]')].map(e => e.textContent.trim());
+      // R72 (WO-53, PO-438): the strikeout row and the strikeout total open the split on a tap; the page keeps one number per cell.
+      const profile = [...document.querySelectorAll('#panelProfile [data-k-row], #panelProfile .pn-cells [data-touch-detail]')].map(e => e.dataset.touchDetail);
       renderPlayerProfile(base);
       const id = 'wo22_g113';
       const pa = (r, i) => ({playId: `g113_${i}`, batterName: p.name, slot: 1, result: r, runsScored: 0});
@@ -125,7 +126,7 @@ const diskBefore = hashes();
       return {profile, line, pitch};
     });
     assert.ok(g113.profile.some(t => t.includes('合計3／界外2／揮空1')), `G113 batter page: ${JSON.stringify(g113.profile)}`);
-    assert.ok(g113.profile.includes('界外2／揮空1'), 'G113: the batter card lists the split under the total');
+    assert.equal(g113.profile.filter(t => t.includes('界外2／揮空1')).length, 2, 'G113: both the strikeout rate and the strikeout total open the split');
     checks.push('G113: batter page shows 合計3／界外2／揮空1 (card and discipline panel)');
     assert.match(g113.line, /3 三振（界外2／揮空1）/, `G113 game analysis batter: ${g113.line}`);
     assert.deepEqual(g113.pitch, ['三振 界外2／揮空1']); // 12/24 (REVIEW 10): the cell is the count; the kinds open with a tap

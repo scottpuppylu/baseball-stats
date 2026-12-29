@@ -379,9 +379,9 @@
       + `<aside class="v2r-list" aria-label="選擇比賽"><h3 class="v2r-h">比賽</h3>${findBox()}<div class="v2r-glist">${listBody(list)}</div></aside>`
       + '<div class="v2r-main">'
       + `<div class="v2r-pick"><button type="button" class="v2r-step" data-r="step" data-d="1" aria-label="上一場（較早）"${list.findIndex(x => String(x.id) === String(ui.id)) >= list.length - 1 ? ' disabled' : ''}>‹</button>`
-      + `<button type="button" class="v2r-cur" data-r="picker" aria-haspopup="dialog">${gameLine(g)}<span class="v2r-caret" aria-hidden="true">▾</span></button>`
+      + `<button type="button" class="v2r-cur" data-r="picker" aria-haspopup="dialog">${gameLine(g)}</button>`
       + `<button type="button" class="v2r-step" data-r="step" data-d="-1" aria-label="下一場（較新）"${list.findIndex(x => String(x.id) === String(ui.id)) <= 0 ? ' disabled' : ''}>›</button>`
-      + '<button type="button" class="v2r-step v2r-more" data-r="menu" aria-label="更多：比賽資訊、日誌、刪除" aria-haspopup="dialog">⋯</button></div>'
+      + '<button type="button" class="v2r-step v2r-more" data-r="menu" aria-label="管理：比賽資訊、日誌、刪除" aria-haspopup="dialog">管理</button></div>'
       + hero(g, s) + actions() + tabs()
       + `<div class="v2r-panel" id="v2r-panel" role="tabpanel" aria-labelledby="v2r-tab-${ui.tab}">${window.flReviewCharts ? window.flReviewCharts(g, ui.tab) : ''}${PANELS[ui.tab](g, s)}</div>`
       + '</div></div>';

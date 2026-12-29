@@ -274,7 +274,7 @@ test('D-02 / D-03 / D-09 / D-13: leaderboard and summary helpers exist; RC/3 sub
   const st = read('app-stats.js');
   for (const n of ['leaderboardPlaces', 'leaderboardMinPaText', 'flDivergeBar', 'flMeterBar', 'ballCount', 'hitTypeLabels', 'chartAccumNote', 'dualSprayTiles', 'dualSprayLine']) assert.match(st, new RegExp(`function ${n}\\(`), n);
   assert.match(st, /data-rc3-detail/);
-  assert.match(st, /data-touch-detail="每 3 出局估計得分/);
+  assert.match(st, /`每 3 出局估計得分指數 \$\{/); // R72 (WO-53): one list of numbers, the detail opens from its row
   const ctx = vm.createContext({});
   vm.runInContext(extract('hitTypeLabels'), ctx);
   assert.deepEqual([...ctx.hitTypeLabels({h1: 3, h2: 2, h3: 0, hr: 1})], ['一壘安打 3', '二壘安打 2', '三壘安打 0', '全壘打 1']);
@@ -517,7 +517,9 @@ test('fix1 run-all follow-ups: footer plain line skips the glossary and follows 
 });
 
 test('fix1 profile rate row: the ISO / BABIP note lines wrap inside their card', () => {
-  assert.match(read('app-stats.js'), /gap-y-0\.5 px-1" data-pf-rate-row>/);
+  // R72 (WO-53, PO-438): the numbers are one list; every row is a button with its value, the team's value and a tap note.
+  const st = read('app-stats.js');
+  for (const name of ['打擊率', '上壘率', '長打率', '整體攻擊', '攻擊指數', '長打力', '場內安打率', '三振率', '保送率', '綜合打擊指數', '每 3 出局估計得分']) assert.ok(st.includes(`['${name}', `), name);
   assert.match(read('ui-comfort.css'), /\[data-pf-rate-row\] > span \{ white-space: normal !important; min-width: 0; \}/);
 });
 
@@ -525,7 +527,7 @@ test('fix1 profile 打數 definition wraps inside the basic-totals box', () => {
   // R72 (WO-28 G3 fix2, OD-33 A-05 不用 / PO-137): the 打數 definition is gone (readers know 打數); the box sizing stays.
   assert.doesNotMatch(read('app-stats.js'), /data-ab-def>/);
   assert.match(read('ui-comfort.css'), /\[data-ab-def\] \{ white-space: normal !important; \}/);
-  assert.match(read('app-stats.js'), /font-bold" data-ab-box>\$\{p\.pa\} 打席/);
+  assert.match(read('app-stats.js'), /data-ab-box>\$\{p\.pa\} 打席/);
   assert.match(read('ui-comfort.css'), /\[data-ab-box\] \{ min-width: 0 !important; flex: 0 1 auto !important; \}/);
 });
 
@@ -606,7 +608,7 @@ test('director ruling 2 / PO-367: ISO and BABIP are always written; BABIP carrie
   const st = read('app-stats.js');
   assert.doesNotMatch(st, /RATE_GATED|TYPE_GATED/);
   assert.doesNotMatch(st, /rateFix\(p, 'iso'\)|rateFixCell\(p, 'iso'\)/);
-  assert.match(st, /長打力: <b class="text-slate-300 font-bold">\$\{statFix\(p\.iso, 3\)\}/);
+  assert.match(st, /\['長打力', p\.iso, axis\('iso'\), r3,/);
   assert.match(st, /<td class="p-3 font-mono tabular-nums">\$\{statFix\(p\.iso, 3\)\}<\/td>/);
   assert.match(st, /rateFix\(p, 'babip'\)/);
   assert.doesNotMatch(read('index.html'), /純長打率同此規則/);

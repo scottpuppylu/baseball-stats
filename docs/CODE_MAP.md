@@ -50,7 +50,7 @@
 
 ## 外觀層（不碰資料和統計）
 
-樣式依序疊加，後面的蓋過前面的：`ui-comfort.css` → `ui-theme.css` → `ui-night.css` → `ui-glass-po.css` → `ui-art.css` → `ui-simple.css` → `ui-charts.css`。
+樣式依序疊加，後面的蓋過前面的：`ui-comfort.css` → `ui-theme.css` → `ui-night.css` → `ui-glass-po.css` → `ui-art.css` → `ui-simple.css` → `ui-charts.css`；背景照片另外由 `ui-scenes.css` 決定。
 
 **現在的外觀由最後三個決定，改外觀先改它們：**
 
@@ -58,6 +58,7 @@
 |---|---|
 | `ui-art.css` | 顏色、字級、星空和藍天兩種外觀 |
 | `ui-simple.css`、`ui-simple.js` | 版面、選單、哪些內容收進去 |
+| `ui-scenes.css` | 三組背景的配頁表（第 0 組是原本的照片）；由 `scripts/build_scenes_css.py` 產生，不要手改 |
 | `ui-charts.css`、`ui-charts.js` | 所有「一眼看懂」的圖 |
 | `ui-dataviz.js` | 圖表共用顏色與基本畫法 |
 | `ui-look.js`、`boot.js` | 每次開啟隨機選外觀、照片與署名 |

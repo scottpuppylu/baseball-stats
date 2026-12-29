@@ -11,6 +11,13 @@ setTimeout(() => document.documentElement.classList.remove('fl-booting'), 6000);
   if (!LOOKS.includes(look)) look = LOOKS[Math.floor(Math.random() * LOOKS.length)];
   try { sessionStorage.setItem('fl_look', look); } catch (error) { /* private mode */ }
   document.documentElement.classList.add('art-' + look);
+  // PO-438: each look has three sets of pictures (ui-scenes.css); a visit draws one too. ?look=... without &art=N means set 0, the original pictures.
+  const SETS = ['0', '1', '2'], ask = new URLSearchParams(location.search).get('art');
+  let art = SETS.includes(ask) ? ask : asked ? '0' : '';
+  try { art = art || sessionStorage.getItem('fl_art') || ''; } catch (error) { /* private mode */ }
+  if (!SETS.includes(art)) art = SETS[Math.floor(Math.random() * SETS.length)];
+  try { sessionStorage.setItem('fl_art', art); } catch (error) { /* private mode */ }
+  document.documentElement.dataset.art = art;
 })();
 // WO-21 (PO-89): ?practice=1 opens the site as a practice copy for a first-time scorer. The scorer's own code is not touched:
 // this page's storage is a copy in memory, IndexedDB is off, and nothing but reading goes out. Closing or leaving it drops everything.

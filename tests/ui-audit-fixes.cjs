@@ -69,7 +69,7 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
       ['tabProfile','tabCompare','tabLineup'].forEach(tab=>switchMainTab(tab)); // hidden pages redraw when they are opened
       return {players:getFullAgg().players.length,
         rows:['recommendedLineupBody','customLineupTableBody','compareTableBody'].map(id=>document.getElementById(id).querySelectorAll('tr').length),
-        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
+        charts:['radarChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
         select:['comparePlayerA','comparePlayerB'].map(id=>({disabled:document.getElementById(id).disabled,text:document.getElementById(id).textContent})),
         lineup:document.getElementById('lineupEvalMetrics').textContent,profile:document.getElementById('playerProfileBio').textContent,compare:document.getElementById('compareCardA').textContent,
         model:document.getElementById('lineupModelSummary')?.textContent||'',customModel:!!document.getElementById('customLineupModelCard'),
@@ -93,7 +93,7 @@ const output=process.env.UI_QA_OUTPUT||path.join(os.tmpdir(),'baseball-ui-qa');
     await page.waitForFunction(()=>document.getElementById('luRec').dataset.luState==='ready');
     Object.assign(restored,await page.evaluate(()=>{
       return {rows:['recommendedLineupBody','customLineupTableBody','compareTableBody'].map(id=>document.getElementById(id).querySelectorAll('tr').length),
-        charts:['radarChart','donutChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
+        charts:['radarChart','profileBattedBallChart','profileSprayPolarChart','compareRadarChart','lineupFlowChart'].map(id=>!!Chart.getChart(id)),
         enabled:!document.getElementById('comparePlayerA').disabled&&!document.getElementById('comparePlayerB').disabled,model:!!document.getElementById('lineupModelSummary')?.textContent,compareLog:!!document.getElementById('insightCompareGameLogSection')?.textContent};
     }));
     assert.ok(restored.rows.every(n=>n>0));assert.ok(restored.charts.every(Boolean));assert.ok(restored.enabled&&restored.model&&restored.compareLog);

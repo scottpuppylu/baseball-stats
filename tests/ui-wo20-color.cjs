@@ -82,15 +82,15 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
 
       // CLR-04: the profile totals. R72 (WO-38, PO-373, 12/25): one ink. Old: 安打 green / 全壘打 gold / 保送 blue / 三振 red.
       // The PO ruled the greens and golds out of the charts and numbers; the words above each number already name it.
-      const bio = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#playerProfileBio b:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400), #panelProfile .fl-pf-totals b:is(.text-emerald-400, .text-amber-400, .text-sky-400, .text-rose-400)')]
-        .map(b => [b.className.match(/text-(emerald|amber|sky|rose)-400/)[1], getComputedStyle(b).color])));
-      assert.deepEqual(Object.keys(bio).sort(), ['amber', 'emerald', 'rose', 'sky'], `${tag}: all four totals are there`);
-      assert.ok(Object.values(bio).every(c => /^rgba?\(245, 245, 247/.test(c)), `${tag}: the profile totals are in the one ink ${JSON.stringify(bio)}`);
+      // R72 (WO-53, PO-438): the totals are the 累積 cells of the number list now.
+      const bio = await page.evaluate(() => [...document.querySelectorAll('#panelProfile .pn-cells:not(.is-four) b')].map(b => getComputedStyle(b).color));
+      assert.equal(bio.length, 7, `${tag}: all seven totals are there`);
+      assert.ok(bio.every(c => /^rgba?\(2(4[5-9]|5\d), 2(4[5-9]|5\d), 2(4[5-9]|5\d)/.test(c)), `${tag}: the profile totals are in the one ink ${JSON.stringify(bio)}`);
       // PO-373: every chart mark and number on these pages is white or grey (the spray chart keeps its result colours, PO-315).
       for (const pg of ['Profile', 'Analytics', 'Pitching', 'Overview']) {
         await go(page, pg);
         const odd = await page.evaluate(() => { const out = new Set(), hue = c => { const m = (c.match(/[\d.]+/g) || []).map(Number); return m.length >= 3 && (m[3] ?? 1) > .15 && Math.max(...m.slice(0, 3)) - Math.min(...m.slice(0, 3)) > 40; };
-          for (const el of document.querySelectorAll('main :is(.fc-host, .fl-vsavg, .fl-form-grid, .fl-pf-totals, #teamHitMixCard, #teamFormGridCard, .wo28p-card) *')) { if (el.closest('svg') || !el.offsetHeight) continue; const s = getComputedStyle(el); if (hue(s.color) || hue(s.backgroundColor)) out.add(String(el.className).slice(0, 40) + ' ' + s.color + ' ' + s.backgroundColor); }
+          for (const el of document.querySelectorAll('main :is(.fc-host, .fl-vsavg, .fl-form-grid, .pn-table, .pn-block, #teamHitMixCard, #teamFormGridCard, .wo28p-card) *')) { if (el.closest('svg') || !el.offsetHeight) continue; const s = getComputedStyle(el); if (hue(s.color) || hue(s.backgroundColor)) out.add(String(el.className).slice(0, 40) + ' ' + s.color + ' ' + s.backgroundColor); }
           return [...out].slice(0, 5); });
         assert.deepEqual(odd, [], `${tag}: ${pg} charts use white and grey only`);
       }

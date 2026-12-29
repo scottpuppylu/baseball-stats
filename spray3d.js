@@ -503,6 +503,8 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', '3D 擊球落點動畫');
+    const draw = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const ICON = {pause: draw('M8.5 5v14M15.5 5v14'), play: draw('M8 5l11 7-11 7z'), again: draw('M5 12a7 7 0 1 0 2.4-5.3M5 4v4h4'), save: draw('M12 4v11M8 11.500l4 4 4-4M5 20h14')};
     const chip = (group, value, label) => `<button type="button" data-s3-${group}="${value}" class="s3-chip">${label}</button>`;
     const batters = [...new Set(all.map(p => p.batterName))];
     modal.innerHTML = `
@@ -517,20 +519,17 @@
           <div class="s3-empty hidden absolute inset-0 flex items-center justify-center text-sm text-slate-400">沒有符合條件的擊球</div>
         </div>
         <div class="px-3 py-3 space-y-2 overflow-y-auto">
-          <div class="s3-row">
-            <button type="button" data-s3="play" class="s3-chip s3-primary" aria-label="播放或暫停">❚❚ 暫停</button>
-            <button type="button" data-s3="replay" class="s3-chip">↻ 重播</button>
+          <div class="s3-row s3-main">
+            <button type="button" data-s3="play" class="s3-chip s3-primary" aria-label="播放或暫停">${ICON.pause}暫停</button>
+            <button type="button" data-s3="replay" class="s3-chip">${ICON.again}重播</button>
             <button type="button" data-s3="speed" class="s3-chip">1×</button>
-            ${window.gameVideo ? '<button type="button" data-s3="export" class="s3-chip">匯出影片</button>' : ''}
-            <span class="mx-1 h-5 w-px bg-slate-700"></span>
-            ${chip('mode', 'seq', '逐球播放')}${chip('mode', 'all', '全部軌跡')}
+            ${window.gameVideo ? `<button type="button" data-s3="export" class="s3-chip">${ICON.save}匯出影片</button>` : ''}
           </div>
-          <div class="s3-row">${RESULT_FILTERS.map(([v, l]) => chip('result', v, l)).join('')}</div>
-          <div class="s3-row">${TYPE_FILTERS.map(([v, l]) => chip('type', v, l)).join('')}</div>
-          <div class="s3-row">
-            ${Object.entries(CAMERAS).map(([v, cfg]) => chip('cam', v, cfg.label)).join('')}
-            ${batters.length > 1 && !scope.gameId ? `<select data-s3="batter" class="ml-auto bg-slate-950 border border-slate-700 text-slate-100 rounded-lg px-2 py-1.5 text-xs"><option value="all">全部打者</option>${batters.map(n => `<option value="${escape(n)}">${escape(n)}</option>`).join('')}</select>` : ''}
-          </div>
+          <div class="s3-row"><span class="s3-name">播放</span>${chip('mode', 'seq', '逐球播放')}${chip('mode', 'all', '全部軌跡')}</div>
+          <div class="s3-row"><span class="s3-name">結果</span>${RESULT_FILTERS.map(([v, l]) => chip('result', v, l)).join('')}</div>
+          <div class="s3-row"><span class="s3-name">型態</span>${TYPE_FILTERS.map(([v, l]) => chip('type', v, l)).join('')}</div>
+          <div class="s3-row"><span class="s3-name">視角</span>${Object.entries(CAMERAS).map(([v, cfg]) => chip('cam', v, cfg.label)).join('')}</div>
+          ${batters.length > 1 && !scope.gameId ? `<div class="s3-row"><span class="s3-name">打者</span><select data-s3="batter" aria-label="看哪位打者" class="bg-slate-950 border border-slate-700 text-slate-100 rounded-lg px-2 py-1.5 text-xs"><option value="all">全部打者</option>${batters.map(n => `<option value="${escape(n)}">${escape(n)}</option>`).join('')}</select></div>` : ''}
           <div class="flex flex-wrap gap-3 text-[11px] text-slate-400 pt-1">
             <span><i class="s3-dot" style="background:${COLOR['1H']}"></i>一安</span><span><i class="s3-dot" style="background:${COLOR['2H']}"></i>二安</span>
             <span><i class="s3-dot" style="background:${COLOR['3H']}"></i>三安</span><span><i class="s3-dot" style="background:${COLOR.HR}"></i>全壘打</span>
@@ -566,7 +565,7 @@
       state.rev = (state.rev || 0) + 1;
       syncPlay();
     }
-    const syncPlay = () => { modal.querySelector('[data-s3="play"]').textContent = state.playing ? '❚❚ 暫停' : '▶ 播放'; };
+    const syncPlay = () => { modal.querySelector('[data-s3="play"]').innerHTML = state.playing ? `${ICON.pause}暫停` : `${ICON.play}播放`; };
     function setCam(name) {
       state.cam = name;
       Object.assign(eng.view, {az: CAMERAS[name].az, el: CAMERAS[name].el + (portrait() ? 9 : 0), zoom: 1, target: {...TARGET}, follow: 0});

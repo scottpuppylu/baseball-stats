@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="ui-glass-po.css">
   <link rel="stylesheet" href="ui-art.css">
   <link rel="stylesheet" href="ui-simple.css">
+  <link rel="stylesheet" href="ui-scenes.css">
   <link rel="stylesheet" href="ui-charts.css">
 </head>
 <body class="bg-[#070a12] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white overflow-x-hidden">
@@ -384,19 +385,6 @@
 
           <!-- PO-372/373: the radar, five rates and two charts are the page; every other number follows here, none removed or folded (PO-382). -->
           <div class="fl-all"><h3>全部數字</h3>
-          <!-- 上層：球員個人身份與視覺化圖表 (四維能力雷達 + 區間長打分佈) -->
-          <div class="grid grid-cols-1 gap-6 items-stretch">
-            <!-- 四維雷達與長打分佈（身分卡已移到頁首的身分頭部） -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-              <div class="sm:col-span-5 h-72 sm:h-80 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80 flex flex-col items-center justify-between g3-hit-card">
-                <span class="text-xs text-slate-400 font-medium whitespace-nowrap" id="profileHitTypeTitle">區間安打類型</span>
-                <div class="h-56 sm:h-64 w-full relative">
-                  <canvas id="donutChart" role="img" aria-label="安打類型圓環圖（尚無資料）"></canvas>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <!-- 下層：全寬 5 大核心數據指標卡片 (無 truncate，徹底解決字元截斷與UI遮蓋問題) -->
           <div id="playerProfileCard" class="space-y-4"></div>
           <div id="playerAbilityCard" class="space-y-3" data-ability-card></div>
