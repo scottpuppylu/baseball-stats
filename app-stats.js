@@ -1390,7 +1390,7 @@
       let hist = null;
       const axes = StatsCore.RADAR_AXES.map(axis => {
         const live = axis.key === 'babip' ? withPa.filter(x => (x.bip || 0) > 0) : withPa;
-        const avg = R.weightedAvg(live.map(x => ({v: StatsCore.radarValue(x, axis), w: axis.key === 'babip' ? x.bip : axis.key === 'iso' ? x.ab : x.pa}))); // each rate by its own denominator, so this is the team's own number (the bars under the radar say the same)
+        const avg = R.weightedAvg(live.map(x => ({v: StatsCore.radarValue(x, axis), w: axis.key === 'babip' ? x.bip : axis.field === 'iso' ? x.ab : x.pa}))); // each rate by its own denominator, so this is the team's own number (the bars under the radar say the same)
         const P = vals(axis.key === 'babip' ? pool.filter(x => (x.bip || 0) > 0) : pool, axis);
         if (P.length < 5 && !hist) hist = radarSeasonPool().filter(x => Number(x.pa) >= n);
         const H = P.length < 5 ? vals(axis.key === 'babip' ? hist.filter(x => (x.bip || 0) > 0) : hist, axis) : [];

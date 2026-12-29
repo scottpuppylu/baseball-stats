@@ -84,6 +84,9 @@ const probe = (page, host, tag, cls, inner) => page.evaluate(([host, tag, cls, i
       // The PO ruled the greens and golds out of the charts and numbers; the words above each number already name it.
       // R72 (WO-53, PO-438): the totals are the 累積 cells of the number list now.
       const bio = await page.evaluate(() => [...document.querySelectorAll('#panelProfile .pn-cells:not(.is-four) b')].map(b => getComputedStyle(b).color));
+      // WO-53: the radar weighed 長打力 by plate appearances, so its team number was .002 off the bars; both now divide by at-bats.
+      const iso = await page.evaluate(() => { const a = getAnalysisAgg(), row = [...document.querySelectorAll('#panelProfile .pn-row')].find(r => r.querySelector('.pn-name').textContent === '長打力'); return [row.querySelector('.pn-team').textContent, `隊 ${statFix(a.teamSlg - a.teamAvg, 3)}`]; });
+      assert.equal(iso[0], iso[1], `${tag}: 長打力 shows the team's own number`);
       assert.equal(bio.length, 7, `${tag}: all seven totals are there`);
       assert.ok(bio.every(c => /^rgba?\(2(4[5-9]|5\d), 2(4[5-9]|5\d), 2(4[5-9]|5\d)/.test(c)), `${tag}: the profile totals are in the one ink ${JSON.stringify(bio)}`);
       // PO-373: every chart mark and number on these pages is white or grey (the spray chart keeps its result colours, PO-315).
