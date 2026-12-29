@@ -135,7 +135,9 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
       // R72 (WO-28 G3 fix1, LAYMAN_R1 §3-9): 打擊側或方向樣本待補 → 打擊側或方向還沒記，先不判斷 (same state, plain words).
       // R72 (WO-38): 打擊側或方向還沒記，先不判斷 → 還沒設定左右打 (same state, the words the other pages use).
       const expected = p => !p.directionTracked ? '還沒設定左右打' : p.rateEligible === false ? directionFact(p) : sprayTypeText(p);
-      const words = [[.53, .4, .07], [.29, .71, 0], [.3, .4, .3], [.59, .41, 0], [.2, .4, .4]].map(([a, b, c]) => sprayTypeText({pull_pct: a, cent_pct: b, oppo_pct: c})).join('|'); // WO-54: 53/40/7 is not 分布平均
+      const spray = document.querySelector('#gloss-spray');
+      if (!/最多的那個方向/.test(spray.textContent)) throw new Error('glossary still describes the old direction words'); // WO-56: PO-108
+      const words = [[.53, .4, .07], [.29, .71, 0], [.3, .4, .3], [.59, .41, 0], [.2, .4, .4], [.52, .09, .39], [.4, .4, .2], [.4, .2, .4]].map(([a, b, c]) => sprayTypeText({pull_pct: a, cent_pct: b, oppo_pct: c})).join('|'); // WO-54: 53/40/7 is not 分布平均
       const shown = tracked.find(p => p.directionTracked) || tracked[0];
       selectedPlayerName = shown.name; switchMainTab('tabProfile');
       const profileType = playerProfileCard.innerText.includes(expected(shown));
@@ -151,7 +153,7 @@ const cloudWrite = (page, file, data, ref) => page.evaluate(async ([file, data, 
         rc3: agg.players.every(p => p.pa > 0 && p.rc_outs > 0 ? Math.abs(p.rc_3 - p.rc * 3 / p.rc_outs) < 1e-9 : p.rc_3 === null || p.rc_outs === 0), words, profileType
       };
     });
-    assert.deepEqual(wording, {rc27: false, per7: false, rcPer3: true, pitchingHeader: true, claim: false, ownRates: false, rc3: true, words: '本期拉打較多|本期中間較多|拉、中、推分布平均|本期拉打較多|本期推打較多', profileType: true}); // R72 (WO-24 G2): item 7 removes the trajectory hit-rate notes (R51 #35), so 依本隊場記實際結果 / 本隊安打率 are no longer shown
+    assert.deepEqual(wording, {rc27: false, per7: false, rcPer3: true, pitchingHeader: true, claim: false, ownRates: false, rc3: true, words: '本期拉打較多|本期中間較多|拉、中、推分布平均|本期拉打較多|本期中間和推打較多|本期拉打較多|本期拉打和中間較多|本期拉打和推打較多', profileType: true}); // R72 (WO-24 G2): item 7 removes the trajectory hit-rate notes (R51 #35), so 依本隊場記實際結果 / 本隊安打率 are no longer shown
     checks.push('10-wording');
 
     // ---------- 12. Names cannot break the page ----------

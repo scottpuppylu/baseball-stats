@@ -48,6 +48,9 @@ test('WO-52: the postgame image says so when the innings do not add up to the fi
   // WO-55: an inning that was never played shows -, and one with no runs shows 0
   const cells = [...source.matchAll(/i => (s\.(?:our|opp)Runs\[i\] \?\? [^,]+), \d+\)/g)].map(m => new Function('s', 'i', `return ${m[1]};`));
   assert.deepEqual(cells.map(f => [1, 2].map(i => f({ourRuns: {1: 0}, oppRuns: {1: 0}}, i))), [[0, '-'], [0, '-']]);
+  // the older line score on the review page keeps the same rule (WO-56)
+  const review = read('app-review.js'), row = n => review.match(new RegExp('\\$\\{(' + n + "\\[i\\] !== undefined \\? " + n + "\\[i\\] : '-')\\}"))?.[1];
+  assert.deepEqual(['ourInnRuns', 'oppInnRuns'].map(n => [0, 1].map(i => new Function(n, 'i', 'return ' + row(n))([0], i))), [[0, '-'], [0, '-']]);
 });
 
 test('K-04: the score trend adds half-inning runs stored as text as numbers (game-analysis.js analyse)', () => {

@@ -1149,8 +1149,10 @@
 
     // The words for a batter's direction. Below both cut-offs the shares can still be far apart (53/40/7 read 分布平均 until 12/29).
     function sprayTypeText(p) {
-      const t = sprayTendency(p.pull_pct, p.oppo_pct), s = [['拉打', p.pull_pct], ['中間', p.cent_pct], ['推打', p.oppo_pct]].sort((a, b) => b[1] - a[1]);
-      return t === 'pull' ? '本期拉打較多' : t === 'oppo' ? '本期推打較多' : s[0][1] - s[2][1] < 0.2 ? '拉、中、推分布平均' : `本期${s[0][0]}較多`;
+      const d = [['拉打', p.pull_pct], ['中間', p.cent_pct], ['推打', p.oppo_pct]], v = d.map(x => x[1]), max = Math.max(...v), eps = 1e-9;
+      const top = d.filter(x => max - x[1] < eps).map(x => x[0]), t = sprayTendency(p.pull_pct, p.oppo_pct); // 較多 names only the real highest; a tie names both (WO-56)
+      const clear = t === 'pull' || (t === 'oppo' && top.includes('推打')) || max - Math.min(...v) > 0.2 - eps;
+      return clear ? `本期${top.join('和')}較多` : '拉、中、推分布平均';
     }
 
     // 落點球場底圖：五個落點圖共用（實況記分的互動球場另有自己的標示）。帶 data-field-base 的 svg 於載入時補上。
