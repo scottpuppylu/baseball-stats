@@ -33,7 +33,7 @@
     const saves = (annex ? DAYS.bot : DAYS.web).slice(on[0], on[1] + 1).reduce((a, b) => a + b, 0);
     const pics = h.works.filter(w => !w.num), nums = h.works.filter(w => w.num);
     return `<section class="mx-hall" data-mx-hall="${k}" aria-labelledby="mxHall${k}">
-        <header><p class="mx-when">${annex ? '別館' : `展廳 ${k + 1}`}<span>${h.days}</span></p><h3 id="mxHall${k}" tabindex="-1">${esc(h.name)}</h3>${bars(28, on)}<p class="mx-when">這段改了 ${saves} 次</p></header>
+        <header><p class="mx-when">${annex ? '別館' : `展廳 ${k + 1}`}<span>${h.days}</span></p><h3 id="mxHall${k}" tabindex="-1">${esc(h.name)}</h3>${bars(28, on)}<p class="mx-when">這段存了 ${saves} 次檔</p></header>
         <p class="mx-text">${esc(h.text)}</p>
         <div class="mx-works">${pics.map(work).join('')}${nums.length ? `<dl class="mx-nums">${nums.map(w => `<div><dt>${esc(w.num)}</dt><dd>${label(w)}</dd></div>`).join('')}</dl>` : ''}</div>
         ${list.length ? `<details class="ms-why" data-mx-log="${k}"><summary>這段期間的 ${list.length} 版</summary><ul class="mx-log"></ul></details>` : ''}
@@ -45,8 +45,8 @@
     return `<div class="mx">
       <section class="mx-part" aria-labelledby="mxWall"><h3 id="mxWall">${WALL.name}</h3><p class="mx-text">${WALL.text.replace(/[^。]+。$/, '<span>$&</span>')}</p>
         <div class="mx-wall">${WALL.shots.map(([id, day]) => `<button type="button" data-mx-pic="${id}" data-mx-cap="${day} 的全隊總覽">${image(id, `${day} 的全隊總覽`)}<span>${day}</span></button>`).join('')}</div></section>
-      <section class="mx-part" aria-labelledby="mxGuide"><h3 id="mxGuide">最忙的一天，改了 ${DAYS.web[peak]} 次</h3><p class="mx-text">一根是一天，越高改得越多。<span>亮的是網站，暗的是機器人。</span></p>
-        <div class="mx-year" role="img" aria-label="每天改了幾次，最多的是 10/2 的 ${DAYS.web[peak]} 次">${bars(96)}</div><p class="mx-ends"><span>9/30</span><span>12/29</span></p>
+      <section class="mx-part" aria-labelledby="mxGuide"><h3 id="mxGuide">最忙的一天，存了 ${DAYS.web[peak]} 次</h3><p class="mx-text">一根是一天的存檔次數，改網站、記比賽都算。<span>亮的是網站，暗的是機器人。</span></p>
+        <div class="mx-year" role="img" aria-label="每天存了幾次，最多的是 10/2 的 ${DAYS.web[peak]} 次">${bars(96)}</div><p class="mx-ends"><span>9/30</span><span>12/29</span></p>
         <ol class="mx-guide">${ROOMS.map((h, k) => `<li><button type="button" data-mx-to="${k}"><i>${h === ANNEX ? '別館' : k + 1}</i><b>${esc(h.name)}</b><span>${h.days.split(' ')[0]}</span></button></li>`).join('')}</ol></section>
       ${ROOMS.map(room).join('')}
       <section class="mx-part mx-store" aria-labelledby="mxStore"><h3 id="mxStore">${STORE.name}</h3><p class="mx-text">${STORE.text}</p>
@@ -61,7 +61,7 @@
     return `<div class="ms-head">
         <h2 class="ms-title" id="msTitle">${INTRO.title.split('|').map(t => `<span>${t}</span>`).join('')}</h2>
         <p class="ms-sub">${INTRO.text}</p>
-        ${days ? `<p class="mx-facts"><span><b>${days}</b> 天</span><span><b>${LOG.length}</b> 版</span><span><b>${saves}</b> 次修改</span></p>` : ''}
+        ${days ? `<p class="mx-facts"><span><b>${days}</b> 天</span><span><b>${LOG.length}</b> 版</span><span><b>${saves}</b> 次存檔</span></p>` : ''}
       </div>
       <div class="ms-main">
         <div class="ms-stage">
