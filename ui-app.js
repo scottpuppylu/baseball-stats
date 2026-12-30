@@ -179,7 +179,7 @@
         <h2 id="flRoadmapTitle" class="fl-roadmap-title">接下來要做的事</h2>
         <ul class="fl-roadmap-list">${roadmap.map(item => `<li class="fl-roadmap-item"><span class="fl-roadmap-tag${item.status === '進行中' ? ' is-now' : ''}">${esc(item.status)}</span><span class="fl-roadmap-text">${esc(item.text)}</span></li>`).join('')}</ul>
       </section>` : '';
-    panel.innerHTML = `<section class="ms-host" data-milestones aria-labelledby="msTitle" style="min-height:900px"><h2 class="ms-title" id="msTitle">從一張成績表，變成整場比賽都能記</h2></section>${plan}<section class="fl-panel" data-versions aria-labelledby="flVersionsTitle"><h2 id="flVersionsTitle" class="fl-roadmap-title">每一版改了什麼</h2><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，較早的依月份收起。</p><div data-changelog-list></div></section>`;
+    panel.innerHTML = `<section class="ms-host" data-milestones aria-labelledby="msTitle" style="min-height:900px"><h2 class="ms-title" id="msTitle">一個記成績的網站，為什麼改了三個月？</h2></section>${plan}<section class="fl-panel" data-versions aria-labelledby="flVersionsTitle"><h2 id="flVersionsTitle" class="fl-roadmap-title">每一版改了什麼</h2><p class="fl-panel-note">共 ${(window.CHANGELOG || []).length} 個版本，較早的依月份收起。</p><div data-changelog-list></div></section>`;
     if (typeof window.renderChangelog === 'function') window.renderChangelog(panel.querySelector('[data-changelog-list]'));
     const host = panel.querySelector('[data-milestones]');
     loadMilestones().then(() => { if (!host.isConnected) return; host.style.minHeight = ''; window.renderMilestones(host); }, () => host.remove());

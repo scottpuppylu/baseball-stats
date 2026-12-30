@@ -102,3 +102,26 @@ test('the algorithm review is not overdue (reminder only)', t => {
   const days = Math.floor((Date.now() - Date.parse(day)) / 864e5);
   if (days > 180) t.diagnostic(`提醒：距離上次檢查算法已經 ${days} 天，請照 docs/MAINTENANCE.md 安排下一次。`);
 });
+
+// The exhibition under the chart: short labels, every release in exactly one hall, every picture on disk, nothing internal.
+test('the exhibition covers every release once, keeps its labels short and has every picture', () => {
+  const {STAGES, INTRO, WALL, DAYS, HALLS, ANNEX, STORE, EXIT, now} = require('../milestones.js'), size = t => [...t].length;
+  const pic = id => fs.existsSync(path.join(__dirname, '..', 'assets', 'milestones', `${id}.webp`));
+  const inHall = v => HALLS.filter(h => v.slice(1, 7) >= h.from && v.slice(1, 7) <= h.to).length;
+  assert.deepEqual(CHANGELOG.filter(c => inHall(c.v) !== 1).map(c => c.v), [], 'each release is in one hall');
+  assert.ok(size(INTRO.text) <= 120, 'the entrance is one short paragraph');
+  for (const h of [...HALLS, ANNEX]) {
+    assert.ok(h.name && h.days && STAGES.some(s => s.id === h.stage), h.name);
+    assert.ok(size(h.text) <= 130, `${h.name}: ${size(h.text)} characters`);
+    assert.ok(h.works.length >= 2 && h.works.some(w => w.img || w.cut), `${h.name}: something to look at`);
+    for (const w of h.works) {
+      assert.ok(w.name && w.text && size(w.text) <= 50, `${h.name}: ${w.name}: ${size(w.text)} characters`);
+      assert.ok(w.num || [].concat(w.img || w.cut).every(pic), `${h.name}: ${w.name}: the picture exists`);
+    }
+  }
+  assert.ok(WALL.shots.length === 8 && WALL.shots.every(([id]) => pic(id)));
+  assert.equal(DAYS.web.length, DAYS.bot.length);
+  assert.ok(STORE.items.length >= 6 && STORE.items.every(i => i.length === 3 && i.every(Boolean)), 'what was taken away says when and why');
+  assert.match(STAGES[now].name + EXIT.name, /維護期/, 'the story ends where the project is');
+  assert.doesNotMatch(JSON.stringify({INTRO, WALL, HALLS, ANNEX, STORE, EXIT}), /(PO|WO|OD|DD|KI)-?\d|總監|工單|commit|bug/i);
+});

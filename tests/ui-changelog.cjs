@@ -70,6 +70,21 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
       await ms.locator('.ms-range').fill('0'); await agrees('the first release', {i: 0});
       await ms.locator('[data-ms-open]').click(); assert.ok(await page.evaluate(() => document.querySelector('[data-ms-big] img').naturalWidth === 480), 'the picture of that day opens large');
       await page.locator('[data-ms-big]').click(); assert.ok(await page.evaluate(() => !document.querySelector('[data-ms-big]').open), 'and closes with a tap');
+      // The exhibition: every hall is there, the guide jumps to one, its releases unfold, before/after moves, a picture opens large.
+      const show = await page.evaluate(() => { const h = document.querySelector('[data-milestones]'), M = window.MILESTONES; return {halls: h.querySelectorAll('.mx-hall').length, want: M.HALLS.length + 1, wall: h.querySelectorAll('.mx-wall button').length,
+        store: h.querySelectorAll('.mx-store li').length, items: M.STORE.items.length, left: h.querySelectorAll('.mx-left li').length, open: M.METRICS.flatMap(m => m.checks || []).filter(c => M.state(c, M.now) === 'no').length}; });
+      assert.deepEqual([show.halls, show.wall, show.store, show.left], [show.want, 8, show.items, show.open]);
+      await ms.locator('[data-mx-to]').nth(5).click();
+      await page.waitForFunction(() => { const r = document.querySelectorAll('.mx-hall')[5].getBoundingClientRect(); return r.top > -20 && r.top < innerHeight / 2; });
+      const hall = ms.locator('.mx-hall').nth(5); await hall.locator('summary').click(); await hall.locator('.mx-log li').first().waitFor();
+      assert.equal(await hall.locator('.mx-log > li').count(), await page.evaluate(() => { const h = MILESTONES.HALLS[5]; return CHANGELOG.filter(c => c.v.slice(1, 7) >= h.from && c.v.slice(1, 7) <= h.to).length; }), 'a hall lists its own releases');
+      const cut = ms.locator('.mx-cut').first(); await cut.scrollIntoViewIfNeeded(); await cut.locator('input').fill('80');
+      assert.equal(await cut.evaluate(e => e.style.getPropertyValue('--cut')), '80%', 'before and after follow the slider');
+      await ms.locator('.mx-wall button').first().click(); assert.ok(await page.evaluate(() => document.querySelector('[data-ms-big]').open), 'a picture on the wall opens large');
+      await page.locator('[data-ms-big]').click();
+      await page.evaluate(async () => { for (const i of document.querySelectorAll('[data-milestones] img[loading]')) { i.loading = 'eager'; await i.decode().catch(() => {}); } });
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-milestones] img[loading]')].filter(i => !i.naturalWidth).map(i => i.src)), [], 'every picture loads');
+      await agrees('after the walk', {i: 0}); await page.evaluate(() => scrollTo(0, 0));
       const versions = page.locator('#panelChangelog .changelog-version');
       await versions.first().waitFor();
       assert.equal(await versions.count(), await page.evaluate(() => CHANGELOG.length));
