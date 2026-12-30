@@ -192,14 +192,16 @@
       const f = norm(sub(T, eye)), r = norm(cross3({x: 0, y: 1, z: 0}, f)), u = cross3(f, r); // screen right = +x (first-base side)
       return {eye, f, r, u, F: 1, cx: 0, cy: 0};
     }
-    function setCamera(w, h, pad) {
+    // The highest point of a hit. 全部軌跡 fits these and the landing spots too, so no path runs out of the picture (WO-62).
+    const topOf = ball => ball.peak || (ball.peak = pathOf(ball).reduce((a, p) => (p.y > a.y ? p : a)));
+    function setCamera(w, h, pad, tops = []) {
       // The scale that fits the whole field is measured from the standard viewpoint (orbiting the infield), so moving
       // the target pans the shot instead of changing how big the field looks; zoom then pushes in. The camera looks at
       // its target, which therefore projects to (0, 0): without follow it sits where the infield sits in the standard
       // framing, with follow it comes to the centre.
       cam = orbit(TARGET);
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const p of FIT_POINTS) { const q = rawProject(p); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+      for (const p of FIT_POINTS.concat(tops)) { const q = rawProject(p); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
       const F = Math.min((w - pad.l - pad.r) / (x1 - x0), (h - pad.t - pad.b) / (y1 - y0)) * view.zoom;
       const mx = pad.l + (w - pad.l - pad.r) / 2, my = pad.t + (h - pad.t - pad.b) / 2;
       cam = orbit(view.target);
@@ -379,7 +381,7 @@
     // Draws the scene. state: {plays (planned), mode 'seq' | 'all', time}. Returns what is on screen now.
     function draw(state, w, h, opts = {}) {
       const k = opts.scale || 1;
-      setCamera(w, h, opts.pad || {l: 12 * k, r: 12 * k, t: 18 * k, b: 12 * k});
+      setCamera(w, h, opts.pad || {l: 12 * k, r: 12 * k, t: 18 * k, b: 12 * k}, state.mode === 'all' ? state.plays.filter(p => p.ball).flatMap(p => [topOf(p.ball), pathOf(p.ball).at(-1)]) : []);
       drawField(w, h, k, opts.art);
       const plays = state.plays;
       if (state.mode === 'all') {

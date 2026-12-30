@@ -36,6 +36,18 @@ const url = process.env.UI_PREVIEW_URL || 'http://127.0.0.1:54321';
       const first = eng.project({x: 72.9, y: 0, z: 91.1}), third = eng.project({x: -72.9, y: 0, z: 91.1});
       return {plays: v.state.plays.length, pas, firstRight: first.x > third.x, hud: document.querySelector('#spray3dModal .s3-hud').textContent.length > 0};
     }, gameId);
+    // WO-62: every path at once fits the picture, the highest home run included.
+    const tops = await page.evaluate(() => {
+      const eng = spray3d.viewer().eng, out = [];
+      const plays = spray3d.plan([{batterName: 'A', result: 'HR', trajectory: 'fly', x: 0.5, y: 0.02}, {batterName: 'B', result: 'HR', trajectory: 'fly', x: 0.2, y: 0.08}, {batterName: 'C', result: 'FO', trajectory: 'popup', x: 0.5, y: 0.7}]);
+      for (const [w, h] of [[390, 420], [1000, 560]]) for (const el of [22, 30, 38]) for (const az of [-30, 0, 30]) {
+        Object.assign(eng.view, {az, el, zoom: 1.02, target: {x: 0, y: 0, z: 128}, follow: 0});
+        eng.draw({plays, mode: 'all', time: 99}, w, h, {scale: 1});
+        for (const p of plays) out.push(eng.project(p.ball.peak).y);
+      }
+      return Math.min(...out);
+    });
+    assert.ok(tops >= 0, `the top of every path is inside the picture (${tops})`);
     assert.equal(replay.plays, replay.pas, 'the game replay plays every plate appearance');
     assert.ok(replay.firstRight, 'first base is on the right (the field is not mirrored)');
     assert.ok(replay.hud, 'the top bar shows the situation');

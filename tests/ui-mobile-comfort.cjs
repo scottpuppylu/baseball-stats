@@ -223,6 +223,20 @@ const LONG=['Overview','Profile','Analytics','Compare','Lineup','Pitching','Reco
       const opened=await card.evaluate(c=>({open:c.classList.contains('ui-open'),formula:(d=>d.length>0&&d.every(x=>x.open))([...c.querySelectorAll('details.fl-more')]),expanded:c.getAttribute('aria-expanded'),shown:[...c.querySelectorAll('p')].filter(p=>!/^(英文|縮寫)：/.test(p.textContent.trim())).every(p=>getComputedStyle(p).display!=='none')}));
       assert.ok(hiddenBefore,'folded card hides the explanation');
       assert.deepEqual(opened,{open:true,formula:true,expanded:'true',shown:true},'one tap on 看公式 shows the formula (WO-56)');
+      // WO-62: a term tapped elsewhere opens the glossary at its own card, unfolded and marked.
+      const jump=await page.evaluate(async()=>{switchMainTab('tabOverview');const key=document.querySelector('#panelGlossary .ui-fold:not(.ui-open)[id^="gloss-"]').id.slice(6);
+        const ok=window.openGlossaryCard(key);await new Promise(r=>setTimeout(r,120));const c=document.getElementById('gloss-'+key);
+        return {ok,shown:c.getClientRects().length>0,open:c.classList.contains('ui-open'),aria:c.getAttribute('aria-expanded'),marked:c.classList.contains('fl-gloss-target'),none:window.openGlossaryCard('no-such-term')};});
+      assert.deepEqual(jump,{ok:true,shown:true,open:true,aria:'true',marked:true,none:false},'a tapped term opens its own glossary card');
+      // WO-62 (PO-60b): every small control answers to a 44 px finger, whatever size it is drawn at.
+      const small=await page.evaluate(async()=>{const bad=new Set();
+        for(const name of ['Profile','Overview','Leaderboard','Compare','Lineup','Analytics','Pitching','Records','Glossary']){uiNavigation.openPage(name);await new Promise(r=>setTimeout(r,350));
+          for(const e of document.querySelectorAll('.fl-subnav > button, .ui-section-bar > button, #uiDatePill, .fl-fold-toggle, .ui-shelf-btn, .fl-more-link, .fc-row, .s3-launch, .ui-record-game, [data-record-player], .fl-step > button, #comparePlayerA, #comparePlayerB, #appWorkspace summary')){
+            if(!e.checkVisibility()||e.disabled)continue;for(let k=0;k<2;k++){e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});await new Promise(requestAnimationFrame);}
+            const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=dy=>{const h=document.elementFromPoint(x,y+dy);return h&&(h===e||e.contains(h));};
+            if(!hit(-20)||!hit(20)){const over=dy=>{const h=document.elementFromPoint(x,y+dy);return h&&(h===e||e.contains(h))?'':' < '+(h&&(h.id||h.className||h.tagName));};bad.add(name+' '+(e.id||e.className||e.tagName)+' '+e.textContent.trim().slice(0,10)+' '+Math.round(r.height)+over(-20)+over(20));}}}
+        return [...bad];});
+      assert.equal(small.join(" ; "),"",`${width}: controls that react to less than 40 px: ${small.join(" ; ")}`);
       // Jump bar: sticky, lands each section just under itself and marks it; back-to-top returns to 0.
       await page.evaluate(()=>{switchMainTab('tabProfile');window.scrollTo(0,0);});
       await page.waitForTimeout(250);

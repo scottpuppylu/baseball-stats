@@ -382,7 +382,7 @@ abbr.g3-code[role="button"]:not(#g3x) { display: inline; padding: calc((36px - 1
     border-radius: 999px !important; background-color: rgba(255, 255, 255, .05) !important; border: 1px solid rgba(255, 255, 255, .26) !important; box-shadow: none !important;
   }
   html.ui-flight.g3n #appWorkspace .v2r:not(.hc) .v2r-find .v2r-q:not(#g3x):not(#g3y) { border-radius: 999px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid rgba(255, 255, 255, .26) !important; }
-  html.ui-flight.g3n #leaderboardMinPa:not(#g3x):not(#g3y) { min-height: 36px; width: 56px; color: var(--n-ink) !important; }
+  html.ui-flight.g3n #leaderboardMinPa:not(#g3x):not(#g3y) { min-height: 44px; width: 56px; color: var(--n-ink) !important; }
   html.ui-flight.g3n main span.rounded-lg.bg-slate-950:not(#g3x):not(#g3y):not(#g3z), html.ui-flight.g3n .changelog-caret ~ span.rounded:not(#g3x) { border-radius: 999px !important; }
   html.ui-flight.g3n main span.rounded-lg.bg-slate-950:not(#g3x) { background: rgba(255, 255, 255, .05) !important; border-color: rgba(255, 255, 255, .22) !important; }
 }

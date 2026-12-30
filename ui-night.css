@@ -536,7 +536,7 @@ html.ui-flight .fl-telemetry .fl-home-trend { display: block; width: min(120px, 
 .fl-strip-key .fl-pa { width: 10px; height: 12px; margin-right: 3px; vertical-align: -2px; }
 .fl-wg-card { display: grid; gap: 10px; }
 .fl-wg-num { font-size: 13px; color: var(--fl-d-neutral); font-variant-numeric: tabular-nums; }
-.fl-wg-num b { font-size: 22px; font-weight: 800; color: var(--fl-d-neutral); margin-right: 4px; }
+.fl-wg-num b { font-size: 22px; font-weight: 700; color: var(--fl-d-neutral); margin-right: 4px; }
 .fl-wg-vs { margin-left: 8px; color: var(--fl-d-avg); }
 .fl-wg-line { font-size: 13px; color: var(--fl-d-neutral); margin: 0; }
 .fl-wg-scroll { overflow-x: auto; }

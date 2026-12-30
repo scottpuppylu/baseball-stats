@@ -24,7 +24,7 @@
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part.is-quiet { --tone: var(--fc-low); }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-part::before { content: ""; width: 100%; height: 8px; margin-bottom: 10px; border-radius: 4px; background: var(--tone); }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-rank, .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-slope { position: relative; margin-top: 20px; }
-  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 74px; align-items: center; gap: 0; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 74px; align-items: center; gap: 0; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) button.fc-row { cursor: pointer; }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) button.fc-row .fc-name { text-decoration: underline; text-decoration-color: var(--a-line); text-underline-offset: 4px; }
   .fc-host:not(#f1):not(#f2):not(#f3):not(#f4):not(#f5):not(#f6):not(#f7):not(#f8) .fc-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
